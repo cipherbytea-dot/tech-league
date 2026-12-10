@@ -1,0 +1,199 @@
+# Batasan Aturan yang Harus Dipatuhi Tim Telisik
+
+Dokumen ini merangkum aturan umum yang berlaku di Indonesia dan ketentuan lomba, lalu menerjemahkannya menjadi hal yang boleh dan tidak boleh dilakukan tim saat membuat Telisik. Bahasanya sengaja dibuat sederhana.
+
+Disusun: 10 Desember 2026.
+
+**Catatan penting.** Ini panduan kerja tim, bukan nasihat hukum. Aturan bisa berubah, jadi periksa teks terbaru sebelum mengumpulkan. Ketentuan lomba di bawah mengikuti isi README tim. Nomor bagian guidebook belum diverifikasi ke dokumen aslinya, jadi cocokkan lagi.
+
+---
+
+## Ringkasan Cepat
+
+**Wajib:**
+
+1. Minta persetujuan pengguna sebelum memproses proposal mereka.
+2. Simpan data seminimal mungkin dan hapus otomatis setelah selesai.
+3. Perlakukan proposal pengguna sebagai rahasia.
+4. Pakai data sintetis atau fiktif untuk semua demo.
+5. Cantumkan sumber, atribusi, dan lisensi semua pihak ketiga.
+6. Deklarasikan penggunaan alat bantu AI.
+7. Semua keputusan akhir ada di tangan manusia.
+
+**Dilarang:**
+
+1. Memvonis seseorang melakukan plagiat atau pemalsuan.
+2. Memakai proposal pengguna untuk melatih model atau membangun basis data pembanding tanpa izin.
+3. Mengklaim "pasti lolos", "bebas plagiat", atau "resmi".
+4. Menyimpan kata sandi atau kunci API di repositori.
+5. Menimpa berkas asli pengguna.
+6. Memakai data pribadi nyata di demo.
+
+---
+
+## 1. Perlindungan Data Pribadi
+
+**Dasar aturan:** Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP).
+
+Proposal hibah memuat data pribadi, misalnya nama, NIDN, surel, institusi, dan nomor kontak. Karena itu Telisik ikut terkena aturan ini.
+
+### Artinya untuk tim
+
+- Minta persetujuan yang jelas sebelum pengguna mengunggah berkas. Tampilkan kotak centang dan kebijakan privasi, jangan dicentang otomatis.
+- Beri tahu pengguna untuk apa datanya dipakai: hanya untuk memeriksa proposal.
+- Ambil data seperlunya saja. Kalau tidak dibutuhkan, jangan simpan.
+- Sediakan cara bagi pengguna untuk melihat, memperbaiki, dan menghapus datanya, serta menarik persetujuan.
+- Tentukan masa simpan. Usulan: berkas dan hasil pemeriksaan terhapus otomatis setelah beberapa hari, dan pengguna bisa menghapus sendiri kapan saja.
+- Amankan data: koneksi HTTPS, kata sandi disimpan dalam bentuk hash, akses berkas dibatasi per pengguna.
+- Siapkan rencana jika terjadi kebocoran. UU PDP mengatur kewajiban memberi tahu pemilik data dan lembaga berwenang dalam waktu singkat (paling lambat 3 x 24 jam).
+
+### Cek sebelum rilis
+
+- [ ] Halaman Kebijakan Privasi tersedia dan mudah dibaca
+- [ ] Ada persetujuan eksplisit saat unggah berkas
+- [ ] Tombol hapus data berfungsi
+- [ ] Ada penghapusan otomatis
+- [ ] Tidak ada data pribadi di log atau pesan galat yang terlihat publik
+
+---
+
+## 2. Kerahasiaan Proposal dan Hak Cipta
+
+**Dasar aturan:** Undang-Undang Nomor 28 Tahun 2014 tentang Hak Cipta.
+
+Proposal adalah karya tulis. Hak ciptanya milik penulis dan lahir otomatis. Ide penelitian yang belum terbit juga bersifat rahasia dan bernilai.
+
+### Artinya untuk tim
+
+- Proposal pengguna tetap milik pengguna. Telisik hanya meminjam untuk memeriksa.
+- **Jangan** memakai isi proposal pengguna untuk melatih model AI.
+- **Jangan** memasukkan proposal pengguna ke basis data pembanding kemiripan tanpa izin tertulis yang jelas.
+- Cek ketentuan penyedia model AI yang dipakai. Pastikan data yang dikirim tidak dipakai untuk melatih model mereka, atau minimal beri tahu pengguna jika ada penyimpanan di sisi penyedia.
+- Panduan hibah yang diunggah atau dipakai demo adalah dokumen milik lembaga. Cantumkan sumbernya. Jangan menyalin utuh ke repositori publik, cukup tautan atau ringkasan aturan.
+- Saat mengusulkan teks pengganti atau kerangka bagian, jangan menyalin dari karya orang lain. Usulan harus berupa kerangka atau saran, bukan tulisan jadi milik pihak lain.
+
+### Cek sebelum rilis
+
+- [ ] Ada pernyataan: "Proposal Anda tidak dipakai untuk melatih AI"
+- [ ] Ketentuan data penyedia model AI sudah dibaca dan dicatat
+- [ ] Tidak ada berkas panduan hibah utuh di repositori publik
+
+---
+
+## 3. Integritas Akademik dan Batas Klaim
+
+**Rujukan:** Peraturan Menteri Pendidikan, Kebudayaan, Riset, dan Teknologi Nomor 39 Tahun 2021 tentang Integritas Akademik dalam Pelaksanaan Tridharma Perguruan Tinggi, serta aturan pencegahan plagiat yang berlaku di kampus masing-masing.
+
+Memutuskan sebuah karya plagiat adalah wewenang pihak yang berwenang, biasanya kampus, bukan alat otomatis.
+
+### Artinya untuk tim
+
+- Hasil kemiripan teks hanya **indikasi**. Pakai kata seperti "perlu ditinjau", bukan "plagiat".
+- Pakai kata "ditarik oleh penerbit" untuk referensi yang retracted. Jangan menulis "palsu" atau menuduh penulisnya.
+- Pertahankan tiga status Telisik (Terverifikasi, Perlu Ditinjau, Bermasalah). Referensi yang tidak ditemukan di Crossref belum tentu palsu.
+- Tampilkan pernyataan jelas di setiap laporan: *"Hasil ini alat bantu pemeriksaan awal. Bukan keputusan resmi lembaga pemberi hibah atau kampus."*
+- Jangan menjanjikan kelulusan seleksi administrasi.
+
+### Dilarang dalam teks antarmuka dan materi promosi
+
+- "Dijamin lolos seleksi"
+- "Bebas plagiat 100 persen"
+- "Pengganti pemeriksa resmi kampus"
+
+---
+
+## 4. Sistem Elektronik dan Keamanan
+
+**Dasar aturan:** Undang-Undang Informasi dan Transaksi Elektronik (UU Nomor 11 Tahun 2008 sebagaimana telah diubah, terakhir dengan UU Nomor 1 Tahun 2024) dan peraturan turunannya.
+
+### Artinya untuk tim
+
+- Sistem harus aman dan dapat diandalkan. Terapkan praktik dasar: HTTPS, validasi berkas unggahan (jenis dan ukuran), batas percobaan masuk, dan pembaruan dependensi.
+- Jangan mengakses sistem atau data pihak lain tanpa izin. Termasuk jangan melakukan scraping yang melanggar ketentuan situs.
+- Jangan menyimpan kata sandi, kunci API, atau token di repositori. Pakai variabel lingkungan dan berkas `.env` yang tidak ikut diunggah.
+- Catat jejak audit (siapa menyetujui apa, kapan), tetapi jangan mencatat isi proposal di log umum.
+
+### Cek sebelum rilis
+
+- [ ] Tidak ada rahasia di riwayat commit
+- [ ] Berkas unggahan dibatasi jenis dan ukurannya
+- [ ] Satu pengguna tidak bisa membuka berkas pengguna lain
+
+---
+
+## 5. Layanan dan Data Pihak Ketiga
+
+Telisik memakai layanan luar. Masing-masing punya syarat penggunaan.
+
+### Artinya untuk tim
+
+- **Crossref:** ikuti ketentuan penggunaan API, hormati batas laju, dan identifikasi aplikasi dengan benar sesuai panduan mereka. Jangan membanjiri server dengan permintaan.
+- **Data penarikan artikel (Retraction Watch via Crossref):** cantumkan atribusi sesuai ketentuan mereka.
+- **Model AI dan layanan surel:** baca syarat layanannya, terutama soal penyimpanan data dan konten yang dilarang.
+- **Pustaka perangkat lunak:** periksa lisensi setiap pustaka. Contohnya PyMuPDF berlisensi AGPL, yang bisa membawa kewajiban membuka kode. Pertimbangkan alternatif seperti pdfplumber jika tidak ingin terikat.
+- Catat semua layanan dan lisensi dalam bagian Acknowledgments README.
+
+### Cek sebelum rilis
+
+- [ ] Daftar semua layanan, pustaka, dan lisensinya sudah dibuat
+- [ ] Atribusi Crossref dan Retraction Watch tercantum
+- [ ] Batas laju Crossref ditangani (antrean dan jeda)
+
+---
+
+## 6. Etika Penggunaan Kecerdasan Artifisial
+
+**Pedoman:** Surat Edaran Menteri Komunikasi dan Informatika Nomor 9 Tahun 2023 tentang Etika Kecerdasan Artifisial. Ini pedoman, bukan undang-undang yang mengikat, tetapi cocok sebagai pegangan tim.
+
+### Artinya untuk tim
+
+- **Transparan:** tunjukkan apa yang dilakukan agen di layar, dan beri tanda jelas pada teks buatan AI.
+- **Akuntabel:** manusia memutuskan. Jangan ada penyimpanan final atau pengiriman tanpa persetujuan eksplisit.
+- **Tidak menyesatkan:** AI bisa salah dan bisa mengarang. Semua rujukan pengganti yang disarankan harus diverifikasi ke sumbernya dulu sebelum ditampilkan.
+- **Adil dan aman:** jangan memperlakukan pengguna berbeda karena asal institusi atau bahasa.
+- **Jangan menimpa berkas asli.** Simpan versi baru sebagai berkas terpisah.
+
+---
+
+## 7. Ketentuan Lomba (Tech League 2026)
+
+Bagian ini diambil dari README tim. Cocokkan lagi dengan guidebook resmi.
+
+- **Periode pengerjaan:** 7 Desember 2026 sampai 6 Januari 2027. Fitur AI agen harus dibangun atau dikembangkan secara signifikan dalam periode ini. Pastikan riwayat commit mendukung hal itu.
+- **Tenggat:** 6 Januari 2027 pukul 23.59 WIB.
+- **Data demo:** harus sintetis atau fiktif. Nama, surel, dan institusi dalam demo tidak boleh milik orang nyata.
+- **Deklarasi AI:** penggunaan alat bantu AI dalam pengembangan wajib dicantumkan di Surat Pernyataan Orisinalitas.
+- **Akun demo juri:** sediakan URL aplikasi, surel, dan kata sandi demo yang berfungsi sampai masa penjurian selesai.
+- **Bentuk produk:** aplikasi web dengan antarmuka dan logika backend, bukan model mentah.
+- **Human-in-the-loop:** gerbang persetujuan harus bisa diuji langsung oleh juri.
+- **Video demo:** satu take berkelanjutan, 90 detik sampai 3 menit.
+- **Hak kekayaan intelektual:** tetap milik tim, sesuai ketentuan lomba.
+
+---
+
+## 8. Etika Pengumpulan Data Riset Tim
+
+Jika tim mewawancarai peneliti pemula (rencana 5 sampai 10 orang) atau menguji dengan draf nyata:
+
+- Minta persetujuan tertulis atau terekam dari responden.
+- Jelaskan tujuan, dan bahwa mereka boleh berhenti kapan saja.
+- Anonimkan identitas dalam laporan dan proposal lomba.
+- Jangan memakai draf proposal asli orang lain untuk demo atau repositori publik. Pakai draf dummy buatan tim.
+- Simpan catatan wawancara di tempat aman dan hapus setelah tidak diperlukan.
+
+---
+
+## Daftar Periksa Akhir Sebelum Mengumpulkan
+
+- [ ] Kebijakan Privasi dan persetujuan pengguna aktif
+- [ ] Fitur hapus data dan penghapusan otomatis berfungsi
+- [ ] Pernyataan "proposal tidak dipakai melatih AI" tercantum
+- [ ] Semua hasil memakai bahasa "indikasi" dan "perlu ditinjau"
+- [ ] Penafian "bukan keputusan resmi" ada di setiap laporan
+- [ ] Tidak ada rahasia (kunci API, kata sandi) di repositori
+- [ ] Lisensi dan atribusi pihak ketiga lengkap
+- [ ] Semua data demo sintetis, dan penerima surel demo fiktif atau kotak uji milik tim
+- [ ] Penggunaan AI sudah dideklarasikan di Surat Pernyataan Orisinalitas
+- [ ] Persetujuan responden wawancara terdokumentasi
+- [ ] URL dan akun demo juri aktif dan stabil
+- [ ] Ketentuan lomba sudah dicocokkan ulang dengan guidebook resmi
