@@ -174,13 +174,14 @@ Dibaca dan dicatat 12 Des 2026 oleh APIP sebelum penyedia dipakai.
 |---|---|
 | Penyedia | NVIDIA Corporation, NVIDIA API Catalog (`https://build.nvidia.com`), tahap *trial*/gratis |
 | Model | `NVIDIA-Nemotron-3.5-Lightning-30B-A3B-NVFP4` |
-| Dokumen | NVIDIA API Trial Terms of Service, `https://assets.ngc.nvidia.com/products/api-catalog/legal/NVIDIA%20API%20Trial%20Terms%20of%20Service.pdf`, §3.3; NVIDIA Privacy Policy, `https://www.nvidia.com/en-us/about-nvidia/privacy-policy` |
-| Pelatihan model | Ya. §3.3(iv): User Content dan Generated Content dikumpulkan "to improve NVIDIA products and services, including AI models". Log dipakai untuk keamanan, penipuan, dan penyalahgunaan, lalu dibagikan ke penyedia pihak ketiga |
-| Masa retensi | Tidak dinyatakan dalam ToS. Hanya disebut bahwa data disimpan untuk mengoperasikan dan meningkatkan layanan |
-| Batas pemakaian | Laman model: "Trial use only — do not submit personal or confidential data" |
+| Dokumen | NVIDIA API Trial Terms of Service, `https://assets.ngc.nvidia.com/products/api-catalog/legal/NVIDIA%20API%20Trial%20Terms%20of%20Service.pdf` (§1.4, §2.3, §2.4, §2.6, §3.3); NVIDIA Privacy Policy, `https://www.nvidia.com/en-us/about-nvidia/privacy-policy`. Diakses 12 Des 2026 |
+| Pelatihan model | Ya. §3.3(iv): User Content dan Generated Content dikumpulkan "to improve NVIDIA products and services, including AI models", tanpa mengidentifikasi pengguna tertentu. Log dipakai untuk keamanan, penipuan, dan penyalahgunaan, lalu dibagikan ke penyedia pihak ketiga |
+| Masa retensi | §2.3: tidak menyimpan User Content atau Generated Content setelah sesi API berakhir. Pengecualian §2.4: pada layanan tertentu tanpa langganan, User Content disimpan 30 hari dan Generated Content 90 hari. §3.3 tetap mengizinkan log keamanan dan penyalahgunaan. Laman model tidak menyebut masa retensi khusus |
+| Kegunaan produksi | §1.4: tanpa langganan, API Service hanya untuk "internal testing and evaluation purposes, not in production" |
+| Data terlarang | §2.6(a): User Content tidak boleh memuat informasi rahasia atau data sensitif terkendali. Laman model: "Trial use only — do not submit personal or confidential data" |
 | Akibat pada produk | Jalur gratis tidak boleh memproses proposal asli. Janji "proposal Anda tidak dipakai untuk melatih model AI" hanya dipenuhi penyedia berbayar |
-| Rencana rilis | Sebelum dipakai data asli, ganti ke penyedia berbayar tanpa pelatihan (misalnya DeepSeek V4.1 Flash: $0.10 per 1M token masukan, $0.42 per 1M token keluaran, zero-retention, tanpa pelatihan) atau server Ollama lokal |
-| Penanda teknis | `LLM_DATA_POLICY`: `synthetic_only` untuk NVIDIA NIM tahap gratis, `no_training` untuk penyedia berbayar |
+| Rencana rilis | Sebelum dipakai data asli, ganti ke penyedia berbayar tanpa pelatihan (misalnya DeepSeek V4.1 Flash: $0.10 per 1M token masukan, $0.42 per 1M token keluaran, zero-retention, tanpa pelatihan menurut `https://opencode.ai/docs/console/models/`) atau server Ollama lokal |
+| Penanda teknis | `LLM_DATA_POLICY`: `synthetic_only` menutup endpoint unggah (data sintetis lewat `make seed`); `no_training` untuk penyedia berbayar |
 
 ---
 

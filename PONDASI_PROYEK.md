@@ -367,8 +367,8 @@ Bagian ini adalah persyaratan kerja tim, bukan pilihan fitur. Ditujukan untuk me
 
 **Kerahasiaan dan hak cipta**
 
-- [ ] Pernyataan di antarmuka: proposal Anda tidak dipakai untuk melatih model AI
-- [ ] Ketentuan penyimpanan data pada penyedia model AI sudah dibaca dan dicatat
+- [ ] Pernyataan di antarmuka: proposal Anda tidak dipakai untuk melatih model AI — hanya benar pada jalur penyedia berbayar (`LLM_DATA_POLICY=no_training`); jalur gratis `synthetic_only` hanya untuk data dummy
+- [x] Ketentuan penyimpanan data pada penyedia model AI sudah dibaca dan dicatat (12 Des 2026, `PLAN.md` §4.1)
 - [ ] Proposal pengguna tidak dimasukkan ke basis data pembanding kemiripan
 - [ ] Panduan hibah tidak disalin utuh ke repositori publik, cukup tautan dan ringkasan aturan dengan atribusi
 - [ ] Usulan teks berupa kerangka atau saran, bukan salinan karya pihak lain

@@ -4,11 +4,11 @@ Kontrak teknis antara backend, agen, dan frontend: skema basis data, kontrak ant
 
 | Atribut | Nilai |
 |---|---|
-| Versi kontrak | 1.0.1 |
+| Versi kontrak | 1.0.2 |
 | Tanggal | 12 Desember 2026 |
-| Subfase PLAN | 1.2 (Fase 1) |
+| Subfase PLAN | 1.2–1.3 (Fase 1) |
 | Pemilik | APIP (backend/agen) + TEGUH (frontend), sesuai `PLAN.md` §2 |
-| Status | ✅ Disetujui APIP dan TEGUH (1.0.0); 1.0.1 berisi perbaikan non-breaking |
+| Status | ✅ Disetujui APIP dan TEGUH (1.0.0); 1.0.1 dan 1.0.2 berisi perbaikan non-breaking. 1.0.2 menambah kode galat `DATA_POLICY_RESTRICTED` dan wajib diberitahukan ke TEGUH |
 | Sumber aturan | `AGENTS.md`, `PLAN.md`, `PONDASI_PROYEK.md`, `DESIGN.md` |
 
 **Sifat dokumen.** Dokumen ini normatif untuk penamaan, enum, bentuk payload, dan semantik. Detail implementasi internal (struktur kelas, ORM, antrean) tidak mengikat. Selama `docs/KONTRAK_API.md` belum berubah, frontend dan backend wajib mengikuti dokumen ini.
@@ -830,7 +830,7 @@ Respons `201`:
 }
 ```
 
-Galat: `409 CONSENT_REQUIRED`, `413 FILE_TOO_LARGE`, `415 UNSUPPORTED_MEDIA_TYPE`, `422 FILE_UNREADABLE`, `409 DUPLICATE_DOCUMENT` (sha256 sama pada proyek dan jenis yang sama).
+Galat: `409 CONSENT_REQUIRED`, `413 FILE_TOO_LARGE`, `415 UNSUPPORTED_MEDIA_TYPE`, `422 FILE_UNREADABLE`, `409 DUPLICATE_DOCUMENT` (sha256 sama pada proyek dan jenis yang sama), `403 DATA_POLICY_RESTRICTED` (server berjalan dengan `LLM_DATA_POLICY=synthetic_only`: endpoint unggah ditutup, data sintetis hanya dimuat lewat `make seed`).
 
 `422 FILE_UNREADABLE` hanya untuk tanda berkas/struktur dasar yang tidak valid. Kegagalan parsing penuh terjadi saat run dan menghasilkan `run.failed` dengan `error_code`, bukan unggahan yang ditolak.
 
@@ -1222,6 +1222,7 @@ Hanya pemilik proyek terkait. Respons `204`; `403 FORBIDDEN` bila bukan pemilik.
 | 401 | `INVALID_CREDENTIALS` | Surel atau kata sandi salah |
 | 401 | `STREAM_TOKEN_INVALID` | Token SSE tidak valid atau kedaluwarsa |
 | 403 | `FORBIDDEN` | Peran/pemilik tidak berhak |
+| 403 | `DATA_POLICY_RESTRICTED` | Server `synthetic_only`: unggah dokumen ditutup, data sintetis hanya lewat `make seed` |
 | 404 | `NOT_FOUND` | Sumber daya tidak ada |
 | 404 | `REVIEWER_NOT_FOUND` | Surel peninjau tidak terdaftar |
 | 409 | `EMAIL_TAKEN` | Surel sudah terdaftar |
@@ -1974,8 +1975,8 @@ readiness_score = clamp(0, 100, 100 - (20 × penggugur_open) - (5 × catatan_ope
 - Setiap laporan dan tautan baca-saja memuat penafian: "Hasil ini alat bantu pemeriksaan awal, bukan keputusan resmi lembaga pemberi hibah."
 - Istilah terlarang pada API dan UI: "plagiat", "palsu", "dijamin lolos". Gunakan "Perlu Ditinjau", "Ditarik penerbit", "Bermasalah".
 - Data demo sintetis; surel demo hanya ke kotak uji tim.
-- Penyedia model AI dipilih per lingkungan lewat `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`, dan `LLM_DATA_POLICY`. Nilai `synthetic_only` hanya mengizinkan data sintetis dari `fixtures/`. Nilai `no_training` untuk penyedia berbayar yang tidak memakai data untuk pelatihan.
-- Janji "proposal Anda tidak dipakai untuk melatih model AI" hanya berlaku bila `LLM_DATA_POLICY=no_training`. Pada `synthetic_only`, unggahan proposal asli ditolak dengan `403 DATA_POLICY_RESTRICTED` dan alasannya tampil di UI.
+- Penyedia model AI dipilih per lingkungan lewat `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`, dan `LLM_DATA_POLICY`. Nilai `synthetic_only` menutup endpoint unggah dokumen; data sintetis hanya dimuat lewat `make seed`. Nilai `no_training` untuk penyedia berbayar yang tidak memakai data untuk pelatihan.
+- Janji "proposal Anda tidak dipakai untuk melatih model AI" hanya berlaku bila `LLM_DATA_POLICY=no_training`. Pada `synthetic_only`, unggahan ditolak dengan `403 DATA_POLICY_RESTRICTED` dan alasannya tampil di UI.
 - Keputusan penyedia dan rincian ketentuannya tercatat di `PLAN.md` §4.1.
 
 ---
@@ -2031,10 +2032,11 @@ GET  /revisions/{id}/diff              → changes
 |---|---|---|---|
 | 1.0.0 | 12 Des 2026 | Draf awal: konvensi, skema 17 tabel, endpoint, 12 alat, state, gerbang | APIP |
 | 1.0.1 | 12 Des 2026 | Perbaikan hasil audit: transisi status proyek/run/temuan, autentikasi SSE, endpoint stream token/attempts/artifacts/share-links, kunci dedupe referensi, konsistensi aksi margin dan skema payload | APIP |
+| 1.0.2 | 12 Des 2026 | Aturan penyedia model AI: variabel `LLM_BASE_URL`/`LLM_MODEL`/`LLM_DATA_POLICY`, janji tanpa pelatihan dibatasi pada `no_training`, kode galat `403 DATA_POLICY_RESTRICTED` pada unggah dokumen | APIP |
 
 | Peran | Nama | Status | Tanggal |
 |---|---|---|---|
-| Backend/agen | APIP | ✅ Menyetujui draf 1.0.0 dan 1.0.1 | 12 Des 2026 |
-| Frontend | TEGUH | ✅ Menyetujui draf 1.0.0; 1.0.1 hanya menambah dan memperjelas, tidak memutus kompatibilitas | 12 Des 2026 |
+| Backend/agen | APIP | ✅ Menyetujui draf 1.0.0, 1.0.1, dan 1.0.2 | 12 Des 2026 |
+| Frontend | TEGUH | ✅ Menyetujui draf 1.0.0; 1.0.1 dan 1.0.2 hanya menambah dan memperjelas, tidak memutus kompatibilitas (1.0.2 belum diberitahukan) | 12 Des 2026 |
 
 **Catatan pembuka untuk frontend.** Kerangka tipe TypeScript boleh diturunkan dari §3 (enum), §5 (endpoint), dan §6 (bentuk temuan/referensi). Mock data untuk pengembangan awal akan disiapkan pada subfase 1.5 di `fixtures/api/`; sampai itu ada, gunakan contoh payload di §12.
