@@ -187,7 +187,7 @@ Diperbarui agent setiap kali push menyentuh sebuah fase. Prosedur push dan check
 | Fase | Cabang / PR utama | Commit terakhir (SHA) | Tanggal push | Status | Aksi manual pengguna tersisa |
 |---|---|---|---|---|---|
 | Fase 1 (dokumen root) | `docs/perbarui-kontrak` | — | — | ⬜ belum didorong | Setup remote + autentikasi + push pertama `main` (Checklist Manual) |
-| Fase 1 (kontrak API) | `docs/kontrak-api` | `c670425` | 12 Des 2026 | 🔄 menunggu persetujuan TEGUH | Review kontrak oleh TEGUH, lalu merge PR |
+| Fase 1 (kontrak API) | `main` | `b366ca2` | 12 Des 2026 | 🔄 terkirim, menunggu persetujuan TEGUH | Review kontrak oleh TEGUH; bila setuju, tandai 1.2 ✅ |
 | Fase 2 (pemeriksaan inti) | — | — | — | ⬜ | — |
 | Fase 3 (verifikasi referensi) | — | — | — | ⬜ | — |
 | Fase 4 (perbaikan + deployment) | — | — | — | ⬜ | — |
