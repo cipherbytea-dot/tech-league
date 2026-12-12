@@ -1,0 +1,51 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    background-color: #f9f9ff;
+    color: #161c28;
+    font-family: var(--font-pt-sans), ui-sans-serif, system-ui, sans-serif;
+    font-size: 16px;
+    line-height: 24px;
+  }
+
+  ::selection {
+    background-color: #d9e3f8;
+    color: #273141;
+  }
+
+  :focus-visible {
+    outline: 2px solid #002045;
+    outline-offset: 2px;
+  }
+}
+
+@layer utilities {
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .card-surface {
+    border: 1px solid #c4c6cf;
+    border-radius: 8px;
+    background-color: #ffffff;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}

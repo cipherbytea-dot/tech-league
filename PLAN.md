@@ -82,10 +82,12 @@ Distribusi: **24 subfase dikerjakan AI agent · 3 campuran (1.1, 4.6, 4.7) · 8 
 | 2.3 | Pustaka aturan | B | Aturan tersimpan per skema/tahun/lembaga; percabangan "lewati ekstraksi bila sudah ada" berjalan | APIP | AI agent | ⬜ |
 | 2.4 | Lintas-cek sitasi dua arah | B | `crosscheck_citations` menghasilkan dua daftar (kutipan tanpa pustaka, pustaka tanpa kutipan); terdeteksi seluruhnya pada 20 entri uji; deterministik | APIP | AI agent | ⬜ |
 | 2.5 | Pemeriksaan konsistensi angka | B | `check_numbers` mendeteksi seluruhnya pada 5 draf uji (anggaran, durasi, anggota, kecocokan judul) | APIP | AI agent | ⬜ |
-| 2.6 | Panel pelacakan agen | F | Rencana kerja dan jejak pemanggilan alat terlihat di layar Ruang Kerja | APIP + TEGUH | AI agent | ⬜ |
+| 2.6 | Panel pelacakan agen | F | Rencana kerja dan jejak pemanggilan alat terlihat di layar Ruang Kerja | APIP + TEGUH | AI agent | 🔄 |
 | 2.7 | Frontend: Beranda | F | Layar sesuai `referensi-ui/`: daftar proyek, skor kesiapan, tenggat | TEGUH | AI agent | ⬜ |
 | 2.8 | Frontend: Buat Proyek | F | Unggah dua berkas + kotak persetujuan data eksplisit (tidak tercentang otomatis) sesuai `referensi-ui/` | TEGUH | AI agent | ⬜ |
 | 2.9 | Frontend: Ruang Kerja | F | Temuan dengan halaman bukti dan label keyakinan; rantai fallback terlihat; sesuai `referensi-ui/` | TEGUH | AI agent | ⬜ |
+
+> 2.6: panel frontend (Ruang Kerja, layar pelacakan, strip rencana, jejak alat, SSE + fallback polling, mode demo) selesai di cabang `feat/panel-pelacakan-agen-2-6`. Status tetap 🔄 sampai APIP memasok medan aditif payload SSE (`progress`, `eta_seconds`, `duration_ms`) dan endpoint `/runs/{id}` hidup.
 
 ### Fase 3 — Mesin Verifikasi Referensi + Dua Layar Persetujuan (Minggu 3, 21–27 Des 2026) · Status: ⬜
 
@@ -167,6 +169,8 @@ Tingkat prioritas (sumber: `PONDASI_PROYEK.md` §Rencana Pengerjaan):
 | 12 Des 2026 | NVIDIA NIM tahap gratis hanya untuk data sintetis; proposal asli wajib lewat penyedia berbayar tanpa pelatihan (misalnya DeepSeek V4.1 Flash) sebelum rilis | NVIDIA API Trial ToS §3.3 mengumpulkan User Content dan Generated Content "to improve NVIDIA products and services, including AI models"; laman model menyatakan "Trial use only — do not submit personal or confidential data". Janji antarmuka "proposal Anda tidak dipakai untuk melatih model AI" hanya benar pada jalur berbayar, jadi jalur gratis ditandai `LLM_DATA_POLICY=synthetic_only` (dirinci di `docs/KONTRAK_API.md` §11) |
 | 12 Des 2026 | 1.4 ditutup tanpa proteksi cabang `main`; kriteria diselaraskan dengan `AGENTS.md` §6 butir 5 (opsional-disarankan) | Remote terpasang, push pertama oleh pengguna, dan riwayat bebas rahasia sudah terverifikasi lewat GitHub API dan `git ls-remote`; proteksi tidak menahan 1.5. Risiko force push dicatat di §7, dan proteksi tetap dapat dinyalakan kapan saja tanpa mengubah kode |
 | 12 Des 2026 | Fixtures sintetis dibangkitkan `scripts/generate_fixtures.py` dan diverifikasi `make seed`; `make seed` memuat katalog fixtures ke SQLite `fixtures/.seed/`, bukan ke 17 tabel produk | Skema produk baru dibuat pada Fase 2; katalog mencegah duplikasi model dan tetap memberi satu perintah seed yang berjalan. Berkas biner tidak diedit tangan, sehingga nilai margin/huruf/spasi diketahui persis untuk uji 2.1 |
+| 12 Des 2026 | Panel pelacakan 2.6 memakai SSE lewat `fetch` streaming dengan `Authorization`, sambung ulang `after_seq`, fallback polling, dan mode demo sintetis; ETA serta angka rujukan hanya dari payload event | `EventSource` tidak dapat mengirim header otorisasi. ETA `progress.checked_refs`/`progress.total_refs` dan `duration_ms` adalah medan aditif yang wajib dipasok APIP; frontend tidak mengarang progres |
+| 12 Des 2026 | Frontend 2.6 memakai Next.js 16.5.1, React 19.3.1, Tailwind CSS 3.4.19, dan uji `node:test` + `tsx` | Tailwind v4 dan Vitest 5 menuntut Node 20.19+/22, sedangkan mesin pengembangan Node 20.14; jalur ini menjaga `make check` dan `npm audit` bersih tanpa peringatan engine |
 
 ### 4.1 Ketentuan Data Penyedia Model AI (Fase 1.3)
 
@@ -212,7 +216,8 @@ Diperbarui agent setiap kali push menyentuh sebuah fase. Prosedur push dan check
 | Fase 1 (kontrak API) | `main` | `9f259a0` | 12 Des 2026 | ✅ 1.0.2 tersinkron | Beri tahu TEGUH: kode galat baru `DATA_POLICY_RESTRICTED` |
 | Fase 1 (keputusan model AI, 1.3) | `main` | `9f259a0` | 12 Des 2026 | ✅ tersinkron | — |
 | Fase 1 (setup repo, 1.4) | `main` | `9f259a0` | 12 Des 2026 | ✅ remote + push + riwayat bersih; proteksi cabang opsional belum aktif | Nyalakan proteksi cabang bila diinginkan (§7) |
-| Fase 1 (data dummy, 1.5) | `main` | — | — | 🔄 lokal, menunggu push | Push `main` oleh pengguna |
+| Fase 1 (data dummy, 1.5) | `main` | `1c30ea6` | 12 Des 2026 | ✅ tersinkron | — |
+| Fase 2 (panel pelacakan, 2.6) | `feat/panel-pelacakan-agen-2-6` | `5de4f77` | 12 Des 2026 | ✅ cabang tersinkron; PR belum dibuat | Buat PR dari cabang; tinjau TEGUH; APIP memasok medan payload aditif |
 | Fase 2 (pemeriksaan inti) | — | — | — | ⬜ | — |
 | Fase 3 (verifikasi referensi) | — | — | — | ⬜ | — |
 | Fase 4 (perbaikan + deployment) | — | — | — | ⬜ | — |
