@@ -44,6 +44,8 @@ make dev        # backend :8000, frontend :3000
 
 Buka `http://localhost:3000` dan masuk memakai akun demo di bawah. Perintah lengkap dan jebakan umum: `AGENTS.md` §2.
 
+Selama `backend/` belum ada (Fase 1), target yang tersedia baru `make fixtures` untuk membangkitkan data uji dan `make seed` untuk memuat serta memeriksa `fixtures/`.
+
 ## Variabel Lingkungan
 
 Salin `.env.example` di `backend/` dan `frontend/` menjadi `.env`, lalu isi. Berkas `.env` tidak ikut di-commit.

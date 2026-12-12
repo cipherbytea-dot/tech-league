@@ -5,10 +5,11 @@ fixtures/.seed/
 __pycache__/
 *.py[cod]
 
-# Rahasia lokal
+# Rahasia lokal; contoh tetap dilacak
 .env
-backend/.env
-frontend/.env
+.env.*
+!.env.example
+!**/.env.example
 
 # Node
 node_modules/
