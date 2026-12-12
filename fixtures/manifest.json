@@ -1,0 +1,146 @@
+{
+  "version": 1,
+  "synthetic": true,
+  "generated_by": "scripts/generate_fixtures.py",
+  "scheme": "Hibah Penelitian Pemula Fiktif 2027",
+  "rules": {
+    "paper_size": "A4",
+    "margin_left_cm": 4.0,
+    "margin_top_cm": 3.0,
+    "margin_right_cm": 3.0,
+    "margin_bottom_cm": 3.0,
+    "font_name": "Times New Roman",
+    "font_size_pt": 12,
+    "line_spacing": 1.5,
+    "max_pages": 20,
+    "max_title_words": 20,
+    "max_budget_idr": 50000000,
+    "duration_months": 8,
+    "max_team_members": 3,
+    "min_references": 15
+  },
+  "guide": {
+    "path": "guides/panduan_hibah_pemula_2027_fiktif.pdf",
+    "pages": 2,
+    "sha256": "ab22e23da272b2923f7d5d0b5ae26892293ae8b4f0dcfae9d19394f39bed20e9"
+  },
+  "draft": {
+    "path": "drafts/proposal_fiktif_v1.docx",
+    "sha256": "62a90a01b20e44886517ec7f1539626dd6d083fef8d56b7d06f798de01aac545",
+    "title_word_count": 25,
+    "budget_total_idr": 61000000,
+    "budget_claimed_idr": 62500000,
+    "team_members": 4,
+    "reference_count": 12,
+    "sections": [
+      {
+        "index": 0,
+        "margins_cm": {
+          "top": 3.0,
+          "right": 3.0,
+          "bottom": 3.0,
+          "left": 4.0
+        },
+        "font_name": "Times New Roman",
+        "font_size_pt": 12.0,
+        "line_spacing": 1.5,
+        "compliant": true
+      },
+      {
+        "index": 1,
+        "margins_cm": {
+          "top": 3.0,
+          "right": 3.0,
+          "bottom": 3.0,
+          "left": 3.0
+        },
+        "font_name": "Arial",
+        "font_size_pt": 11.0,
+        "line_spacing": 1.0,
+        "compliant": false,
+        "violations": [
+          "margin_left",
+          "font_name",
+          "font_size",
+          "line_spacing"
+        ]
+      }
+    ],
+    "citations": [
+      "Santoso 2021",
+      "Rahmawati 2020",
+      "Hidayat 2019"
+    ],
+    "citations_without_reference": [
+      "Hidayat 2019"
+    ],
+    "references_without_citation": [
+      "Pratama 2021",
+      "Lestari 2019",
+      "Nugroho 2020",
+      "Wibowo 2022",
+      "Sari 2018",
+      "Kurniawan 2021",
+      "Halim 2020",
+      "Yuliana 2022",
+      "Firmansyah 2019",
+      "Mardiana 2023"
+    ],
+    "expected_findings": [
+      "margin_kiri_bagian_2",
+      "huruf_bagian_2",
+      "spasi_bagian_2",
+      "judul_melebihi_20_kata",
+      "anggaran_melebihi_batas",
+      "rincian_anggaran_tidak_konsisten",
+      "anggota_tim_melebihi_batas",
+      "rujukan_kurang_dari_15",
+      "kutipan_tanpa_rujukan",
+      "rujukan_tanpa_kutipan"
+    ]
+  },
+  "api": [
+    {
+      "path": "api/crossref/01_crossref_200.json",
+      "source": "crossref",
+      "http_status": 200,
+      "url": "https://api.crossref.org/works/10.1234/jmb.2021.001",
+      "sha256": "c5226c789dd5844dd4a9c8c3bac68073a505dd49b2c7ce497b0c4305a6800648"
+    },
+    {
+      "path": "api/crossref/02_crossref_200.json",
+      "source": "crossref",
+      "http_status": 200,
+      "url": "https://api.crossref.org/works/10.5678/jtp.2020.014",
+      "sha256": "6365c0aefac99c27d33c003ad72456bbfc240a570a9cc95d3d605032a8191c41"
+    },
+    {
+      "path": "api/crossref/03_crossref_404.json",
+      "source": "crossref",
+      "http_status": 404,
+      "url": "https://api.crossref.org/works/10.9999/tidak.ada",
+      "sha256": "d2810d8610daf492932255b72130455b122fa22481015aa85121e3a94f62deb2"
+    },
+    {
+      "path": "api/openalex/04_openalex_200.json",
+      "source": "openalex",
+      "http_status": 200,
+      "url": "https://api.openalex.org/works?filter=doi:10.1234/jfk.2021.008",
+      "sha256": "d65bf25ca3daa8191ae7778c32f3593224bf6a79644de74e8aee6c5d024e12ae"
+    },
+    {
+      "path": "api/openalex/05_openalex_200.json",
+      "source": "openalex",
+      "http_status": 200,
+      "url": "https://api.openalex.org/works?search=ketahanan+pangan+pesisir",
+      "sha256": "9c282d1509043f7a8c1c14cafad4c77108902fc9bb3b3fd75d6d768796faf39e"
+    },
+    {
+      "path": "api/doaj/06_doaj_200.json",
+      "source": "doaj",
+      "http_status": 200,
+      "url": "https://doaj.org/api/search/articles/doi%3A10.1234%2Fjfk.2021.008",
+      "sha256": "95c9e4e437dfbcd7b937e33b71cd255df2b55abe4c206fd4f771f4388e31ff4a"
+    }
+  ]
+}

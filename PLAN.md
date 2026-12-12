@@ -69,7 +69,7 @@ Distribusi: **24 subfase dikerjakan AI agent · 3 campuran (1.1, 4.6, 4.7) · 8 
 | 1.2 | Kontrak API & skema basis data | B | `docs/KONTRAK_API.md` berisi skema DB, kontrak antarmuka frontend–backend, parameter dan keluaran 12 alat; disetujui frontend pada hari yang sama | APIP + TEGUH | AI agent | ✅ |
 | 1.3 | Keputusan penyedia model AI | B | Penyedia terpilih; ketentuan penyimpanan datanya sudah dibaca dan dicatat di Log Keputusan | APIP | Manusia | ✅ |
 | 1.4 | Setup repositori GitHub | L | Remote terpasang, push pertama `main` oleh pengguna, riwayat publik tanpa rahasia; proteksi cabang `main` bersifat opsional-disarankan (`AGENTS.md` §6 butir 5) | Pengguna + APIP | Manusia | ✅ |
-| 1.5 | Data dummy minimal | B | `fixtures/` berisi 1 panduan fiktif, 1 draf DOCX fiktif, rekaman respons Crossref/OpenAlex/DOAJ; `make seed` berjalan | APIP | AI agent | ⬜ |
+| 1.5 | Data dummy minimal | B | `fixtures/` berisi 1 panduan fiktif, 1 draf DOCX fiktif, rekaman respons Crossref/OpenAlex/DOAJ; `make seed` berjalan | APIP | AI agent | ✅ |
 | 1.6 | Uji coba sumber metadata | B | Panggilan Crossref dan OpenAlex berhasil diuji; batas laju dan medan penarikan `updated-by`/`update-to` terdokumentasi | APIP | AI agent | ⬜ |
 | 1.7 | Wawancara & persetujuan responden | L | Persetujuan responden terdokumentasi; identitas dianonimkan; responden boleh berhenti kapan saja | TEGUH | Manusia | ⬜ |
 
@@ -166,6 +166,7 @@ Tingkat prioritas (sumber: `PONDASI_PROYEK.md` §Rencana Pengerjaan):
 | 12 Des 2026 | Penyedia model AI: NVIDIA NIM tahap gratis (`build.nvidia.com` API Catalog), model `NVIDIA-Nemotron-3.5-Lightning-30B-A3B-NVFP4`, diakses lewat `LLM_BASE_URL`/`LLM_API_KEY`/`LLM_MODEL` | Gratis untuk pengembangan dan demo lomba; endpoint bergaya OpenAI sehingga `ReasoningProvider` dapat ditukar tanpa mengubah agen; menutup penundaan 12 Des pada Fase 1.3 |
 | 12 Des 2026 | NVIDIA NIM tahap gratis hanya untuk data sintetis; proposal asli wajib lewat penyedia berbayar tanpa pelatihan (misalnya DeepSeek V4.1 Flash) sebelum rilis | NVIDIA API Trial ToS §3.3 mengumpulkan User Content dan Generated Content "to improve NVIDIA products and services, including AI models"; laman model menyatakan "Trial use only — do not submit personal or confidential data". Janji antarmuka "proposal Anda tidak dipakai untuk melatih model AI" hanya benar pada jalur berbayar, jadi jalur gratis ditandai `LLM_DATA_POLICY=synthetic_only` (dirinci di `docs/KONTRAK_API.md` §11) |
 | 12 Des 2026 | 1.4 ditutup tanpa proteksi cabang `main`; kriteria diselaraskan dengan `AGENTS.md` §6 butir 5 (opsional-disarankan) | Remote terpasang, push pertama oleh pengguna, dan riwayat bebas rahasia sudah terverifikasi lewat GitHub API dan `git ls-remote`; proteksi tidak menahan 1.5. Risiko force push dicatat di §7, dan proteksi tetap dapat dinyalakan kapan saja tanpa mengubah kode |
+| 12 Des 2026 | Fixtures sintetis dibangkitkan `scripts/generate_fixtures.py` dan diverifikasi `make seed`; `make seed` memuat katalog fixtures ke SQLite `fixtures/.seed/`, bukan ke 17 tabel produk | Skema produk baru dibuat pada Fase 2; katalog mencegah duplikasi model dan tetap memberi satu perintah seed yang berjalan. Berkas biner tidak diedit tangan, sehingga nilai margin/huruf/spasi diketahui persis untuk uji 2.1 |
 
 ### 4.1 Ketentuan Data Penyedia Model AI (Fase 1.3)
 
@@ -211,6 +212,7 @@ Diperbarui agent setiap kali push menyentuh sebuah fase. Prosedur push dan check
 | Fase 1 (kontrak API) | `main` | `9f259a0` | 12 Des 2026 | ✅ 1.0.2 tersinkron | Beri tahu TEGUH: kode galat baru `DATA_POLICY_RESTRICTED` |
 | Fase 1 (keputusan model AI, 1.3) | `main` | `9f259a0` | 12 Des 2026 | ✅ tersinkron | — |
 | Fase 1 (setup repo, 1.4) | `main` | `9f259a0` | 12 Des 2026 | ✅ remote + push + riwayat bersih; proteksi cabang opsional belum aktif | Nyalakan proteksi cabang bila diinginkan (§7) |
+| Fase 1 (data dummy, 1.5) | `main` | — | — | 🔄 lokal, menunggu push | Push `main` oleh pengguna |
 | Fase 2 (pemeriksaan inti) | — | — | — | ⬜ | — |
 | Fase 3 (verifikasi referensi) | — | — | — | ⬜ | — |
 | Fase 4 (perbaikan + deployment) | — | — | — | ⬜ | — |

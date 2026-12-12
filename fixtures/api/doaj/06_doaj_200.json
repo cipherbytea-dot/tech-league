@@ -1,0 +1,49 @@
+{
+  "source": "doaj",
+  "recorded_at": "2026-12-12T00:00:00Z",
+  "synthetic": true,
+  "request": {
+    "url": "https://doaj.org/api/search/articles/doi%3A10.1234%2Fjfk.2021.008"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "total": 1,
+      "page": 1,
+      "pageSize": 1,
+      "results": [
+        {
+          "id": "0000001",
+          "created_date": "2021-05-01T00:00:00Z",
+          "bibjson": {
+            "title": "Perencanaan Biaya Program Pangan",
+            "year": "2021",
+            "author": [
+              {
+                "name": "Budi Santoso"
+              }
+            ],
+            "journal": {
+              "title": "Jurnal Fiktif Kebijakan",
+              "volume": "8",
+              "number": "1",
+              "publisher": "Penerbit Fiktif"
+            },
+            "identifier": [
+              {
+                "type": "doi",
+                "id": "10.1234/jfk.2021.008"
+              }
+            ],
+            "link": [
+              {
+                "type": "fulltext",
+                "url": "https://contoh.invalid/fulltext/1"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,15 @@
+# Hasil seed fixtures, bukan data yang di-commit.
+fixtures/.seed/
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Rahasia lokal
+.env
+backend/.env
+frontend/.env
+
+# Node
+node_modules/
+.next/
