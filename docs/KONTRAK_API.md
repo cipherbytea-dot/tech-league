@@ -903,6 +903,18 @@ data: {"seq":42,"type":"tool_call","tool_name":"measure_format","message":"Mengu
 - Event terakhir bertipe `status` dengan `payload.status` terminal (`completed`, `failed`, `cancelled`, `rejected`).
 - Event **tidak** memuat teks proposal. Maksimum `payload` 4 KB per event.
 
+Medan payload aditif yang dipakai panel pelacakan 2.6 di `frontend/` (usulan TEGUH, menunggu persetujuan APIP sebelum diimplementasikan):
+
+| Jenis event | Medan payload | Arti |
+|---|---|---|
+| `plan` | `step`, `status` | Satu langkah berubah status; `status` salah satu `pending`, `running`, `done`, `skipped` |
+| `tool_call`, `tool_result` | `status`, `duration_ms` | Status panggilan dan durasinya dalam milidetik |
+| `tool_result` | `progress.checked_refs`, `progress.total_refs` | Jumlah rujukan yang sudah diperiksa dan totalnya |
+| `tool_result`, `status` | `eta_seconds` | Perkiraan sisa waktu; `null` atau tidak ada berarti UI tidak menampilkan ETA |
+| `gate` | `gate` | `1` untuk gerbang pengusul, `2` untuk gerbang peninjau |
+
+Bila medan ini tidak ada, frontend menyembunyikan bagian terkait dan tidak mengarang nilai progres.
+
 #### `POST /runs/{run_id}/stream-token`
 
 Pemilik atau peninjau yang ditugaskan. Membuat token sementara untuk `EventSource`.
