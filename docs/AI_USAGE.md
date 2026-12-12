@@ -1,0 +1,16 @@
+# AI_USAGE.md — Telisik
+
+Catatan pemakaian asisten AI selama pengembangan, untuk deklarasi pada Surat Pernyataan Orisinalitas dan pitch deck Final (`AGENTS.md` §6, `PLAN.md` subfase 5.3).
+
+## Aturan
+
+- Setiap pemakaian asisten AI dicatat pada tabel di bawah: tanggal, subfase, alat, pekerjaan, dan bentuk peninjauan manusia.
+- Asisten AI membantu curah gagasan, dokumentasi, penelusuran galat, dan penulisan kode. Keputusan lingkup, kredensial, persetujuan gerbang, dan penandatanganan dokumen tetap milik manusia.
+- Semua kode dan dokumen yang dihasilkan wajib dipahami anggota yang tampil pada Final (`PONDASI_PROYEK.md` §Rencana Pengerjaan).
+- Catatan ini tidak memuat isi proposal atau data pribadi.
+
+## Catatan Pemakaian
+
+| Tanggal | Subfase | Alat | Pekerjaan | Peninjauan manusia |
+|---|---|---|---|---|
+| 12 Des 2026 | 1.2 | opencode (asisten coding) | Menyusun draf `docs/KONTRAK_API.md`: konvensi, skema 17 tabel, kontrak endpoint, 12 alat, state agen, semantik gerbang; memperbarui status di `PLAN.md` | Draf disetujui APIP; menunggu review TEGUH untuk sisi frontend |
