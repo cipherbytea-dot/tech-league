@@ -1,0 +1,207 @@
+# PLAN.md — Telisik
+
+Sumber kebenaran untuk jadwal, fase, status, log keputusan, dan pemotongan lingkup. Diperbarui setiap akhir sesi oleh agent yang mengerjakan (aturan lengkap: `AGENTS.md`). README tidak berisi informasi status; semua status hidup di berkas ini.
+
+**Cara baca status:** ⬜ belum mulai · 🔄 sedang berjalan · ✅ selesai · ⚠️ molor atau terblokir.
+
+**Cara baca penomoran:** proyek dibagi menjadi **Fase 1 sampai 5** (satu fase per minggu pengerjaan). Setiap fase dipecah menjadi **subfase bernomor** (`1.1`, `1.2`, …) sebagai unit kerja terkecil yang dilaporkan. Setiap subfase punya satu kriteria selesai yang terukur, satu pemilik (anggota tim penanggung jawab review), satu **jalur** kerja (`B`, `F`, `L` — lihat Peta Jalur di §2), dan satu penanda **pengerja** (AI agent / AI + manusia / Manusia).
+
+**Aturan perubahan:** mengubah lingkup, menambah fitur, menggeser tanggal fase, atau mengubah nomor subfase wajib ditulis di Log Keputusan (tanggal, keputusan, alasan). Tanpa entri di sana, perubahan tidak sah. Lingkup kanonik di bawah dilindungi `AGENTS.md` §5.
+
+---
+
+## 1. Lingkup Kanonik (terkunci)
+
+| Kanonik | Nilai |
+|---|---|
+| Fitur utama | 5 (pengukuran berkas asli, pemeriksaan kepatuhan & konsistensi, verifikasi referensi berlapis, perbaikan tereksekusi + persetujuan dua peran, memori versi & pemantauan pascapengajuan) |
+| Alat agen | 12 kanonik: `read_document`, `measure_format`, `build_checklist`, `check_compliance`, `crosscheck_citations`, `check_numbers`, `query_crossref`, `query_openalex`, `query_doaj`, `find_replacement`, `write_revision`, `send_package` (plus satu penjadwal pemantauan di luar jumlah kanonik) |
+| Kendali manusia | 1 persetujuan pemrosesan data + 2 gerbang (Gerbang 1 pengusul per temuan, Gerbang 2 peninjau untuk pengiriman) |
+| Status referensi | 3: `verified` hijau, `review` kuning, `problem` merah |
+| Kelas temuan | 2: penggugur, catatan |
+| Retensi data | 7 hari, hapus otomatis |
+| Pelanggan utama | Peneliti pemula (dosen muda / mahasiswa pascasarjana), satu proposal hibah pemula |
+| Layanan verifikasi | Crossref → OpenAlex → DOAJ (rantai fallback), Retraction Watch via Crossref |
+
+Detail alasan dan pemetaan kriteria penilaian: `PONDASI_PROYEK.md`.
+
+---
+
+## 2. Fase Pengerjaan
+
+### Peta Jalur Pengerjaan
+
+Proyek berjalan di **tiga jalur paralel**. Mayoritas pengerjaan adalah **non-UI**: 29 dari 35 subfase berada di jalur backend/agen dan lintas — UI hanya 6 subfase (lima layar + panel pelacakan), karena antarmuka Telisik memang ringkas dan mengikuti desain yang sudah jadi di `referensi-ui/`. Tulang punggung proyek adalah mesin pemeriksaan dan mesin verifikasi di jalur `B`.
+
+| Jalur | Kode | Isi | Pemilik | Jumlah subfase |
+|---|---|---|---|---|
+| Backend & Agen (non-UI) | `B` | Mesin pemeriksaan (pengukuran DOCX/PDF, lintas-cek sitasi, konsistensi angka), pustaka aturan, mesin verifikasi referensi (rantai tiga sumber, kecocokan metadata, status penarikan), triase & skor, pelacak tenggat, perbaikan tereksekusi, dua gerbang persetujuan, memori antarversi, pemantauan pascapengajuan | APIP | 19 |
+| Frontend & Antarmuka (UI) | `F` | Lima layar Next.js + panel pelacakan agen; implementasi mengikuti `referensi-ui/` dan `DESIGN.md` | TEGUH | 6 |
+| Lintas & Non-Teknis | `L` | Dokumen root, repositori GitHub, wawancara, deployment, pengujian menyeluruh, proposal/poster/video, finalisasi | Semua / Anggota 3 & 4 | 10 |
+
+Rincian jalur `B` per fase: Fase 1 → 1.2, 1.3, 1.5, 1.6 · Fase 2 → 2.1–2.5 · Fase 3 → 3.1–3.5 · Fase 4 → 4.1–4.5.
+Rincian jalur `F`: 2.6 panel agen, 2.7 Beranda, 2.8 Buat Proyek, 2.9 Ruang Kerja, 3.6 Gerbang Persetujuan, 3.7 Riwayat.
+Rincian jalur `L`: 1.1, 1.4, 1.7, 4.6, 4.7, 4.8, 5.1–5.4.
+
+**Kolom Pengerja** pada setiap tabel subfase menandai siapa yang melaksanakan pekerjaan:
+
+- **AI agent** — agent coding menulis kode dan data di cabang, push ke GitHub tiap sesi (`AGENTS.md` §6); **wajib ditinjau manusia sesuai jalur (APIP/TEGUH), dan agent tidak pernah merge sendiri**.
+- **AI + manusia** — AI menyiapkan atau menjalankan sebagian; manusia melakukan bagian yang menyangkut kredensial, keputusan, atau penilaian.
+- **Manusia** — sepenuhnya manusia; agent hanya boleh membantu persiapan bila diminta.
+
+Distribusi: **24 subfase dikerjakan AI agent · 3 campuran (1.1, 4.6, 4.7) · 8 sepenuhnya manusia**. Batas yang tidak pernah berubah: AI tidak pernah memberi persetujuan gerbang, tidak pernah menyentuh kredensial, tidak pernah menandatangani dokumen lomba, dan tidak pernah meng-merge pull request sendiri.
+
+### Ringkasan Fase
+
+| Fase | Minggu | Tanggal | Fokus | Status |
+|---|---|---|---|---|
+| Fase 1 | 1 | 7–13 Des 2026 | Fondasi sistem non-UI: kontrak API, skema DB, repo GitHub, data dummy, uji coba API | 🔄 |
+| Fase 2 | 2 | 14–20 Des 2026 | Mesin pemeriksaan backend (5 pemeriksa) + tiga layar awal | ⬜ |
+| Fase 3 | 3 | 21–27 Des 2026 | Mesin verifikasi referensi backend + dua layar persetujuan | ⬜ |
+| Fase 4 | 4 | 28 Des 2026–3 Jan 2027 | Perbaikan tereksekusi, dua gerbang, memori & pemantauan, rilis | ⬜ |
+| Fase 5 | 5 | 4–6 Jan 2027 | Finalisasi dan pengumpulan | ⬜ |
+
+### Fase 1 — Fondasi Sistem & Data (non-UI) (Minggu 1, 7–13 Des 2026) · Status: 🔄
+
+| No | Subfase | Jalur | Kriteria selesai | Pemilik | Pengerja | Status |
+|---|---|---|---|---|---|---|
+| 1.1 | Dokumen root & acuan visual | L | PONDASI_PROYEK.md, AGENTS.md, PLAN.md, DESIGN.md, README.md siap; 32 render resmi tersedia di `referensi-ui/` (25 desktop, 7 seluler 390px) | APIP + TEGUH | AI + manusia | ✅ |
+| 1.2 | Kontrak API & skema basis data | B | `docs/KONTRAK_API.md` berisi skema DB, kontrak antarmuka frontend–backend, parameter dan keluaran 12 alat; disetujui frontend pada hari yang sama | APIP + TEGUH | AI agent | ⬜ |
+| 1.3 | Keputusan penyedia model AI | B | Penyedia terpilih; ketentuan penyimpanan datanya sudah dibaca dan dicatat di Log Keputusan | APIP | Manusia | ⬜ |
+| 1.4 | Setup repositori GitHub | L | Remote terpasang, push pertama `main` oleh pengguna, proteksi cabang aktif (Checklist Manual `AGENTS.md` §6 selesai) | Pengguna + APIP | Manusia | ⬜ |
+| 1.5 | Data dummy minimal | B | `fixtures/` berisi 1 panduan fiktif, 1 draf DOCX fiktif, rekaman respons Crossref/OpenAlex/DOAJ; `make seed` berjalan | APIP | AI agent | ⬜ |
+| 1.6 | Uji coba sumber metadata | B | Panggilan Crossref dan OpenAlex berhasil diuji; batas laju dan medan penarikan `updated-by`/`update-to` terdokumentasi | APIP | AI agent | ⬜ |
+| 1.7 | Wawancara & persetujuan responden | L | Persetujuan responden terdokumentasi; identitas dianonimkan; responden boleh berhenti kapan saja | TEGUH | Manusia | ⬜ |
+
+### Fase 2 — Mesin Pemeriksaan + Tiga Layar Awal (Minggu 2, 14–20 Des 2026) · Status: ⬜
+
+| No | Subfase | Jalur | Kriteria selesai | Pemilik | Pengerja | Status |
+|---|---|---|---|---|---|---|
+| 2.1 | Pengukuran format DOCX | B | `measure_format` membaca margin/huruf/spasi per bagian dokumen; cocok seluruhnya pada 10 draf uji; uji tanpa jaringan | APIP | AI agent | ⬜ |
+| 2.2 | Pengukuran format PDF | B | Perkiraan dengan label `confidence` perkiraan; pesan pengarahan ke DOCX tampil | APIP | AI agent | ⬜ |
+| 2.3 | Pustaka aturan | B | Aturan tersimpan per skema/tahun/lembaga; percabangan "lewati ekstraksi bila sudah ada" berjalan | APIP | AI agent | ⬜ |
+| 2.4 | Lintas-cek sitasi dua arah | B | `crosscheck_citations` menghasilkan dua daftar (kutipan tanpa pustaka, pustaka tanpa kutipan); terdeteksi seluruhnya pada 20 entri uji; deterministik | APIP | AI agent | ⬜ |
+| 2.5 | Pemeriksaan konsistensi angka | B | `check_numbers` mendeteksi seluruhnya pada 5 draf uji (anggaran, durasi, anggota, kecocokan judul) | APIP | AI agent | ⬜ |
+| 2.6 | Panel pelacakan agen | F | Rencana kerja dan jejak pemanggilan alat terlihat di layar Ruang Kerja | APIP + TEGUH | AI agent | ⬜ |
+| 2.7 | Frontend: Beranda | F | Layar sesuai `referensi-ui/`: daftar proyek, skor kesiapan, tenggat | TEGUH | AI agent | ⬜ |
+| 2.8 | Frontend: Buat Proyek | F | Unggah dua berkas + kotak persetujuan data eksplisit (tidak tercentang otomatis) sesuai `referensi-ui/` | TEGUH | AI agent | ⬜ |
+| 2.9 | Frontend: Ruang Kerja | F | Temuan dengan halaman bukti dan label keyakinan; rantai fallback terlihat; sesuai `referensi-ui/` | TEGUH | AI agent | ⬜ |
+
+### Fase 3 — Mesin Verifikasi Referensi + Dua Layar Persetujuan (Minggu 3, 21–27 Des 2026) · Status: ⬜
+
+| No | Subfase | Jalur | Kriteria selesai | Pemilik | Pengerja | Status |
+|---|---|---|---|---|---|---|
+| 3.1 | Rantai fallback tiga sumber | B | Crossref → OpenAlex → DOAJ berjalan; penurunan kuning palsu minimal 30 persen pada 20 referensi uji | APIP | AI agent | ⬜ |
+| 3.2 | Kecocokan metadata | B | Ketiganya referensi uji yang memakai identitas asli milik artikel lain tertandai Perlu Ditinjau | APIP | AI agent | ⬜ |
+| 3.3 | Status penarikan artikel | B | Medan `updated-by`/`update-to` terbaca; referensi ditarik tampil merah "ditarik oleh penerbit" | APIP | AI agent | ⬜ |
+| 3.4 | Triase & skor kesiapan | B | Temuan terpisah penggugur/catatan; skor "3 penggugur · 5 catatan" tampil | APIP | AI agent | ⬜ |
+| 3.5 | Pelacak tenggat | B | Hitung mundur per skema memakai zona waktu WIB, beserta jumlah penggugur yang belum beres | TEGUH | AI agent | ⬜ |
+| 3.6 | Frontend: Gerbang Persetujuan | F | Menerima/menyunting/menolak per temuan satu per satu + diff versi, sesuai `referensi-ui/` | TEGUH | AI agent | ⬜ |
+| 3.7 | Frontend: Riwayat | F | Jejak audit tanpa isi proposal + progres antarversi, sesuai `referensi-ui/` | TEGUH | AI agent | ⬜ |
+
+**Batas internal fase ini:** pembekuan fitur internal 30 Des 2026. Setelah tanggal itu hanya perbaikan cacat.
+
+### Fase 4 — Perbaikan Tereksekusi, Kendali Manusia & Rilis (Minggu 4, 28 Des 2026–3 Jan 2027) · Status: ⬜
+
+| No | Subfase | Jalur | Kriteria selesai | Pemilik | Pengerja | Status |
+|---|---|---|---|---|---|---|
+| 4.1 | Perbaikan tereksekusi & tampilan diff | B+F | `write_revision` menulis berkas versi baru tanpa menimpa asli (APIP); komponen diff v(n)→v(n+1) di layar (TEGUH, terhubung layar 3.6) | APIP + TEGUH | AI agent | ⬜ |
+| 4.2 | Gerbang 1 | B | Pengusul menerima/menolak/menyunting per temuan; node dilarang menulis permanen sebelum `approvals` terisi (jeda LangGraph) | APIP | AI agent | ⬜ |
+| 4.3 | Gerbang 2 & pengiriman | B | Peninjau mengotorisasi; `send_package` mengirim ke kotak uji milik tim hanya setelah otorisasi | APIP | AI agent | ⬜ |
+| 4.4 | Memori antarversi | B | Unggah v1→v3: jumlah temuan menurun dan tercatat (terhubung subfase 3.4) | APIP | AI agent | ⬜ |
+| 4.5 | Pemantauan pascapengajuan | B | Penjadwal memanggil ulang `query_crossref`; peringatan tampil bila artikel kemudian ditarik | APIP | AI agent | ⬜ |
+| 4.6 | Deployment | L | Vercel (frontend) + Railway (backend) hidup; rute pratinjau baca-saja tanpa login untuk QR poster | TEGUH | AI + manusia | ⬜ |
+| 4.7 | Pengujian menyeluruh | L | `make check` hijau; uji asap manual dari perangkat dan jaringan lain; perilaku gerbang tanpa persetujuan tertutup uji | Semua | AI + manusia | ⬜ |
+| 4.8 | Proposal, poster, video | L | Video 90 d–3 mnt 720p satu take dengan alur wajib Bagian 12; proposal dan poster final | Anggota 3 & 4 | Manusia | ⬜ |
+
+### Fase 5 — Finalisasi (Minggu 5, 4–6 Jan 2027) · Status: ⬜
+
+| No | Subfase | Jalur | Kriteria selesai | Pemilik | Pengerja | Status |
+|---|---|---|---|---|---|---|
+| 5.1 | Verifikasi tautan & akun demo | L | Tautan deployment, akun demo dua peran, dan seluruh tautan terverifikasi; QR poster aktif | Anggota 3 & 4 | Manusia | ⬜ |
+| 5.2 | Daftar periksa privasi & lisensi | L | Seluruh daftar periksa privasi/keamanan `PONDASI_PROYEK.md` ✅; inventaris lisensi lengkap, tidak ada yang ditebak | Semua | Manusia | ⬜ |
+| 5.3 | Surat orisinalitas | L | Surat Pernyataan Orisinalitas + deklarasi pemakaian AI (`docs/AI_USAGE.md`) siap | Anggota 3 & 4 | Manusia | ⬜ |
+| 5.4 | Pengumpulan | L | Berkas dan tautan terkumpul sebelum 6 Januari 2027 pukul 23.59 WIB | Semua | Manusia | ⬜ |
+
+---
+
+## 3. Prioritas dan Urutan Pemotongan Lingkup
+
+Tingkat prioritas (sumber: `PONDASI_PROYEK.md` §Rencana Pengerjaan):
+
+| Tingkat | Isi | Perlakuan |
+|---|---|---|
+| Inti | Pengukuran berkas, pustaka aturan, lintas-cek sitasi, pemeriksaan angka, verifikasi Crossref & OpenAlex, kecocokan metadata, triase, perbaikan tereksekusi, dua gerbang persetujuan, memori versi | Wajib selesai |
+| Pendukung | DOAJ sebagai sumber ketiga, pelacak tenggat, pemantauan pascapengajuan, ekspor laporan ber-tanggal | Setelah inti stabil |
+| Roadmap | Mode institusi, matriks keterlacakan, peran ketiga, OCR | Tidak dibangun, cukup rancangan |
+
+**Urutan pemotongan bila molor** (potong dari atas, satu langkah per keputusan tercatat di Log Keputusan):
+
+1. Roadmap tidak pernah dibangun (sudah pasti).
+2. Pendukung: ekspor laporan ber-tanggal → DOAJ (kembali ke rantai dua sumber) → pemantauan pascapengajuan (4.5) → pelacak tenggat (3.5).
+3. Penyederhanaan Inti terakhir: batasi `write_revision` pada margin + jenis/ukuran huruf + spasi; sisanya jadi saran tanpa eksekusi.
+4. **Tidak boleh dipotong dalam kondisi apa pun:** dua gerbang persetujuan (4.2, 4.3 — bobot kriteria 25 persen), status referensi tiga keadaan, penafian pada laporan, retensi 7 hari.
+5. Batas pemotongan terakhir: 27 Des 2026 (akhir Fase 3). Setelah pembekuan internal 30 Des, hanya perbaikan cacat.
+6. Jalur `F` tidak pernah dipotong seluruhnya: lima layar adalah syarat produk (Bagian 8.1). Yang dapat dipangkas hanya perhiasan visual, bukan layar atau alur.
+
+---
+
+## 4. Log Keputusan
+
+| Tanggal | Keputusan | Alasan |
+|---|---|---|
+| 8 Des 2026 | Backend FastAPI + LangGraph; frontend Next.js (TypeScript) | Ekosistem pengolahan dokumen Python paling matang; jeda dan persetujuan bawaan LangGraph |
+| 8 Des 2026 | `pdfplumber` + `python-docx`, bukan PyMuPDF | PyMuPDF berlisensi AGPL; menghindari kewajiban membuka kode di repositori publik |
+| 8 Des 2026 | Garuda tidak dipakai sebagai sumber verifikasi | Tanpa API resmi; pengikisan melanggar ketentuan situs |
+| 9 Des 2026 | Rantai verifikasi tiga sumber Crossref → OpenAlex → DOAJ | Menurunkan "kuning palsu" referensi lokal (target tolok ukur: ≥30 persen) |
+| 10 Des 2026 | Pengelola paket Python `uv` + Makefile; titik masuk `app.main:app` | Menggantikan pip/venv dan `uvicorn main:app` pada dokumen lama (lihat `AGENTS.md` §2) |
+| 11 Des 2026 | Pemotongan jadwal internal: pembekuan fitur 30 Des 2026 | Menyisakan waktu pengujian; tenggat resmi tetap 6 Jan 2027 23.59 WIB |
+| 12 Des 2026 | `DESIGN.md` = sistem desain visual yang merujuk `referensi-ui/`; kontrak teknis dipindah ke `docs/KONTRAK_API.md` (Fase 1.2) | Menyelesaikan tumpang tindih peran dokumen; pointer di `AGENTS.md` §7 sudah disesuaikan |
+| 12 Des 2026 | Model AI ditunda sampai ketentuan penyimpanan data penyedia diperiksa | Persyaratan privasi `AGENTS.md` §5; keputusan dijadwalkan pada Fase 1.3 |
+| 12 Des 2026 | Struktur PLAN.md berupa Fase 1–5 dengan subfase `N.M` (35 subfase) | Unit kerja terkecil yang dilaporkan agent setiap sesi; nomor subfase dirujuk lintas bagian |
+| 12 Des 2026 | Kolom jalur `B`/`F`/`L` pada setiap subfase + Peta Jalur Pengerjaan; nomor subfase tidak berubah | Menegaskan distribusi kerja: 19 backend/agen, 6 UI, 10 lintas — UI bukan pusat PLAN; judul fase sebelumnya ("+ 3 layar") menonjolkan UI dan menyesatkan |
+| 12 Des 2026 | Kolom Pengerja (AI agent / AI + manusia / Manusia) pada setiap subfase; distribusi 24 / 3 / 8 | Menegaskan batas peran: AI menulis kode lewat review manusia (`AGENTS.md` §6, tanpa merge sendiri); kredensial, keputusan gerbang, interaksi responden, dan dokumen lomba selalu manusia; syarat lomba wajib mampu menjelaskan kode |
+
+---
+
+## 5. Definition of Done (per pull request)
+
+- `make check` hijau (ruff, pytest, ESLint, tsc, build frontend).
+- Perilaku baru punya uji; perbaikan galat punya uji yang gagal sebelum perbaikan.
+- Pemeriksaan deterministik murni: tanpa jaringan, tanpa model AI; layanan luar memakai rekaman `fixtures/`.
+- Tanpa rahasia pada perubahan maupun riwayat; tanpa isi proposal di log.
+- Kontrak tidak berubah, atau berubah di `docs/KONTRAK_API.md` dan diberitahukan ke frontend pada hari yang sama.
+- Temuan baru memuat halaman bukti dan `confidence`; teks antarmuka memakai bahasa indikasi.
+- Alur demo utama tetap berjalan; lisensi dependensi baru dicatat; `docs/AI_USAGE.md` terisi.
+- Pull request ditinjau dan di-merge manusia sesuai jalur (APIP/TEGUH); agent tidak pernah merge sendiri.
+- Status subfase dan jalur terkait pada §2 diperbarui.
+- Hasil kerja sudah didorong ke GitHub (aturan `AGENTS.md` §6 Sinkronisasi GitHub).
+
+---
+
+## 6. Sinkronisasi GitHub per Fase
+
+Diperbarui agent setiap kali push menyentuh sebuah fase. Prosedur push dan checklist manual pengguna ada di `AGENTS.md` §6 Sinkronisasi GitHub.
+
+| Fase | Cabang / PR utama | Commit terakhir (SHA) | Tanggal push | Status | Aksi manual pengguna tersisa |
+|---|---|---|---|---|---|
+| Fase 1 (dokumen root) | `docs/perbarui-kontrak` | — | — | ⬜ belum didorong | Setup remote + autentikasi + push pertama `main` (Checklist Manual) |
+| Fase 1 (kontrak API) | — | — | — | ⬜ | — |
+| Fase 2 (pemeriksaan inti) | — | — | — | ⬜ | — |
+| Fase 3 (verifikasi referensi) | — | — | — | ⬜ | — |
+| Fase 4 (perbaikan + deployment) | — | — | — | ⬜ | — |
+
+---
+
+## 7. Risiko dan Mitigasi
+
+| Risiko | Dampak | Mitigasi |
+|---|---|---|
+| Batas laju Crossref/OpenAlex/DOAJ | Verifikasi melambat atau ditolak | Antrean + cache + `CROSSREF_MAILTO`/`OPENALEX_MAILTO`, jeda adaptif; uji coba di Fase 1.6 |
+| Pengukuran PDF hanya perkiraan | Temuan format PDF kurang dapat dipercaya | Label `confidence` perkiraan (Fase 2.2), arahkan pengguna ke DOCX, ambang toleransi |
+| Model AI belum ditentukan | Fase 1.3 terhambat di bagian penalaran agen | Kerjakan pemeriksaan deterministik lebih dulu; keputusan penyedia di Fase 1.3 dengan cek ketentuan data |
+| Progres molor | Fitur inti tidak tuntas | Urutan pemotongan §3; keputusan potong dicatat di Log Keputusan |
+| Anggota 3 & 4 belum bernama | Fase 4.8 dan 5.1–5.3 tanpa pemilik jelas | Nama ditetapkan sebelum akhir Fase 1 di `PONDASI_PROYEK.md` §Rencana Pengerjaan |
+| Setup GitHub belum selesai | Hasil sesi tidak tersinkron | Agent menampilkan Checklist Manual `AGENTS.md` §6 dan menyimpan kerja sebagai commit lokal |
+| Jalur B dan F bergantung kontrak | Frontend menunggu backend, atau sebaliknya | Kontrak dikunci di Fase 1.2 (`docs/KONTRAK_API.md`); perubahan kontrak wajib diberitahukan hari yang sama (Definition of Done) |
+| Subfase campuran tertunda bagian manusia | AI selesai tapi subfase tidak bisa ditandai ✅ | Bagian manusia pada 4.6 dan 4.7 dijadwalkan bersamaan; agent menandai 🔄 dengan catatan bagian manusia yang tersisa |
