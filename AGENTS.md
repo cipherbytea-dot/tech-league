@@ -21,6 +21,11 @@ Struktur repositori, satu repo dengan dua aplikasi:
 
 ```
 telisik/
+  AGENTS.md              aturan kerja dan perintah (acuan utama agent)
+  PLAN.md                jadwal, fase & subfase, status, log keputusan, pemotongan lingkup
+  DESIGN.md              sistem desain antarmuka (acuan visual), merujuk referensi-ui/
+  README.md              ringkasan untuk juri (bukan acuan utama agent)
+  PONDASI_PROYEK.md      blueprint dan strategi kompetisi
   backend/
     app/
       main.py            titik masuk FastAPI
@@ -38,8 +43,9 @@ telisik/
     src/lib/             klien API, tipe dari kontrak, logika bantu
     package.json
     .env.example
+  referensi-ui/          32 render desain antarmuka resmi (25 desktop, 7 seluler 390px)
   fixtures/              data dummy buatan tim dan rekaman respons API
-  docs/                  dokumen pendukung
+  docs/                  dokumen pendukung, termasuk docs/KONTRAK_API.md
   Makefile
 ```
 
@@ -117,10 +123,11 @@ Targetnya kode bersih, mudah dibaca orang lain, dan tetap berkualitas produksi. 
 
 ### Frontend, TypeScript
 
-- Tipe permintaan dan respons diturunkan dari kontrak di DESIGN.md, tidak ditulis ulang manual.
+- Tipe permintaan dan respons diturunkan dari kontrak di `docs/KONTRAK_API.md`, tidak ditulis ulang manual.
 - Komponen maksimal 120 baris. Logika bisnis tinggal di `src/lib/`, bukan di komponen.
 - Tanpa `fetch` langsung di komponen. Pakai lapisan klien di `src/lib/`.
 - Props bertipe eksplisit, hindari `any`.
+- Implementasi lima layar mengikuti `referensi-ui/`: komposisi, warna, tipografi, dan komponen sesuai `DESIGN.md`. Kecocokan visual diukur terhadap gambar render, bukan selera.
 - Tiga status referensi memakai satu komponen badge yang sama di semua layar.
 - Teks antarmuka memakai bahasa indikasi, bukan vonis.
 
@@ -135,7 +142,7 @@ query_crossref         query_openalex         query_doaj
 find_replacement       write_revision         send_package
 ```
 
-Parameter dan keluaran tiap alat ada di DESIGN.md. Menambah alat baru berarti mencatatnya di DESIGN.md, mendaftarkannya pada graf, dan menampilkannya di panel alat agar terlihat pada video.
+Parameter dan keluaran tiap alat ada di `docs/KONTRAK_API.md`. Menambah alat baru berarti mencatatnya di `docs/KONTRAK_API.md`, mendaftarkannya pada graf, dan menampilkannya di panel alat agar terlihat pada video.
 
 State agen minimal memuat: `project_id`, `goal`, `ruleset_id`, `draft_format`, `rules`, `measurements`, `findings`, `references`, `plan`, `proposals`, `approvals`, `artifacts`, `audit`.
 
@@ -160,7 +167,7 @@ Gerbang persetujuan memakai mekanisme jeda LangGraph. Node dilarang menulis perm
 | Margin DOCX ada di pengaturan bagian, bukan paragraf | Baca per bagian dokumen, jangan merata-rata seluruh teks |
 | Margin dan huruf pada PDF hanya perkiraan | Tandai `confidence` perkiraan, arahkan pengguna ke DOCX |
 | Hitung mundur tenggat memakai UTC padahal tenggat WIB | Tetapkan zona waktu WIB pada semua hitung mundur |
-| Layanan surel mode uji membatasi penerima | Pakai kotak uji milik tim, catat batasannya di DESIGN.md |
+| Layanan surel mode uji membatasi penerima | Pakai kotak uji milik tim, catat batasannya di `docs/KONTRAK_API.md` |
 
 Tambahkan satu baris di tabel ini setiap kali kesalahan yang sama terulang.
 
@@ -247,16 +254,50 @@ Daftar periksa sebelum pull request:
 - [ ] `make check` hijau
 - [ ] Ada uji baru untuk perilaku baru, dan uji gagal sebelum perbaikan untuk perbaikan galat
 - [ ] Tidak ada rahasia pada perubahan maupun riwayat
-- [ ] Kontrak tidak berubah, atau sudah diubah di DESIGN.md dan diberitahukan ke frontend pada hari yang sama
+- [ ] Kontrak tidak berubah, atau sudah diubah di `docs/KONTRAK_API.md` dan diberitahukan ke frontend pada hari yang sama
 - [ ] Temuan baru menyertakan halaman bukti dan tingkat keyakinan
 - [ ] Alur demo utama tetap berjalan
 - [ ] Lisensi dependensi baru dicatat
 - [ ] Pemakaian asisten AI dicatat pada `docs/AI_USAGE.md`
-- [ ] Status milestone di PLAN.md diperbarui
+- [ ] Status fase dan subfase terkait di PLAN.md diperbarui
 
 Peninjau: APIP untuk backend dan agen, TEGUH untuk frontend dan antarmuka. Perubahan yang menyentuh alur demo perlu persetujuan penjaminan mutu dari Anggota 3 atau 4. Tidak ada commit langsung ke `main`.
 
 Kepemilikan kode: jangan menerima kode yang tidak bisa Anda jelaskan. Semua anggota yang tampil pada Final wajib mampu menjelaskan kode, alur fitur, arsitektur, dan logika agen. Asisten AI dipakai untuk curah gagasan, dokumentasi, penelusuran galat, dan perapian, dan pemakaiannya wajib dideklarasikan.
+
+### Sinkronisasi GitHub
+
+Setiap sesi coding harus berakhir dengan hasil kerja yang sudah ada di GitHub. Commit lokal saja dianggap pekerjaan belum selesai.
+
+Alur wajib agent pada setiap sesi:
+
+1. `git pull --ff-only` sebelum mulai.
+2. Kerja di cabang sesuai konvensi di atas, commit kecil satu maksud.
+3. Push cabang setiap selesai satu maksud dan sebelum sesi berakhir: `git push -u origin <cabang>`.
+4. Verifikasi push: `git ls-remote origin <cabang>` (atau `gh pr view` bila PR ada), bandingkan SHA lokal dengan remote.
+5. Bila PR baru: buat lewat `gh pr create` dengan deskripsi ringkas yang menautkan fase PLAN.md.
+6. Tutup sesi dengan laporan status memakai format di bawah ini, dan perbarui status subfase serta tabel Sinkronisasi GitHub pada PLAN.md bila fase tersentuh.
+
+Bila push gagal (remote belum diatur, kredensial tidak tersedia, atau jaringan): commit lokal agar kerja tidak hilang, jangan mencoba mengakali autentikasi, lalu tampilkan Checklist Manual kepada pengguna dan berhenti sampai pengguna menyelesaikannya.
+
+Checklist Manual (dikerjakan pengguna sekali di awal proyek; hanya pengguna yang bisa melakukannya karena menyangkut kredensial):
+
+1. Buat repositori GitHub kosong bernama `telisik` (publik, sesuai ketentuan lomba).
+2. Atur remote: `git remote add origin git@github.com:<user>/telisik.git` (atau URL HTTPS).
+3. Siapkan autentikasi push: kunci SSH (`ssh-keygen`, lalu daftarkan di GitHub) atau Personal Access Token dengan hak repo, atau `gh auth login`.
+4. Push pertama cabang `main` dilakukan pengguna sendiri: `git push -u origin main`.
+5. Aktifkan proteksi cabang `main` agar perubahan hanya masuk lewat pull request (opsional, disarankan).
+
+Dilarang selama sinkronisasi: force push, menulis ulang riwayat cabang publik, mem-push ke repositori milik orang lain, dan menaruh kredensial di perintah, berkas, atau pesan commit.
+
+Laporan akhir sesi (tempel di akhir jawaban agent):
+
+```
+Status sinkronisasi GitHub
+| Cabang | Commit terakhir (SHA) | Didorong | PR | Aksi manual tersisa |
+|---|---|---|---|---|
+| feat/ukur-margin-docx | a1b2c3d | ya | #12 | tidak ada |
+```
 
 ## 7. Pointer ke Dokumen Lebih Dalam
 
@@ -264,12 +305,13 @@ Buka hanya yang relevan dengan tugas saat ini.
 
 | Path | Buka saat |
 |---|---|
-| `DESIGN.md` | butuh arsitektur, skema basis data, kontrak antarmuka, parameter dua belas alat, sistem desain antarmuka |
-| `PLAN.md` | butuh jadwal, pemilik, status milestone, log keputusan, urutan pemotongan lingkup |
+| `AGENTS.md` | berkas ini; aturan kerja, perintah, konvensi, dan sinkronisasi GitHub |
+| `PLAN.md` | butuh jadwal, pemilik, status fase dan subfase, log keputusan, urutan pemotongan lingkup |
+| `DESIGN.md` | butuh sistem desain antarmuka: token warna, tipografi, komponen, dan acuan visual 32 layar di `referensi-ui/` |
+| `docs/KONTRAK_API.md` | butuh arsitektur, skema basis data, kontrak antarmuka, dan parameter dua belas alat (dibuat pada Minggu 1; sampai berkas itu ada, keputusan kontrak dicatat di PLAN.md log keputusan) |
 | `PONDASI_PROYEK.md` | akan mengubah lingkup, fitur, atau menyangkut alasan dan bobot penilaian |
-| `README.md` | menyusun sembilan komponen wajib untuk juri |
+| `README.md` | menyusun sembilan komponen wajib untuk juri; bukan acuan utama agent |
 | `backend/.env.example`, `frontend/.env.example` | butuh daftar variabel lingkungan |
 | `fixtures/` | butuh data dummy atau rekaman respons layanan luar |
 | `docs/AI_USAGE.md` | mencatat pemakaian asisten AI untuk deklarasi |
 | `docs/DEMO_SCRIPT.md` | menyusun atau merekam video demonstrasi |
-

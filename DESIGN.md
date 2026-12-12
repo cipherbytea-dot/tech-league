@@ -1,6 +1,12 @@
+---
+version: "1.0.0"
+name: "Telisik — Meja Audit Akademik"
+description: "Sistem desain bergaya editorial & preflight precision untuk Telisik, aplikasi web pemeriksaan kepatuhan proposal hibah dan verifikasi referensi berbasis agen AI, mencakup 32 layar hasil ekspor Stitch (desktop + seluler 390px) yang dipratinjau sebagai render di folder referensi-ui/."
+---
+
 # Telisik — Meja Audit Akademik
 
-> Struktur file ini mengikuti spesifikasi kanonik **DESIGN.md** (front matter YAML + urutan 10 seksi resmi; nama seksi dipertahankan dalam istilah aslinya karena merupakan bagian dari standar). Sumber struktur: `google-labs-code/design.md` — lihat daftar referensi di bagian akhir. Seluruh nilai token disalin persis dari design system yang Anda siapkan (`telisik_design_system.md`) dan diverifikasi terhadap 32 layar hasil ekspor Stitch. Setiap layar dipratinjau sebagai hasil render di `@screenshots/` (desktop 1440px, seluler 390px).
+> Struktur file ini mengikuti spesifikasi kanonik **DESIGN.md** (front matter YAML + urutan 10 seksi resmi; nama seksi dipertahankan dalam istilah aslinya karena merupakan bagian dari standar). Sumber struktur: `google-labs-code/design.md` — lihat daftar referensi di bagian akhir. Seluruh nilai token disalin persis dari design system yang Anda siapkan (`telisik_design_system.md`) dan diverifikasi terhadap 32 layar hasil ekspor Stitch. Setiap layar dipratinjau sebagai hasil render di `@referensi-ui/` (desktop 1440px, seluler 390px).
 
 ## Overview
 
@@ -10,7 +16,9 @@ Desain ini menolak trope generik "AI SaaS": tanpa gradien ungu-ke-biru, tanpa pe
 
 **Produk & pengguna.** Telisik memeriksa kepatuhan proposal hibah (format, angka & sitasi, daftar pustaka 15 rujukan) dan mengelola persetujuan berkas akhir melalui tiga peran: **Pengusul** (peneliti yang mengunggah proposal), **Peninjau** (pemeriksa yang mengotorisasi pengiriman), dan **Tamu** (pratinjau baca-saja melalui tautan/QR tanpa login). Data pengguna disimpan otomatis selama 7 hari dan tidak melatih model AI.
 
-**Arah visual.** "Meja audit arsip": latar kertas dingin `#F9F9FF`, tinta navy Prusia `#002045`, tipografi jurnal (PT Serif untuk judul editorial), dan angka bukti dalam monospace tabular. Status verifikasi selalu berpasangan container–on-container agar pemindaian risiko terbaca instan. Seluruh 32 layar dirender apa adanya dari berkas ekspor Stitch dan dibekukan sebagai gambar di `@screenshots/` dengan penomoran urut alur (`01-…` s.d. `32-…`).
+**Arah visual.** "Meja audit arsip": latar kertas dingin `#F9F9FF`, tinta navy Prusia `#002045`, tipografi jurnal (PT Serif untuk judul editorial), dan angka bukti dalam monospace tabular. Status verifikasi selalu berpasangan container–on-container agar pemindaian risiko terbaca instan. Seluruh 32 layar dirender apa adanya dari berkas ekspor Stitch dan dibekukan sebagai gambar di `@referensi-ui/` dengan penomoran urut alur (`01-…` s.d. `32-…`).
+
+**Acuan visual resmi implementasi.** Folder `referensi-ui/` di root repositori adalah satu-satunya acuan visual yang diikuti agent frontend saat membangun lima layar Next.js. Isinya 32 render resmi (25 desktop pada lebar 1440px dan 7 seluler pada lebar 390px) yang dibuat langsung dari berkas ekspor Stitch; nama berkas `NN-<slug>.png` mengikuti urutan alur. Token di dokumen ini adalah sumber nilai (warna, tipografi, spasi, radius, motion); gambar di `referensi-ui/` adalah sumber komposisi. Pemeriksaan kecocokan visual dilakukan terhadap gambar tersebut, bukan terhadap selera atau memori.
 
 ## Colors
 
@@ -208,7 +216,7 @@ typography:
     letterSpacing: 0px
 ```
 
-Font dimuat via Google Fonts (`PT Sans:wght@400;700`, `PT Serif:wght@400;700`, `Spline Sans Mono:wght@400;500;600`) dan ikon memakai **Material Symbols Outlined** (kecuali ikon sparkle/bot yang dilarang). Seluruh render di `@screenshots/` memakai pemuatan yang sama sehingga skala teks di gambar selalu cocok dengan tabel di atas.
+Font dimuat via Google Fonts (`PT Sans:wght@400;700`, `PT Serif:wght@400;700`, `Spline Sans Mono:wght@400;500;600`) dan ikon memakai **Material Symbols Outlined** (kecuali ikon sparkle/bot yang dilarang). Seluruh render di `@referensi-ui/` memakai pemuatan yang sama sehingga skala teks di gambar selalu cocok dengan tabel di atas.
 
 ## Layout & Spacing
 
@@ -285,18 +293,18 @@ Contoh konsisten dari layar yang disertakan: status pustaka memakai "Ditarik pen
 
 ## Components
 
-Implementasi kanonik komponen hidup di dalam markup ekspor Stitch — setiap layar memuat instance berpenanda `data-component-id="..."` / `data-component-type="..."` / `data-component-variant="..."`. Tabel berikut memetakan komponen ke layar referensinya; buka gambar render pada `@screenshots/` untuk melihat komponen pada konteks aslinya.
+Implementasi kanonik komponen hidup di dalam markup ekspor Stitch — setiap layar memuat instance berpenanda `data-component-id="..."` / `data-component-type="..."` / `data-component-variant="..."`. Tabel berikut memetakan komponen ke layar referensinya; buka gambar render pada `@referensi-ui/` untuk melihat komponen pada konteks aslinya.
 
 | Komponen | Varian | Layar referensi utama |
 | --- | --- | --- |
-| Badge | `badge-numeric`, `badge-success`, `badge-warning`, `badge-error`, `badge-status`, `badge-dot` | `@screenshots/07-beranda_daftar_proyek_tenggat.png`, `@screenshots/14-ruang_kerja_daftar_pustaka_15.png` |
-| Button | `button-primary`, `button-secondary`, `button-primary-disabled`, `button-icon`, `button-with-icon` | `@screenshots/01-masuk_login_telisik.png`, `@screenshots/18-persetujuan_perbandingan_pengesahan.png` |
-| Card | `card-elevated`, `card-action`, `card-interactive` | `@screenshots/07-beranda_daftar_proyek_tenggat.png`, `@screenshots/22-riwayat_versi_pemantauan_jejak_audit.png` |
-| Checkbox | `checkbox-standard`, `checkbox-group` | `@screenshots/12-buat_proyek_unggah_persetujuan_data.png`, `@screenshots/18-persetujuan_perbandingan_pengesahan.png` |
-| Input Field | `input-field-text`, `input-field-icon` | `@screenshots/01-masuk_login_telisik.png`, `@screenshots/03-lupa_kata_sandi_pemulihan_akun.png` |
-| Modal | `modal-standard`, `modal-alert`, `modal-drawer` | `@screenshots/21-persetujuan_otorisasi_peninjau.png`, `@screenshots/05-konfirmasi_keluar_dialog_verifikasi.png`, `@screenshots/16-ruang_kerja_tandai_untuk_revisi.png` |
-| Select | `select-native`, `select-custom` | `@screenshots/02-daftar_buat_akun_telisik.png` |
-| Table | `table-standard`, `table-interactive` | `@screenshots/17-ruang_kerja_sumber_pustaka_tidak_terjangkau.png`, `@screenshots/07-beranda_daftar_proyek_tenggat.png` |
+| Badge | `badge-numeric`, `badge-success`, `badge-warning`, `badge-error`, `badge-status`, `badge-dot` | `@referensi-ui/07-beranda_daftar_proyek_tenggat.png`, `@referensi-ui/14-ruang_kerja_daftar_pustaka_15.png` |
+| Button | `button-primary`, `button-secondary`, `button-primary-disabled`, `button-icon`, `button-with-icon` | `@referensi-ui/01-masuk_login_telisik.png`, `@referensi-ui/18-persetujuan_perbandingan_pengesahan.png` |
+| Card | `card-elevated`, `card-action`, `card-interactive` | `@referensi-ui/07-beranda_daftar_proyek_tenggat.png`, `@referensi-ui/22-riwayat_versi_pemantauan_jejak_audit.png` |
+| Checkbox | `checkbox-standard`, `checkbox-group` | `@referensi-ui/12-buat_proyek_unggah_persetujuan_data.png`, `@referensi-ui/18-persetujuan_perbandingan_pengesahan.png` |
+| Input Field | `input-field-text`, `input-field-icon` | `@referensi-ui/01-masuk_login_telisik.png`, `@referensi-ui/03-lupa_kata_sandi_pemulihan_akun.png` |
+| Modal | `modal-standard`, `modal-alert`, `modal-drawer` | `@referensi-ui/21-persetujuan_otorisasi_peninjau.png`, `@referensi-ui/05-konfirmasi_keluar_dialog_verifikasi.png`, `@referensi-ui/16-ruang_kerja_tandai_untuk_revisi.png` |
+| Select | `select-native`, `select-custom` | `@referensi-ui/02-daftar_buat_akun_telisik.png` |
+| Table | `table-standard`, `table-interactive` | `@referensi-ui/17-ruang_kerja_sumber_pustaka_tidak_terjangkau.png`, `@referensi-ui/07-beranda_daftar_proyek_tenggat.png` |
 
 Spesifikasi properti varian yang diverifikasi langsung dari markup layar (semua nilai berupa referensi token di atas):
 
@@ -366,74 +374,74 @@ components:
 
 ## Screen Inventory & Flows
 
-> Seksi pelengkap (di luar 10 seksi kanonik) untuk inventaris 32 layar hasil ekspor Stitch. Setiap layar dapat dibuka sebagai gambar render pada `@screenshots/` dengan pola nama `NN-<nama-layar>.png`; penomoran mengikuti urutan alur. Layar dengan kata **dialog/modal** adalah snapshot keadaan terbuka (scrim polos tanpa blur).
+> Seksi pelengkap (di luar 10 seksi kanonik) untuk inventaris 32 layar hasil ekspor Stitch. Setiap layar dapat dibuka sebagai gambar render pada `@referensi-ui/` dengan pola nama `NN-<nama-layar>.png`; penomoran mengikuti urutan alur. Layar dengan kata **dialog/modal** adalah snapshot keadaan terbuka (scrim polos tanpa blur).
 
 ### 1. Autentikasi & Akses (6 layar)
 
 | Layar | Render | Catatan |
 | --- | --- | --- |
-| Masuk (Login) | `@screenshots/01-masuk_login_telisik.png` | Kartu split diagonal; navigasi ke daftar, lupa sandi, dan beranda |
-| Daftar (Buat Akun) | `@screenshots/02-daftar_buat_akun_telisik.png` | Form registrasi + `select-native` peran/institusi |
-| Lupa Kata Sandi & Pemulihan | `@screenshots/03-lupa_kata_sandi_pemulihan_akun.png` | Panel pemulihan dengan status "tautan terkirim" |
-| Dialog Kebijakan Privasi (Simpan 7 Hari) | `@screenshots/04-dialog_kebijakan_privasi_simpan_7_hari.png` | `modal-standard` kebijakan retensi 7 hari |
-| Dialog Konfirmasi Keluar | `@screenshots/05-konfirmasi_keluar_dialog_verifikasi.png` | `modal-alert` di atas beranda dengan temuan terbuka |
-| Pratinjau Baca-Saja (Tautan & QR Poster) | `@screenshots/06-pratinjau_baca_saja_tautan_qr_code_poster_tanpa_login.png` | Gerbang tamu tanpa login + QR |
+| Masuk (Login) | `@referensi-ui/01-masuk_login_telisik.png` | Kartu split diagonal; navigasi ke daftar, lupa sandi, dan beranda |
+| Daftar (Buat Akun) | `@referensi-ui/02-daftar_buat_akun_telisik.png` | Form registrasi + `select-native` peran/institusi |
+| Lupa Kata Sandi & Pemulihan | `@referensi-ui/03-lupa_kata_sandi_pemulihan_akun.png` | Panel pemulihan dengan status "tautan terkirim" |
+| Dialog Kebijakan Privasi (Simpan 7 Hari) | `@referensi-ui/04-dialog_kebijakan_privasi_simpan_7_hari.png` | `modal-standard` kebijakan retensi 7 hari |
+| Dialog Konfirmasi Keluar | `@referensi-ui/05-konfirmasi_keluar_dialog_verifikasi.png` | `modal-alert` di atas beranda dengan temuan terbuka |
+| Pratinjau Baca-Saja (Tautan & QR Poster) | `@referensi-ui/06-pratinjau_baca_saja_tautan_qr_code_poster_tanpa_login.png` | Gerbang tamu tanpa login + QR |
 
 ### 2. Beranda Pengusul (5 layar)
 
 | Layar | Render | Catatan |
 | --- | --- | --- |
-| Daftar Proyek & Tenggat | `@screenshots/07-beranda_daftar_proyek_tenggat.png` | Tabel `table-interactive` + filter status + tenggat mono |
-| Kondisi Kosong — Belum Ada Proyek | `@screenshots/08-beranda_kondisi_kosong_belum_ada_proyek.png` | Empty state + satu CTA |
-| Status Proyek: Perlu Perbaikan | `@screenshots/09-beranda_perlu_perbaikan.png` | Variasi status temuan penggugur |
-| Status Proyek: Menunggu Peninjau | `@screenshots/10-beranda_menunggu_peninjau.png` | Variasi status antre peninjau |
-| Status Proyek: Terkirim | `@screenshots/11-beranda_terkirim.png` | Variasi status terkirim/final |
+| Daftar Proyek & Tenggat | `@referensi-ui/07-beranda_daftar_proyek_tenggat.png` | Tabel `table-interactive` + filter status + tenggat mono |
+| Kondisi Kosong — Belum Ada Proyek | `@referensi-ui/08-beranda_kondisi_kosong_belum_ada_proyek.png` | Empty state + satu CTA |
+| Status Proyek: Perlu Perbaikan | `@referensi-ui/09-beranda_perlu_perbaikan.png` | Variasi status temuan penggugur |
+| Status Proyek: Menunggu Peninjau | `@referensi-ui/10-beranda_menunggu_peninjau.png` | Variasi status antre peninjau |
+| Status Proyek: Terkirim | `@referensi-ui/11-beranda_terkirim.png` | Variasi status terkirim/final |
 
 ### 3. Buat Proyek & Pemeriksaan Agen (2 layar)
 
 | Layar | Render | Catatan |
 | --- | --- | --- |
-| Buat Proyek — Unggah & Persetujuan Data | `@screenshots/12-buat_proyek_unggah_persetujuan_data.png` | Wizard 4 langkah: info, unggah, cakupan, persetujuan data |
-| Proses Pemeriksaan Agen — Pelacakan Langsung | `@screenshots/13-proses_pemeriksaan_agen_pelacakan_langsung.png` | Timeline agen + jejak pelacakan langsung |
+| Buat Proyek — Unggah & Persetujuan Data | `@referensi-ui/12-buat_proyek_unggah_persetujuan_data.png` | Wizard 4 langkah: info, unggah, cakupan, persetujuan data |
+| Proses Pemeriksaan Agen — Pelacakan Langsung | `@referensi-ui/13-proses_pemeriksaan_agen_pelacakan_langsung.png` | Timeline agen + jejak pelacakan langsung |
 
 ### 4. Ruang Kerja Audit (4 layar)
 
 | Layar | Render | Catatan |
 | --- | --- | --- |
-| Daftar Pustaka (15 Rujukan) | `@screenshots/14-ruang_kerja_daftar_pustaka_15.png` | Tab Temuan (8) / Daftar Pustaka (15); rantai Crossref → OpenAlex → DOAJ |
-| Audit Rantai Referensi | `@screenshots/15-ruang_kerja_audit_rantai_referensi.png` | Bukti per temuan: halaman panduan vs draf, DOI, retraksi |
-| Tandai untuk Revisi (Drawer) | `@screenshots/16-ruang_kerja_tandai_untuk_revisi.png` | `modal-drawer` penandaan temuan + catatan |
-| Sumber Pustaka Tidak Terjangkau (Error) | `@screenshots/17-ruang_kerja_sumber_pustaka_tidak_terjangkau.png` | State gangguan layanan verifikasi + coba ulang |
+| Daftar Pustaka (15 Rujukan) | `@referensi-ui/14-ruang_kerja_daftar_pustaka_15.png` | Tab Temuan (8) / Daftar Pustaka (15); rantai Crossref → OpenAlex → DOAJ |
+| Audit Rantai Referensi | `@referensi-ui/15-ruang_kerja_audit_rantai_referensi.png` | Bukti per temuan: halaman panduan vs draf, DOI, retraksi |
+| Tandai untuk Revisi (Drawer) | `@referensi-ui/16-ruang_kerja_tandai_untuk_revisi.png` | `modal-drawer` penandaan temuan + catatan |
+| Sumber Pustaka Tidak Terjangkau (Error) | `@referensi-ui/17-ruang_kerja_sumber_pustaka_tidak_terjangkau.png` | State gangguan layanan verifikasi + coba ulang |
 
 ### 5. Gerbang Persetujuan (4 layar)
 
 | Layar | Render | Catatan |
 | --- | --- | --- |
-| Persetujuan — Perbandingan & Pengesahan | `@screenshots/18-persetujuan_perbandingan_pengesahan.png` | Diff berkas v2→v3, centang pengusul, gate peninjau |
-| Dialog Unggah PDF Pengesahan & Catatan | `@screenshots/19-persetujuan_unggah_pdf_pengesahan_catatan.png` | `modal-standard` unggah pengesahan + catatan |
-| Persetujuan Tahap 2 — Peran Peninjau | `@screenshots/20-persetujuan_tahap_2_peran_peninjau.png` | Tampilan peran peninjau pada gerbang yang sama |
-| Otorisasi Peninjau (Modal) | `@screenshots/21-persetujuan_otorisasi_peninjau.png` | `modal-standard` otorisasi & buat berkas akhir v3 |
+| Persetujuan — Perbandingan & Pengesahan | `@referensi-ui/18-persetujuan_perbandingan_pengesahan.png` | Diff berkas v2→v3, centang pengusul, gate peninjau |
+| Dialog Unggah PDF Pengesahan & Catatan | `@referensi-ui/19-persetujuan_unggah_pdf_pengesahan_catatan.png` | `modal-standard` unggah pengesahan + catatan |
+| Persetujuan Tahap 2 — Peran Peninjau | `@referensi-ui/20-persetujuan_tahap_2_peran_peninjau.png` | Tampilan peran peninjau pada gerbang yang sama |
+| Otorisasi Peninjau (Modal) | `@referensi-ui/21-persetujuan_otorisasi_peninjau.png` | `modal-standard` otorisasi & buat berkas akhir v3 |
 
 ### 6. Riwayat & Jejak Audit (4 layar)
 
 | Layar | Render | Catatan |
 | --- | --- | --- |
-| Riwayat Versi, Pemantauan & Jejak Audit | `@screenshots/22-riwayat_versi_pemantauan_jejak_audit.png` | Linimasa v1–v3, pemantauan pustaka pasca-kirim, retensi 7 hari |
-| Bandingkan Versi v2 - v3 | `@screenshots/23-riwayat_bandingkan_versi_v2_v3.png` | Diff dua versi berkas |
-| Dialog Konfirmasi Hapus Data Proyek | `@screenshots/24-riwayat_konfirmasi_hapus_data_proyek.png` | `modal-alert` hapus permanen |
-| Lampiran Riwayat Audit (PDF) | `@screenshots/25-lampiran_riwayat_audit_pdf.png` | Representasi lampiran PDF ringkasan kepatuhan |
+| Riwayat Versi, Pemantauan & Jejak Audit | `@referensi-ui/22-riwayat_versi_pemantauan_jejak_audit.png` | Linimasa v1–v3, pemantauan pustaka pasca-kirim, retensi 7 hari |
+| Bandingkan Versi v2 - v3 | `@referensi-ui/23-riwayat_bandingkan_versi_v2_v3.png` | Diff dua versi berkas |
+| Dialog Konfirmasi Hapus Data Proyek | `@referensi-ui/24-riwayat_konfirmasi_hapus_data_proyek.png` | `modal-alert` hapus permanen |
+| Lampiran Riwayat Audit (PDF) | `@referensi-ui/25-lampiran_riwayat_audit_pdf.png` | Representasi lampiran PDF ringkasan kepatuhan |
 
 ### 7. Seluler 390px (7 layar)
 
 | Layar | Render | Catatan |
 | --- | --- | --- |
-| Masuk | `@screenshots/26-masuk_seluler_390px.png` | Varian kartu ringkas; dirender pada viewport 390px |
-| Beranda | `@screenshots/27-beranda_seluler_390px.png` | Kartu statistik bertumpuk + hamburger |
-| Buat Proyek | `@screenshots/28-buat_proyek_seluler_390px.png` | Wizard satu kolom |
-| Ruang Kerja | `@screenshots/29-ruang_kerja_seluler_390px.png` | Temuan satu kolom |
-| Persetujuan | `@screenshots/30-persetujuan_seluler_390px.png` | Gate persetujuan satu kolom |
-| Riwayat | `@screenshots/31-riwayat_seluler_390px.png` | Linimasa versi satu kolom |
-| Pratinjau Baca-Saja | `@screenshots/32-pratinjau_baca_saja_seluler_390px.png` | Gerbang tamu seluler |
+| Masuk | `@referensi-ui/26-masuk_seluler_390px.png` | Varian kartu ringkas; dirender pada viewport 390px |
+| Beranda | `@referensi-ui/27-beranda_seluler_390px.png` | Kartu statistik bertumpuk + hamburger |
+| Buat Proyek | `@referensi-ui/28-buat_proyek_seluler_390px.png` | Wizard satu kolom |
+| Ruang Kerja | `@referensi-ui/29-ruang_kerja_seluler_390px.png` | Temuan satu kolom |
+| Persetujuan | `@referensi-ui/30-persetujuan_seluler_390px.png` | Gate persetujuan satu kolom |
+| Riwayat | `@referensi-ui/31-riwayat_seluler_390px.png` | Linimasa versi satu kolom |
+| Pratinjau Baca-Saja | `@referensi-ui/32-pratinjau_baca_saja_seluler_390px.png` | Gerbang tamu seluler |
 
 **Peta antar-layar (sesuai tautan di dalam desain):** layar beranda dituju oleh tautan `#beranda`; alur Buat Proyek oleh `#buat-proyek`; Ruang Kerja oleh `#ruang-kerja`; Gerbang Persetujuan oleh `#gerbang-persetujuan`/`#persetujuan`; Tahap 2 Peninjau oleh `#persetujuan-tahap-peninjau`; Riwayat oleh `#riwayat`; Dialog Kebijakan Privasi oleh `#kebijakan-privasi`; Masuk oleh `#masuk`; Daftar oleh `#daftar`; Lupa Kata Sandi oleh `#lupa-sandi`; Pratinjau Baca-Saja oleh `#pratinjau`. Aksi dialog statis (`#mengerti`, `#tutup`, `#kirim-tautan`) adalah penanda penutupan dialog pada keadaan terbuka, bukan pindah layar.
 
@@ -442,5 +450,5 @@ components:
 1. Google Labs, *design.md — Official Specification* (`docs/spec.md`), repo `google-labs-code/design.md` — struktur kanonik 10 seksi + front matter YAML: https://github.com/google-labs-code/design.md/blob/main/docs/spec.md
 2. DESIGN.md directory, *Anatomy of a DESIGN.md* (urutan kanonik & praktik token): https://designmd.app
 3. Atlassian Design, *Atlassian's DESIGN.md is here* (pola pemakaian file portable): https://www.atlassian.com/blog/how-we-build/atlassians-design-md-is-here-what-we-learned-testing-portable-design-context-in-practice
-4. Bahan internal: `telisik_design_system.md` (sumber nilai token) dan 6 arsip `stitch_anti_ai_web_design_direction*.zip` (sumber 32 layar; tiap layar = `<nama-layar>/code.html`).
+4. Bahan internal: `telisik_design_system.md` (sumber nilai token) dan 6 arsip `stitch_anti_ai_web_design_direction*.zip` (sumber 32 layar; tiap layar = `<nama-layar>/code.html`). Salinan render final ke-32 layar tersedia di folder `referensi-ui/` repositori.
 
