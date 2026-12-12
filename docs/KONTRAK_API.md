@@ -1,0 +1,1865 @@
+# KONTRAK_API.md — Telisik
+
+Kontrak teknis antara backend, agen, dan frontend: skema basis data, kontrak antarmuka HTTP, parameter dan keluaran dua belas alat, state agen, serta semantik dua gerbang persetujuan.
+
+| Atribut | Nilai |
+|---|---|
+| Versi kontrak | 1.0.0 |
+| Tanggal | 12 Desember 2026 |
+| Subfase PLAN | 1.2 (Fase 1) |
+| Pemilik | APIP (backend/agen) + TEGUH (frontend), sesuai `PLAN.md` §2 |
+| Status | 🔄 Menunggu persetujuan frontend (TEGUH) |
+| Sumber aturan | `AGENTS.md`, `PLAN.md`, `PONDASI_PROYEK.md`, `DESIGN.md` |
+
+**Sifat dokumen.** Dokumen ini normatif untuk penamaan, enum, bentuk payload, dan semantik. Detail implementasi internal (struktur kelas, ORM, antrean) tidak mengikat. Selama `docs/KONTRAK_API.md` belum berubah, frontend dan backend wajib mengikuti dokumen ini.
+
+**Aturan perubahan.** Perubahan kontrak diusulkan lewat pull request, dicatat di §13, dan diberitahukan ke pemilik jalur lain pada hari yang sama (`AGENTS.md` §6, `PLAN.md` §5). Perubahan yang memutus kompatibilitas menaikkan versi mayor dan wajib disetujui kedua pemilik sebelum di-merge.
+
+---
+
+## 1. Konvensi Umum
+
+### 1.1 Base URL dan versi
+
+| Item | Nilai |
+|---|---|
+| Base path | `/api/v1` |
+| Dev backend | `http://localhost:8000` |
+| Frontend memanggil | `NEXT_PUBLIC_API_URL` + `/api/v1` |
+| Format | JSON UTF-8, `Content-Type: application/json`, kecuali unggah/unduh berkas |
+| Versi | Versi ada di path. Perubahan kompatibel tidak menaikkan versi path. |
+
+Spesifikasi OpenAPI dihasilkan backend di `/api/v1/openapi.json` (dan `/docs` untuk Swagger UI pada mode non-produksi). Bila ada perbedaan antara OpenAPI hasil kode dan dokumen ini, dokumen ini yang berlaku sampai kontrak diperbarui.
+
+### 1.2 Tipe data
+
+| Tipe | Representasi |
+|---|---|
+| ID | UUID v4 sebagai string, contoh `3f1c2a9e-8b4d-4a61-9f2e-0c7d5b1a6e42` |
+| Waktu | ISO 8601 UTC, contoh `2026-12-12T08:30:00Z`. Tampilan WIB dihitung frontend. |
+| Tanggal tenggat | ISO 8601 dengan offset, contoh `2026-12-31T23:59:00+07:00` |
+| Durasi | Milidetik, bilangan bulat |
+| Ukuran berkas | Byte, bilangan bulat |
+| Nama medan JSON | `snake_case` |
+| Nilai kosong | `null`, bukan string `""` |
+| Boolean | `true` / `false`, bukan `1` / `0` |
+
+### 1.3 Autentikasi dan peran
+
+- Autentikasi memakai **Bearer JWT** (HS256). Header: `Authorization: Bearer <access_token>`.
+- Klaim token: `sub` (user id), `role`, `iat`, `exp`, `jti`. Masa berlaku default 12 jam (`JWT_EXPIRES_MINUTES`).
+- Peran akun: `pengusul`, `peninjau`. Peran **tamu** bukan akun; tamu memakai tautan baca-saja bertoken (`GET /share/{token}`).
+- Registrasi publik selalu membuat akun `pengusul`. Akun `peninjau` dibuat lewat seed atau administrator.
+- Akun demo: `pengusul@telisik.example` dan `peninjau@telisik.example`. Kata sandi berasal dari `DEMO_PASSWORD` di `.env`, tidak pernah masuk repositori.
+- Kata sandi disimpan sebagai hash (Argon2id atau bcrypt). Minimal 8 karakter.
+
+### 1.4 Amplop galat
+
+Semua respons galat memakai bentuk yang sama:
+
+```json
+{
+  "error": {
+    "code": "CONSENT_REQUIRED",
+    "message": "Persetujuan pemrosesan data belum diberikan.",
+    "details": { "project_id": "3f1c2a9e-8b4d-4a61-9f2e-0c7d5b1a6e42" },
+    "request_id": "req_01J8Z6W3K4"
+  }
+}
+```
+
+- `message` aman ditampilkan ke pengguna, berbahasa Indonesia, tanpa isi proposal dan tanpa data pribadi.
+- `details` opsional dan hanya berisi penanda teknis.
+- `request_id` untuk korelasi log terstruktur.
+- Daftar kode galat lengkap: §5.15.
+
+### 1.5 Paginasi, filter, urutan
+
+- Parameter: `limit` (default 20, maksimum 100) dan `offset` (default 0).
+- Amplop daftar:
+
+```json
+{
+  "items": [],
+  "total": 0,
+  "limit": 20,
+  "offset": 0
+}
+```
+
+- Urutan default: `created_at` menurun, kecuali dinyatakan lain.
+- Filter yang tidak dikenal diabaikan dengan `400 VALIDATION_ERROR` bila tipenya salah, bukan diam-diam.
+
+### 1.6 Idempotensi
+
+Aksi yang menimbulkan efek permanen atau eksternal wajib menerima header `Idempotency-Key` (string 8–128 karakter):
+
+- `POST /runs/{run_id}/gate1`
+- `POST /runs/{run_id}/gate2`
+- `POST /projects/{project_id}/documents`
+- `POST /projects/{project_id}/share-links`
+- `POST /runs/{run_id}/send` (bila dipisah dari gerbang; lihat §5.9)
+
+Kunci yang sama dengan isi permintaan yang sama mengembalikan respons pertama tanpa efek ganda. Kunci yang sama dengan isi berbeda menghasilkan `409 IDEMPOTENCY_CONFLICT`. Kunci disimpan minimal 24 jam.
+
+### 1.7 Unggah dan unduh berkas
+
+| Atribut | Nilai |
+|---|---|
+| Endpoint unggah | `multipart/form-data` |
+| Ukuran maksimum | 10 MB (`MAX_UPLOAD_MB`, default 10) |
+| Format panduan | `.pdf`, `.docx` |
+| Format draf | `.docx`, `.pdf` |
+| Format pengesahan | `.pdf` |
+| Validasi | Ekstensi + tanda berkas (magic bytes), bukan hanya MIME dari klien |
+| Penyimpanan | `storage_key`, contoh `projects/{project_id}/draft/{document_id}.docx` |
+| Integritas | `sha256` dihitung server dan disimpan |
+| Unduh | `GET /documents/{document_id}/file`, hanya pemilik atau peninjau yang ditugaskan |
+| Isolasi | Setiap proyek terikat satu `owner_id`; pengguna lain tidak boleh mengunduh. |
+
+Berkas asli **tidak pernah ditimpa**. Versi baru selalu berkas baru dengan `document_id` baru.
+
+### 1.8 Waktu dan zona
+
+- Database dan API memakai UTC.
+- Hitung mundur tenggat memakai **Asia/Jakarta (WIB, UTC+7)** di backend, lalu dikirim sebagai `days_remaining_wib` dan `deadline_label`.
+- `days_remaining_wib = ceil((deadline_at - now_utc) / 1 hari)`, dihitung setelah mengonversi `deadline_at` ke WIB.
+- Label contoh: `25 hari tersisa`, `Batas waktu: 14 hari lagi`, `Tenggat terlewat 3 hari`.
+
+### 1.9 Batas laju antarmuka
+
+| Cakupan | Batas default |
+|---|---|
+| Per pengguna | 120 permintaan/menit |
+| Login | 10 percobaan/menit per IP + surel |
+| Unggah | 10 unggahan/jam per pengguna |
+| Tautan baca-saja | 60 permintaan/menit per token |
+| Koneksi SSE | 1 koneksi aktif per run per pengguna |
+
+Batas layanan luar (Crossref, OpenAlex, DOAJ) dikelola backend lewat antrean, cache, dan `mailto`, bukan oleh klien.
+
+### 1.10 Privasi pada log
+
+- Log terstruktur **tidak boleh** memuat isi proposal, kutipan, nama penulis, surel, atau token.
+- Yang boleh dicatat: `request_id`, `project_id`, `run_id`, `tool_name`, `duration_ms`, `status`, `error_code`.
+- `run_events` adalah data produk (panel pelacakan), bukan log sistem. Isinya penanda langkah dan angka, bukan teks proposal.
+- Pesan galat yang dikembalikan ke klien tidak memuat isi berkas.
+
+---
+
+## 2. Peran dan Matriks Otorisasi
+
+| Sumber daya / aksi | Pengusul (pemilik) | Peninjau (ditugaskan) | Tamu (tautan) |
+|---|---|---|---|
+| Lihat proyek | ✅ | ✅ | Ringkasan saja |
+| Buat/ubah/hapus proyek | ✅ | ❌ | ❌ |
+| Setujui pemrosesan data | ✅ | ❌ | ❌ |
+| Unggah dokumen | ✅ | ❌ | ❌ |
+| Unduh dokumen asli | ✅ | ✅ | ❌ |
+| Mulai pemeriksaan | ✅ | ❌ | ❌ |
+| Lihat temuan dan bukti | ✅ | ✅ | Tanpa kutipan |
+| Gerbang 1 (per temuan) | ✅ | ❌ | ❌ |
+| Gerbang 2 (otorisasi kirim) | ❌ | ✅ | ❌ |
+| Unduh revisi dan diff | ✅ | ✅ | ❌ |
+| Buat cabut tautan baca-saja | ✅ | ❌ | ❌ |
+| Lihat jejak audit | ✅ | ✅ | ❌ |
+| Hapus data proyek | ✅ | ❌ | ❌ |
+
+- Peninjau hanya melihat proyek dengan `projects.reviewer_id = user.id`.
+- Bila `reviewer_id` kosong, Gerbang 2 tidak bisa diselesaikan; proyek tetap `awaiting_review` dan frontend menampilkan "Peninjau belum ditugaskan".
+- Peninjau tidak dapat mengubah isi proyek, hanya membaca dan mengotorisasi.
+
+---
+
+## 3. Enum Kanonik
+
+| Enum | Nilai | Catatan |
+|---|---|---|
+| `role` | `pengusul`, `peninjau` | `tamu` bukan akun |
+| `project_status` | `draft`, `checking`, `needs_revision`, `awaiting_review`, `submitted`, `archived` | |
+| `document_kind` | `guide`, `draft`, `endorsement` | `endorsement` = PDF pengesahan |
+| `run_status` | `queued`, `running`, `awaiting_gate1`, `awaiting_gate2`, `completed`, `failed`, `cancelled` | |
+| `run_event_type` | `plan`, `tool_call`, `tool_result`, `finding`, `gate`, `status`, `error` | |
+| `severity` | `penggugur`, `catatan` | Dua kelas temuan |
+| `confidence` | `pasti`, `perkiraan`, `model` | Keyakinan bukti |
+| `check_method` | `pasti`, `perkiraan`, `model` | Cara aturan diperiksa |
+| `reference_status` | `verified`, `review`, `problem` | Hijau, kuning, merah |
+| `verified_via` | `crossref`, `openalex`, `doaj` | |
+| `finding_status` | `open`, `accepted`, `rejected`, `edited`, `fixed` | |
+| `revision_status` | `draft`, `approved`, `rejected` | |
+| `approval_gate` | `1`, `2` | |
+| `approval_decision` | `accept`, `reject`, `edit`, `authorize` | |
+| `approval_target` | `finding`, `revision`, `package` | |
+| `artifact_kind` | `revision_docx`, `report_pdf`, `package_zip` | |
+| `ruleset_status` | `draft`, `active`, `archived` | |
+| `extraction_strategy` | `library`, `cached`, `structured`, `model`, `manual_pending` | |
+| `monitoring_alert_kind` | `retraction`, `metadata_changed`, `source_unavailable` | |
+
+Aturan tampilan status referensi (dari `DESIGN.md`):
+
+| Nilai | Label UI | Warna token |
+|---|---|---|
+| `verified` | Terverifikasi | `success` |
+| `review` | Perlu Ditinjau | `warning` |
+| `problem` | Ditarik penerbit | `error` |
+
+Tidak ditemukan bukan berarti palsu. `review` tidak pernah ditampilkan sebagai "palsu" atau "plagiat".
+
+---
+
+## 4. Skema Basis Data
+
+### 4.1 Prinsip
+
+- PostgreSQL 15 (Supabase) sebagai target produksi; SQLAlchemy 2.0 + Alembic.
+- Satu variabel `DATABASE_URL` menentukan koneksi. Kode tidak boleh bergantung pada fitur eksklusif Supabase.
+- Tipe portabel untuk uji: `Uuid` (native di Postgres, CHAR(32) di SQLite), `JSON`/`JSONB` lewat varian, `Enum(native_enum=False)` menjadi VARCHAR + CHECK.
+- Semua tabel memakai `created_at`/`updated_at` UTC.
+- Penghapusan proyek memakai `ON DELETE CASCADE` pada tabel anak.
+- Nama kolom `snake_case`; nama tabel jamak.
+
+### 4.2 ERD
+
+```mermaid
+erDiagram
+  users ||--o{ projects : owns
+  users ||--o{ projects : reviews
+  users ||--o{ approvals : decides
+  users ||--o{ audit_log : acts
+  projects ||--o{ documents : contains
+  projects ||--o{ runs : runs
+  projects ||--o{ references : cites
+  projects ||--o{ revisions : produces
+  projects ||--o{ artifacts : produces
+  projects ||--o{ audit_log : records
+  projects ||--o{ share_links : exposes
+  projects ||--o{ monitoring_jobs : schedules
+  projects ||--o{ monitoring_alerts : raises
+  rulesets ||--o{ rules : defines
+  rulesets ||--o{ runs : applied_to
+  documents ||--o{ rulesets : sources
+  documents ||--o{ revisions : base
+  documents ||--o{ revisions : output
+  runs ||--o{ run_events : emits
+  runs ||--o{ findings : finds
+  runs ||--o{ approvals : gates
+  runs ||--o{ revisions : produces
+  references ||--o{ verification_attempts : attempts
+  references ||--o{ monitoring_jobs : monitored_by
+  references ||--o{ monitoring_alerts : alerts
+  findings ||--o{ approvals : target
+  revisions ||--o{ approvals : target
+```
+
+### 4.3 Tabel
+
+#### `users`
+
+| Kolom | Tipe | Batasan |
+|---|---|---|
+| `id` | uuid | PK |
+| `email` | varchar(320) | unik, disimpan huruf kecil |
+| `password_hash` | varchar(255) | not null |
+| `full_name` | varchar(120) | not null |
+| `role` | enum `role` | not null |
+| `institution` | varchar(160) | null |
+| `is_demo` | boolean | default false |
+| `created_at`, `updated_at` | timestamptz | not null |
+
+#### `projects`
+
+| Kolom | Tipe | Batasan |
+|---|---|---|
+| `id` | uuid | PK |
+| `owner_id` | uuid | FK `users.id`, not null |
+| `reviewer_id` | uuid | FK `users.id`, null |
+| `title` | varchar(200) | not null |
+| `scheme_code` | varchar(50) | not null, contoh `PDP-2026` |
+| `scheme_name` | varchar(200) | not null |
+| `institution` | varchar(160) | not null |
+| `deadline_at` | timestamptz | not null |
+| `status` | enum `project_status` | default `draft` |
+| `goal` | text | null, maksimum 1000 karakter |
+| `data_consent_at` | timestamptz | null |
+| `retention_expires_at` | timestamptz | null |
+| `created_at`, `updated_at` | timestamptz | not null |
+
+Indeks: `(owner_id)`, `(reviewer_id)`, `(status)`.
+
+#### `documents`
+
+| Kolom | Tipe | Batasan |
+|---|---|---|
+| `id` | uuid | PK |
+| `project_id` | uuid | FK `projects.id`, cascade |
+| `kind` | enum `document_kind` | not null |
+| `version_label` | varchar(20) | null; draf wajib `v1`, `v2`, … |
+| `original_filename` | varchar(255) | not null |
+| `mime_type` | varchar(120) | not null |
+| `size_bytes` | bigint | not null |
+| `sha256` | char(64) | not null |
+| `storage_key` | varchar(512) | not null |
+| `page_count` | integer | null, diisi saat `read_document` |
+| `parsed_json` | jsonb | null, struktur hasil baca |
+| `uploaded_by` | uuid | FK `users.id` |
+| `created_at` | timestamptz | not null |
+
+Indeks: `(project_id, kind)`, `(project_id, created_at)`. Unik: `(project_id, kind, version_label)` bila `version_label` tidak null.
+
+#### `rulesets`
+
+| Kolom | Tipe | Batasan |
+|---|---|---|
+| `id` | uuid | PK |
+| `scheme_code` | varchar(50) | not null |
+| `institution` | varchar(160) | not null |
+| `year` | integer | not null |
+| `version` | integer | not null, default 1 |
+| `name` | varchar(200) | not null |
+| `source_document_id` | uuid | FK `documents.id`, null |
+| `status` | enum `ruleset_status` | default `draft` |
+| `extraction_strategy` | enum `extraction_strategy` | not null |
+| `created_at`, `updated_at` | timestamptz | not null |
+
+Unik: `(scheme_code, institution, year, version)`.
+
+#### `rules`
+
+| Kolom | Tipe | Batasan |
+|---|---|---|
+| `id` | uuid | PK |
+| `ruleset_id` | uuid | FK `rulesets.id`, cascade |
+| `code` | varchar(64) | not null |
+| `title` | varchar(200) | not null |
+| `category` | varchar(40) | `format`, `struktur`, `sitasi`, `angka`, `administratif` |
+| `requirement` | text | not null |
+| `check_method` | enum `check_method` | not null |
+| `severity` | enum `severity` | not null |
+| `guide_page` | integer | null |
+| `params` | jsonb | not null, default `{}` |
+| `is_active` | boolean | default true |
+
+Unik: `(ruleset_id, code)`.
+
+#### `runs`
+
+| Kolom | Tipe | Batasan |
+|---|---|---|
+| `id` | uuid | PK |
+| `project_id` | uuid | FK `projects.id`, cascade |
+| `ruleset_id` | uuid | FK `rulesets.id`, null |
+| `goal` | text | not null, maksimum 1000 karakter |
+| `status` | enum `run_status` | default `queued` |
+| `plan` | jsonb | null |
+| `penggugur_open` | integer | default 0 |
+| `catatan_open` | integer | default 0 |
+| `readiness_score` | integer | default 100 |
+| `error_code` | varchar(40) | null |
+| `error_message` | varchar(300) | null, aman ditampilkan |
+| `created_by` | uuid | FK `users.id` |
+| `started_at`, `finished_at` | timestamptz | null |
+| `created_at` | timestamptz | not null |
+
+Indeks: `(project_id, created_at)`, `(status)`. Hanya satu run aktif per proyek (dijaga aplikasi + indeks parsial `status IN ('queued','running','awaiting_gate1','awaiting_gate2')`).
+
+#### `run_events`
+
+| Kolom | Tipe | Batasan |
+|---|---|---|
+| `id` | bigserial | PK |
+| `run_id` | uuid | FK `runs.id`, cascade |
+| `seq` | integer | not null, urut per run |
+| `type` | enum `run_event_type` | not null |
+| `tool_name` | varchar(40) | null |
+| `message` | varchar(300) | null, tanpa isi proposal |
+| `payload` | jsonb | not null, default `{}` |
+| `created_at` | timestamptz | not null |
+
+Unik: `(run_id, seq)`. Indeks: `(run_id, seq)`.
+
+#### `findings`
+
+| Kolom | Tipe | Batasan |
+|---|---|---|
+| `id` | uuid | PK |
+| `run_id` | uuid | FK `runs.id`, cascade |
+| `rule_id` | uuid | FK `rules.id`, null |
+| `code` | varchar(64) | not null |
+| `title` | varchar(200) | not null |
+| `description` | text | not null |
+| `severity` | enum `severity` | not null |
+| `confidence` | enum `confidence` | not null |
+| `evidence` | jsonb | not null; lihat §6.0 |
+| `status` | enum `finding_status` | default `open` |
+| `proposal` | jsonb | null, usulan perbaikan |
+| `created_at`, `updated_at` | timestamptz | not null |
+
+Indeks: `(run_id, severity, status)`, `(run_id, code)`.
+
+#### `references`
+
+| Kolom | Tipe | Batasan |
+|---|---|---|
+| `id` | uuid | PK |
+| `project_id` | uuid | FK `projects.id`, cascade |
+| `run_id` | uuid | FK `runs.id`, null; run verifikasi terakhir |
+| `raw_text` | text | not null, entri pustaka apa adanya |
+| `doi` | varchar(255) | null, dinormalisasi |
+| `title` | text | null |
+| `authors` | text | null |
+| `year` | integer | null |
+| `journal` | varchar(300) | null |
+| `status` | enum `reference_status` | not null |
+| `verified_via` | enum `verified_via` | null |
+| `metadata_match` | jsonb | null; skor per medan |
+| `retraction_note` | text | null; teks publik dari penerbit |
+| `checked_at` | timestamptz | null |
+| `created_at`, `updated_at` | timestamptz | not null |
+
+Indeks: `(project_id, status)`, `(doi)`.
+
+#### `verification_attempts`
+
+| Kolom | Tipe | Batasan |
+|---|---|---|
+| `id` | uuid | PK |
+| `reference_id` | uuid | FK `references.id`, cascade |
+| `source` | enum `verified_via` | not null |
+| `query` | text | not null |
+| `found` | boolean | not null |
+| `http_status` | integer | null |
+| `latency_ms` | integer | null |
+| `response_excerpt` | jsonb | null; medan ternormalisasi, bukan respons mentah penuh |
+| `error_code` | varchar(40) | null |
+| `created_at` | timestamptz | not null |
+
+Indeks: `(reference_id, created_at)`.
+
+#### `revisions`
+
+| Kolom | Tipe | Batasan |
+|---|---|---|
+| `id` | uuid | PK |
+| `project_id` | uuid | FK `projects.id`, cascade |
+| `run_id` | uuid | FK `runs.id`, cascade |
+| `base_document_id` | uuid | FK `documents.id` |
+| `output_document_id` | uuid | FK `documents.id` |
+| `status` | enum `revision_status` | default `draft` |
+| `diff` | jsonb | not null, default `[]` |
+| `approved_at` | timestamptz | null |
+| `created_at` | timestamptz | not null |
+
+#### `approvals`
+
+| Kolom | Tipe | Batasan |
+|---|---|---|
+| `id` | uuid | PK |
+| `project_id` | uuid | FK `projects.id`, cascade |
+| `run_id` | uuid | FK `runs.id`, cascade |
+| `gate` | smallint | `1` atau `2` |
+| `actor_id` | uuid | FK `users.id`, not null |
+| `actor_role` | enum `role` | not null, disalin saat aksi |
+| `target_type` | enum `approval_target` | not null |
+| `target_id` | uuid | null |
+| `decision` | enum `approval_decision` | not null |
+| `note` | varchar(1000) | null |
+| `edited_payload` | jsonb | null |
+| `created_at` | timestamptz | not null |
+
+Unik: `(run_id, gate, target_type, target_id)` untuk `target_id` tidak null; `(run_id, gate)` untuk gerbang 2.
+
+#### `artifacts`
+
+| Kolom | Tipe | Batasan |
+|---|---|---|
+| `id` | uuid | PK |
+| `project_id` | uuid | FK `projects.id`, cascade |
+| `run_id` | uuid | FK `runs.id`, null |
+| `kind` | enum `artifact_kind` | not null |
+| `storage_key` | varchar(512) | not null |
+| `sha256` | char(64) | not null |
+| `size_bytes` | bigint | not null |
+| `created_at` | timestamptz | not null |
+
+#### `audit_log`
+
+| Kolom | Tipe | Batasan |
+|---|---|---|
+| `id` | bigserial | PK |
+| `project_id` | uuid | FK `projects.id`, cascade |
+| `run_id` | uuid | FK `runs.id`, null |
+| `actor_id` | uuid | FK `users.id`, null (sistem) |
+| `action` | varchar(60) | not null; daftar di §8.5 |
+| `target_type` | varchar(30) | null |
+| `target_id` | uuid | null |
+| `metadata` | jsonb | not null, default `{}`; tanpa isi proposal |
+| `created_at` | timestamptz | not null |
+
+Indeks: `(project_id, created_at)`.
+
+#### `monitoring_jobs`
+
+| Kolom | Tipe | Batasan |
+|---|---|---|
+| `id` | uuid | PK |
+| `project_id` | uuid | FK `projects.id`, cascade |
+| `reference_id` | uuid | FK `references.id`, cascade |
+| `next_run_at` | timestamptz | not null |
+| `last_run_at` | timestamptz | null |
+| `last_status` | enum `reference_status` | null |
+| `is_active` | boolean | default true |
+| `created_at` | timestamptz | not null |
+
+Indeks: `(next_run_at)` parsial `is_active = true`.
+
+#### `monitoring_alerts`
+
+| Kolom | Tipe | Batasan |
+|---|---|---|
+| `id` | uuid | PK |
+| `project_id` | uuid | FK `projects.id`, cascade |
+| `reference_id` | uuid | FK `references.id`, cascade |
+| `kind` | enum `monitoring_alert_kind` | not null |
+| `message` | varchar(500) | not null |
+| `acknowledged_at` | timestamptz | null |
+| `created_at` | timestamptz | not null |
+
+Indeks: `(project_id, acknowledged_at)`.
+
+#### `share_links`
+
+| Kolom | Tipe | Batasan |
+|---|---|---|
+| `id` | uuid | PK |
+| `project_id` | uuid | FK `projects.id`, cascade |
+| `token_hash` | char(64) | unik, not null (SHA-256 dari token) |
+| `expires_at` | timestamptz | not null |
+| `revoked_at` | timestamptz | null |
+| `created_by` | uuid | FK `users.id` |
+| `created_at` | timestamptz | not null |
+
+Token asli hanya dikembalikan sekali saat pembuatan. Tidak pernah disimpan dalam bentuk teks.
+
+### 4.4 Indeks tambahan dan kendala
+
+- `users.email` unik (disimpan huruf kecil).
+- `documents` unik `(project_id, kind, version_label)` bila label tidak null.
+- `runs` parsial unik untuk status aktif per proyek: `UNIQUE (project_id) WHERE status IN ('queued','running','awaiting_gate1','awaiting_gate2')`.
+- `findings` dan `approvals` memakai `ON DELETE CASCADE` agar jejak ikut terhapus saat proyek dihapus.
+- Semua `CHECK` enum dihasilkan dari `Enum(native_enum=False)`.
+
+### 4.5 Retensi dan penghapusan
+
+| Aturan | Nilai |
+|---|---|
+| Masa simpan default | 7 hari (`DATA_RETENTION_DAYS`) |
+| Titik mulai | Setiap aktivitas memperbarui `retention_expires_at = now + 7 hari` pada persetujuan data, unggah, mulai run, dan keputusan gerbang |
+| Pembersihan otomatis | Job harian 02.00 WIB |
+| Yang dihapus saat kedaluwarsa | Baris proyek dan anak-anaknya, berkas di penyimpanan, tautan baca-saja |
+| Penghapusan manual | `DELETE /projects/{id}` segera menghapus berkas dan baris proyek; log aplikasi mencatat hash proyek tanpa isi |
+| Tautan baca-saja | Kedaluwarsa paling lambat `min(retention_expires_at, now + 30 hari)` |
+| Audit | Ikut terhapus bersama proyek; selama hidup proyek mencatat siapa, apa, kapan, tanpa isi proposal |
+
+Pembersihan wajib idempoten dan mencatat jumlah objek terhapus tanpa data pribadi.
+
+### 4.6 Portabilitas untuk uji
+
+- Uji unit deterministik tidak menyentuh basis data.
+- Uji lapisan DB memakai SQLite in-memory dengan `PRAGMA foreign_keys=ON`, tipe portabel, dan `Base.metadata.create_all` (bukan Alembic).
+- Migrasi Alembic diuji terhadap PostgreSQL (Supabase atau lokal). Migrasi tidak dihasilkan dari SQLite.
+- Checkpointer LangGraph: PostgreSQL di produksi/dev Supabase, SQLite/InMemory untuk uji. `thread_id` = `run_id`.
+
+---
+
+## 5. Kontrak Antarmuka HTTP
+
+### 5.1 Peta layar ke endpoint
+
+| Layar (`referensi-ui/`) | Endpoint utama |
+|---|---|
+| Masuk / Daftar / Lupa sandi | §5.2 |
+| Beranda (daftar proyek, tenggat) | `GET /projects`, `GET /projects/{id}/readiness` |
+| Buat Proyek (unggah + persetujuan) | `POST /projects`, `POST /projects/{id}/consent`, `POST /projects/{id}/documents` |
+| Ruang Kerja (temuan, pustaka, pelacakan) | `POST /projects/{id}/runs`, `GET /runs/{id}`, `GET /runs/{id}/events`, `GET /runs/{id}/findings`, `GET /projects/{id}/references` |
+| Gerbang Persetujuan | `GET /runs/{id}/approvals`, `POST /runs/{id}/gate1`, `POST /runs/{id}/gate2`, `GET /revisions/{id}/diff` |
+| Riwayat | `GET /projects/{id}/runs`, `GET /projects/{id}/revisions`, `GET /projects/{id}/audit`, `GET /projects/{id}/monitoring` |
+| Pratinjau baca-saja (QR) | `POST /projects/{id}/share-links`, `GET /share/{token}` |
+
+### 5.2 Autentikasi
+
+#### `POST /auth/register`
+
+Publik. Membuat akun `pengusul`.
+
+```json
+{ "email": "nama@kampus.ac.id", "password": "minimal8", "full_name": "Nama Lengkap", "institution": "Universitas Contoh" }
+```
+
+Respons `201`:
+
+```json
+{
+  "user": { "id": "…", "email": "nama@kampus.ac.id", "full_name": "Nama Lengkap", "role": "pengusul", "institution": "Universitas Contoh" },
+  "access_token": "…",
+  "token_type": "bearer",
+  "expires_in": 43200
+}
+```
+
+Galat: `400 VALIDATION_ERROR`, `409 EMAIL_TAKEN`.
+
+#### `POST /auth/login`
+
+```json
+{ "email": "pengusul@telisik.example", "password": "…" }
+```
+
+Respons `200` sama seperti registrasi. Galat: `401 INVALID_CREDENTIALS`, `429 RATE_LIMITED`.
+
+#### `GET /auth/me`
+
+Respons `200`: objek `user`. Galat: `401 UNAUTHENTICATED`.
+
+#### `POST /auth/password-reset/request`
+
+```json
+{ "email": "…" }
+```
+
+Selalu `202` dengan `{"status":"accepted"}` untuk mencegah enumerasi akun. Bila surel ada, token pemulihan dikirim lewat layanan surel; token tidak pernah dikembalikan API.
+
+#### `POST /auth/password-reset/confirm`
+
+```json
+{ "token": "…", "new_password": "…" }
+```
+
+Respons `204`. Galat: `400 INVALID_RESET_TOKEN`, `400 VALIDATION_ERROR`.
+
+### 5.3 Meta
+
+#### `GET /health`
+
+Tanpa autentikasi.
+
+```json
+{ "status": "ok", "version": "0.1.0", "database": "ok" }
+```
+
+#### `GET /meta/tools`
+
+Untuk panel pelacakan agen. Tanpa autentikasi, cache 1 jam.
+
+```json
+{
+  "items": [
+    { "name": "read_document", "label": "Membaca dokumen", "category": "baca_berkas", "deterministic": true, "external": false },
+    { "name": "measure_format", "label": "Mengukur format", "category": "baca_berkas", "deterministic": true, "external": false },
+    { "name": "build_checklist", "label": "Menyusun daftar periksa", "category": "internal", "deterministic": false, "external": false },
+    { "name": "check_compliance", "label": "Memeriksa kepatuhan", "category": "internal", "deterministic": true, "external": false },
+    { "name": "crosscheck_citations", "label": "Lintas-cek sitasi", "category": "internal", "deterministic": true, "external": false },
+    { "name": "check_numbers", "label": "Memeriksa konsistensi angka", "category": "internal", "deterministic": true, "external": false },
+    { "name": "query_crossref", "label": "Menanyakan Crossref", "category": "api_eksternal", "deterministic": false, "external": true },
+    { "name": "query_openalex", "label": "Menanyakan OpenAlex", "category": "api_eksternal", "deterministic": false, "external": true },
+    { "name": "query_doaj", "label": "Menanyakan DOAJ", "category": "api_eksternal", "deterministic": false, "external": true },
+    { "name": "find_replacement", "label": "Mencari pengganti terverifikasi", "category": "api_eksternal", "deterministic": false, "external": true },
+    { "name": "write_revision", "label": "Menulis revisi", "category": "tulis_berkas", "deterministic": true, "external": false },
+    { "name": "send_package", "label": "Mengirim paket", "category": "webhook", "deterministic": false, "external": true }
+  ]
+}
+```
+
+#### `GET /rulesets`
+
+Query: `scheme_code`, `institution`, `year` (semua opsional). Hanya ruleset berstatus `active` yang dikembalikan ke pengusul; `draft` disembunyikan.
+
+```json
+{ "items": [ { "id": "…", "scheme_code": "PDP-2026", "scheme_name": "Penelitian Dosen Pemula 2026", "institution": "Kemendikbudristek", "year": 2026, "version": 1, "rule_count": 24 } ], "total": 1, "limit": 20, "offset": 0 }
+```
+
+### 5.4 Proyek
+
+#### `GET /projects`
+
+Peran-scoped: pengusul melihat proyek miliknya; peninjau melihat proyek yang ditugaskan. Filter: `status`, `q` (cari judul), paginasi.
+
+```json
+{
+  "items": [
+    {
+      "id": "…",
+      "title": "Proposal Hibah PDP 2026",
+      "scheme_name": "Penelitian Dosen Pemula 2026",
+      "status": "needs_revision",
+      "deadline_at": "2026-12-31T16:59:00Z",
+      "deadline_label": "31 Des 2026, 23.59 WIB",
+      "days_remaining_wib": 19,
+      "penggugur_open": 3,
+      "catatan_open": 5,
+      "latest_run_id": "…"
+    }
+  ],
+  "total": 1, "limit": 20, "offset": 0
+}
+```
+
+#### `POST /projects`
+
+```json
+{
+  "title": "Proposal Hibah PDP 2026",
+  "scheme_code": "PDP-2026",
+  "scheme_name": "Penelitian Dosen Pemula 2026",
+  "institution": "Kemendikbudristek",
+  "deadline_at": "2026-12-31T23:59:00+07:00",
+  "reviewer_email": "peninjau@telisik.example"
+}
+```
+
+- `scheme_code` harus cocok dengan ruleset yang tersedia; bila tidak ada, proyek tetap dibuat dengan peringatan `ruleset_missing: true`.
+- `reviewer_email` opsional; harus akun `peninjau` yang ada.
+- Respons `201`: objek proyek. Status awal `draft`.
+- Galat: `400 VALIDATION_ERROR`, `404 REVIEWER_NOT_FOUND`, `403 FORBIDDEN` (bukan pengusul).
+
+#### `GET /projects/{project_id}`
+
+Respons `200`: objek proyek + `documents` ringkas + `reviewer` ringkas.
+
+#### `PATCH /projects/{project_id}`
+
+Medan yang boleh diubah pemilik: `title`, `deadline_at`, `reviewer_email`. Tidak boleh setelah status `submitted`. Galat: `403 FORBIDDEN`, `409 PROJECT_LOCKED`.
+
+#### `DELETE /projects/{project_id}`
+
+Pemilik saja. Respons `204`. Menghapus berkas dan seluruh baris proyek segera. Mencatat audit sebelum penghapusan (lihat §4.5).
+
+#### `POST /projects/{project_id}/consent`
+
+Persetujuan eksplisit pemrosesan data.
+
+```json
+{ "accepted": true }
+```
+
+- `accepted` harus `true`. `false` menghasilkan `400 CONSENT_DECLINED`.
+- Menyetel `data_consent_at` dan `retention_expires_at`.
+- Respons `200`: `{ "data_consent_at": "…", "retention_expires_at": "…" }`.
+
+#### `GET /projects/{project_id}/readiness`
+
+```json
+{
+  "project_id": "…",
+  "latest_run_id": "…",
+  "penggugur_open": 3,
+  "catatan_open": 5,
+  "readiness_score": 15,
+  "deadline_at": "2026-12-31T16:59:00Z",
+  "deadline_label": "31 Des 2026, 23.59 WIB",
+  "days_remaining_wib": 19,
+  "deadline_state": "on_track",
+  "status": "needs_revision"
+}
+```
+
+`deadline_state`: `on_track` (> 7 hari), `close` (1–7 hari), `overdue` (≤ 0). Rumus skor: §9.1.
+
+### 5.5 Dokumen
+
+#### `POST /projects/{project_id}/documents`
+
+`multipart/form-data`, memerlukan `Idempotency-Key` dan persetujuan data.
+
+| Medan | Tipe | Wajib | Catatan |
+|---|---|---|---|
+| `file` | berkas | ya | Maksimum 10 MB |
+| `kind` | string | ya | `guide`, `draft`, `endorsement` |
+| `version_label` | string | tidak | Wajib untuk `draft`; contoh `v1` |
+
+Respons `201`:
+
+```json
+{
+  "id": "…",
+  "project_id": "…",
+  "kind": "draft",
+  "version_label": "v1",
+  "original_filename": "proposal_v1.docx",
+  "mime_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "size_bytes": 184320,
+  "sha256": "…",
+  "storage_key": "projects/…/draft/….docx",
+  "created_at": "…"
+}
+```
+
+Galat: `409 CONSENT_REQUIRED`, `413 FILE_TOO_LARGE`, `415 UNSUPPORTED_MEDIA_TYPE`, `422 FILE_UNREADABLE`, `409 DUPLICATE_DOCUMENT` (sha256 sama pada proyek dan jenis yang sama).
+
+#### `GET /projects/{project_id}/documents`
+
+Daftar dokumen, urut `created_at` menurun. Filter `kind`.
+
+#### `GET /documents/{document_id}/file`
+
+Mengembalikan berkas biner dengan `Content-Disposition: attachment`. Hanya pemilik atau peninjau yang ditugaskan. Galat: `403 FORBIDDEN`, `404 NOT_FOUND`, `410 GONE` (sudah dibersihkan retensi).
+
+### 5.6 Pemeriksaan (run) dan pelacakan
+
+#### `POST /projects/{project_id}/runs`
+
+```json
+{ "goal": "Periksa proposal saya terhadap panduan ini. Pastikan semua pustaka saya nyata dan masih valid. Saya mau kirim lusa.", "ruleset_id": null }
+```
+
+- Wajib ada dokumen `guide` dan `draft`. `ruleset_id` opsional; bila null, agen memilih/membangun ruleset.
+- Status proyek menjadi `checking`.
+- Respons `202`:
+
+```json
+{ "run_id": "…", "status": "queued", "created_at": "…" }
+```
+
+Galat: `409 CONSENT_REQUIRED`, `409 MISSING_DOCUMENTS` (`details.missing`), `409 RUN_IN_PROGRESS`, `400 VALIDATION_ERROR`.
+
+#### `GET /runs/{run_id}`
+
+```json
+{
+  "id": "…",
+  "project_id": "…",
+  "status": "awaiting_gate1",
+  "goal": "…",
+  "plan": [ { "step": 1, "action": "measure_format", "label": "Mengukur format draf" } ],
+  "penggugur_open": 3,
+  "catatan_open": 5,
+  "readiness_score": 15,
+  "error": null,
+  "started_at": "…",
+  "finished_at": null
+}
+```
+
+#### `GET /runs/{run_id}/events`
+
+- Tanpa `stream`: daftar event dengan paginasi + `?after_seq=`.
+- Dengan `stream=1`: `text/event-stream`.
+
+Format SSE:
+
+```text
+id: 42
+event: run_event
+data: {"seq":42,"type":"tool_call","tool_name":"measure_format","message":"Mengukur format DOCX","payload":{"confidence":"pasti"},"created_at":"2026-12-12T08:30:00Z"}
+
+```
+
+- Heartbeat `event: ping` setiap 15 detik.
+- Klien dapat menyambung ulang dengan `Last-Event-ID` atau `after_seq`.
+- Event terakhir bertipe `status` dengan `payload.status` terminal (`completed`, `failed`, `cancelled`).
+- Event **tidak** memuat teks proposal. Maksimum `payload` 4 KB per event.
+
+#### `POST /runs/{run_id}/cancel`
+
+Pemilik. Status `queued`/`running`/`awaiting_gate1`/`awaiting_gate2` → `cancelled`. Respons `202`. Pekerjaan yang sudah menulis berkas tidak dihapus, tetapi tidak ada pengiriman.
+
+### 5.7 Temuan
+
+#### `GET /runs/{run_id}/findings`
+
+Filter: `severity`, `status`, `confidence`. Urut severity (`penggugur` dulu) lalu `created_at`.
+
+```json
+{
+  "items": [
+    {
+      "id": "…",
+      "code": "MARGIN_KIRI_MIN",
+      "title": "Margin kiri kurang dari 3 cm",
+      "description": "Panduan meminta margin kiri minimal 3 cm. Draf memakai 2,54 cm pada bagian 1.",
+      "severity": "penggugur",
+      "confidence": "pasti",
+      "evidence": {
+        "guide_page": 12,
+        "draft_page": null,
+        "draft_locator": { "section": 0, "paragraph": 7, "char": 0 },
+        "excerpt": "…potongan singkat…"
+      },
+      "status": "open",
+      "proposal": { "action": "set_margin_left", "params": { "cm": 3.0 } }
+    }
+  ],
+  "total": 1, "limit": 20, "offset": 0
+}
+```
+
+`excerpt` dihilangkan pada respons tautan baca-saja.
+
+#### `GET /findings/{finding_id}`
+
+Objek temuan tunggal. Hanya pemilik/peninjau proyek terkait.
+
+### 5.8 Referensi
+
+#### `GET /projects/{project_id}/references`
+
+Filter: `status`, `q`. Urut `created_at`.
+
+```json
+{
+  "items": [
+    {
+      "id": "…",
+      "raw_text": "Santoso, B. (2021). …",
+      "doi": "10.1234/contoh.2021",
+      "title": "…",
+      "authors": "Santoso, B.",
+      "year": 2021,
+      "journal": "Jurnal Contoh",
+      "status": "review",
+      "verified_via": null,
+      "metadata_match": { "title": 0.42, "authors": 0.30, "year": false, "journal": 0.20 },
+      "retraction_note": null,
+      "checked_at": "…"
+    }
+  ],
+  "total": 1, "limit": 20, "offset": 0
+}
+```
+
+#### `POST /references/{reference_id}/reverify`
+
+Pemilik proyek. Menjadwalkan verifikasi ulang satu referensi. Respons `202` `{ "reference_id": "…", "status": "queued" }`.
+
+#### `GET /projects/{project_id}/references/summary`
+
+```json
+{ "verified": 10, "review": 4, "problem": 1, "total": 15 }
+```
+
+### 5.9 Gerbang persetujuan
+
+#### `GET /runs/{run_id}/approvals`
+
+Mengembalikan keadaan gerbang yang sedang menunggu.
+
+```json
+{
+  "run_id": "…",
+  "pending_gate": 1,
+  "findings": [ { "finding_id": "…", "title": "…", "severity": "penggugur", "suggested_action": "…" } ],
+  "revisions_preview": [ { "finding_id": "…", "element": "margin_kiri", "before": "2,54 cm", "after": "3,00 cm" } ],
+  "gate2": { "authorized": false, "required_role": "peninjau" }
+}
+```
+
+#### `POST /runs/{run_id}/gate1`
+
+Pemilik. Wajib `Idempotency-Key`. Semua temuan berstatus `open` harus diputuskan. Keputusan per temuan.
+
+```json
+{
+  "decisions": [
+    { "finding_id": "…", "decision": "accept", "note": null },
+    { "finding_id": "…", "decision": "edit", "edited_payload": { "cm": 3.0 }, "note": "Gunakan 3 cm." },
+    { "finding_id": "…", "decision": "reject", "note": "Sudah sesuai gaya kampus." }
+  ]
+}
+```
+
+- `edit` wajib menyertakan `edited_payload` yang lolos skema aksi.
+- Respons `202` `{ "run_id": "…", "status": "running" | "awaiting_gate2" }`.
+- Galat: `409 INCOMPLETE_GATE1` (`details.missing_finding_ids`), `409 ALREADY_DECIDED`, `409 GATE_NOT_PENDING`, `403 FORBIDDEN`.
+
+#### `POST /runs/{run_id}/gate2`
+
+Hanya peninjau yang ditugaskan (`reviewer_id`). Wajib `Idempotency-Key`.
+
+```json
+{ "decision": "authorize", "note": "Sudah saya periksa. Kirim." }
+```
+
+- `decision`: `authorize` atau `reject`.
+- Respons `202` `{ "run_id": "…", "status": "running" }`; pengiriman berjalan sebagai langkah agen.
+- `authorize` memicu pembuatan paket dan pemanggilan `send_package`.
+- `reject` menghentikan pengiriman; proyek tetap `needs_revision`; alasan tercatat di audit.
+- Galat: `403 FORBIDDEN` (bukan peninjau/peninjau lain), `409 REVIEWER_UNASSIGNED`, `409 GATE_NOT_PENDING`, `409 ALREADY_DECIDED`.
+
+#### `POST /runs/{run_id}/send`
+
+Tidak dipakai frontend normal; hanya untuk mengulang pengiriman paket yang gagal setelah Gerbang 2 sah. Memerlukan `Idempotency-Key` dan otorisasi Gerbang 2 yang sudah ada. Galat: `409 APPROVAL_REQUIRED`.
+
+### 5.10 Revisi dan diff
+
+#### `GET /projects/{project_id}/revisions`
+
+```json
+{ "items": [ { "id": "…", "run_id": "…", "status": "draft", "base_document_id": "…", "output_document_id": "…", "created_at": "…" } ], "total": 1, "limit": 20, "offset": 0 }
+```
+
+#### `GET /revisions/{revision_id}/diff`
+
+```json
+{
+  "revision_id": "…",
+  "base": { "document_id": "…", "version_label": "v2", "filename": "proposal_v2.docx" },
+  "output": { "document_id": "…", "version_label": "v3", "filename": "proposal_v3.docx" },
+  "changes": [
+    {
+      "finding_id": "…",
+      "element": "margin_kiri",
+      "locator": { "section": 0 },
+      "before": "2,54 cm",
+      "after": "3,00 cm",
+      "confidence": "pasti"
+    }
+  ],
+  "summary": { "changed": 4, "skipped": 1, "warnings": 0 }
+}
+```
+
+#### `GET /revisions/{revision_id}/file`
+
+Mengunduh berkas revisi (DOCX baru). Berkas asli tidak pernah berubah.
+
+### 5.11 Riwayat, audit, pemantauan
+
+#### `GET /projects/{project_id}/runs`
+
+Daftar run untuk linimasa versi: status, waktu, jumlah temuan, skor, tautan revisi.
+
+#### `GET /projects/{project_id}/audit`
+
+Amplop daftar. Setiap entri: `{ "id", "action", "actor": { "id", "full_name", "role" }, "target_type", "target_id", "metadata", "created_at" }`. Tidak memuat isi proposal.
+
+#### `GET /projects/{project_id}/monitoring`
+
+```json
+{
+  "jobs": [ { "reference_id": "…", "next_run_at": "…", "last_run_at": "…", "last_status": "verified" } ],
+  "alerts": [ { "id": "…", "kind": "retraction", "message": "Artikel ditarik oleh penerbit.", "acknowledged_at": null, "created_at": "…" } ]
+}
+```
+
+#### `POST /projects/{project_id}/monitoring/run-now`
+
+Pemilik. Menjalankan pemeriksaan pemantauan segera (untuk demo). Respons `202`.
+
+#### `POST /monitoring-alerts/{alert_id}/acknowledge`
+
+Pemilik. Respons `204`.
+
+### 5.12 Tautan baca-saja
+
+#### `POST /projects/{project_id}/share-links`
+
+Pemilik. Wajib `Idempotency-Key`.
+
+```json
+{ "expires_in_days": 7 }
+```
+
+Respons `201`:
+
+```json
+{ "id": "…", "token": "…", "url": "https://app.telisik.example/share/…", "expires_at": "…" }
+```
+
+`token` hanya muncul sekali. `expires_in_days` dibatasi `min(retention, 30)`.
+
+#### `GET /share/{token}`
+
+Publik, tanpa autentikasi. Header `X-Robots-Tag: noindex`. Tidak ada unduhan berkas, tanpa surel, tanpa kutipan mentah.
+
+```json
+{
+  "project": { "title": "…", "scheme_name": "…", "deadline_label": "…" },
+  "readiness": { "penggugur_open": 3, "catatan_open": 5, "readiness_score": 15 },
+  "findings": [ { "code": "MARGIN_KIRI_MIN", "title": "…", "severity": "penggugur", "confidence": "pasti", "evidence": { "guide_page": 12, "draft_page": null }, "status": "open" } ],
+  "references": [ { "title": "…", "authors": "…", "year": 2021, "status": "review", "verified_via": null } ],
+  "disclaimer": "Hasil ini alat bantu pemeriksaan awal, bukan keputusan resmi lembaga pemberi hibah."
+}
+```
+
+Galat: `404 NOT_FOUND` (token tidak ada/kedaluwarsa), `410 GONE` (dicabut).
+
+#### `DELETE /share-links/{share_link_id}`
+
+Pemilik. Respons `204`.
+
+### 5.13 Daftar kode galat
+
+| HTTP | Kode | Arti |
+|---|---|---|
+| 400 | `VALIDATION_ERROR` | Medan tidak valid |
+| 400 | `CONSENT_DECLINED` | Persetujuan data ditolak |
+| 400 | `INVALID_RESET_TOKEN` | Token pemulihan tidak valid |
+| 401 | `UNAUTHENTICATED` | Token tidak ada/kedaluwarsa |
+| 401 | `INVALID_CREDENTIALS` | Surel atau kata sandi salah |
+| 403 | `FORBIDDEN` | Peran/pemilik tidak berhak |
+| 404 | `NOT_FOUND` | Sumber daya tidak ada |
+| 404 | `REVIEWER_NOT_FOUND` | Surel peninjau tidak terdaftar |
+| 409 | `EMAIL_TAKEN` | Surel sudah terdaftar |
+| 409 | `CONSENT_REQUIRED` | Persetujuan data belum diberikan |
+| 409 | `MISSING_DOCUMENTS` | Panduan/draf belum lengkap |
+| 409 | `RUN_IN_PROGRESS` | Sudah ada run aktif |
+| 409 | `DUPLICATE_DOCUMENT` | Berkas identik sudah ada |
+| 409 | `PROJECT_LOCKED` | Proyek sudah dikirim |
+| 409 | `INCOMPLETE_GATE1` | Masih ada temuan belum diputuskan |
+| 409 | `ALREADY_DECIDED` | Keputusan sudah ada |
+| 409 | `GATE_NOT_PENDING` | Gerbang tidak sedang menunggu |
+| 409 | `REVIEWER_UNASSIGNED` | Peninjau belum ditugaskan |
+| 409 | `APPROVAL_REQUIRED` | Aksi permanen tanpa persetujuan |
+| 409 | `IDEMPOTENCY_CONFLICT` | Kunci idempotensi dipakai isi berbeda |
+| 410 | `GONE` | Data sudah dihapus/kedaluwarsa |
+| 413 | `FILE_TOO_LARGE` | Melebihi 10 MB |
+| 415 | `UNSUPPORTED_MEDIA_TYPE` | Format berkas tidak didukung |
+| 422 | `FILE_UNREADABLE` | Berkas rusak/tidak dapat diparsing |
+| 429 | `RATE_LIMITED` | Melebihi batas |
+| 500 | `INTERNAL` | Galat tak terduga |
+| 502 | `UPSTREAM_UNAVAILABLE` | Layanan metadata gagal |
+| 503 | `DEPENDENCY_UNAVAILABLE` | Basis data/penyimpanan gagal |
+
+---
+
+## 6. Kontrak Dua Belas Alat
+
+### 6.0 Amplop alat dan tipe bersama
+
+Setiap alat mengembalikan amplop yang sama. Amplop ini dipakai agen dan event internal; API publik tidak mengekspos amplop mentah kecuali dinyatakan.
+
+```json
+{
+  "ok": true,
+  "tool": "measure_format",
+  "data": {},
+  "error": null,
+  "meta": { "duration_ms": 120, "cached": false }
+}
+```
+
+```json
+{
+  "ok": false,
+  "tool": "query_crossref",
+  "data": null,
+  "error": { "code": "UPSTREAM_TIMEOUT", "message": "Crossref tidak merespons.", "retryable": true },
+  "meta": { "duration_ms": 8000, "cached": false }
+}
+```
+
+Tipe bersama:
+
+```json
+{
+  "Rule": {
+    "id": "uuid|null",
+    "code": "MARGIN_KIRI_MIN",
+    "title": "Margin kiri minimal 3 cm",
+    "category": "format",
+    "requirement": "Margin kiri halaman minimal 3 cm.",
+    "check_method": "pasti",
+    "severity": "penggugur",
+    "guide_page": 12,
+    "params": { "min_cm": 3.0 }
+  },
+  "Evidence": {
+    "guide_page": 12,
+    "draft_page": null,
+    "draft_locator": { "section": 0, "paragraph": 7, "char": 0 },
+    "excerpt": "potongan singkat, maksimum 300 karakter"
+  },
+  "FindingDraft": {
+    "code": "MARGIN_KIRI_MIN",
+    "title": "Margin kiri kurang dari 3 cm",
+    "description": "…",
+    "severity": "penggugur",
+    "confidence": "pasti",
+    "evidence": "Evidence",
+    "proposal": { "action": "set_margin_left", "params": { "cm": 3.0 } }
+  }
+}
+```
+
+Aturan bukti:
+
+- `severity` hanya `penggugur` atau `catatan`.
+- `confidence` hanya `pasti`, `perkiraan`, `model`.
+- Setiap temuan wajib punya `evidence.guide_page` (bila aturan berasal dari panduan) dan salah satu `draft_page` atau `draft_locator`.
+- DOCX tidak menyimpan nomor halaman andal. Untuk DOCX, `draft_page` boleh `null`; `draft_locator` wajib. Untuk PDF, `draft_page` wajib terisi.
+- `excerpt` maksimum 300 karakter dan tidak pernah masuk log sistem.
+
+Kode galat alat: `INVALID_INPUT`, `DOCUMENT_NOT_FOUND`, `UNSUPPORTED_FORMAT`, `PARSE_FAILED`, `RULESET_NOT_FOUND`, `UPSTREAM_TIMEOUT`, `UPSTREAM_RATE_LIMITED`, `UPSTREAM_UNAVAILABLE`, `APPROVAL_REQUIRED`, `POLICY_VIOLATION`, `INTERNAL`.
+
+### 6.1 `read_document`
+
+| Atribut | Nilai |
+|---|---|
+| Tujuan | Mengambil teks dan struktur dari DOCX/PDF |
+| Input | `{ "document_id": "uuid" }` |
+| Sifat | Deterministik, tanpa jaringan |
+| Batas waktu | 30 detik |
+| Efek samping | Menyimpan `documents.parsed_json`, `page_count` |
+
+Keluaran:
+
+```json
+{
+  "document_id": "…",
+  "format": "docx",
+  "page_count": null,
+  "text": { "characters": 41230, "words": 6800 },
+  "sections": [
+    {
+      "index": 0,
+      "page_start": 1,
+      "paragraphs": [ { "index": 0, "page": 1, "style": "Heading 1", "text": "…" } ]
+    }
+  ],
+  "tables": [ { "index": 0, "rows": 4, "columns": 3, "page": 3 } ],
+  "headings": [ { "level": 1, "text": "…", "page": 1 } ],
+  "warnings": []
+}
+```
+
+Catatan:
+
+- DOCX: `page_count` diisi dari properti dokumen bila tersedia; nomor halaman paragraf memakai `w:lastRenderedPageBreak` bila ada, selain itu `null`.
+- PDF: `page_count` pasti; setiap paragraf membawa nomor halaman.
+- Teks lengkap tidak pernah dikirim ke API publik; `parsed_json` hanya untuk pemrosesan internal.
+
+### 6.2 `measure_format`
+
+| Atribut | Nilai |
+|---|---|
+| Tujuan | Mengukur margin, huruf, spasi, ukuran halaman, penomoran halaman |
+| Input | `{ "document_id": "uuid" }` |
+| Sifat | Deterministik, tanpa jaringan |
+| Batas waktu | 30 detik |
+| Efek samping | Tidak ada (murni membaca) |
+
+Keluaran:
+
+```json
+{
+  "document_id": "…",
+  "format": "docx",
+  "overall_confidence": "pasti",
+  "page_count": 25,
+  "confidence_by_aspect": { "margins": "pasti", "typography": "pasti", "spacing": "pasti", "page_numbers": "perkiraan" },
+  "sections": [
+    {
+      "index": 0,
+      "orientation": "portrait",
+      "page_size_cm": { "width": 21.0, "height": 29.7 },
+      "margins_cm": { "top": 2.54, "right": 2.54, "bottom": 2.54, "left": 2.54 },
+      "header_cm": 1.25,
+      "footer_cm": 1.25
+    }
+  ],
+  "typography": {
+    "default_font": "Times New Roman",
+    "default_size_pt": 12,
+    "runs": [ { "paragraph_index": 3, "font": "Times New Roman", "size_pt": 12, "bold": false } ]
+  },
+  "spacing": [ { "section_index": 0, "line_spacing": 1.5, "before_pt": 0, "after_pt": 0 } ],
+  "page_numbers": { "present": true, "position": "bottom_center", "format": "arabic" },
+  "warnings": []
+}
+```
+
+Aturan DOCX:
+
+- Margin dibaca **per bagian dokumen** dari `w:pgMar` (twip → cm), bukan dirata-ratakan.
+- Ukuran halaman dari `w:pgSz`; jenis huruf dari `styles.xml` dan `run`.
+- Spasi baris dari `w:spacing` (`line`, `lineRule`, `before`, `after`).
+- Bila nilai tidak ditemukan, laporkan `null` dan tambahkan peringatan; jangan menebak.
+
+Aturan PDF:
+
+- Margin diperkirakan dari kotak teks; `confidence_by_aspect` berisi `perkiraan` untuk margin, tipografi, dan spasi.
+- `page_count` tetap `pasti`.
+- `warnings` wajib memuat anjuran memakai DOCX untuk hasil pasti.
+
+### 6.3 `build_checklist`
+
+| Atribut | Nilai |
+|---|---|
+| Tujuan | Memilih atau membangun pustaka aturan |
+| Input | `{ "scheme_code": "PDP-2026", "institution": "…", "year": 2026, "guide_document_id": "uuid|null", "force_refresh": false }` |
+| Sifat | DB + opsional model; tanpa jaringan metadata |
+| Batas waktu | 60 detik untuk ekstraksi model |
+| Efek samping | Membuat/memperbarui `rulesets`, `rules` |
+
+Keluaran:
+
+```json
+{
+  "ruleset": {
+    "id": "…",
+    "scheme_code": "PDP-2026",
+    "institution": "…",
+    "year": 2026,
+    "version": 1,
+    "status": "active",
+    "extraction_strategy": "cached",
+    "cache_hit": true
+  },
+  "rules": [ "Rule" ],
+  "needs_human_review": false
+}
+```
+
+Urutan strategi:
+
+1. `library` — ruleset aktif sudah ada untuk kombinasi skema/lembaga/tahun.
+2. `cached` — ruleset tersimpan dari run sebelumnya.
+3. `structured` — panduan memuat tabel aturan yang dapat diparsing deterministik.
+4. `model` — ekstraksi dengan `ReasoningProvider`; hasil berstatus `draft` dan `needs_human_review: true`.
+5. `manual_pending` — tidak ada panduan dan model tidak tersedia; kembalikan `ok:false` dengan `RULESET_NOT_FOUND`.
+
+### 6.4 `check_compliance`
+
+| Atribut | Nilai |
+|---|---|
+| Tujuan | Menguji setiap aturan terhadap pengukuran dan struktur draf |
+| Input | `{ "document_id": "uuid", "ruleset_id": "uuid" }` |
+| Sifat | Deterministik, tanpa jaringan |
+| Batas waktu | 20 detik |
+| Efek samping | Tidak ada |
+
+Keluaran:
+
+```json
+{
+  "checked_rules": 24,
+  "skipped_rules": [ { "code": "SITASI_IEEE", "reason": "check_method=model" } ],
+  "findings": [ "FindingDraft" ]
+}
+```
+
+Jenis aturan yang didukung deterministik:
+
+| `params.kind` | Pemeriksaan |
+|---|---|
+| `margin_min` | Margin per sisi ≥ ambang |
+| `page_size` | Ukuran halaman = A4 |
+| `font_family` | Huruf default/run termasuk daftar diizinkan |
+| `font_size` | Ukuran huruf dalam rentang |
+| `line_spacing` | Spasi baris dalam rentang |
+| `page_limit` | Jumlah halaman ≤ ambang |
+| `section_required` | Bagian wajib ada (abstrak, metode, anggaran, lampiran) |
+| `page_numbering` | Penomoran halaman ada dan sesuai posisi |
+| `title_format` | Judul memenuhi pola |
+
+Aturan dengan `check_method=model` dilewati deterministik dan dicatat di `skipped_rules`; agen dapat memprosesnya terpisah.
+
+### 6.5 `crosscheck_citations`
+
+| Atribut | Nilai |
+|---|---|
+| Tujuan | Lintas-cek dua arah antara kutipan badan teks dan daftar pustaka |
+| Input | `{ "document_id": "uuid", "style": "apa|ieee|auto" }` |
+| Sifat | Deterministik, tanpa jaringan |
+| Batas waktu | 20 detik |
+| Efek samping | Tidak ada; entri pustaka disimpan agen ke `references` |
+
+Keluaran:
+
+```json
+{
+  "style": "apa",
+  "citations": [ { "raw": "(Santoso, 2021)", "normalized": "santoso 2021", "page": 4, "paragraph_index": 31 } ],
+  "bibliography": [ { "index": 0, "raw": "Santoso, B. (2021). …", "authors": [ "Santoso" ], "year": 2021, "title": "…", "doi": null } ],
+  "matched": [ { "citation_index": 5, "reference_index": 0, "score": 97 } ],
+  "unmatched_citations": [ { "raw": "(Pratama, 2019)", "page": 6, "paragraph_index": 44 } ],
+  "uncited_references": [ { "reference_index": 3, "raw": "…" } ]
+}
+```
+
+- Gaya `apa`: pola `(Nama, Tahun)` dan `Nama (Tahun)`.
+- Gaya `ieee`: pola `[n]` dan `[n, m]`.
+- Pencocokan memakai `rapidfuzz` `token_set_ratio`; ambang `90`.
+- Hasil deterministik: urutan masukan dipertahankan; tanpa nilai acak.
+
+### 6.6 `check_numbers`
+
+| Atribut | Nilai |
+|---|---|
+| Tujuan | Memeriksa konsistensi anggaran, durasi, jumlah anggota, dan judul |
+| Input | `{ "document_id": "uuid", "ruleset_id": "uuid" }` |
+| Sifat | Deterministik, tanpa jaringan |
+| Batas waktu | 20 detik |
+| Efek samping | Tidak ada |
+
+Keluaran:
+
+```json
+{
+  "extracted": {
+    "budget_total": 48500000,
+    "budget_ceiling": 50000000,
+    "duration_months": 10,
+    "duration_limit_months": 12,
+    "member_count": 3,
+    "member_min": 2,
+    "member_max": 4,
+    "titles": { "cover": "…", "abstract": "…", "attachment": "…" }
+  },
+  "mismatches": [],
+  "findings": []
+}
+```
+
+- Angka rupiah diparse dari pola `Rp`, titik ribuan, dan kata "juta".
+- Perbandingan judul memakai `rapidfuzz` dengan ambang `85`; selisih di bawah ambang menjadi `catatan`, bukan `penggugur`.
+- Nilai yang tidak ditemukan dilaporkan `null` dan tidak menghasilkan temuan.
+
+### 6.7 `query_crossref`
+
+| Atribut | Nilai |
+|---|---|
+| Tujuan | Verifikasi metadata dan status penarikan |
+| Input | `{ "mode": "doi|search", "doi": "…|null", "title": "…|null", "authors": "…|null", "year": 2021, "limit": 5 }` |
+| Sifat | Jaringan |
+| Batas waktu | 8 detik per percobaan |
+| Coba ulang | 2 kali untuk 429/5xx, backoff 1 dtk lalu 3 dtk + jitter |
+| Cache | 7 hari per kueri ternormalisasi |
+| Antrean | Terpisah: DOI (konkurensi 2) dan pencarian (konkurensi 1) |
+| Header | `User-Agent` memuat `CROSSREF_MAILTO` |
+
+Keluaran:
+
+```json
+{
+  "source": "crossref",
+  "found": true,
+  "candidates": [
+    {
+      "doi": "10.1234/contoh.2021",
+      "title": "…",
+      "authors": [ "Santoso, B." ],
+      "year": 2021,
+      "journal": "Jurnal Contoh",
+      "publisher": "…",
+      "type": "journal-article"
+    }
+  ],
+  "retraction": {
+    "is_retracted": false,
+    "notice_doi": null,
+    "updated_by": [],
+    "update_to": [],
+    "checked_at": "2026-12-12T08:30:00Z"
+  },
+  "meta": { "http_status": 200, "latency_ms": 340, "cached": false, "retry_after": null }
+}
+```
+
+Deteksi penarikan:
+
+- Periksa `update-to` dengan `type = "retraction"` dan `updated-by`/`update-to` terkait.
+- Bila ada penanda penarikan, `is_retracted: true`; `retraction_note` diisi teks penerbit.
+- Artikel ditarik **tidak** diperlakukan sebagai tidak ditemukan.
+
+### 6.8 `query_openalex`
+
+| Atribut | Nilai |
+|---|---|
+| Tujuan | Sumber kedua, termasuk status penarikan |
+| Input | `{ "doi": "…|null", "title": "…|null", "year": 2021, "limit": 5 }` |
+| Sifat | Jaringan |
+| Batas waktu | 8 detik |
+| Coba ulang | 2 kali, backoff 1 dtk/3 dtk |
+| Cache | 7 hari |
+| Header | `mailto=OPENALEX_MAILTO` |
+
+Keluaran:
+
+```json
+{
+  "source": "openalex",
+  "found": true,
+  "candidates": [
+    { "openalex_id": "W…", "doi": "…", "title": "…", "authors": [ "…" ], "year": 2021, "venue": "…", "type": "article", "is_retracted": false, "updated_date": "2026-01-01" }
+  ],
+  "meta": { "http_status": 200, "latency_ms": 280, "cached": false }
+}
+```
+
+### 6.9 `query_doaj`
+
+| Atribut | Nilai |
+|---|---|
+| Tujuan | Sumber ketiga, khususnya jurnal akses terbuka Indonesia |
+| Input | `{ "doi": "…|null", "title": "…|null", "year": 2021, "limit": 5 }` |
+| Sifat | Jaringan |
+| Batas waktu | 10 detik |
+| Coba ulang | 2 kali |
+| Cache | 7 hari |
+
+Keluaran:
+
+```json
+{
+  "source": "doaj",
+  "found": true,
+  "candidates": [ { "doaj_id": "…", "doi": "…", "title": "…", "authors": [ "…" ], "year": 2021, "journal": "…", "license": "CC BY" } ],
+  "meta": { "http_status": 200, "latency_ms": 410, "cached": false }
+}
+```
+
+### 6.10 `find_replacement`
+
+| Atribut | Nilai |
+|---|---|
+| Tujuan | Mencari artikel pengganti yang **sudah terverifikasi ada** |
+| Input | `{ "reference_id": "uuid", "reason": "not_found|retracted", "limit": 5 }` |
+| Sifat | Jaringan |
+| Batas waktu | 20 detik total |
+| Coba ulang | Mengikuti alat sumber |
+| Efek samping | Tidak menulis referensi; hanya usulan |
+
+Keluaran:
+
+```json
+{
+  "candidates": [
+    { "source": "crossref", "doi": "…", "title": "…", "authors": [ "…" ], "year": 2022, "journal": "…", "reason": "topik serupa", "metadata_match_score": 88 }
+  ],
+  "searched_sources": [ "crossref", "openalex" ],
+  "none_found": false
+}
+```
+
+- Hanya kandidat yang ditemukan pada minimal satu sumber.
+- Tidak pernah mengarang sitasi dan tidak menulis teks artikel pihak lain.
+- Bila `none_found: true`, frontend menampilkan saran manual, bukan tautan palsu.
+
+### 6.11 `write_revision`
+
+| Atribut | Nilai |
+|---|---|
+| Tujuan | Menulis berkas versi baru dari keputusan Gerbang 1 |
+| Input | `{ "run_id": "uuid", "document_id": "uuid", "dry_run": false }` |
+| Sifat | Deterministik, menulis berkas |
+| Batas waktu | 30 detik |
+| Efek samping | Dokumen baru + baris `revisions` |
+| Prasyarat | Setiap temuan yang diubah punya `approvals` Gerbang 1 `accept`/`edit`; pelaku adalah pemilik |
+
+Keluaran:
+
+```json
+{
+  "revision_id": "…",
+  "output_document_id": "…",
+  "output_filename": "proposal_v3.docx",
+  "diff": [
+    { "finding_id": "…", "element": "margin_kiri", "locator": { "section": 0 }, "before": "2,54 cm", "after": "3,00 cm" }
+  ],
+  "warnings": [],
+  "original_untouched": true
+}
+```
+
+Aksi yang diizinkan:
+
+| `action` | Parameter | Batas |
+|---|---|---|
+| `set_margin` | `{ "side": "top|right|bottom|left", "cm": 3.0 }` | 0–10 cm |
+| `set_font_family` | `{ "family": "Times New Roman" }` | Daftar huruf dari aturan |
+| `set_font_size` | `{ "pt": 12 }` | 6–24 pt |
+| `set_line_spacing` | `{ "value": 1.5 }` | 1.0–3.0 |
+| `normalize_citation_style` | `{ "style": "apa|ieee" }` | Hanya penyeragaman tanda, bukan penulisan ulang isi |
+
+- Perubahan di luar daftar menghasilkan `POLICY_VIOLATION`.
+- Nama berkas keluaran selalu baru; berkas asli tidak pernah ditimpa.
+- Bila `dry_run: true`, tidak menulis berkas; hanya mengembalikan `diff`.
+- `write_revision` tidak boleh dipanggil sebelum Gerbang 1 selesai.
+
+### 6.12 `send_package`
+
+| Atribut | Nilai |
+|---|---|
+| Tujuan | Mengirim paket final ke kotak uji tim |
+| Input | `{ "run_id": "uuid", "recipient": "test-mailbox" }` |
+| Sifat | Jaringan + efek eksternal |
+| Batas waktu | 15 detik |
+| Coba ulang | 2 kali hanya untuk galat sementara; idempotensi wajib |
+| Prasyarat | Otorisasi Gerbang 2 oleh peninjau; hash paket tidak berubah setelah otorisasi |
+
+Keluaran:
+
+```json
+{
+  "artifact_id": "…",
+  "artifact_kind": "package_zip",
+  "package_sha256": "…",
+  "email": { "provider": "…", "to": "kotak-uji@telisik.example", "sent_at": "…", "provider_message_id": "…" }
+}
+```
+
+- Penerima dibatasi allowlist `EMAIL_TEST_RECIPIENTS`; nilai lain ditolak `POLICY_VIOLATION`.
+- Paket memuat: proposal versi baru, diff ringkas, laporan kepatuhan ber-tanggal, dan penafian.
+- Tanpa otorisasi Gerbang 2, kembalikan `APPROVAL_REQUIRED`.
+- Bila hash paket berubah setelah otorisasi, tolak dan minta otorisasi ulang.
+
+### 6.13 Penjadwal pemantauan (di luar 12 kanonik)
+
+Nama internal: `schedule_monitoring`. Bukan alat kanonik dan tidak dihitung dalam dua belas.
+
+| Atribut | Nilai |
+|---|---|
+| Input | `{ "project_id": "uuid", "reference_ids": ["uuid"], "interval_hours": 24 }` |
+| Sifat | DB + penjadwalan |
+| Efek samping | Membuat/memperbarui `monitoring_jobs` |
+| Prasyarat | Gerbang 2 sudah memberi otorisasi (pemantauan hanya untuk paket terkirim) |
+
+Job berjalan setiap 6 jam, memanggil `query_crossref` untuk referensi berstatus `verified`, dan membuat `monitoring_alerts` bila menemukan penarikan. Pemantauan bersifat baca-saja; tidak memerlukan gerbang baru.
+
+---
+
+## 7. State Agen dan Graf LangGraph
+
+### 7.1 State
+
+State minimal (wajib, sesuai `AGENTS.md` §3):
+
+| Medan | Tipe | Isi |
+|---|---|---|
+| `project_id` | UUID | Proyek aktif |
+| `goal` | string | Tujuan bahasa alami dari pengguna |
+| `ruleset_id` | UUID \| null | Pustaka aturan terpilih |
+| `draft_format` | `docx` \| `pdf` | Format draf |
+| `rules` | list[Rule] | Aturan yang dipakai |
+| `measurements` | object | Hasil `measure_format` |
+| `findings` | list[FindingDraft] | Temuan |
+| `references` | list[Reference] | Entri pustaka dan statusnya |
+| `plan` | list[PlanStep] | Rencana kerja yang ditampilkan |
+| `proposals` | list[Proposal] | Usulan perbaikan per temuan |
+| `approvals` | list[Approval] | Keputusan manusia |
+| `artifacts` | list[Artifact] | Berkas keluaran |
+| `audit` | list[AuditEntry] | Jejak langkah |
+
+Medan operasional tambahan: `run_id`, `document_ids` (`guide`, `draft`), `status`, `error`, `monitor_refs`.
+
+`PlanStep`: `{ "step": 1, "action": "measure_format", "label": "Mengukur format draf", "status": "pending|running|done|skipped" }`.
+
+### 7.2 Graf
+
+```mermaid
+flowchart TD
+  A[load_context] --> B[plan_work]
+  B --> C{ruleset tersimpan?}
+  C -- ya --> E[read_and_measure]
+  C -- tidak --> D[build_checklist] --> E
+  E --> F{format draf?}
+  F -- docx --> G[ukur pasti]
+  F -- pdf --> H[ukur perkiraan + label]
+  G --> I[run_deterministic_checks]
+  H --> I
+  I --> J{ada referensi?}
+  J -- tidak --> L[triage_and_score]
+  J -- ya --> K[verify_references: crossref → openalex → doaj]
+  K --> L
+  L --> M{ada penggugur?}
+  M -- ya --> N[find_replacement]
+  M -- tidak --> O[build_proposals]
+  N --> O
+  O --> P[[gate1 interrupt]]
+  P --> Q[execute_revisions]
+  Q --> R[[gate2 interrupt]]
+  R --> S[package_and_send]
+  S --> T[finalize_audit]
+```
+
+### 7.3 Node
+
+| Node | Tanggung jawab | Alat |
+|---|---|---|
+| `load_context` | Memuat proyek, dokumen, persetujuan data | — |
+| `plan_work` | Menyusun `plan`; LLM opsional, fallback deterministik | `ReasoningProvider` |
+| `build_checklist` | Memilih/membangun ruleset | `build_checklist` |
+| `read_and_measure` | Membaca dan mengukur dokumen | `read_document`, `measure_format` |
+| `run_deterministic_checks` | Kepatuhan, sitasi, angka | `check_compliance`, `crosscheck_citations`, `check_numbers` |
+| `verify_references` | Rantai fallback tiga sumber + kecocokan + retraksi | `query_crossref`, `query_openalex`, `query_doaj` |
+| `triage_and_score` | Pisahkan penggugur/catatan, hitung skor | — |
+| `find_replacement` | Cari pengganti hanya bila ada penggugur terkait | `find_replacement` |
+| `build_proposals` | Susun usulan perbaikan | `ReasoningProvider` opsional |
+| `gate1_review` | **Interrupt** menunggu keputusan pengusul | — |
+| `execute_revisions` | Tulis berkas baru | `write_revision` |
+| `gate2_authorize` | **Interrupt** menunggu otorisasi peninjau | — |
+| `package_and_send` | Paket + surel | `send_package` |
+| `finalize_audit` | Tutup run, hitung skor akhir | — |
+
+### 7.4 Percabangan adaptif
+
+| Kondisi | Percabangan | Bukti di state/event |
+|---|---|---|
+| Ruleset sudah ada | Lewati ekstraksi panduan | `plan` menandai langkah `skipped`; `build_checklist.cache_hit=true` |
+| Draf DOCX | Pengukuran pasti | `confidence_by_aspect` = `pasti` |
+| Draf PDF | Pengukuran perkiraan | `confidence_by_aspect` = `perkiraan`, `warnings` |
+| Crossref tidak menemukan | Lanjut OpenAlex, lalu DOAJ | `verification_attempts` berurutan |
+| Tidak ada penggugur | Lewati `find_replacement` | `plan` menandai `skipped` |
+| Tidak ada temuan | Lewati Gerbang 1 dengan audit `gate1_skipped_no_findings`; Gerbang 2 tetap wajib untuk kirim | `approvals` hanya berisi Gerbang 2 |
+
+### 7.5 Checkpointer dan resume
+
+- `thread_id` = `run_id`.
+- Checkpointer: PostgreSQL (`langgraph-checkpoint-postgres`) untuk dev/produksi; SQLite/InMemory untuk uji.
+- State domain tetap ditulis ke tabel `runs`, `findings`, `references`, `approvals` agar API tidak bergantung pada tabel internal checkpointer.
+- Resume dilakukan setelah endpoint gerbang menyimpan keputusan dan mengubah status run.
+
+---
+
+## 8. Semantik Gerbang Persetujuan
+
+### 8.1 Invarian
+
+1. Tidak ada penulisan permanen atau pengiriman tanpa baris `approvals` yang sah.
+2. `write_revision` menolak bila ada temuan target tanpa keputusan `accept`/`edit` pada Gerbang 1.
+3. `send_package` menolak bila tidak ada `authorize` Gerbang 2 atau hash paket berubah.
+4. Gerbang 1 hanya oleh `owner_id`; Gerbang 2 hanya oleh `reviewer_id` dengan peran `peninjau`.
+5. Agen tidak pernah membuat baris `approvals`; hanya endpoint manusia.
+6. Setiap keputusan menulis `audit_log` dalam transaksi yang sama.
+7. Keputusan bersifat final; perubahan memerlukan run baru.
+
+### 8.2 Gerbang 1
+
+- Payload interrupt memuat seluruh temuan `open` + pratinjau revisi.
+- Setiap temuan harus diputuskan: `accept`, `reject`, atau `edit`.
+- `edit` menyimpan `edited_payload` yang tervalidasi; `write_revision` memakai payload itu.
+- Temuan `reject` tidak diterapkan; tetap `open` untuk run berikutnya.
+- Bila tidak ada temuan, gerbang dilewati dan dicatat.
+- Setelah semua keputusan sah, status `awaiting_gate1` → `running`; node `execute_revisions` berjalan.
+
+### 8.3 Gerbang 2
+
+- Payload interrupt memuat diff versi, ringkasan temuan, dan berkas paket (nama, ukuran, sha256).
+- Hanya peninjau yang ditugaskan boleh `authorize` atau `reject`.
+- `authorize` memicu paket dan `send_package`; `reject` menghentikan pengiriman dan mencatat alasan.
+- Bila `reviewer_id` kosong, endpoint menolak `409 REVIEWER_UNASSIGNED`.
+- Otorisasi mengikat hash paket; perubahan isi membatalkan otorisasi.
+
+### 8.4 Urutan resume dan idempotensi
+
+1. Validasi peran dan kelengkapan keputusan.
+2. Tulis `approvals` + `audit_log` + status run dalam satu transaksi.
+3. Commit.
+4. Resume graf dengan `thread_id = run_id`.
+5. Bila resume gagal, status tetap `awaiting_*`; permintaan ulang dengan `Idempotency-Key` sama mengembalikan hasil pertama dan tidak menggandakan keputusan.
+
+### 8.5 Aksi audit
+
+`project.created`, `project.updated`, `project.deleted`, `consent.granted`, `document.uploaded`, `run.started`, `run.completed`, `run.failed`, `run.cancelled`, `gate1.decided`, `gate1_skipped_no_findings`, `gate2.authorized`, `gate2.rejected`, `revision.written`, `package.sent`, `reference.reverified`, `monitoring.alert_created`, `monitoring.alert_acknowledged`, `share.created`, `share.revoked`, `project.purged`.
+
+`metadata` hanya berisi angka, status, dan ID; tidak pernah teks proposal.
+
+---
+
+## 9. Triase, Skor Kesiapan, dan Tenggat
+
+### 9.1 Skor kesiapan
+
+- Sumber: run terakhir berstatus `completed` atau yang sedang menunggu gerbang.
+- `penggugur_open` = jumlah temuan `severity=penggugur` dan `status=open`.
+- `catatan_open` = jumlah temuan `severity=catatan` dan `status=open`.
+- Rumus default:
+
+```text
+readiness_score = clamp(0, 100, 100 - (20 × penggugur_open) - (5 × catatan_open))
+```
+
+- Bobot dapat dikonfigurasi (`READINESS_WEIGHT_PENGGUGUR`, `READINESS_WEIGHT_CATATAN`), tetapi nilai default di atas adalah acuan kontrak.
+- Temuan `fixed` tidak dihitung. Temuan `rejected` tetap `open` sampai pengguna mengunggah versi baru; ini disengaja agar skor tidak menipu.
+- Frontend menampilkan hitungan "3 penggugur · 5 catatan" dengan `tabular-nums`, bukan hanya skor.
+
+### 9.2 Tenggat
+
+- `deadline_at` disimpan UTC, ditampilkan WIB.
+- `days_remaining_wib` dihitung di backend dengan zona `Asia/Jakarta`.
+- `deadline_state`: `on_track` (> 7 hari), `close` (1–7 hari), `overdue` (≤ 0).
+- Hitung mundur tidak pernah memakai UTC apa adanya.
+
+---
+
+## 10. Tautan Baca-Saja
+
+- Token: 32 byte acak URL-safe; disimpan sebagai `sha256`.
+- Masa berlaku: `min(retention_expires_at, now + 30 hari)`.
+- Dapat dicabut kapan saja oleh pemilik.
+- Respons publik: judul proyek, skema, tenggat, hitungan kesiapan, temuan tanpa kutipan, status referensi, penafian.
+- Tidak ada: berkas, surel, nama pengguna, jejak audit, detail verifikasi mentah.
+- Header `X-Robots-Tag: noindex`; pembatasan laju per token.
+- Tautan kedaluwarsa mengembalikan `404`; tautan dicabut mengembalikan `410`.
+
+---
+
+## 11. Privasi, Retensi, dan Penafian
+
+- Persetujuan pemrosesan data eksplisit sebelum unggah; kotak centang tidak pernah tercentang otomatis.
+- Masa simpan 7 hari, hapus otomatis; aktivitas memperpanjang retensi.
+- Tidak ada isi proposal di log sistem atau pesan galat.
+- Berkas terisolasi per pemilik.
+- Setiap laporan dan tautan baca-saja memuat penafian: "Hasil ini alat bantu pemeriksaan awal, bukan keputusan resmi lembaga pemberi hibah."
+- Istilah terlarang pada API dan UI: "plagiat", "palsu", "dijamin lolos". Gunakan "Perlu Ditinjau", "Ditarik penerbit", "Bermasalah".
+- Data demo sintetis; surel demo hanya ke kotak uji tim.
+
+---
+
+## 12. Contoh Payload
+
+### 12.1 Alur bahagia singkat
+
+```text
+POST /auth/login                       → access_token
+POST /projects                         → project (draft)
+POST /projects/{id}/consent            → data_consent_at
+POST /projects/{id}/documents (guide)  → document
+POST /projects/{id}/documents (draft)  → document v1
+POST /projects/{id}/runs               → run queued
+GET  /runs/{id}/events (SSE)           → plan, tool_call, finding, gate
+GET  /runs/{id}/approvals              → pending_gate=1
+POST /runs/{id}/gate1                  → running
+GET  /runs/{id}/events (SSE)           → revision.written, gate2
+POST /runs/{id}/gate2                  → running (peninjau)
+GET  /runs/{id}/events (SSE)           → package.sent, completed
+GET  /revisions/{id}/diff              → changes
+```
+
+### 12.2 Event SSE
+
+```json
+{ "seq": 7, "type": "tool_call", "tool_name": "query_crossref", "message": "Memeriksa DOI 10.1234/contoh.2021", "payload": { "source": "crossref" }, "created_at": "2026-12-12T08:31:02Z" }
+```
+
+```json
+{ "seq": 8, "type": "tool_result", "tool_name": "query_crossref", "message": "Ditemukan, metadata cocok", "payload": { "found": true, "retracted": false, "status": "verified" }, "created_at": "2026-12-12T08:31:02Z" }
+```
+
+### 12.3 Temuan dengan bukti DOCX
+
+```json
+{
+  "code": "SPASI_BARIS",
+  "title": "Spasi baris 1,15, panduan meminta 1,5",
+  "severity": "catatan",
+  "confidence": "pasti",
+  "evidence": { "guide_page": 14, "draft_page": null, "draft_locator": { "section": 1, "paragraph": 12, "char": 0 } },
+  "proposal": { "action": "set_line_spacing", "params": { "value": 1.5 } }
+}
+```
+
+---
+
+## 13. Riwayat Versi dan Persetujuan
+
+| Versi | Tanggal | Perubahan | Penulis |
+|---|---|---|---|
+| 1.0.0 | 12 Des 2026 | Draf awal: konvensi, skema 17 tabel, endpoint, 12 alat, state, gerbang | APIP |
+
+| Peran | Nama | Status | Tanggal |
+|---|---|---|---|
+| Backend/agen | APIP | ✅ Menyetujui draf 1.0.0 | 12 Des 2026 |
+| Frontend | TEGUH | 🔄 Menunggu persetujuan | — |
+
+**Catatan pembuka untuk frontend.** Kerangka tipe TypeScript boleh diturunkan dari §3 (enum), §5 (endpoint), dan §6 (bentuk temuan/referensi). Mock data untuk pengembangan awal akan disiapkan pada subfase 1.5 di `fixtures/api/`; sampai itu ada, gunakan contoh payload di §12.
