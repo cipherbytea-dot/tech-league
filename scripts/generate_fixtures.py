@@ -247,7 +247,8 @@ def reference_labels() -> list[str]:
         if kind != "ref":
             continue
         match = re.match(r"^([^,]+), .+\((\d{4})\)", text)
-        assert match, f"label rujukan tidak terbaca: {text}"
+        if not match:
+            raise ValueError(f"label rujukan tidak terbaca: {text}")
         labels.append(f"{match.group(1)} {match.group(2)}")
     return labels
 

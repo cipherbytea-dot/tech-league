@@ -146,12 +146,23 @@ def check_draft(manifest: dict, report: list[tuple[str, str]]) -> None:
     sections = split_sections(document_root(path))
     require(len(sections) == len(expected["sections"]), "jumlah bagian draf tidak cocok manifest")
 
+    rules = manifest["rules"]
     for index, (paragraphs, properties) in enumerate(sections):
         found = read_section(paragraphs, properties)
         want = expected["sections"][index]
         for field in ("margins_cm", "font_name", "font_size_pt"):
             require(found[field] == want[field], f"bagian {index}: {field} {found[field]} != {want[field]}")
         require(abs(found["line_spacing"] - want["line_spacing"]) < 0.01, f"bagian {index}: spasi tidak cocok")
+        compliant = (
+            found["margins_cm"]["left"] == rules["margin_left_cm"]
+            and found["margins_cm"]["top"] == rules["margin_top_cm"]
+            and found["margins_cm"]["right"] == rules["margin_right_cm"]
+            and found["margins_cm"]["bottom"] == rules["margin_bottom_cm"]
+            and found["font_name"] == rules["font_name"]
+            and found["font_size_pt"] == float(rules["font_size_pt"])
+            and abs(found["line_spacing"] - rules["line_spacing"]) < 0.01
+        )
+        require(compliant == want["compliant"], f"bagian {index}: status patuh tidak cocok aturan panduan")
 
     first_section = sections[0][0]
     last_section = sections[-1][0]
@@ -210,9 +221,12 @@ def check_api(manifest: dict, report: list[tuple[str, str]]) -> None:
 
 
 def check_retraction(manifest: dict) -> None:
-    retracted = [item for item in manifest["api"] if item["path"].endswith("_200.json") and item["source"] == "crossref"]
-    require(len(retracted) >= 2, "rekaman Crossref kurang")
-    payload = json.loads((FIXTURES / retracted[1]["path"]).read_text(encoding="utf-8"))
+    doi = "10.5678/jtp.2020.014"
+    records = [
+        item for item in manifest["api"] if item["source"] == "crossref" and item["url"].endswith(doi)
+    ]
+    require(len(records) == 1, f"rekaman Crossref untuk {doi} tidak tunggal")
+    payload = json.loads((FIXTURES / records[0]["path"]).read_text(encoding="utf-8"))
     updates = payload["response"]["body"]["message"].get("updated-by", [])
     require(any(update.get("type") == "retraction" for update in updates), "rekaman penarikan tanpa updated-by")
 
@@ -272,6 +286,9 @@ def main() -> int:
             write_catalog(manifest, report)
     except FixtureError as error:
         print(f"GAGAL: {error}", file=sys.stderr)
+        return 1
+    except (OSError, ValueError, zipfile.BadZipFile, ElementTree.ParseError) as error:
+        print(f"GAGAL: fixtures tidak dapat dibaca: {error}", file=sys.stderr)
         return 1
 
     print_report(report)
