@@ -217,6 +217,7 @@ Diperbarui agent setiap kali push menyentuh sebuah fase. Prosedur push dan check
 | Fase 1 (keputusan model AI, 1.3) | `main` | `9f259a0` | 12 Des 2026 | ✅ tersinkron | — |
 | Fase 1 (setup repo, 1.4) | `main` | `9f259a0` | 12 Des 2026 | ✅ remote + push + riwayat bersih; proteksi cabang opsional belum aktif | Nyalakan proteksi cabang bila diinginkan (§7) |
 | Fase 1 (data dummy, 1.5) | `main` | `1c30ea6` | 12 Des 2026 | ✅ tersinkron | — |
+| Fase 2 (panel pelacakan, 2.6) | `feat/panel-pelacakan-agen-2-6` | `38f78a1` | 12 Des 2026 | ✅ cabang tersinkron; PR belum dibuat | Buat PR dari cabang; tinjau TEGUH; APIP memasok medan payload aditif |
 | Fase 2 (pemeriksaan inti) | — | — | — | ⬜ | — |
 | Fase 3 (verifikasi referensi) | — | — | — | ⬜ | — |
 | Fase 4 (perbaikan + deployment) | — | — | — | ⬜ | — |
