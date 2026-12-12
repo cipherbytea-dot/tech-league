@@ -68,7 +68,7 @@ Distribusi: **24 subfase dikerjakan AI agent · 3 campuran (1.1, 4.6, 4.7) · 8 
 | 1.1 | Dokumen root & acuan visual | L | PONDASI_PROYEK.md, AGENTS.md, PLAN.md, DESIGN.md, README.md siap; 32 render resmi tersedia di `referensi-ui/` (25 desktop, 7 seluler 390px) | APIP + TEGUH | AI + manusia | ✅ |
 | 1.2 | Kontrak API & skema basis data | B | `docs/KONTRAK_API.md` berisi skema DB, kontrak antarmuka frontend–backend, parameter dan keluaran 12 alat; disetujui frontend pada hari yang sama | APIP + TEGUH | AI agent | ✅ |
 | 1.3 | Keputusan penyedia model AI | B | Penyedia terpilih; ketentuan penyimpanan datanya sudah dibaca dan dicatat di Log Keputusan | APIP | Manusia | ✅ |
-| 1.4 | Setup repositori GitHub | L | Remote terpasang, push pertama `main` oleh pengguna, proteksi cabang aktif (Checklist Manual `AGENTS.md` §6 selesai) | Pengguna + APIP | Manusia | ⬜ |
+| 1.4 | Setup repositori GitHub | L | Remote terpasang, push pertama `main` oleh pengguna, riwayat publik tanpa rahasia; proteksi cabang `main` bersifat opsional-disarankan (`AGENTS.md` §6 butir 5) | Pengguna + APIP | Manusia | ✅ |
 | 1.5 | Data dummy minimal | B | `fixtures/` berisi 1 panduan fiktif, 1 draf DOCX fiktif, rekaman respons Crossref/OpenAlex/DOAJ; `make seed` berjalan | APIP | AI agent | ⬜ |
 | 1.6 | Uji coba sumber metadata | B | Panggilan Crossref dan OpenAlex berhasil diuji; batas laju dan medan penarikan `updated-by`/`update-to` terdokumentasi | APIP | AI agent | ⬜ |
 | 1.7 | Wawancara & persetujuan responden | L | Persetujuan responden terdokumentasi; identitas dianonimkan; responden boleh berhenti kapan saja | TEGUH | Manusia | ⬜ |
@@ -165,6 +165,7 @@ Tingkat prioritas (sumber: `PONDASI_PROYEK.md` §Rencana Pengerjaan):
 | 12 Des 2026 | Kontrak API 1.0.1: perbaikan audit internal dan review independen; 1.2 ditutup | Menambal transisi status proyek/run/temuan, autentikasi SSE, endpoint stream token/attempts/artifacts/share-links, kunci dedupe referensi, dan konsistensi payload; TEGUH menyetujui 1.0.0, perubahan 1.0.1 tidak memutus kompatibilitas |
 | 12 Des 2026 | Penyedia model AI: NVIDIA NIM tahap gratis (`build.nvidia.com` API Catalog), model `NVIDIA-Nemotron-3.5-Lightning-30B-A3B-NVFP4`, diakses lewat `LLM_BASE_URL`/`LLM_API_KEY`/`LLM_MODEL` | Gratis untuk pengembangan dan demo lomba; endpoint bergaya OpenAI sehingga `ReasoningProvider` dapat ditukar tanpa mengubah agen; menutup penundaan 12 Des pada Fase 1.3 |
 | 12 Des 2026 | NVIDIA NIM tahap gratis hanya untuk data sintetis; proposal asli wajib lewat penyedia berbayar tanpa pelatihan (misalnya DeepSeek V4.1 Flash) sebelum rilis | NVIDIA API Trial ToS §3.3 mengumpulkan User Content dan Generated Content "to improve NVIDIA products and services, including AI models"; laman model menyatakan "Trial use only — do not submit personal or confidential data". Janji antarmuka "proposal Anda tidak dipakai untuk melatih model AI" hanya benar pada jalur berbayar, jadi jalur gratis ditandai `LLM_DATA_POLICY=synthetic_only` (dirinci di `docs/KONTRAK_API.md` §11) |
+| 12 Des 2026 | 1.4 ditutup tanpa proteksi cabang `main`; kriteria diselaraskan dengan `AGENTS.md` §6 butir 5 (opsional-disarankan) | Remote terpasang, push pertama oleh pengguna, dan riwayat bebas rahasia sudah terverifikasi lewat GitHub API dan `git ls-remote`; proteksi tidak menahan 1.5. Risiko force push dicatat di §7, dan proteksi tetap dapat dinyalakan kapan saja tanpa mengubah kode |
 
 ### 4.1 Ketentuan Data Penyedia Model AI (Fase 1.3)
 
@@ -206,9 +207,10 @@ Diperbarui agent setiap kali push menyentuh sebuah fase. Prosedur push dan check
 
 | Fase | Cabang / PR utama | Commit terakhir (SHA) | Tanggal push | Status | Aksi manual pengguna tersisa |
 |---|---|---|---|---|---|
-| Fase 1 (dokumen root) | `docs/perbarui-kontrak` | — | — | ⬜ belum didorong | Setup remote + autentikasi + push pertama `main` (Checklist Manual) |
-| Fase 1 (kontrak API) | `main` | `4d0d143` | — | 🔄 lokal, belum didorong | Push `main` oleh pengguna |
-| Fase 1 (keputusan model AI, 1.3) | `main` | HEAD commit ini | — | 🔄 lokal, belum didorong | Push `main` oleh pengguna |
+| Fase 1 (dokumen root) | `main` | `9f259a0` | 12 Des 2026 | ✅ tersinkron | — |
+| Fase 1 (kontrak API) | `main` | `9f259a0` | 12 Des 2026 | ✅ 1.0.2 tersinkron | Beri tahu TEGUH: kode galat baru `DATA_POLICY_RESTRICTED` |
+| Fase 1 (keputusan model AI, 1.3) | `main` | `9f259a0` | 12 Des 2026 | ✅ tersinkron | — |
+| Fase 1 (setup repo, 1.4) | `main` | `9f259a0` | 12 Des 2026 | ✅ remote + push + riwayat bersih; proteksi cabang opsional belum aktif | Nyalakan proteksi cabang bila diinginkan (§7) |
 | Fase 2 (pemeriksaan inti) | — | — | — | ⬜ | — |
 | Fase 3 (verifikasi referensi) | — | — | — | ⬜ | — |
 | Fase 4 (perbaikan + deployment) | — | — | — | ⬜ | — |
@@ -225,5 +227,6 @@ Diperbarui agent setiap kali push menyentuh sebuah fase. Prosedur push dan check
 | Progres molor | Fitur inti tidak tuntas | Urutan pemotongan §3; keputusan potong dicatat di Log Keputusan |
 | Anggota 3 & 4 belum bernama | Fase 4.8 dan 5.1–5.3 tanpa pemilik jelas | Nama ditetapkan sebelum akhir Fase 1 di `PONDASI_PROYEK.md` §Rencana Pengerjaan |
 | Setup GitHub belum selesai | Hasil sesi tidak tersinkron | Agent menampilkan Checklist Manual `AGENTS.md` §6 dan menyimpan kerja sebagai commit lokal |
+| Cabang `main` tanpa proteksi | Force push atau hapus cabang menghapus riwayat | Dilarang keras `AGENTS.md` §6; commit kecil dan push rutin; aktifkan proteksi cabang kapan saja lewat Settings → Branches atau API GitHub |
 | Jalur B dan F bergantung kontrak | Frontend menunggu backend, atau sebaliknya | Kontrak dikunci di Fase 1.2 (`docs/KONTRAK_API.md`); perubahan kontrak wajib diberitahukan hari yang sama (Definition of Done) |
 | Subfase campuran tertunda bagian manusia | AI selesai tapi subfase tidak bisa ditandai ✅ | Bagian manusia pada 4.6 dan 4.7 dijadwalkan bersamaan; agent menandai 🔄 dengan catatan bagian manusia yang tersisa |
