@@ -235,7 +235,7 @@ def docx_block(kind: str, text: str, style: dict[str, object]) -> str:
     if kind == "title":
         return docx_paragraph(text, font=style["font"], half_points=28, bold=True, line_twips=360)
     if kind == "h2":
-        return docx_paragraph(text, font=style["font"], half_points=26, bold=True, line_twips=360)
+        return docx_paragraph(text, font=style["font"], half_points=style["sz"], bold=True, line_twips=360)
     if kind == "ref":
         return docx_paragraph(text, font=style["font"], half_points=style["sz"], bold=False, line_twips=style["spacing"])
     return docx_paragraph(text, font=style["font"], half_points=style["sz"], bold=False, line_twips=style["spacing"])
@@ -274,6 +274,7 @@ def build_draft(path: Path) -> dict[str, object]:
     write_docx(path, document)
     return {
         "title_word_count": len(DRAFT_SECTION_ONE[0][1].split()),
+        "title_size_pt": 14.0,
         "budget_total_idr": sum(amount for _, amount in BUDGET_ITEMS),
         "budget_claimed_idr": 62_500_000,
         "team_members": 4,

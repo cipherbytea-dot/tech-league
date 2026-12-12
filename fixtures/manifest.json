@@ -26,8 +26,9 @@
   },
   "draft": {
     "path": "drafts/proposal_fiktif_v1.docx",
-    "sha256": "62a90a01b20e44886517ec7f1539626dd6d083fef8d56b7d06f798de01aac545",
+    "sha256": "4e34fe850318577d719e2d746513c7db9805d99c5802dc6b2e14bdc3a695aae8",
     "title_word_count": 25,
+    "title_size_pt": 14.0,
     "budget_total_idr": 61000000,
     "budget_claimed_idr": 62500000,
     "team_members": 4,

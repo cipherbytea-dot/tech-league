@@ -166,6 +166,11 @@ def check_draft(manifest: dict, report: list[tuple[str, str]]) -> None:
 
     first_section = sections[0][0]
     last_section = sections[-1][0]
+    title_sizes = [int(node.get(W + "val")) / 2 for node in first_section[0].iter(W + "sz") if node.get(W + "val")]
+    require(
+        bool(title_sizes) and max(title_sizes) == expected["title_size_pt"],
+        "ukuran huruf judul tidak cocok manifest",
+    )
     first_text = "".join(node.text or "" for node in first_section[0].iter(W + "t"))
     require(len(first_text.split()) == expected["title_word_count"], "jumlah kata judul tidak cocok manifest")
     require(len(first_text.split()) > manifest["rules"]["max_title_words"], "judul seharusnya melebihi batas")
