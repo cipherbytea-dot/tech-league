@@ -14,3 +14,4 @@ Catatan pemakaian asisten AI selama pengembangan, untuk deklarasi pada Surat Per
 | Tanggal | Subfase | Alat | Pekerjaan | Peninjauan manusia |
 |---|---|---|---|---|
 | 12 Des 2026 | 1.2 | opencode (asisten coding) | Menyusun draf `docs/KONTRAK_API.md`: konvensi, skema 17 tabel, kontrak endpoint, 12 alat, state agen, semantik gerbang; memperbarui status di `PLAN.md` | Draf disetujui APIP; menunggu review TEGUH untuk sisi frontend |
+| 12 Des 2026 | 1.2 | opencode (asisten coding + reviewer independen) | Audit kontrak dan perbaikan 1.0.1: transisi status, autentikasi SSE, endpoint rantai verifikasi/artifact/share-link, konsistensi payload | Temuan audit diperiksa APIP sebelum diterapkan; perubahan non-breaking diberitahukan ke TEGUH |
