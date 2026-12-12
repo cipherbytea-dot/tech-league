@@ -66,7 +66,7 @@ Distribusi: **24 subfase dikerjakan AI agent · 3 campuran (1.1, 4.6, 4.7) · 8 
 | No | Subfase | Jalur | Kriteria selesai | Pemilik | Pengerja | Status |
 |---|---|---|---|---|---|---|
 | 1.1 | Dokumen root & acuan visual | L | PONDASI_PROYEK.md, AGENTS.md, PLAN.md, DESIGN.md, README.md siap; 32 render resmi tersedia di `referensi-ui/` (25 desktop, 7 seluler 390px) | APIP + TEGUH | AI + manusia | ✅ |
-| 1.2 | Kontrak API & skema basis data | B | `docs/KONTRAK_API.md` berisi skema DB, kontrak antarmuka frontend–backend, parameter dan keluaran 12 alat; disetujui frontend pada hari yang sama | APIP + TEGUH | AI agent | ⬜ |
+| 1.2 | Kontrak API & skema basis data | B | `docs/KONTRAK_API.md` berisi skema DB, kontrak antarmuka frontend–backend, parameter dan keluaran 12 alat; disetujui frontend pada hari yang sama | APIP + TEGUH | AI agent | 🔄 |
 | 1.3 | Keputusan penyedia model AI | B | Penyedia terpilih; ketentuan penyimpanan datanya sudah dibaca dan dicatat di Log Keputusan | APIP | Manusia | ⬜ |
 | 1.4 | Setup repositori GitHub | L | Remote terpasang, push pertama `main` oleh pengguna, proteksi cabang aktif (Checklist Manual `AGENTS.md` §6 selesai) | Pengguna + APIP | Manusia | ⬜ |
 | 1.5 | Data dummy minimal | B | `fixtures/` berisi 1 panduan fiktif, 1 draf DOCX fiktif, rekaman respons Crossref/OpenAlex/DOAJ; `make seed` berjalan | APIP | AI agent | ⬜ |
@@ -161,6 +161,7 @@ Tingkat prioritas (sumber: `PONDASI_PROYEK.md` §Rencana Pengerjaan):
 | 12 Des 2026 | Struktur PLAN.md berupa Fase 1–5 dengan subfase `N.M` (35 subfase) | Unit kerja terkecil yang dilaporkan agent setiap sesi; nomor subfase dirujuk lintas bagian |
 | 12 Des 2026 | Kolom jalur `B`/`F`/`L` pada setiap subfase + Peta Jalur Pengerjaan; nomor subfase tidak berubah | Menegaskan distribusi kerja: 19 backend/agen, 6 UI, 10 lintas — UI bukan pusat PLAN; judul fase sebelumnya ("+ 3 layar") menonjolkan UI dan menyesatkan |
 | 12 Des 2026 | Kolom Pengerja (AI agent / AI + manusia / Manusia) pada setiap subfase; distribusi 24 / 3 / 8 | Menegaskan batas peran: AI menulis kode lewat review manusia (`AGENTS.md` §6, tanpa merge sendiri); kredensial, keputusan gerbang, interaksi responden, dan dokumen lomba selalu manusia; syarat lomba wajib mampu menjelaskan kode |
+| 12 Des 2026 | Kontrak API 1.0.0: JWT, Supabase sebagai target DB dengan kode portabel, SSE untuk pelacakan run, 17 tabel, 12 alat | Menjadi acuan bersama backend dan frontend; perubahan kontrak wajib diberitahukan pada hari yang sama |
 
 ---
 
@@ -186,7 +187,7 @@ Diperbarui agent setiap kali push menyentuh sebuah fase. Prosedur push dan check
 | Fase | Cabang / PR utama | Commit terakhir (SHA) | Tanggal push | Status | Aksi manual pengguna tersisa |
 |---|---|---|---|---|---|
 | Fase 1 (dokumen root) | `docs/perbarui-kontrak` | — | — | ⬜ belum didorong | Setup remote + autentikasi + push pertama `main` (Checklist Manual) |
-| Fase 1 (kontrak API) | — | — | — | ⬜ | — |
+| Fase 1 (kontrak API) | `docs/kontrak-api` | `c670425` | 12 Des 2026 | 🔄 menunggu persetujuan TEGUH | Review kontrak oleh TEGUH, lalu merge PR |
 | Fase 2 (pemeriksaan inti) | — | — | — | ⬜ | — |
 | Fase 3 (verifikasi referensi) | — | — | — | ⬜ | — |
 | Fase 4 (perbaikan + deployment) | — | — | — | ⬜ | — |
