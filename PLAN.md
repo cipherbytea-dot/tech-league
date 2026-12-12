@@ -67,7 +67,7 @@ Distribusi: **24 subfase dikerjakan AI agent · 3 campuran (1.1, 4.6, 4.7) · 8 
 |---|---|---|---|---|---|---|
 | 1.1 | Dokumen root & acuan visual | L | PONDASI_PROYEK.md, AGENTS.md, PLAN.md, DESIGN.md, README.md siap; 32 render resmi tersedia di `referensi-ui/` (25 desktop, 7 seluler 390px) | APIP + TEGUH | AI + manusia | ✅ |
 | 1.2 | Kontrak API & skema basis data | B | `docs/KONTRAK_API.md` berisi skema DB, kontrak antarmuka frontend–backend, parameter dan keluaran 12 alat; disetujui frontend pada hari yang sama | APIP + TEGUH | AI agent | ✅ |
-| 1.3 | Keputusan penyedia model AI | B | Penyedia terpilih; ketentuan penyimpanan datanya sudah dibaca dan dicatat di Log Keputusan | APIP | Manusia | ⬜ |
+| 1.3 | Keputusan penyedia model AI | B | Penyedia terpilih; ketentuan penyimpanan datanya sudah dibaca dan dicatat di Log Keputusan | APIP | Manusia | ✅ |
 | 1.4 | Setup repositori GitHub | L | Remote terpasang, push pertama `main` oleh pengguna, proteksi cabang aktif (Checklist Manual `AGENTS.md` §6 selesai) | Pengguna + APIP | Manusia | ⬜ |
 | 1.5 | Data dummy minimal | B | `fixtures/` berisi 1 panduan fiktif, 1 draf DOCX fiktif, rekaman respons Crossref/OpenAlex/DOAJ; `make seed` berjalan | APIP | AI agent | ⬜ |
 | 1.6 | Uji coba sumber metadata | B | Panggilan Crossref dan OpenAlex berhasil diuji; batas laju dan medan penarikan `updated-by`/`update-to` terdokumentasi | APIP | AI agent | ⬜ |
@@ -163,6 +163,24 @@ Tingkat prioritas (sumber: `PONDASI_PROYEK.md` §Rencana Pengerjaan):
 | 12 Des 2026 | Kolom Pengerja (AI agent / AI + manusia / Manusia) pada setiap subfase; distribusi 24 / 3 / 8 | Menegaskan batas peran: AI menulis kode lewat review manusia (`AGENTS.md` §6, tanpa merge sendiri); kredensial, keputusan gerbang, interaksi responden, dan dokumen lomba selalu manusia; syarat lomba wajib mampu menjelaskan kode |
 | 12 Des 2026 | Kontrak API 1.0.0: JWT, Supabase sebagai target DB dengan kode portabel, SSE untuk pelacakan run, 17 tabel, 12 alat | Menjadi acuan bersama backend dan frontend; perubahan kontrak wajib diberitahukan pada hari yang sama |
 | 12 Des 2026 | Kontrak API 1.0.1: perbaikan audit internal dan review independen; 1.2 ditutup | Menambal transisi status proyek/run/temuan, autentikasi SSE, endpoint stream token/attempts/artifacts/share-links, kunci dedupe referensi, dan konsistensi payload; TEGUH menyetujui 1.0.0, perubahan 1.0.1 tidak memutus kompatibilitas |
+| 12 Des 2026 | Penyedia model AI: NVIDIA NIM tahap gratis (`build.nvidia.com` API Catalog), model `NVIDIA-Nemotron-3.5-Lightning-30B-A3B-NVFP4`, diakses lewat `LLM_BASE_URL`/`LLM_API_KEY`/`LLM_MODEL` | Gratis untuk pengembangan dan demo lomba; endpoint bergaya OpenAI sehingga `ReasoningProvider` dapat ditukar tanpa mengubah agen; menutup penundaan 12 Des pada Fase 1.3 |
+| 12 Des 2026 | NVIDIA NIM tahap gratis hanya untuk data sintetis; proposal asli wajib lewat penyedia berbayar tanpa pelatihan (misalnya DeepSeek V4.1 Flash) sebelum rilis | NVIDIA API Trial ToS §3.3 mengumpulkan User Content dan Generated Content "to improve NVIDIA products and services, including AI models"; laman model menyatakan "Trial use only — do not submit personal or confidential data". Janji antarmuka "proposal Anda tidak dipakai untuk melatih model AI" hanya benar pada jalur berbayar, jadi jalur gratis ditandai `LLM_DATA_POLICY=synthetic_only` (dirinci di `docs/KONTRAK_API.md` §11) |
+
+### 4.1 Ketentuan Data Penyedia Model AI (Fase 1.3)
+
+Dibaca dan dicatat 12 Des 2026 oleh APIP sebelum penyedia dipakai.
+
+| Butir | Isi |
+|---|---|
+| Penyedia | NVIDIA Corporation, NVIDIA API Catalog (`https://build.nvidia.com`), tahap *trial*/gratis |
+| Model | `NVIDIA-Nemotron-3.5-Lightning-30B-A3B-NVFP4` |
+| Dokumen | NVIDIA API Trial Terms of Service, `https://assets.ngc.nvidia.com/products/api-catalog/legal/NVIDIA%20API%20Trial%20Terms%20of%20Service.pdf`, §3.3; NVIDIA Privacy Policy, `https://www.nvidia.com/en-us/about-nvidia/privacy-policy` |
+| Pelatihan model | Ya. §3.3(iv): User Content dan Generated Content dikumpulkan "to improve NVIDIA products and services, including AI models". Log dipakai untuk keamanan, penipuan, dan penyalahgunaan, lalu dibagikan ke penyedia pihak ketiga |
+| Masa retensi | Tidak dinyatakan dalam ToS. Hanya disebut bahwa data disimpan untuk mengoperasikan dan meningkatkan layanan |
+| Batas pemakaian | Laman model: "Trial use only — do not submit personal or confidential data" |
+| Akibat pada produk | Jalur gratis tidak boleh memproses proposal asli. Janji "proposal Anda tidak dipakai untuk melatih model AI" hanya dipenuhi penyedia berbayar |
+| Rencana rilis | Sebelum dipakai data asli, ganti ke penyedia berbayar tanpa pelatihan (misalnya DeepSeek V4.1 Flash: $0.10 per 1M token masukan, $0.42 per 1M token keluaran, zero-retention, tanpa pelatihan) atau server Ollama lokal |
+| Penanda teknis | `LLM_DATA_POLICY`: `synthetic_only` untuk NVIDIA NIM tahap gratis, `no_training` untuk penyedia berbayar |
 
 ---
 
@@ -188,7 +206,8 @@ Diperbarui agent setiap kali push menyentuh sebuah fase. Prosedur push dan check
 | Fase | Cabang / PR utama | Commit terakhir (SHA) | Tanggal push | Status | Aksi manual pengguna tersisa |
 |---|---|---|---|---|---|
 | Fase 1 (dokumen root) | `docs/perbarui-kontrak` | — | — | ⬜ belum didorong | Setup remote + autentikasi + push pertama `main` (Checklist Manual) |
-| Fase 1 (kontrak API) | `main` | `3637f19` | 12 Des 2026 | ✅ kontrak 1.0.1 disetujui; audit selesai | Pemberitahuan perubahan 1.0.1 ke TEGUH; push dilakukan pengguna |
+| Fase 1 (kontrak API) | `main` | `4d0d143` | — | 🔄 lokal, belum didorong | Push `main` oleh pengguna |
+| Fase 1 (keputusan model AI, 1.3) | `main` | HEAD commit ini | — | 🔄 lokal, belum didorong | Push `main` oleh pengguna |
 | Fase 2 (pemeriksaan inti) | — | — | — | ⬜ | — |
 | Fase 3 (verifikasi referensi) | — | — | — | ⬜ | — |
 | Fase 4 (perbaikan + deployment) | — | — | — | ⬜ | — |

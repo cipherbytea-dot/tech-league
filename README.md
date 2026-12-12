@@ -53,6 +53,8 @@ Salin `.env.example` di `backend/` dan `frontend/` menjadi `.env`, lalu isi. Ber
 | `DATABASE_URL` | String koneksi PostgreSQL |
 | `LLM_API_KEY` | Kunci API penyedia model AI |
 | `LLM_MODEL` | Nama model AI yang dipakai |
+| `LLM_BASE_URL` | Alamat endpoint penyedia model AI |
+| `LLM_DATA_POLICY` | `synthetic_only` (data dummy) atau `no_training` (penyedia berbayar) |
 | `CROSSREF_MAILTO` | Surel kontak untuk permintaan Crossref |
 | `OPENALEX_MAILTO` | Surel kontak untuk permintaan OpenAlex |
 | `EMAIL_API_KEY` | Kunci layanan pengiriman surel |

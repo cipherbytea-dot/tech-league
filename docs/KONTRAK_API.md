@@ -1974,6 +1974,9 @@ readiness_score = clamp(0, 100, 100 - (20 × penggugur_open) - (5 × catatan_ope
 - Setiap laporan dan tautan baca-saja memuat penafian: "Hasil ini alat bantu pemeriksaan awal, bukan keputusan resmi lembaga pemberi hibah."
 - Istilah terlarang pada API dan UI: "plagiat", "palsu", "dijamin lolos". Gunakan "Perlu Ditinjau", "Ditarik penerbit", "Bermasalah".
 - Data demo sintetis; surel demo hanya ke kotak uji tim.
+- Penyedia model AI dipilih per lingkungan lewat `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`, dan `LLM_DATA_POLICY`. Nilai `synthetic_only` hanya mengizinkan data sintetis dari `fixtures/`. Nilai `no_training` untuk penyedia berbayar yang tidak memakai data untuk pelatihan.
+- Janji "proposal Anda tidak dipakai untuk melatih model AI" hanya berlaku bila `LLM_DATA_POLICY=no_training`. Pada `synthetic_only`, unggahan proposal asli ditolak dengan `403 DATA_POLICY_RESTRICTED` dan alasannya tampil di UI.
+- Keputusan penyedia dan rincian ketentuannya tercatat di `PLAN.md` §4.1.
 
 ---
 
