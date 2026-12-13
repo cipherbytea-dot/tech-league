@@ -1,8 +1,8 @@
 # LISENSI_DEPENDENSI.md — Telisik
 
-Inventaris lisensi dependensi langsung. Diperbarui 13 Des 2026 untuk subfase 2.1
-dan 2.6. Semua lisensi dicek dari medan `license`/`License-Expression` paket
-setelah pemasangan; tidak ada lisensi yang ditebak.
+Inventaris lisensi dependensi langsung. Diperbarui 13 Des 2026 untuk subfase 2.1,
+2.4, 2.5, dan 2.6. Semua lisensi dicek dari medan `license`/`License-Expression`
+paket setelah pemasangan; tidak ada lisensi yang ditebak.
 
 ## Frontend
 
@@ -37,6 +37,7 @@ setelah pemasangan; tidak ada lisensi yang ditebak.
 | Paket | Versi | Lisensi | Dipakai untuk |
 |---|---|---|---|
 | `python-docx` | 1.2.0 | MIT | Membaca DOCX: bagian, margin, huruf, dan spasi |
+| `rapidfuzz` | 3.14.7 | MIT | Pencocokan sitasi dan judul dengan `token_set_ratio` |
 | `pdfplumber` | 0.11.11 | MIT | Membaca PDF: kotak teks, huruf, dan baris |
 | `pdfminer.six` | 20260107 | MIT | Dependensi pembaca PDF `pdfplumber` (transitif) |
 | `pillow` | 13.0.0 | MIT-CMU | Dependensi gambar `pdfplumber` (transitif) |

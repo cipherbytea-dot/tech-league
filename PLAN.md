@@ -80,8 +80,8 @@ Distribusi: **24 subfase dikerjakan AI agent · 3 campuran (1.1, 4.6, 4.7) · 8 
 | 2.1 | Pengukuran format DOCX | B | `measure_format` membaca margin/huruf/spasi per bagian dokumen; cocok seluruhnya pada 10 draf uji; uji tanpa jaringan | APIP | AI agent | ✅ |
 | 2.2 | Pengukuran format PDF | B | Perkiraan dengan label `confidence` perkiraan; pesan pengarahan ke DOCX tampil | APIP | AI agent | ✅ |
 | 2.3 | Pustaka aturan | B | Aturan tersimpan per skema/tahun/lembaga; percabangan "lewati ekstraksi bila sudah ada" berjalan | APIP | AI agent | ✅ |
-| 2.4 | Lintas-cek sitasi dua arah | B | `crosscheck_citations` menghasilkan dua daftar (kutipan tanpa pustaka, pustaka tanpa kutipan); terdeteksi seluruhnya pada 20 entri uji; deterministik | APIP | AI agent | ⬜ |
-| 2.5 | Pemeriksaan konsistensi angka | B | `check_numbers` mendeteksi seluruhnya pada 5 draf uji (anggaran, durasi, anggota, kecocokan judul) | APIP | AI agent | ⬜ |
+| 2.4 | Lintas-cek sitasi dua arah | B | `crosscheck_citations` menghasilkan dua daftar (kutipan tanpa pustaka, pustaka tanpa kutipan); terdeteksi seluruhnya pada 20 entri uji; deterministik | APIP | AI agent | ✅ |
+| 2.5 | Pemeriksaan konsistensi angka | B | `check_numbers` mendeteksi seluruhnya pada 5 draf uji (anggaran, durasi, anggota, kecocokan judul) | APIP | AI agent | ✅ |
 | 2.6 | Panel pelacakan agen | F | Rencana kerja dan jejak pemanggilan alat terlihat di layar Ruang Kerja | APIP + TEGUH | AI agent | ✅ |
 | 2.7 | Frontend: Beranda | F | Layar sesuai `referensi-ui/`: daftar proyek, skor kesiapan, tenggat | TEGUH | AI agent | ⬜ |
 | 2.8 | Frontend: Buat Proyek | F | Unggah dua berkas + kotak persetujuan data eksplisit (tidak tercentang otomatis) sesuai `referensi-ui/` | TEGUH | AI agent | ⬜ |
@@ -178,6 +178,8 @@ Tingkat prioritas (sumber: `PONDASI_PROYEK.md` §Rencana Pengerjaan):
 | 13 Des 2026 | Fase 2.3 selesai: tabel `documents`, `rulesets`, `rules`; alat `build_checklist` menyimpan aturan per skema/lembaga/tahun; cache hit melewati ekstraksi; `force_refresh` menaikkan versi; panduan fiktif mendapat tabel aturan 18 baris; kontrak 1.0.6 | Kriteria selesai 2.3. Ekstraksi deterministik hanya dari tabel eksplisit; prosa tanpa tabel tidak ditebak. Jalur model disimpan sebagai `draft` dan menunggu tinjauan manusia |
 | 13 Des 2026 | Tinjauan 2.3: pembacaan panduan pindah ke thread; `warnings` disimpan pada `rulesets`; `force_refresh` tidak mengarsipkan pustaka aktif bila penggantinya `draft`; cache mendahulukan `active`; indeks unik parsial satu versi aktif; enum memakai `CHECK`; urutan daftar memakai `institution` dan `id` sebagai pemecah seri | Mencegah hasil model yang belum ditinjau menggantikan pustaka sah dan mencegah peringatan ekstraksi hilang pada panggilan cache. Pemeriksaan kepemilikan dokumen panduan dan kunci versi saat balapan tetap menjadi risiko yang dicatat untuk subfase unggah 2.8 |
 | 13 Des 2026 | Sisi backend 2.6 dibangun sebagai slice tracking penuh: FastAPI, empat tabel (`users`, `projects`, `runs`, `run_events`), login JWT HS256 + scrypt, daftar/SSE event, cancel, proyek, meta alat, seed demo; kontrak 1.0.5 menyetujui medan aditif | Panel live tidak bisa diuji tanpa endpoint dan penyimpanan event. Slice ini dipakai ulang Fase 3–4; tabel lain menyusul di subfasenya. SSE memeriksa ulang basis data saat antrean sepi supaya event dari proses replay/seed tetap sampai |
+| 13 Des 2026 | Fase 2.4 selesai: `crosscheck_citations` membaca DOCX/PDF, memisahkan badan dan daftar pustaka, mencocokkan APA dengan `rapidfuzz` ambang 90 dan IEEE lewat label nomor; 5 draf uji memuat 20 entri pustaka; `apa`/`ieee`/`auto` deterministik; `rapidfuzz` MIT ditambahkan; kontrak 1.0.7 | Kriteria selesai 2.4. Dua arah diuji terpisah: kutipan tanpa rujukan dan rujukan tanpa kutipan. Tanpa heading pustaka seluruh kutipan menjadi tidak cocok, bukan ditebak |
+| 13 Des 2026 | Fase 2.5 selesai: `check_numbers` memakai batas dari aturan ruleset (`MAX_BUDGET`, `DURATION_MONTHS`, `MAX_TEAM_MEMBERS`), membaca rupiah/juta, durasi antarbagian, anggota, dan judul label; 5 draf uji; medan aditif `budget_itemized_total`; kontrak 1.0.7 | Kriteria selesai 2.5. Nilai tidak ditemukan dilaporkan null tanpa temuan; `duration_limit_months` diperlakukan sebagai batas maksimum dan perbedaan antarbagian dilaporkan terpisah |
 
 ### 4.1 Ketentuan Data Penyedia Model AI (Fase 1.3)
 
@@ -230,7 +232,7 @@ Diperbarui agent setiap kali push menyentuh sebuah fase. Prosedur push dan check
 | Fase 2 (pengukuran format DOCX, 2.1) | `feat/ukur-format-docx-2-1` (PR #4) | `851d90d` (merge `793cf85`) | 13 Des 2026 | ✅ tersinkron (PR #4 merge) | Beri tahu TEGUH: kontrak 1.0.3 aditif (`sections[].typography`, `runs[].section_index`) |
 | Fase 2 (pengukuran format PDF, 2.2) | `feat/ukur-format-pdf-2-2` (PR #5) | `c58662c` (merge) | 13 Des 2026 | ✅ tersinkron (PR #5 merge) | — |
 | Fase 2 (pustaka aturan, 2.3) | `feat/pustaka-aturan-2-3` (PR #10) | `76acc82` (merge) | 13 Des 2026 | ✅ tersinkron (PR #10 merge) | — |
-| Fase 2 (pemeriksaan inti) | — | — | — | ⬜ | — |
+| Fase 2 (pemeriksaan inti, 2.4–2.5) | `feat/pemeriksaan-sitasi-angka-2-4-2-5` | `f3396f1` | 13 Des 2026 | ✅ cabang tersinkron; PR belum dibuat (`gh` belum login) | Buat PR dari tautan GitHub, lalu minta tinjauan APIP |
 | Fase 3 (verifikasi referensi) | — | — | — | ⬜ | — |
 | Fase 4 (perbaikan + deployment) | — | — | — | ⬜ | — |
 

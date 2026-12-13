@@ -1765,6 +1765,348 @@ def write_pdf_cases() -> list[dict[str, object]]:
     return records
 
 
+# --- Draf uji pemeriksaan sitasi dan angka (subfase 2.4 dan 2.5) ----------
+
+CHECK_CASES_DIR = FIXTURES / "drafts" / "check_cases"
+CHECK_STYLE = {"font": "Times New Roman", "sz": 24, "spacing": 360}
+CHECK_MARGINS = {"top": 1701, "right": 1701, "bottom": 1701, "left": 2268}
+CHECK_TITLE = "Analisis Ketahanan Pangan Pesisir Berbasis Komunitas"
+CHECK_TITLE_OTHER = "Pemetaan Logistik Nelayan Tradisional"
+
+
+def write_check_docx(path: Path, paragraphs: list[tuple[str, str]]) -> None:
+    body = [docx_block(kind, text, CHECK_STYLE) for kind, text in paragraphs]
+    body.append(docx_section_properties(CHECK_MARGINS))
+    document = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" '
+        'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+        "<w:body>" + "".join(body) + "</w:body></w:document>"
+    )
+    write_docx(path, document)
+
+
+APA_REFERENCES = [
+    "Santoso, B. (2021). Perencanaan Biaya Program Pangan. Jurnal Fiktif Kebijakan, 8(1), 33-49.",
+    "Rahmawati, S. (2020). Pola Pengeluaran Rumah Tangga Pesisir. Jurnal Fiktif Ekonomi, 12(2), 101-118.",
+    "Pratama, A., & Lestari, D. (2019). Survei Kesiapan Komunitas. Jurnal Fiktif Sosial, 5(3), 210-225.",
+    "Nugroho, T. (2018). Analisis Biaya Program Desa. Jurnal Fiktif Ekonomi, 13(1), 77-90. https://doi.org/10.1234/fiktif.2018.004",
+]
+
+IEEE_REFERENCES = [
+    f"[{index + 1}] " + raw
+    for index, raw in enumerate(
+        [
+            "Santoso, B. (2021). Perencanaan Biaya Program Pangan. Jurnal Fiktif Kebijakan, 8(1), 33-49.",
+            "Rahmawati, S. (2020). Pola Pengeluaran Rumah Tangga Pesisir. Jurnal Fiktif Ekonomi, 12(2), 101-118.",
+            "Pratama, A., & Lestari, D. (2019). Survei Kesiapan Komunitas. Jurnal Fiktif Sosial, 5(3), 210-225.",
+            "Nugroho, T. (2018). Analisis Biaya Program Desa. Jurnal Fiktif Ekonomi, 13(1), 77-90.",
+        ]
+    )
+]
+
+
+def citation_cases() -> list[dict[str, object]]:
+    return [
+        {
+            "name": "citation01_apa_bersih",
+            "style": "apa",
+            "expected_style": "apa",
+            "body": [
+                "Penelitian sebelumnya menekankan perencanaan biaya (Santoso, 2021).",
+                "Kajian rumah tangga pesisir memakai data pengeluaran (Rahmawati, 2020).",
+                "Survei komunitas dilakukan oleh Pratama et al. (2019).",
+                "Analisis biaya desa dijelaskan oleh Nugroho (2018).",
+            ],
+            "references": APA_REFERENCES,
+            "citations": [
+                {"raw": "(Santoso, 2021)", "normalized": "santoso 2021"},
+                {"raw": "(Rahmawati, 2020)", "normalized": "rahmawati 2020"},
+                {"raw": "Pratama et al. (2019)", "normalized": "pratama 2019"},
+                {"raw": "Nugroho (2018)", "normalized": "nugroho 2018"},
+            ],
+            "matched": [[0, 0], [1, 1], [2, 2], [3, 3]],
+            "unmatched": [],
+            "uncited": [],
+        },
+        {
+            "name": "citation02_apa_dua_arah",
+            "style": "apa",
+            "expected_style": "apa",
+            "body": [
+                "Evaluasi program pangan dibahas oleh Hidayat (2020).",
+                "Peran perempuan pesisir dijelaskan (Sari, 2021).",
+                "Tata kelola dana desa menjadi pembanding (Wibowo, 2019).",
+                "Kutipan ini tidak memiliki rujukan (Kurniawan, 2023).",
+            ],
+            "references": [
+                "Hidayat, A. (2020). Evaluasi Program Pangan. Jurnal Fiktif Evaluasi, 6(3), 130-145.",
+                "Sari, M. (2021). Pangan dan Perempuan Pesisir. Jurnal Fiktif Gender, 4(2), 88-102.",
+                "Wibowo, R. (2019). Tata Kelola Dana Desa. Jurnal Fiktif Administrasi, 9(2), 15-29.",
+                "Halim, A. (2022). Anggaran Partisipatif. Jurnal Fiktif Politik, 11(2), 190-205.",
+            ],
+            "citations": [
+                {"raw": "Hidayat (2020)", "normalized": "hidayat 2020"},
+                {"raw": "(Sari, 2021)", "normalized": "sari 2021"},
+                {"raw": "(Wibowo, 2019)", "normalized": "wibowo 2019"},
+                {"raw": "(Kurniawan, 2023)", "normalized": "kurniawan 2023"},
+            ],
+            "matched": [[0, 0], [1, 1], [2, 2]],
+            "unmatched": ["(Kurniawan, 2023)"],
+            "uncited": ["Halim, A. (2022). Anggaran Partisipatif. Jurnal Fiktif Politik, 11(2), 190-205."],
+        },
+        {
+            "name": "citation03_ieee_bersih",
+            "style": "ieee",
+            "expected_style": "ieee",
+            "body": [
+                "Temuan pertama menjelaskan biaya program [1].",
+                "Data rumah tangga dan survei komunitas tersedia [2, 3].",
+                "Analisis desa dijelaskan [4].",
+            ],
+            "references": IEEE_REFERENCES,
+            "citations": [
+                {"raw": "[1]", "normalized": "[1]"},
+                {"raw": "[2, 3]", "normalized": "[2]"},
+                {"raw": "[2, 3]", "normalized": "[3]"},
+                {"raw": "[4]", "normalized": "[4]"},
+            ],
+            "matched": [[0, 0], [1, 1], [2, 2], [3, 3]],
+            "unmatched": [],
+            "uncited": [],
+        },
+        {
+            "name": "citation04_ieee_dua_arah",
+            "style": "ieee",
+            "expected_style": "ieee",
+            "body": [
+                "Biaya program dijelaskan [1].",
+                "Data rumah tangga tersedia [2].",
+                "Analisis desa dijelaskan [4].",
+                "Nomor ini tidak ada di daftar pustaka [7].",
+            ],
+            "references": IEEE_REFERENCES,
+            "citations": [
+                {"raw": "[1]", "normalized": "[1]"},
+                {"raw": "[2]", "normalized": "[2]"},
+                {"raw": "[4]", "normalized": "[4]"},
+                {"raw": "[7]", "normalized": "[7]"},
+            ],
+            "matched": [[0, 0], [1, 1], [2, 3]],
+            "unmatched": ["[7]"],
+            "uncited": [IEEE_REFERENCES[2]],
+        },
+        {
+            "name": "citation05_auto_ieee",
+            "style": "auto",
+            "expected_style": "ieee",
+            "body": [
+                "Biaya program dijelaskan [1].",
+                "Data rumah tangga tersedia [2].",
+                "Survei komunitas tersedia [3].",
+                "Kutipan gaya lain muncul (Hidayat, 2020).",
+            ],
+            "references": IEEE_REFERENCES,
+            "citations": [
+                {"raw": "[1]", "normalized": "[1]"},
+                {"raw": "[2]", "normalized": "[2]"},
+                {"raw": "[3]", "normalized": "[3]"},
+            ],
+            "matched": [[0, 0], [1, 1], [2, 2]],
+            "unmatched": [],
+            "uncited": [IEEE_REFERENCES[3]],
+        },
+    ]
+
+
+def _citation_record(case: dict[str, object]) -> dict[str, object]:
+    path = CHECK_CASES_DIR / f"{case['name']}.docx"
+    paragraphs = [("h2", "Pendahuluan")] + [
+        ("body", text) for text in case["body"]  # type: ignore[union-attr]
+    ]
+    paragraphs.append(("h2", "Daftar Pustaka"))
+    paragraphs.extend(("ref", raw) for raw in case["references"])  # type: ignore[union-attr]
+    write_check_docx(path, paragraphs)
+    return {
+        "name": case["name"],
+        "path": path.relative_to(FIXTURES).as_posix(),
+        "sha256": digest(path),
+        "style": case["style"],
+        "expected_style": case["expected_style"],
+        "citations": case["citations"],
+        "bibliography": case["references"],
+        "matched": [tuple(pair) for pair in case["matched"]],  # type: ignore[union-attr]
+        "unmatched": case["unmatched"],
+        "uncited": case["uncited"],
+    }
+
+
+def write_citation_cases() -> tuple[list[dict[str, object]], dict[str, object]]:
+    records = [_citation_record(case) for case in citation_cases()]
+    path = CHECK_CASES_DIR / "citation_pdf_smoke.pdf"
+    blocks = [
+        pdf_body("Pendahuluan"),
+        pdf_body("Kajian biaya (Santoso, 2021)."),
+        pdf_body("Data pesisir (Rahmawati, 2020)."),
+        pdf_body("Survei komunitas (Pratama, 2019)."),
+        pdf_body("Kutipan lain (Kurniawan, 2023)."),
+        pdf_body("Daftar Pustaka"),
+        pdf_body("Santoso, B. (2021). Biaya Program."),
+        pdf_body("Rahmawati, S. (2020). Data Pesisir."),
+        pdf_body("Pratama, A. (2019). Survei Komunitas."),
+        pdf_body("Nugroho, T. (2018). Anggaran Desa."),
+    ]
+    write_pdf_case(path, {"pages": [pdf_page(blocks=blocks)]})
+    smoke = {
+        "path": path.relative_to(FIXTURES).as_posix(),
+        "sha256": digest(path),
+        "style": "apa",
+        "expected_style": "apa",
+        "citations": 4,
+        "bibliography": 4,
+        "matched": 3,
+        "unmatched": ["(Kurniawan, 2023)"],
+        "uncited": ["Nugroho, T. (2018). Anggaran Desa."],
+    }
+    return records, smoke
+
+
+def number_cases() -> list[dict[str, object]]:
+    return [
+        {
+            "name": "number01_bersih",
+            "claim": 48_000_000,
+            "items": [("Bahan habis pakai", 20_000_000), ("Perjalanan dinas", 15_000_000), ("Publikasi", 13_000_000)],
+            "durations": [8],
+            "members": 3,
+            "titles": {"cover": CHECK_TITLE, "abstract": CHECK_TITLE, "attachment": CHECK_TITLE},
+            "codes": [],
+        },
+        {
+            "name": "number02_anggaran_melebihi",
+            "claim": 55_000_000,
+            "items": [("Bahan habis pakai", 22_000_000), ("Perjalanan dinas", 18_000_000), ("Publikasi", 15_000_000)],
+            "durations": [8],
+            "members": 3,
+            "titles": {"cover": CHECK_TITLE, "abstract": CHECK_TITLE, "attachment": CHECK_TITLE},
+            "codes": [["BUDGET_OVER_CEILING", "penggugur"]],
+        },
+        {
+            "name": "number03_rincian_tidak_konsisten",
+            "claim": 50_000_000,
+            "items": [("Bahan habis pakai", 20_000_000), ("Perjalanan dinas", 15_000_000), ("Publikasi", 12_000_000)],
+            "durations": [8],
+            "members": 3,
+            "titles": {"cover": CHECK_TITLE, "abstract": CHECK_TITLE, "attachment": CHECK_TITLE},
+            "codes": [["BUDGET_ITEM_MISMATCH", "penggugur"]],
+        },
+        {
+            "name": "number04_durasi_menyimpang",
+            "claim": 40_000_000,
+            "items": [("Bahan habis pakai", 20_000_000), ("Perjalanan dinas", 12_000_000), ("Publikasi", 8_000_000)],
+            "durations": [12, 10],
+            "members": 3,
+            "titles": {"cover": CHECK_TITLE, "abstract": CHECK_TITLE, "attachment": CHECK_TITLE},
+            "codes": [["DURATION_INCONSISTENT", "penggugur"], ["DURATION_OVER_LIMIT", "penggugur"]],
+        },
+        {
+            "name": "number05_anggota_dan_judul",
+            "claim": 45_000_000,
+            "items": [("Bahan habis pakai", 20_000_000), ("Perjalanan dinas", 15_000_000), ("Publikasi", 10_000_000)],
+            "durations": [8],
+            "members": 4,
+            "titles": {"cover": CHECK_TITLE, "abstract": CHECK_TITLE_OTHER, "attachment": CHECK_TITLE},
+            "codes": [["MEMBER_COUNT_OUT_OF_RANGE", "penggugur"], ["TITLE_MISMATCH", "catatan"]],
+        },
+    ]
+
+
+def _rupiah_text(value: int) -> str:
+    return f"Rp{value:,}".replace(",", ".")
+
+
+def _number_paragraphs(case: dict[str, object]) -> list[tuple[str, str]]:
+    titles = case["titles"]
+    assert isinstance(titles, dict)
+    paragraphs = [
+        ("body", f"Judul: {titles['cover']}"),
+        ("body", f"Judul Penelitian: {titles['abstract']}"),
+    ]
+    paragraphs.extend(
+        ("body", f"Penelitian ini direncanakan berdurasi {duration} bulan.")
+        for duration in case["durations"]  # type: ignore[union-attr]
+    )
+    paragraphs.append(("body", f"Total anggaran yang diajukan {_rupiah_text(int(case['claim']))}."))
+    paragraphs.extend(
+        ("body", f"{label}: {_rupiah_text(int(amount))}")
+        for label, amount in case["items"]  # type: ignore[union-attr]
+    )
+    paragraphs.append(("body", f"Tim terdiri atas {case['members']} orang."))
+    paragraphs.append(("body", f"Judul Usulan: {titles['attachment']}"))
+    return paragraphs
+
+
+def _number_expected(case: dict[str, object]) -> dict[str, object]:
+    items = case["items"]
+    assert isinstance(items, list)
+    titles = case["titles"]
+    assert isinstance(titles, dict)
+    return {
+        "budget_total": case["claim"],
+        "budget_itemized_total": sum(int(amount) for _, amount in items),
+        "budget_ceiling": GUIDE_RULES["max_budget_idr"],
+        "duration_months": case["durations"][0],  # type: ignore[index]
+        "duration_limit_months": GUIDE_RULES["duration_months"],
+        "member_count": case["members"],
+        "member_min": None,
+        "member_max": GUIDE_RULES["max_team_members"],
+        "titles": titles,
+    }
+
+
+def write_number_cases() -> tuple[list[dict[str, object]], dict[str, object]]:
+    records = []
+    for case in number_cases():
+        path = CHECK_CASES_DIR / f"{case['name']}.docx"
+        write_check_docx(path, _number_paragraphs(case))
+        codes = case["codes"]
+        assert isinstance(codes, list)
+        records.append(
+            {
+                "name": case["name"],
+                "path": path.relative_to(FIXTURES).as_posix(),
+                "sha256": digest(path),
+                "expected_extracted": _number_expected(case),
+                "mismatch_codes": [code for code, _ in codes],
+                "finding_codes": [code for code, _ in codes],
+                "severities": {code: severity for code, severity in codes},
+            }
+        )
+
+    path = CHECK_CASES_DIR / "number_pdf_smoke.pdf"
+    smoke_case = number_cases()[0]
+    paragraphs = [
+        pdf_body("Judul: " + CHECK_TITLE),
+        pdf_body("Judul Penelitian: " + CHECK_TITLE),
+        pdf_body("Penelitian ini direncanakan berdurasi 8 bulan."),
+        pdf_body("Total anggaran yang diajukan Rp48.000.000."),
+        pdf_body("Bahan habis pakai: Rp20.000.000"),
+        pdf_body("Perjalanan dinas: Rp15.000.000"),
+        pdf_body("Publikasi: Rp13.000.000"),
+        pdf_body("Tim terdiri atas 3 orang."),
+        pdf_body("Judul Usulan: " + CHECK_TITLE),
+    ]
+    write_pdf_case(path, {"pages": [pdf_page(blocks=paragraphs)]})
+    smoke = {
+        "path": path.relative_to(FIXTURES).as_posix(),
+        "sha256": digest(path),
+        "expected_extracted": _number_expected(smoke_case),
+        "mismatch_codes": [],
+        "finding_codes": [],
+    }
+    return records, smoke
+
+
 FIXTURES_README = """# fixtures/
 Data uji sintetis untuk Telisik. Tidak ada proposal, penulis, lembaga, atau
 jurnal nyata di dalam berkas ini.
@@ -1775,6 +2117,10 @@ jurnal nyata di dalam berkas ini.
 | `drafts/proposal_fiktif_v1.docx` | Draf proposal fiktif dua bagian dengan pelanggaran yang disengaja |
 | `drafts/format_cases/*.docx` | Sepuluh draf uji pengukuran format DOCX dengan nilai harapan di manifest |
 | `drafts/format_cases/*.pdf` | Enam draf uji pengukuran format PDF dengan rentang nilai harapan di manifest |
+| `drafts/check_cases/citation*.docx` | Lima draf uji lintas-cek sitasi, 20 entri pustaka, APA dan IEEE |
+| `drafts/check_cases/citation_pdf_smoke.pdf` | Uji asap lintas-cek sitasi pada PDF |
+| `drafts/check_cases/number*.docx` | Lima draf uji konsistensi angka: anggaran, durasi, anggota, judul |
+| `drafts/check_cases/number_pdf_smoke.pdf` | Uji asap konsistensi angka pada PDF |
 | `api/` | Rekaman respons Crossref, OpenAlex, dan DOAJ yang dibangun tangan |
 | `manifest.json` | Nilai yang diharapkan, dipakai uji dan `make seed` |
 
@@ -1792,6 +2138,8 @@ def main() -> int:
     draft = build_draft(DRAFT_PATH)
     format_case_records = write_format_cases()
     pdf_case_records = write_pdf_cases()
+    citation_records, citation_smoke = write_citation_cases()
+    number_records, number_smoke = write_number_cases()
     api_records = write_tapes(api_tapes())
     (FIXTURES / "README.md").write_text(FIXTURES_README, encoding="utf-8")
     manifest = {
@@ -1829,6 +2177,10 @@ def main() -> int:
         },
         "format_cases": format_case_records,
         "pdf_cases": pdf_case_records,
+        "citation_cases": citation_records,
+        "citation_pdf_smoke": citation_smoke,
+        "number_cases": number_records,
+        "number_pdf_smoke": number_smoke,
         "api": api_records,
     }
     MANIFEST_PATH.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -1836,6 +2188,8 @@ def main() -> int:
     print(f"draf    : {DRAFT_PATH.relative_to(ROOT)} ({len(draft['sections'])} bagian)")
     print(f"kasus   : {len(format_case_records)} draf docx di fixtures/drafts/format_cases/")
     print(f"pdf     : {len(pdf_case_records)} draf pdf di fixtures/drafts/format_cases/")
+    print(f"sitasi  : {len(citation_records)} draf docx + 1 pdf di fixtures/drafts/check_cases/")
+    print(f"angka   : {len(number_records)} draf docx + 1 pdf di fixtures/drafts/check_cases/")
     print(f"rekaman : {len(api_records)} berkas di fixtures/api/")
     print(f"manifest: {MANIFEST_PATH.relative_to(ROOT)}")
     return 0

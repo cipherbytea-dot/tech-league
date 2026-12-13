@@ -239,6 +239,42 @@ def check_format_cases(manifest: dict, report: list[tuple[str, str]]) -> None:
     report.append(("draf format pdf", f"ok, {len(pdf_records)} draf"))
 
 
+def check_check_cases(manifest: dict, report: list[tuple[str, str]]) -> None:
+    """Periksa korpus sitasi dan angka subfase 2.4/2.5."""
+    citation_cases = manifest.get("citation_cases", [])
+    require(len(citation_cases) == 5, "jumlah draf uji sitasi harus 5")
+    total_entries = sum(len(record.get("bibliography", [])) for record in citation_cases)
+    require(total_entries == 20, "jumlah entri pustaka uji sitasi harus 20")
+    for record in citation_cases:
+        path = FIXTURES / record["path"]
+        require(path.is_file(), f"draf uji sitasi tidak ada: {path}")
+        require(sha256(path) == record["sha256"], f"sha256 draf sitasi tidak cocok: {record['path']}")
+        require(bool(record.get("matched")), f"draf sitasi tanpa pasangan: {record['path']}")
+    citation_smoke = manifest.get("citation_pdf_smoke")
+    require(citation_smoke is not None, "uji asap sitasi PDF tidak ada di manifest")
+    path = FIXTURES / citation_smoke["path"]
+    require(path.is_file(), f"uji asap sitasi PDF tidak ada: {path}")
+    require(sha256(path) == citation_smoke["sha256"], "sha256 uji asap sitasi PDF tidak cocok")
+    report.append(("draf sitasi", f"ok, {len(citation_cases)} draf, {total_entries} entri"))
+
+    number_cases = manifest.get("number_cases", [])
+    require(len(number_cases) == 5, "jumlah draf uji angka harus 5")
+    for record in number_cases:
+        path = FIXTURES / record["path"]
+        require(path.is_file(), f"draf uji angka tidak ada: {path}")
+        require(sha256(path) == record["sha256"], f"sha256 draf angka tidak cocok: {record['path']}")
+        require(
+            bool(record.get("expected_extracted")),
+            f"draf angka tanpa oracle: {record['path']}",
+        )
+    number_smoke = manifest.get("number_pdf_smoke")
+    require(number_smoke is not None, "uji asap angka PDF tidak ada di manifest")
+    path = FIXTURES / number_smoke["path"]
+    require(path.is_file(), f"uji asap angka PDF tidak ada: {path}")
+    require(sha256(path) == number_smoke["sha256"], "sha256 uji asap angka PDF tidak cocok")
+    report.append(("draf angka", f"ok, {len(number_cases)} draf + 2 uji asap pdf"))
+
+
 def check_api(manifest: dict, report: list[tuple[str, str]]) -> None:
     for record in manifest["api"]:
         path = FIXTURES / record["path"]
@@ -315,6 +351,7 @@ def main() -> int:
         check_guide(manifest, report)
         check_draft(manifest, report)
         check_format_cases(manifest, report)
+        check_check_cases(manifest, report)
         check_api(manifest, report)
         check_retraction(manifest)
         report.append(("rekaman penarikan", "ok, updated-by terdeteksi"))

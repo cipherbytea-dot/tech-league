@@ -1837,6 +1837,440 @@
       }
     }
   ],
+  "citation_cases": [
+    {
+      "name": "citation01_apa_bersih",
+      "path": "drafts/check_cases/citation01_apa_bersih.docx",
+      "sha256": "490590419cd6ab2eb8655ef2634618b6348c0ab1b17fb2c266334cecf56f5706",
+      "style": "apa",
+      "expected_style": "apa",
+      "citations": [
+        {
+          "raw": "(Santoso, 2021)",
+          "normalized": "santoso 2021"
+        },
+        {
+          "raw": "(Rahmawati, 2020)",
+          "normalized": "rahmawati 2020"
+        },
+        {
+          "raw": "Pratama et al. (2019)",
+          "normalized": "pratama 2019"
+        },
+        {
+          "raw": "Nugroho (2018)",
+          "normalized": "nugroho 2018"
+        }
+      ],
+      "bibliography": [
+        "Santoso, B. (2021). Perencanaan Biaya Program Pangan. Jurnal Fiktif Kebijakan, 8(1), 33-49.",
+        "Rahmawati, S. (2020). Pola Pengeluaran Rumah Tangga Pesisir. Jurnal Fiktif Ekonomi, 12(2), 101-118.",
+        "Pratama, A., & Lestari, D. (2019). Survei Kesiapan Komunitas. Jurnal Fiktif Sosial, 5(3), 210-225.",
+        "Nugroho, T. (2018). Analisis Biaya Program Desa. Jurnal Fiktif Ekonomi, 13(1), 77-90. https://doi.org/10.1234/fiktif.2018.004"
+      ],
+      "matched": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          3
+        ]
+      ],
+      "unmatched": [],
+      "uncited": []
+    },
+    {
+      "name": "citation02_apa_dua_arah",
+      "path": "drafts/check_cases/citation02_apa_dua_arah.docx",
+      "sha256": "39a0bee76167b07fdf9df40ba37c6daade5e36b037944bdeaf21d63a55f6f4fd",
+      "style": "apa",
+      "expected_style": "apa",
+      "citations": [
+        {
+          "raw": "Hidayat (2020)",
+          "normalized": "hidayat 2020"
+        },
+        {
+          "raw": "(Sari, 2021)",
+          "normalized": "sari 2021"
+        },
+        {
+          "raw": "(Wibowo, 2019)",
+          "normalized": "wibowo 2019"
+        },
+        {
+          "raw": "(Kurniawan, 2023)",
+          "normalized": "kurniawan 2023"
+        }
+      ],
+      "bibliography": [
+        "Hidayat, A. (2020). Evaluasi Program Pangan. Jurnal Fiktif Evaluasi, 6(3), 130-145.",
+        "Sari, M. (2021). Pangan dan Perempuan Pesisir. Jurnal Fiktif Gender, 4(2), 88-102.",
+        "Wibowo, R. (2019). Tata Kelola Dana Desa. Jurnal Fiktif Administrasi, 9(2), 15-29.",
+        "Halim, A. (2022). Anggaran Partisipatif. Jurnal Fiktif Politik, 11(2), 190-205."
+      ],
+      "matched": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          2
+        ]
+      ],
+      "unmatched": [
+        "(Kurniawan, 2023)"
+      ],
+      "uncited": [
+        "Halim, A. (2022). Anggaran Partisipatif. Jurnal Fiktif Politik, 11(2), 190-205."
+      ]
+    },
+    {
+      "name": "citation03_ieee_bersih",
+      "path": "drafts/check_cases/citation03_ieee_bersih.docx",
+      "sha256": "de3613516457634e28a533b0e42a39c5a8b16f9bed68980e390c0c2cfe1aad3e",
+      "style": "ieee",
+      "expected_style": "ieee",
+      "citations": [
+        {
+          "raw": "[1]",
+          "normalized": "[1]"
+        },
+        {
+          "raw": "[2, 3]",
+          "normalized": "[2]"
+        },
+        {
+          "raw": "[2, 3]",
+          "normalized": "[3]"
+        },
+        {
+          "raw": "[4]",
+          "normalized": "[4]"
+        }
+      ],
+      "bibliography": [
+        "[1] Santoso, B. (2021). Perencanaan Biaya Program Pangan. Jurnal Fiktif Kebijakan, 8(1), 33-49.",
+        "[2] Rahmawati, S. (2020). Pola Pengeluaran Rumah Tangga Pesisir. Jurnal Fiktif Ekonomi, 12(2), 101-118.",
+        "[3] Pratama, A., & Lestari, D. (2019). Survei Kesiapan Komunitas. Jurnal Fiktif Sosial, 5(3), 210-225.",
+        "[4] Nugroho, T. (2018). Analisis Biaya Program Desa. Jurnal Fiktif Ekonomi, 13(1), 77-90."
+      ],
+      "matched": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          3
+        ]
+      ],
+      "unmatched": [],
+      "uncited": []
+    },
+    {
+      "name": "citation04_ieee_dua_arah",
+      "path": "drafts/check_cases/citation04_ieee_dua_arah.docx",
+      "sha256": "e758be1ef4a5541778ad574eb22fa2573afcc0396ce36a60d648332e411554f2",
+      "style": "ieee",
+      "expected_style": "ieee",
+      "citations": [
+        {
+          "raw": "[1]",
+          "normalized": "[1]"
+        },
+        {
+          "raw": "[2]",
+          "normalized": "[2]"
+        },
+        {
+          "raw": "[4]",
+          "normalized": "[4]"
+        },
+        {
+          "raw": "[7]",
+          "normalized": "[7]"
+        }
+      ],
+      "bibliography": [
+        "[1] Santoso, B. (2021). Perencanaan Biaya Program Pangan. Jurnal Fiktif Kebijakan, 8(1), 33-49.",
+        "[2] Rahmawati, S. (2020). Pola Pengeluaran Rumah Tangga Pesisir. Jurnal Fiktif Ekonomi, 12(2), 101-118.",
+        "[3] Pratama, A., & Lestari, D. (2019). Survei Kesiapan Komunitas. Jurnal Fiktif Sosial, 5(3), 210-225.",
+        "[4] Nugroho, T. (2018). Analisis Biaya Program Desa. Jurnal Fiktif Ekonomi, 13(1), 77-90."
+      ],
+      "matched": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          3
+        ]
+      ],
+      "unmatched": [
+        "[7]"
+      ],
+      "uncited": [
+        "[3] Pratama, A., & Lestari, D. (2019). Survei Kesiapan Komunitas. Jurnal Fiktif Sosial, 5(3), 210-225."
+      ]
+    },
+    {
+      "name": "citation05_auto_ieee",
+      "path": "drafts/check_cases/citation05_auto_ieee.docx",
+      "sha256": "d6b72997dc220f55288bab0cb4ae71233b95b58dd2ddf5307b7dc70776d9ce8c",
+      "style": "auto",
+      "expected_style": "ieee",
+      "citations": [
+        {
+          "raw": "[1]",
+          "normalized": "[1]"
+        },
+        {
+          "raw": "[2]",
+          "normalized": "[2]"
+        },
+        {
+          "raw": "[3]",
+          "normalized": "[3]"
+        }
+      ],
+      "bibliography": [
+        "[1] Santoso, B. (2021). Perencanaan Biaya Program Pangan. Jurnal Fiktif Kebijakan, 8(1), 33-49.",
+        "[2] Rahmawati, S. (2020). Pola Pengeluaran Rumah Tangga Pesisir. Jurnal Fiktif Ekonomi, 12(2), 101-118.",
+        "[3] Pratama, A., & Lestari, D. (2019). Survei Kesiapan Komunitas. Jurnal Fiktif Sosial, 5(3), 210-225.",
+        "[4] Nugroho, T. (2018). Analisis Biaya Program Desa. Jurnal Fiktif Ekonomi, 13(1), 77-90."
+      ],
+      "matched": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          2
+        ]
+      ],
+      "unmatched": [],
+      "uncited": [
+        "[4] Nugroho, T. (2018). Analisis Biaya Program Desa. Jurnal Fiktif Ekonomi, 13(1), 77-90."
+      ]
+    }
+  ],
+  "citation_pdf_smoke": {
+    "path": "drafts/check_cases/citation_pdf_smoke.pdf",
+    "sha256": "53ebdbb13e570b8fa1b78a571eb4455ede0d0c28b6dbf6c26d02eacfba018a9f",
+    "style": "apa",
+    "expected_style": "apa",
+    "citations": 4,
+    "bibliography": 4,
+    "matched": 3,
+    "unmatched": [
+      "(Kurniawan, 2023)"
+    ],
+    "uncited": [
+      "Nugroho, T. (2018). Anggaran Desa."
+    ]
+  },
+  "number_cases": [
+    {
+      "name": "number01_bersih",
+      "path": "drafts/check_cases/number01_bersih.docx",
+      "sha256": "f1cc07f5d7cb75a04eff7350801f7280de59506dd6e691b5ac587ebd9816a791",
+      "expected_extracted": {
+        "budget_total": 48000000,
+        "budget_itemized_total": 48000000,
+        "budget_ceiling": 50000000,
+        "duration_months": 8,
+        "duration_limit_months": 8,
+        "member_count": 3,
+        "member_min": null,
+        "member_max": 3,
+        "titles": {
+          "cover": "Analisis Ketahanan Pangan Pesisir Berbasis Komunitas",
+          "abstract": "Analisis Ketahanan Pangan Pesisir Berbasis Komunitas",
+          "attachment": "Analisis Ketahanan Pangan Pesisir Berbasis Komunitas"
+        }
+      },
+      "mismatch_codes": [],
+      "finding_codes": [],
+      "severities": {}
+    },
+    {
+      "name": "number02_anggaran_melebihi",
+      "path": "drafts/check_cases/number02_anggaran_melebihi.docx",
+      "sha256": "314a748458df0428c23760c2d5b8ba139bb5f1e84afc6116aa74623a91b539d8",
+      "expected_extracted": {
+        "budget_total": 55000000,
+        "budget_itemized_total": 55000000,
+        "budget_ceiling": 50000000,
+        "duration_months": 8,
+        "duration_limit_months": 8,
+        "member_count": 3,
+        "member_min": null,
+        "member_max": 3,
+        "titles": {
+          "cover": "Analisis Ketahanan Pangan Pesisir Berbasis Komunitas",
+          "abstract": "Analisis Ketahanan Pangan Pesisir Berbasis Komunitas",
+          "attachment": "Analisis Ketahanan Pangan Pesisir Berbasis Komunitas"
+        }
+      },
+      "mismatch_codes": [
+        "BUDGET_OVER_CEILING"
+      ],
+      "finding_codes": [
+        "BUDGET_OVER_CEILING"
+      ],
+      "severities": {
+        "BUDGET_OVER_CEILING": "penggugur"
+      }
+    },
+    {
+      "name": "number03_rincian_tidak_konsisten",
+      "path": "drafts/check_cases/number03_rincian_tidak_konsisten.docx",
+      "sha256": "db32d1879afd70a6deb18ec605a3872c5b8a6367878774d9b9040778f9e06b79",
+      "expected_extracted": {
+        "budget_total": 50000000,
+        "budget_itemized_total": 47000000,
+        "budget_ceiling": 50000000,
+        "duration_months": 8,
+        "duration_limit_months": 8,
+        "member_count": 3,
+        "member_min": null,
+        "member_max": 3,
+        "titles": {
+          "cover": "Analisis Ketahanan Pangan Pesisir Berbasis Komunitas",
+          "abstract": "Analisis Ketahanan Pangan Pesisir Berbasis Komunitas",
+          "attachment": "Analisis Ketahanan Pangan Pesisir Berbasis Komunitas"
+        }
+      },
+      "mismatch_codes": [
+        "BUDGET_ITEM_MISMATCH"
+      ],
+      "finding_codes": [
+        "BUDGET_ITEM_MISMATCH"
+      ],
+      "severities": {
+        "BUDGET_ITEM_MISMATCH": "penggugur"
+      }
+    },
+    {
+      "name": "number04_durasi_menyimpang",
+      "path": "drafts/check_cases/number04_durasi_menyimpang.docx",
+      "sha256": "bec2e2c01a62934ff60868502539cf36f1202b6267221f41dce2e216fdaa80e5",
+      "expected_extracted": {
+        "budget_total": 40000000,
+        "budget_itemized_total": 40000000,
+        "budget_ceiling": 50000000,
+        "duration_months": 12,
+        "duration_limit_months": 8,
+        "member_count": 3,
+        "member_min": null,
+        "member_max": 3,
+        "titles": {
+          "cover": "Analisis Ketahanan Pangan Pesisir Berbasis Komunitas",
+          "abstract": "Analisis Ketahanan Pangan Pesisir Berbasis Komunitas",
+          "attachment": "Analisis Ketahanan Pangan Pesisir Berbasis Komunitas"
+        }
+      },
+      "mismatch_codes": [
+        "DURATION_INCONSISTENT",
+        "DURATION_OVER_LIMIT"
+      ],
+      "finding_codes": [
+        "DURATION_INCONSISTENT",
+        "DURATION_OVER_LIMIT"
+      ],
+      "severities": {
+        "DURATION_INCONSISTENT": "penggugur",
+        "DURATION_OVER_LIMIT": "penggugur"
+      }
+    },
+    {
+      "name": "number05_anggota_dan_judul",
+      "path": "drafts/check_cases/number05_anggota_dan_judul.docx",
+      "sha256": "c2bb6e41fa1bc907e3ae7e70ee1dfbf1048c97175e0b41e393e221fabf3ac926",
+      "expected_extracted": {
+        "budget_total": 45000000,
+        "budget_itemized_total": 45000000,
+        "budget_ceiling": 50000000,
+        "duration_months": 8,
+        "duration_limit_months": 8,
+        "member_count": 4,
+        "member_min": null,
+        "member_max": 3,
+        "titles": {
+          "cover": "Analisis Ketahanan Pangan Pesisir Berbasis Komunitas",
+          "abstract": "Pemetaan Logistik Nelayan Tradisional",
+          "attachment": "Analisis Ketahanan Pangan Pesisir Berbasis Komunitas"
+        }
+      },
+      "mismatch_codes": [
+        "MEMBER_COUNT_OUT_OF_RANGE",
+        "TITLE_MISMATCH"
+      ],
+      "finding_codes": [
+        "MEMBER_COUNT_OUT_OF_RANGE",
+        "TITLE_MISMATCH"
+      ],
+      "severities": {
+        "MEMBER_COUNT_OUT_OF_RANGE": "penggugur",
+        "TITLE_MISMATCH": "catatan"
+      }
+    }
+  ],
+  "number_pdf_smoke": {
+    "path": "drafts/check_cases/number_pdf_smoke.pdf",
+    "sha256": "1179156f7cd275eef02a144cb38d57b59f0531cbba9f445fe85e69f34959aa65",
+    "expected_extracted": {
+      "budget_total": 48000000,
+      "budget_itemized_total": 48000000,
+      "budget_ceiling": 50000000,
+      "duration_months": 8,
+      "duration_limit_months": 8,
+      "member_count": 3,
+      "member_min": null,
+      "member_max": 3,
+      "titles": {
+        "cover": "Analisis Ketahanan Pangan Pesisir Berbasis Komunitas",
+        "abstract": "Analisis Ketahanan Pangan Pesisir Berbasis Komunitas",
+        "attachment": "Analisis Ketahanan Pangan Pesisir Berbasis Komunitas"
+      }
+    },
+    "mismatch_codes": [],
+    "finding_codes": []
+  },
   "api": [
     {
       "path": "api/crossref/01_crossref_200.json",
