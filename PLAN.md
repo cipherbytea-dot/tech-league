@@ -82,12 +82,12 @@ Distribusi: **24 subfase dikerjakan AI agent · 3 campuran (1.1, 4.6, 4.7) · 8 
 | 2.3 | Pustaka aturan | B | Aturan tersimpan per skema/tahun/lembaga; percabangan "lewati ekstraksi bila sudah ada" berjalan | APIP | AI agent | ⬜ |
 | 2.4 | Lintas-cek sitasi dua arah | B | `crosscheck_citations` menghasilkan dua daftar (kutipan tanpa pustaka, pustaka tanpa kutipan); terdeteksi seluruhnya pada 20 entri uji; deterministik | APIP | AI agent | ⬜ |
 | 2.5 | Pemeriksaan konsistensi angka | B | `check_numbers` mendeteksi seluruhnya pada 5 draf uji (anggaran, durasi, anggota, kecocokan judul) | APIP | AI agent | ⬜ |
-| 2.6 | Panel pelacakan agen | F | Rencana kerja dan jejak pemanggilan alat terlihat di layar Ruang Kerja | APIP + TEGUH | AI agent | 🔄 |
+| 2.6 | Panel pelacakan agen | F | Rencana kerja dan jejak pemanggilan alat terlihat di layar Ruang Kerja | APIP + TEGUH | AI agent | ✅ |
 | 2.7 | Frontend: Beranda | F | Layar sesuai `referensi-ui/`: daftar proyek, skor kesiapan, tenggat | TEGUH | AI agent | ⬜ |
 | 2.8 | Frontend: Buat Proyek | F | Unggah dua berkas + kotak persetujuan data eksplisit (tidak tercentang otomatis) sesuai `referensi-ui/` | TEGUH | AI agent | ⬜ |
 | 2.9 | Frontend: Ruang Kerja | F | Temuan dengan halaman bukti dan label keyakinan; rantai fallback terlihat; sesuai `referensi-ui/` | TEGUH | AI agent | ⬜ |
 
-> 2.6: panel frontend (Ruang Kerja, layar pelacakan, strip rencana, jejak alat, SSE + fallback polling, mode demo) sudah di `main`; sisi backend (FastAPI, tabel `runs`/`run_events`, `GET /runs/{id}`, daftar + SSE event, cancel, proyek, meta alat, seed demo) selesai di cabang `feat/api-pelacakan-agen-2-6` dengan kontrak 1.0.5. Status tetap 🔄 sampai PR ditinjau TEGUH dan uji asap panel live lolos.
+> 2.6: panel frontend (Ruang Kerja, layar pelacakan, strip rencana, jejak alat, SSE + fallback polling, mode demo) sudah di `main`; sisi backend (FastAPI, tabel `runs`/`run_events`, `GET /runs/{id}`, daftar + SSE event, cancel, proyek, meta alat, seed demo) selesai dengan kontrak 1.0.5. Uji asap panel live lolos 13 Des 2026 atas pengamatan APIP: proyek, run, strip rencana, jejak alat, progres/ETA, dan banner Gerbang 1 tampil dari API sungguhan dengan `NEXT_PUBLIC_TRACKING_DEMO=0`. Status ✅ menunggu merge PR #7.
 
 ### Fase 3 — Mesin Verifikasi Referensi + Dua Layar Persetujuan (Minggu 3, 21–27 Des 2026) · Status: ⬜
 
@@ -224,7 +224,7 @@ Diperbarui agent setiap kali push menyentuh sebuah fase. Prosedur push dan check
 | Fase 1 (data dummy, 1.5) | `main` | `1c30ea6` | 12 Des 2026 | ✅ tersinkron | — |
 | Fase 1 (uji coba sumber metadata, 1.6) | `main` (PR #2) | `c97fb95` | 13 Des 2026 | ✅ tersinkron (PR #2 merge) | — |
 | Fase 2 (panel pelacakan, 2.6) | `feat/panel-pelacakan-agen-2-6` | `5de4f77` | 12 Des 2026 | ✅ frontend tersinkron di `main` | — |
-| Fase 2 (backend panel pelacakan, 2.6) | `feat/api-pelacakan-agen-2-6` | `275dab6` | 13 Des 2026 | ✅ cabang tersinkron; PR #7 | Tinjau TEGUH; merge manusia; uji asap panel live |
+| Fase 2 (backend panel pelacakan, 2.6) | `feat/api-pelacakan-agen-2-6` | `eca15d6` | 13 Des 2026 | ✅ cabang tersinkron; PR #7; uji asap panel live lolos | Tinjau TEGUH; merge manusia |
 | Fase 2 (pengukuran format DOCX, 2.1) | `feat/ukur-format-docx-2-1` (PR #4) | `851d90d` (merge `793cf85`) | 13 Des 2026 | ✅ tersinkron (PR #4 merge) | Beri tahu TEGUH: kontrak 1.0.3 aditif (`sections[].typography`, `runs[].section_index`) |
 | Fase 2 (pengukuran format PDF, 2.2) | `feat/ukur-format-pdf-2-2` (PR #5) | `c58662c` (merge) | 13 Des 2026 | ✅ tersinkron (PR #5 merge) | — |
 | Fase 2 (pemeriksaan inti) | — | — | — | ⬜ | — |
