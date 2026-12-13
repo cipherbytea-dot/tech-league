@@ -4,7 +4,7 @@ jurnal nyata di dalam berkas ini.
 
 | Berkas | Isi |
 |---|---|
-| `guides/panduan_hibah_pemula_2027_fiktif.pdf` | Panduan hibah fiktif berisi aturan format, anggaran, tim, dan rujukan |
+| `guides/panduan_hibah_pemula_2027_fiktif.pdf` | Panduan hibah fiktif berisi aturan format, anggaran, tim, dan rujukan; halaman 3 memuat tabel aturan mesin 18 baris |
 | `drafts/proposal_fiktif_v1.docx` | Draf proposal fiktif dua bagian dengan pelanggaran yang disengaja |
 | `drafts/format_cases/*.docx` | Sepuluh draf uji pengukuran format DOCX dengan nilai harapan di manifest |
 | `drafts/format_cases/*.pdf` | Enam draf uji pengukuran format PDF dengan rentang nilai harapan di manifest |

@@ -21,8 +21,231 @@
   },
   "guide": {
     "path": "guides/panduan_hibah_pemula_2027_fiktif.pdf",
-    "pages": 2,
-    "sha256": "ab22e23da272b2923f7d5d0b5ae26892293ae8b4f0dcfae9d19394f39bed20e9"
+    "pages": 3,
+    "sha256": "8d1bc5f283e3b3531520daa8206eb9d1db50db106584c788efd62029b2a34820",
+    "rule_table": {
+      "page": 3,
+      "headers": [
+        "Kode",
+        "Ketentuan",
+        "Kategori",
+        "Metode",
+        "Severity",
+        "Params"
+      ],
+      "rules": [
+        {
+          "code": "PAPER_SIZE",
+          "title": "Proposal memakai kertas A4.",
+          "requirement": "Proposal memakai kertas A4.",
+          "category": "format",
+          "check_method": "pasti",
+          "severity": "penggugur",
+          "guide_page": 3,
+          "params": {
+            "paper_size": "A4"
+          }
+        },
+        {
+          "code": "MARGIN_KIRI_MIN",
+          "title": "Margin kiri minimal 4 cm.",
+          "requirement": "Margin kiri minimal 4 cm.",
+          "category": "format",
+          "check_method": "pasti",
+          "severity": "penggugur",
+          "guide_page": 3,
+          "params": {
+            "min_cm": 4.0
+          }
+        },
+        {
+          "code": "MARGIN_ATAS_MIN",
+          "title": "Margin atas minimal 3 cm.",
+          "requirement": "Margin atas minimal 3 cm.",
+          "category": "format",
+          "check_method": "pasti",
+          "severity": "penggugur",
+          "guide_page": 3,
+          "params": {
+            "min_cm": 3.0
+          }
+        },
+        {
+          "code": "MARGIN_KANAN_MIN",
+          "title": "Margin kanan minimal 3 cm.",
+          "requirement": "Margin kanan minimal 3 cm.",
+          "category": "format",
+          "check_method": "pasti",
+          "severity": "penggugur",
+          "guide_page": 3,
+          "params": {
+            "min_cm": 3.0
+          }
+        },
+        {
+          "code": "MARGIN_BAWAH_MIN",
+          "title": "Margin bawah minimal 3 cm.",
+          "requirement": "Margin bawah minimal 3 cm.",
+          "category": "format",
+          "check_method": "pasti",
+          "severity": "penggugur",
+          "guide_page": 3,
+          "params": {
+            "min_cm": 3.0
+          }
+        },
+        {
+          "code": "FONT_NAME",
+          "title": "Badan proposal memakai huruf Times New Roman.",
+          "requirement": "Badan proposal memakai huruf Times New Roman.",
+          "category": "format",
+          "check_method": "pasti",
+          "severity": "penggugur",
+          "guide_page": 3,
+          "params": {
+            "family": "Times New Roman"
+          }
+        },
+        {
+          "code": "FONT_SIZE",
+          "title": "Ukuran huruf badan proposal 12 pt.",
+          "requirement": "Ukuran huruf badan proposal 12 pt.",
+          "category": "format",
+          "check_method": "pasti",
+          "severity": "penggugur",
+          "guide_page": 3,
+          "params": {
+            "pt": 12.0
+          }
+        },
+        {
+          "code": "LINE_SPACING",
+          "title": "Spasi baris proposal 1,5.",
+          "requirement": "Spasi baris proposal 1,5.",
+          "category": "format",
+          "check_method": "pasti",
+          "severity": "penggugur",
+          "guide_page": 3,
+          "params": {
+            "value": 1.5
+          }
+        },
+        {
+          "code": "MAX_PAGES",
+          "title": "Panjang proposal maksimum 20 halaman.",
+          "requirement": "Panjang proposal maksimum 20 halaman.",
+          "category": "format",
+          "check_method": "pasti",
+          "severity": "penggugur",
+          "guide_page": 3,
+          "params": {
+            "max": 20
+          }
+        },
+        {
+          "code": "MAX_TITLE_WORDS",
+          "title": "Judul usulan maksimum 20 kata.",
+          "requirement": "Judul usulan maksimum 20 kata.",
+          "category": "format",
+          "check_method": "pasti",
+          "severity": "catatan",
+          "guide_page": 3,
+          "params": {
+            "max_words": 20
+          }
+        },
+        {
+          "code": "MIN_REFERENCES",
+          "title": "Daftar pustaka paling sedikit 15 rujukan.",
+          "requirement": "Daftar pustaka paling sedikit 15 rujukan.",
+          "category": "sitasi",
+          "check_method": "pasti",
+          "severity": "penggugur",
+          "guide_page": 3,
+          "params": {
+            "min": 15
+          }
+        },
+        {
+          "code": "MAX_BUDGET",
+          "title": "Anggaran maksimum Rp50.000.000.",
+          "requirement": "Anggaran maksimum Rp50.000.000.",
+          "category": "angka",
+          "check_method": "pasti",
+          "severity": "penggugur",
+          "guide_page": 3,
+          "params": {
+            "max_idr": 50000000
+          }
+        },
+        {
+          "code": "DURATION_MONTHS",
+          "title": "Durasi pelaksanaan 8 bulan.",
+          "requirement": "Durasi pelaksanaan 8 bulan.",
+          "category": "angka",
+          "check_method": "pasti",
+          "severity": "penggugur",
+          "guide_page": 3,
+          "params": {
+            "months": 8
+          }
+        },
+        {
+          "code": "MAX_TEAM_MEMBERS",
+          "title": "Anggota tim maksimum 3 orang.",
+          "requirement": "Anggota tim maksimum 3 orang.",
+          "category": "angka",
+          "check_method": "pasti",
+          "severity": "penggugur",
+          "guide_page": 3,
+          "params": {
+            "max": 3
+          }
+        },
+        {
+          "code": "BUDGET_CONSISTENCY",
+          "title": "Rincian anggaran konsisten dengan total.",
+          "requirement": "Rincian anggaran konsisten dengan total.",
+          "category": "angka",
+          "check_method": "pasti",
+          "severity": "penggugur",
+          "guide_page": 3,
+          "params": {}
+        },
+        {
+          "code": "CITATION_TWO_WAY",
+          "title": "Setiap kutipan dan rujukan harus saling cocok.",
+          "requirement": "Setiap kutipan dan rujukan harus saling cocok.",
+          "category": "sitasi",
+          "check_method": "pasti",
+          "severity": "penggugur",
+          "guide_page": 3,
+          "params": {}
+        },
+        {
+          "code": "NUMBER_CONSISTENCY",
+          "title": "Angka durasi, anggota, dan anggaran harus sama.",
+          "requirement": "Angka durasi, anggota, dan anggaran harus sama.",
+          "category": "angka",
+          "check_method": "pasti",
+          "severity": "penggugur",
+          "guide_page": 3,
+          "params": {}
+        },
+        {
+          "code": "FINAL_FORMAT_PDF",
+          "title": "Berkas akhir dikirim dalam format PDF.",
+          "requirement": "Berkas akhir dikirim dalam format PDF.",
+          "category": "administratif",
+          "check_method": "pasti",
+          "severity": "catatan",
+          "guide_page": 3,
+          "params": {
+            "format": "pdf"
+          }
+        }
+      ]
+    }
   },
   "draft": {
     "path": "drafts/proposal_fiktif_v1.docx",
