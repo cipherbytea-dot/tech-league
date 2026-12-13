@@ -223,7 +223,20 @@ def check_format_cases(manifest: dict, report: list[tuple[str, str]]) -> None:
         expected = record.get("expected", {})
         require(expected.get("format") == "docx", f"draf uji format bukan docx: {record['path']}")
         require(bool(expected.get("sections")), f"draf uji format tanpa bagian: {record['path']}")
-    report.append(("draf format", f"ok, {len(records)} draf"))
+    report.append(("draf format", f"ok, {len(records)} draf docx"))
+    pdf_records = manifest.get("pdf_cases", [])
+    require(len(pdf_records) == 6, "jumlah draf uji format pdf harus 6")
+    for record in pdf_records:
+        path = FIXTURES / record["path"]
+        require(path.is_file(), f"draf uji format pdf tidak ada: {path}")
+        require(
+            sha256(path) == record["sha256"],
+            f"sha256 draf uji format pdf tidak cocok: {record['path']}",
+        )
+        expected = record.get("expected", {})
+        require(expected.get("format") == "pdf", f"draf bukan pdf: {record['path']}")
+        require(bool(expected.get("sections")), f"draf pdf tanpa bagian: {record['path']}")
+    report.append(("draf format pdf", f"ok, {len(pdf_records)} draf"))
 
 
 def check_api(manifest: dict, report: list[tuple[str, str]]) -> None:
@@ -266,6 +279,7 @@ def write_catalog(manifest: dict, report: list[tuple[str, str]]) -> None:
         fixtures = (
             [("guide", manifest["guide"]), ("draft", manifest["draft"])]
             + [("format_case", item) for item in manifest.get("format_cases", [])]
+            + [("pdf_case", item) for item in manifest.get("pdf_cases", [])]
         )
         for kind, item in fixtures:
             path = FIXTURES / item["path"]

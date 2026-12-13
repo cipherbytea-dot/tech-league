@@ -94,15 +94,6 @@ def test_missing_document_returns_document_not_found() -> None:
     assert result["error"]["retryable"] is False
 
 
-def test_pdf_is_unsupported_until_subphase_2_2() -> None:
-    guide = MANIFEST["guide"]["path"]
-
-    result = measure_format("panduan", lambda _: FIXTURES / guide)
-
-    assert result["ok"] is False
-    assert result["error"]["code"] == "UNSUPPORTED_FORMAT"
-
-
 def test_unknown_extension_is_unsupported() -> None:
     result = measure_format("catatan", lambda _: FIXTURES / "README.md")
 

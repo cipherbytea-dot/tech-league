@@ -1171,8 +1171,470 @@ def write_format_cases() -> list[dict[str, object]]:
     return records
 
 
-FIXTURES_README = """# fixtures/
+# --- Enam draf uji pengukuran format PDF (subfase 2.2) ---------------------
 
+PDF_CASES_DIR = FIXTURES / "drafts" / "format_cases"
+PDF_PTS_PER_CM = 72 / 2.54
+PDF_CM_PER_PT = 2.54 / 72
+PDF_FONTS = {
+    "times": ("Times-Roman", 0.683, 0.217, "Times New Roman"),
+    "times_bold": ("Times-Bold", 0.683, 0.217, "Times New Roman"),
+    "helvetica": ("Helvetica", 0.718, 0.207, "Helvetica"),
+    "helvetica_bold": ("Helvetica-Bold", 0.718, 0.207, "Helvetica"),
+}
+PDF_FONT_ORDER = ["times", "times_bold", "helvetica", "helvetica_bold"]
+PDF_ESTIMATE_WARNING = (
+    "Nilai PDF hanya perkiraan karena diukur dari kotak teks; "
+    "gunakan DOCX untuk hasil pasti."
+)
+PDF_HEADER_FOOTER_WARNING = (
+    "Jarak header dan footer tidak dapat diukur pada PDF; nilai dilaporkan null."
+)
+PDF_PARAGRAPH_WARNING = (
+    "Jarak antar paragraf tidak dapat dipastikan pada PDF; nilai dilaporkan null."
+)
+PDF_PAGE_NUMBER_WARNING = (
+    "Nomor halaman tidak terdeteksi pada lapisan teks PDF; nilai presence false."
+)
+
+
+def pdf_pt(value: float) -> int:
+    return round(value * PDF_PTS_PER_CM)
+
+
+def pdf_text_width(text: str, size_pt: float, font: str) -> float:
+    factor = 0.47 if font.startswith("times") else 0.49
+    return len(text) * size_pt * factor
+
+
+def pdf_wrap(text: str, size_pt: float, font: str, width_pt: float) -> list[str]:
+    words, lines, current = text.split(), [], ""
+    for word in words:
+        candidate = f"{current} {word}".strip()
+        if not current or pdf_text_width(candidate, size_pt, font) <= width_pt:
+            current = candidate
+            continue
+        lines.append(current)
+        current = word
+    if current:
+        lines.append(current)
+    return lines
+
+
+def pdf_page_stream(
+    page: dict[str, object], page_index: int
+) -> tuple[str, list[dict[str, object]]]:
+    size_cm = page["size_cm"]
+    margins = page["margins_cm"]
+    assert isinstance(size_cm, dict) and isinstance(margins, dict)
+    width_pt = pdf_pt(float(size_cm["width"]))
+    height_pt = pdf_pt(float(size_cm["height"]))
+    left_pt = pdf_pt(float(margins["left"]))
+    top_pt = pdf_pt(float(margins["top"]))
+    right_pt = pdf_pt(float(margins["right"]))
+    spacing = float(page["line_spacing"])
+    text_width = width_pt - left_pt - right_pt
+
+    commands = ["BT"]
+    rendered: list[dict[str, object]] = []
+    cursor = top_pt
+    for block in page["blocks"]:  # type: ignore[union-attr]
+        font = str(block["font"])
+        size = float(block["size_pt"])
+        ascent = PDF_FONTS[font][1]
+        for line in pdf_wrap(str(block["text"]), size, font, text_width):
+            baseline = height_pt - cursor - ascent * size
+            commands.append(f"/{PDF_FONT_ORDER.index(font) + 1} {size:g} Tf")
+            commands.append(f"1 0 0 1 {left_pt} {baseline:.2f} Tm")
+            commands.append(f"({escape_pdf(line)}) Tj")
+            rendered.append(
+                {
+                    "page_index": page_index,
+                    "text": line,
+                    "font": font,
+                    "size_pt": size,
+                    "baseline_pt": baseline,
+                }
+            )
+            cursor += spacing * size
+
+    number = page.get("page_number")
+    if number is not None:
+        assert isinstance(number, dict)
+        font = "times"
+        size = 10.0
+        label = str(number["text"])
+        label_width = pdf_text_width(label, size, font)
+        position = str(number.get("position", "bottom_center"))
+        if position.endswith("left"):
+            x_pt = left_pt
+        elif position.endswith("right"):
+            x_pt = width_pt - right_pt - label_width
+        else:
+            x_pt = (width_pt - label_width) / 2
+        commands.append(f"/{PDF_FONT_ORDER.index(font) + 1} {size:g} Tf")
+        commands.append(f"1 0 0 1 {x_pt:.2f} 30.00 Tm")
+        commands.append(f"({escape_pdf(label)}) Tj")
+    commands.append("ET")
+    return "\n".join(commands), rendered
+
+
+def write_pdf_case(path: Path, spec: dict[str, object]) -> None:
+    writer = PdfWriter()
+    writer.add(b"<< /Type /Catalog /Pages 2 0 R >>")
+    writer.add(b"")  # placeholder halaman
+    font_refs = []
+    for font in PDF_FONT_ORDER:
+        base_font = PDF_FONTS[font][0]
+        number = writer.add(
+            f"<< /Type /Font /Subtype /Type1 /BaseFont /{base_font} "
+            "/Encoding /WinAnsiEncoding >>".encode("ascii")
+        )
+        font_refs.append(number)
+    font_dict = " ".join(
+        f"/{index + 1} {number} 0 R" for index, number in enumerate(font_refs)
+    )
+
+    kids = []
+    for page_index, page in enumerate(spec["pages"]):  # type: ignore[union-attr]
+        stream, _ = pdf_page_stream(page, page_index)
+        payload = stream.encode("latin-1")
+        content = writer.add(
+            b"<< /Length "
+            + str(len(payload)).encode()
+            + b" >>\nstream\n"
+            + payload
+            + b"\nendstream"
+        )
+        width_pt = pdf_pt(float(page["size_cm"]["width"]))
+        height_pt = pdf_pt(float(page["size_cm"]["height"]))
+        number = writer.add(
+            f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {width_pt} {height_pt}] "
+            f"/Resources << /Font << {font_dict} >> >> "
+            f"/Contents {content} 0 R >>".encode("ascii")
+        )
+        kids.append(number)
+    kids_ref = " ".join(f"{number} 0 R" for number in kids)
+    writer.objects[1] = (
+        f"<< /Type /Pages /Kids [{kids_ref}] /Count {len(kids)} >>".encode("ascii")
+    )
+    writer.save(path)
+
+
+PDF_PROSE = (
+    "Pemeriksaan format membandingkan setiap nilai pada dokumen dengan ketentuan "
+    "panduan hibah, lalu melaporkan selisihnya tanpa mengubah berkas asli. "
+    "Kalimat ini sengaja panjang agar bobot karakter stabil dan baris terisi "
+    "penuh sampai batas margin kanan yang diuji."
+)
+
+
+def pdf_body(text: str, *, font: str = "times", size_pt: float = 12.0) -> dict:
+    return {"font": font, "size_pt": size_pt, "text": text}
+
+
+def pdf_page(
+    *,
+    size_cm: dict[str, float] | None = None,
+    margins_cm: dict[str, float] | None = None,
+    line_spacing: float = 1.5,
+    blocks: list[dict[str, object]] | None = None,
+    page_number: dict[str, str] | None = None,
+) -> dict[str, object]:
+    return {
+        "size_cm": size_cm or dict(A4_CM),
+        "margins_cm": margins_cm
+        or {"top": 3.0, "right": 3.0, "bottom": 3.0, "left": 4.0},
+        "line_spacing": line_spacing,
+        "blocks": blocks if blocks is not None else [pdf_body(PDF_PROSE)],
+        "page_number": page_number,
+    }
+
+
+def pdf_cases() -> list[dict[str, object]]:
+    landscape = {"width": 29.7, "height": 21.0}
+    wide = {"top": 2.5, "right": 2.5, "bottom": 2.5, "left": 2.5}
+    return [
+        {
+            "name": "pdf01_bersih",
+            "pages": [
+                pdf_page(page_number={"text": "1", "position": "bottom_center"}),
+                pdf_page(page_number={"text": "2", "position": "bottom_center"}),
+            ],
+        },
+        {"name": "pdf02_tanpa_nomor", "pages": [pdf_page()]},
+        {
+            "name": "pdf03_landscape",
+            "pages": [
+                pdf_page(
+                    size_cm=landscape,
+                    margins_cm=wide,
+                    line_spacing=1.0,
+                    blocks=[pdf_body(PDF_PROSE, font="helvetica", size_pt=11.0)],
+                    page_number={"text": "1", "position": "bottom_right"},
+                )
+            ],
+        },
+        {
+            "name": "pdf04_huruf_campur",
+            "pages": [
+                pdf_page(
+                    blocks=[
+                        pdf_body(
+                            "Ringkasan Usulan Penelitian Pemula",
+                            font="helvetica_bold",
+                            size_pt=14.0,
+                        ),
+                        pdf_body(PDF_PROSE),
+                    ],
+                    page_number={"text": "1", "position": "bottom_center"},
+                )
+            ],
+        },
+        {
+            "name": "pdf05_dua_ukuran",
+            "pages": [
+                pdf_page(
+                    blocks=[pdf_body(PDF_PROSE), pdf_body(PDF_PROSE)],
+                    page_number={"text": "1", "position": "bottom_center"},
+                ),
+                pdf_page(
+                    size_cm=landscape,
+                    margins_cm=wide,
+                    line_spacing=1.0,
+                    blocks=[pdf_body(PDF_PROSE, font="helvetica", size_pt=11.0)],
+                    page_number={"text": "2", "position": "bottom_right"},
+                ),
+            ],
+        },
+        {"name": "pdf06_tanpa_teks", "pages": [pdf_page(blocks=[])]},
+    ]
+
+
+def pdf_dominant(lines: list[dict[str, object]]) -> tuple[str | None, float | None]:
+    weights: dict[tuple[str, float], int] = {}
+    order: dict[tuple[str, float], int] = {}
+    for index, line in enumerate(lines):
+        font = str(line["font"])
+        key = (PDF_FONTS[font][3], float(line["size_pt"]))
+        weights[key] = weights.get(key, 0) + len(str(line["text"]))
+        order.setdefault(key, index)
+    if not weights:
+        return None, None
+    best = max(weights, key=lambda key: (weights[key], -order[key]))
+    return best
+
+
+def pdf_sections(spec: dict[str, object]) -> list[dict[str, object]]:
+    pages = spec["pages"]
+    assert isinstance(pages, list)
+    sections: list[dict[str, object]] = []
+    for page_index, page in enumerate(pages):
+        size_cm = page["size_cm"]
+        assert isinstance(size_cm, dict)
+        key = (
+            float(pdf_pt(float(size_cm["width"]))),
+            float(pdf_pt(float(size_cm["height"]))),
+        )
+        if sections and sections[-1]["key"] == key:
+            sections[-1]["pages"].append(page_index)
+            continue
+        sections.append({"key": key, "pages": [page_index]})
+    for section in sections:
+        section["rendered"] = [
+            line
+            for page_index in section["pages"]
+            for line in pdf_page_stream(pages[page_index], page_index)[1]
+        ]
+    return sections
+
+
+def pdf_expected_section(
+    index: int, section: dict[str, object], pages: list[dict[str, object]]
+) -> dict[str, object]:
+    key = section["key"]
+    assert isinstance(key, tuple)
+    rendered = section["rendered"]
+    assert isinstance(rendered, list)
+    first_page = pages[section["pages"][0]]  # type: ignore[index]
+    margins = first_page["margins_cm"]
+    assert isinstance(margins, dict)
+    dominant = pdf_dominant(rendered)
+
+    if not rendered:
+        margins_cm: dict[str, object] = {
+            side: None for side in ("top", "right", "bottom", "left")
+        }
+        ranges: dict[str, object] = {}
+    else:
+        first = rendered[0]
+        last = rendered[-1]
+        ascent = PDF_FONTS[str(first["font"])][1]
+        first_top = float(first["baseline_pt"]) + ascent * float(first["size_pt"])
+        descent = PDF_FONTS[str(last["font"])][2]
+        bottom_pt = float(last["baseline_pt"]) - descent * float(last["size_pt"])
+        left_pt = pdf_pt(float(margins["left"]))
+        margins_cm = {
+            "top": round((key[1] - first_top) * PDF_CM_PER_PT, 2),
+            "right": None,
+            "bottom": round(bottom_pt * PDF_CM_PER_PT, 2),
+            "left": round(left_pt * PDF_CM_PER_PT, 2),
+        }
+        ranges = {
+            "right": [
+                round(float(margins["right"]) - 0.05, 2),
+                round(float(margins["right"]) + 2.0, 2),
+            ]
+        }
+
+    return {
+        "index": index,
+        "orientation": "landscape" if key[0] > key[1] else "portrait",
+        "page_size_cm": {
+            "width": round(key[0] * PDF_CM_PER_PT, 2),
+            "height": round(key[1] * PDF_CM_PER_PT, 2),
+        },
+        "margins_cm": margins_cm,
+        "margin_ranges_cm": ranges,
+        "margin_tolerance_cm": {"top": 0.05, "left": 0.02, "bottom": 0.02},
+        "header_cm": None,
+        "footer_cm": None,
+        "typography": {
+            "font_name": dominant[0],
+            "font_size_pt": dominant[1],
+        },
+    }
+
+
+def pdf_expected_spacing(
+    index: int, section: dict[str, object]
+) -> dict[str, object]:
+    rendered = section["rendered"]
+    assert isinstance(rendered, list)
+    dominant = pdf_dominant(rendered)
+    deltas: list[float] = []
+    for previous, current in zip(rendered, rendered[1:]):
+        if previous["page_index"] != current["page_index"]:
+            continue
+        delta = float(previous["baseline_pt"]) - float(current["baseline_pt"])
+        if delta > 0:
+            deltas.append(delta)
+    if len(deltas) < 2 or dominant[1] is None:
+        return {
+            "section_index": index,
+            "line_spacing": None,
+            "before_pt": None,
+            "after_pt": None,
+        }
+    deltas.sort()
+    return {
+        "section_index": index,
+        "line_spacing": round(deltas[len(deltas) // 2] / float(dominant[1]), 2),
+        "before_pt": None,
+        "after_pt": None,
+    }
+
+
+def expected_for_pdf_case(spec: dict[str, object]) -> dict[str, object]:
+    pages = spec["pages"]
+    assert isinstance(pages, list)
+    sections = pdf_sections(spec)
+
+    expected_sections = [
+        pdf_expected_section(index, section, pages)
+        for index, section in enumerate(sections)
+    ]
+    spacing = [
+        pdf_expected_spacing(index, section)
+        for index, section in enumerate(sections)
+    ]
+    warnings = [PDF_ESTIMATE_WARNING]
+    for index, section in enumerate(expected_sections):
+        if section["margins_cm"]["top"] is None:
+            warnings.append(
+                f"Bagian {index}: margin tidak ditemukan pada teks; "
+                "nilai dilaporkan null."
+            )
+        if spacing[index]["line_spacing"] is None:
+            warnings.append(
+                f"Bagian {index}: spasi baris tidak dapat diukur dari baris teks; "
+                "line_spacing dilaporkan null."
+            )
+
+    runs: list[dict[str, object]] = []
+    for index, section in enumerate(sections):
+        for line in section["rendered"]:  # type: ignore[union-attr]
+            font = str(line["font"])
+            runs.append(
+                {
+                    "section_index": index,
+                    "paragraph_index": len(runs),
+                    "font": PDF_FONTS[font][3],
+                    "size_pt": line["size_pt"],
+                    "bold": "bold" in font,
+                }
+            )
+
+    numbers = [
+        page["page_number"] for page in pages if page.get("page_number") is not None
+    ]
+    if numbers:
+        positions = sorted({str(number["position"]) for number in numbers})
+        page_numbers: dict[str, object] = {
+            "present": True,
+            "position": positions[0] if len(positions) == 1 else None,
+            "format": "arabic",
+        }
+    else:
+        page_numbers = {"present": False, "position": None, "format": None}
+        warnings.append(PDF_PAGE_NUMBER_WARNING)
+    warnings.append(PDF_HEADER_FOOTER_WARNING)
+    warnings.append(PDF_PARAGRAPH_WARNING)
+
+    all_lines = [line for section in sections for line in section["rendered"]]
+    dominant = pdf_dominant(all_lines)
+    return {
+        "format": "pdf",
+        "overall_confidence": "perkiraan",
+        "page_count": len(pages),
+        "confidence_by_aspect": {
+            "margins": "perkiraan",
+            "typography": "perkiraan",
+            "spacing": "perkiraan",
+            "page_numbers": "perkiraan",
+        },
+        "sections": expected_sections,
+        "typography": {
+            "default_font": dominant[0],
+            "default_size_pt": dominant[1],
+            "runs": runs,
+        },
+        "spacing": spacing,
+        "page_numbers": page_numbers,
+        "warnings": warnings,
+    }
+
+
+def write_pdf_cases() -> list[dict[str, object]]:
+    PDF_CASES_DIR.mkdir(parents=True, exist_ok=True)
+    for stale in PDF_CASES_DIR.glob("*.pdf"):
+        stale.unlink()
+    records: list[dict[str, object]] = []
+    for spec in pdf_cases():
+        name = str(spec["name"])
+        path = PDF_CASES_DIR / f"{name}.pdf"
+        write_pdf_case(path, spec)
+        records.append(
+            {
+                "path": path.relative_to(FIXTURES).as_posix(),
+                "sha256": digest(path),
+                "expected": expected_for_pdf_case(spec),
+            }
+        )
+    return records
+
+
+FIXTURES_README = """# fixtures/
 Data uji sintetis untuk Telisik. Tidak ada proposal, penulis, lembaga, atau
 jurnal nyata di dalam berkas ini.
 
@@ -1180,7 +1642,8 @@ jurnal nyata di dalam berkas ini.
 |---|---|
 | `guides/panduan_hibah_pemula_2027_fiktif.pdf` | Panduan hibah fiktif berisi aturan format, anggaran, tim, dan rujukan |
 | `drafts/proposal_fiktif_v1.docx` | Draf proposal fiktif dua bagian dengan pelanggaran yang disengaja |
-| `drafts/format_cases/` | Sepuluh draf uji pengukuran format dengan nilai harapan di manifest |
+| `drafts/format_cases/*.docx` | Sepuluh draf uji pengukuran format DOCX dengan nilai harapan di manifest |
+| `drafts/format_cases/*.pdf` | Enam draf uji pengukuran format PDF dengan rentang nilai harapan di manifest |
 | `api/` | Rekaman respons Crossref, OpenAlex, dan DOAJ yang dibangun tangan |
 | `manifest.json` | Nilai yang diharapkan, dipakai uji dan `make seed` |
 
@@ -1197,6 +1660,7 @@ def main() -> int:
     pages = build_guide(GUIDE_PATH)
     draft = build_draft(DRAFT_PATH)
     format_case_records = write_format_cases()
+    pdf_case_records = write_pdf_cases()
     api_records = write_tapes(api_tapes())
     (FIXTURES / "README.md").write_text(FIXTURES_README, encoding="utf-8")
     manifest = {
@@ -1216,12 +1680,14 @@ def main() -> int:
             **draft,
         },
         "format_cases": format_case_records,
+        "pdf_cases": pdf_case_records,
         "api": api_records,
     }
     MANIFEST_PATH.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"panduan : {GUIDE_PATH.relative_to(ROOT)} ({pages} halaman)")
     print(f"draf    : {DRAFT_PATH.relative_to(ROOT)} ({len(draft['sections'])} bagian)")
-    print(f"kasus   : {len(format_case_records)} draf di fixtures/drafts/format_cases/")
+    print(f"kasus   : {len(format_case_records)} draf docx di fixtures/drafts/format_cases/")
+    print(f"pdf     : {len(pdf_case_records)} draf pdf di fixtures/drafts/format_cases/")
     print(f"rekaman : {len(api_records)} berkas di fixtures/api/")
     print(f"manifest: {MANIFEST_PATH.relative_to(ROOT)}")
     return 0

@@ -1,11 +1,13 @@
-"""Alat `measure_format`: mengukur margin, huruf, spasi, dan nomor halaman DOCX.
+"""Alat `measure_format`: mengukur margin, huruf, spasi, dan nomor halaman.
 
-Keluaran mengikuti `docs/KONTRAK_API.md` §6.2. Alat ini deterministik dan tidak
-menyentuh jaringan. Nilai yang tidak ditemukan dilaporkan null disertai
-peringatan; alat tidak menebak.
+DOCX diukur langsung dari pengaturan bagian, sehingga nilainya pasti. PDF hanya
+dapat diperkirakan dari kotak teks, jadi seluruh aspeknya bertanda `perkiraan`
+disertai anjuran memakai DOCX. Keluaran mengikuti `docs/KONTRAK_API.md` §6.2.
+Alat ini deterministik dan tidak menyentuh jaringan. Nilai yang tidak ditemukan
+dilaporkan null disertai peringatan; alat tidak menebak.
 
-``Any`` dipakai untuk elemen XML mentah lxml karena tipe internal python-docx
-tidak stabil antarversi.
+``Any`` dipakai untuk elemen XML mentah lxml dan objek halaman pdfplumber karena
+tipe internal keduanya tidak stabil antarversi.
 """
 
 from __future__ import annotations
@@ -14,6 +16,7 @@ import re
 import time
 import zipfile
 from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -634,6 +637,361 @@ class _DocxMeasurer:
         return {"overall": overall, "by_aspect": by_aspect}
 
 
+# --- Pengukuran PDF: perkiraan dari kotak teks ---------------------------------
+
+PDF_CM_PER_PT = 2.54 / 72
+PDF_ZONE_RATIO = 0.15
+PDF_ESTIMATE_WARNING = (
+    "Nilai PDF hanya perkiraan karena diukur dari kotak teks; gunakan DOCX untuk hasil pasti."
+)
+PDF_HEADER_FOOTER_WARNING = (
+    "Jarak header dan footer tidak dapat diukur pada PDF; nilai dilaporkan null."
+)
+PDF_PARAGRAPH_WARNING = (
+    "Jarak antar paragraf tidak dapat dipastikan pada PDF; nilai dilaporkan null."
+)
+PDF_PAGE_NUMBER_WARNING = (
+    "Nomor halaman tidak terdeteksi pada lapisan teks PDF; nilai presence false."
+)
+PDF_FONT_NAME_WARNING = (
+    "Nama huruf PDF berasal dari nama internal berkas; belum dipetakan ke nama keluarga."
+)
+PDF_PAGE_NUMBER_TEXT = re.compile(
+    r"^(?:(?:halaman|hal\.?|hlm\.?|page)\s*)?"
+    r"(?P<number>[0-9]{1,4}|[ivxlcdm]{1,7}|[IVXLCDM]{1,7})"
+    r"(?:\s*(?:dari|of|/)\s*[0-9]{1,4})?$"
+)
+PDF_ROMAN_NUMBER = re.compile(r"^(?:[ivxlcdm]+|[IVXLCDM]+)$")
+PDF_FONT_ALIASES = (
+    ("timesnewroman", "Times New Roman"),
+    ("times", "Times New Roman"),
+    ("arial", "Arial"),
+    ("helvetica", "Helvetica"),
+    ("couriernew", "Courier New"),
+    ("courier", "Courier New"),
+    ("calibri", "Calibri"),
+    ("cambria", "Cambria"),
+    ("georgia", "Georgia"),
+    ("verdana", "Verdana"),
+    ("tahoma", "Tahoma"),
+    ("garamond", "Garamond"),
+    ("bookantiqua", "Book Antiqua"),
+)
+PDF_BOLD_MARKERS = ("bold", "black", "heavy", "semibold", "demibold")
+
+
+@dataclass(frozen=True)
+class _PdfLine:
+    """Satu baris teks PDF beserta gaya dominannya."""
+
+    page_index: int
+    text: str
+    x0: float
+    x1: float
+    top: float
+    bottom: float
+    font: str
+    size: float
+    bold: bool
+    known_font: bool
+
+
+def _pdf_font_name(raw: str | None) -> tuple[str | None, bool]:
+    """Petakan nama huruf PDF ke nama keluarga; tandai bila belum dikenal."""
+    if not raw:
+        return None, False
+    base = raw.split("+", 1)[-1]
+    lowered = base.lower()
+    for marker, family in PDF_FONT_ALIASES:
+        if marker in lowered:
+            return family, True
+    cleaned = re.sub(r"[^0-9A-Za-z ]+", "", base)
+    return (cleaned or None), False
+
+
+def _is_bold_font(raw: str | None) -> bool:
+    lowered = (raw or "").lower()
+    return any(marker in lowered for marker in PDF_BOLD_MARKERS)
+
+
+def _pdf_line_text(chars: list[dict]) -> str:
+    return "".join(str(char.get("text", "")) for char in chars).strip()
+
+
+def _pdf_dominant_style(chars: list[dict]) -> tuple[str | None, float | None, bool]:
+    weights: dict[tuple[str | None, float | None], int] = {}
+    order: dict[tuple[str | None, float | None], int] = {}
+    bold = False
+    for index, char in enumerate(chars):
+        font, _ = _pdf_font_name(char.get("fontname"))
+        size = char.get("size")
+        size_value = None if size is None else round(float(size), 2)
+        key = (font, size_value)
+        weights[key] = weights.get(key, 0) + 1
+        order.setdefault(key, index)
+        if _is_bold_font(char.get("fontname")):
+            bold = True
+    if not weights:
+        return None, None, False
+    key = _weighted_mode(weights, order)
+    return key[0], key[1], bold
+
+
+def _pdf_lines(page: Any, page_index: int) -> list[_PdfLine]:
+    lines: list[_PdfLine] = []
+    for raw in page.extract_text_lines():
+        chars = [char for char in raw.get("chars", []) if char.get("upright", True)]
+        text = _pdf_line_text(chars)
+        if not text:
+            continue
+        font, size, bold = _pdf_dominant_style(chars)
+        known = font is not None and font not in {"", None}
+        lines.append(
+            _PdfLine(
+                page_index=page_index,
+                text=text,
+                x0=float(raw["x0"]),
+                x1=float(raw["x1"]),
+                top=float(raw["top"]),
+                bottom=float(raw["bottom"]),
+                font=font,
+                size=size,
+                bold=bold,
+                known_font=known,
+            )
+        )
+    return lines
+
+
+def _pdf_page_number(text: str) -> str | None:
+    """Kembalikan format nomor halaman bila baris tampak seperti nomor."""
+    compact = " ".join(text.split())
+    match = PDF_PAGE_NUMBER_TEXT.match(compact)
+    if match is None:
+        return None
+    number = match.group("number")
+    if number.isdigit():
+        return "arabic"
+    if PDF_ROMAN_NUMBER.match(number):
+        return "roman_upper" if number.isupper() else "roman_lower"
+    return None
+
+
+def _pdf_position(line: _PdfLine, page_width: float, page_height: float) -> str | None:
+    center = (line.top + line.bottom) / 2
+    if center <= page_height * PDF_ZONE_RATIO:
+        vertical = "top"
+    elif center >= page_height * (1 - PDF_ZONE_RATIO):
+        vertical = "bottom"
+    else:
+        return None
+    center_x = (line.x0 + line.x1) / 2
+    if center_x <= page_width / 3:
+        horizontal = "left"
+    elif center_x >= page_width * 2 / 3:
+        horizontal = "right"
+    else:
+        horizontal = "center"
+    return f"{vertical}_{horizontal}"
+
+
+def _pdf_page_groups(sizes: list[tuple[float, float]]) -> list[list[int]]:
+    groups: list[list[int]] = []
+    for index, size in enumerate(sizes):
+        if groups and sizes[groups[-1][-1]] == size:
+            groups[-1].append(index)
+            continue
+        groups.append([index])
+    return groups
+
+
+def _pdf_page_size(size: tuple[float, float]) -> dict:
+    width_pt, height_pt = size
+    return {
+        "width": round(width_pt * PDF_CM_PER_PT, 2),
+        "height": round(height_pt * PDF_CM_PER_PT, 2),
+    }
+
+
+def _pdf_margins(lines: list[_PdfLine], size: tuple[float, float]) -> dict[str, float | None]:
+    body = [line for line in lines if _pdf_page_number(line.text) is None]
+    if not body:
+        return {side: None for side in ("top", "right", "bottom", "left")}
+    width_pt, height_pt = size
+    return {
+        "top": round(min(line.top for line in body) * PDF_CM_PER_PT, 2),
+        "right": round((width_pt - max(line.x1 for line in body)) * PDF_CM_PER_PT, 2),
+        "bottom": round((height_pt - max(line.bottom for line in body)) * PDF_CM_PER_PT, 2),
+        "left": round(min(line.x0 for line in body) * PDF_CM_PER_PT, 2),
+    }
+
+
+def _pdf_dominant_typography(lines: list[_PdfLine]) -> dict:
+    weights: dict[tuple[str | None, float | None], int] = {}
+    order: dict[tuple[str | None, float | None], int] = {}
+    for index, line in enumerate(lines):
+        key = (line.font, line.size)
+        weights[key] = weights.get(key, 0) + len(line.text)
+        order.setdefault(key, index)
+    if not weights:
+        return {"font_name": None, "font_size_pt": None}
+    font, size = _weighted_mode(weights, order)
+    return {"font_name": font, "font_size_pt": size}
+
+
+def _pdf_line_spacing(
+    lines: list[_PdfLine], size: tuple[float, float], dominant_size: float | None
+) -> tuple[float | None, list[str]]:
+    body = [line for line in lines if _pdf_page_number(line.text) is None]
+    deltas: list[float] = []
+    previous: _PdfLine | None = None
+    for line in body:
+        if previous is not None and previous.page_index == line.page_index:
+            delta = line.top - previous.top
+            if delta > 0:
+                deltas.append(delta)
+        previous = line
+    if len(deltas) < 2 or not dominant_size:
+        return None, ["spasi baris tidak dapat diukur dari baris teks"]
+    median = sorted(deltas)[len(deltas) // 2]
+    return round(median / dominant_size, 2), []
+
+
+def _pdf_page_numbers(
+    lines_by_page: list[list[_PdfLine]], sizes: list[tuple[float, float]]
+) -> dict:
+    positions: list[str] = []
+    number_format: str | None = None
+    for page_lines, size in zip(lines_by_page, sizes, strict=True):
+        for line in page_lines:
+            detected = _pdf_page_number(line.text)
+            if detected is None:
+                continue
+            position = _pdf_position(line, size[0], size[1])
+            if position is None:
+                continue
+            positions.append(position)
+            if number_format is None:
+                number_format = detected
+    if not positions:
+        return {"present": False, "position": None, "format": None}
+    unique = sorted(set(positions))
+    return {
+        "present": True,
+        "position": unique[0] if len(unique) == 1 else None,
+        "format": number_format,
+    }
+
+
+class _PdfMeasurer:
+    """Ukur satu PDF: semua nilai bertanda `perkiraan`."""
+
+    def __init__(self, path: Path) -> None:
+        self.path = path
+        self.warnings: list[str] = [PDF_ESTIMATE_WARNING]
+
+    def _warn(self, message: str) -> None:
+        if message not in self.warnings:
+            self.warnings.append(message)
+
+    def measure(self) -> dict:
+        import pdfplumber
+
+        with pdfplumber.open(str(self.path)) as pdf:
+            pages = list(pdf.pages)
+            sizes = [(float(page.width), float(page.height)) for page in pages]
+            lines_by_page = [_pdf_lines(page, index) for index, page in enumerate(pages)]
+        groups = _pdf_page_groups(sizes)
+        all_lines = [line for lines in lines_by_page for line in lines]
+        body_lines = [line for line in all_lines if _pdf_page_number(line.text) is None]
+
+        sections: list[dict] = []
+        spacing: list[dict] = []
+        runs: list[dict] = []
+        for section_index, group in enumerate(groups):
+            group_lines = [
+                line
+                for page_index in group
+                for line in lines_by_page[page_index]
+                if _pdf_page_number(line.text) is None
+            ]
+            size = sizes[group[0]]
+            typography = _pdf_dominant_typography(group_lines)
+            margins = _pdf_margins(group_lines, size)
+            spacing_value, spacing_warnings = _pdf_line_spacing(
+                group_lines, size, typography["font_size_pt"]
+            )
+            missing = [side for side, value in margins.items() if value is None]
+            if missing:
+                self._warn(
+                    f"Bagian {section_index}: margin tidak ditemukan pada teks; "
+                    "nilai dilaporkan null."
+                )
+            if spacing_value is None:
+                self._warn(
+                    f"Bagian {section_index}: {spacing_warnings[0]}; line_spacing dilaporkan null."
+                )
+            sections.append(
+                {
+                    "index": section_index,
+                    "orientation": ("landscape" if size[0] > size[1] else "portrait"),
+                    "page_size_cm": _pdf_page_size(size),
+                    "margins_cm": margins,
+                    "header_cm": None,
+                    "footer_cm": None,
+                    "typography": typography,
+                }
+            )
+            spacing.append(
+                {
+                    "section_index": section_index,
+                    "line_spacing": spacing_value,
+                    "before_pt": None,
+                    "after_pt": None,
+                }
+            )
+            for line in group_lines:
+                runs.append(
+                    {
+                        "section_index": section_index,
+                        "paragraph_index": len(runs),
+                        "font": line.font,
+                        "size_pt": line.size,
+                        "bold": line.bold,
+                    }
+                )
+
+        page_numbers = _pdf_page_numbers(lines_by_page, sizes)
+        if not page_numbers["present"]:
+            self._warn(PDF_PAGE_NUMBER_WARNING)
+        self._warn(PDF_HEADER_FOOTER_WARNING)
+        self._warn(PDF_PARAGRAPH_WARNING)
+        if any(not line.known_font for line in all_lines):
+            self._warn(PDF_FONT_NAME_WARNING)
+
+        document_typography = _pdf_dominant_typography(body_lines)
+        return {
+            "format": "pdf",
+            "overall_confidence": "perkiraan",
+            "page_count": len(pages),
+            "confidence_by_aspect": {
+                "margins": "perkiraan",
+                "typography": "perkiraan",
+                "spacing": "perkiraan",
+                "page_numbers": "perkiraan",
+            },
+            "sections": sections,
+            "typography": {
+                "default_font": document_typography["font_name"],
+                "default_size_pt": document_typography["font_size_pt"],
+                "runs": runs,
+            },
+            "spacing": spacing,
+            "page_numbers": page_numbers,
+            "warnings": self.warnings,
+        }
+
+
 def _detect_format(path: Path) -> str:
     suffix = path.suffix.lower()
     if suffix == ".docx":
@@ -654,7 +1012,7 @@ def measure_docx(path: Path | str) -> dict:
     if _detect_format(document_path) != "docx":
         raise ToolError(
             UNSUPPORTED_FORMAT,
-            "Pengukuran format PDF belum tersedia pada alat ini.",
+            "Pengukuran DOCX hanya menerima berkas dengan ekstensi .docx.",
         )
     try:
         document = Document(str(document_path))
@@ -668,6 +1026,34 @@ def measure_docx(path: Path | str) -> dict:
     ) as error:
         raise ToolError(PARSE_FAILED, "Dokumen DOCX tidak dapat dibaca.") from error
     return _DocxMeasurer(document, document_path).measure()
+
+
+def measure_pdf(path: Path | str) -> dict:
+    """Ukur satu berkas PDF; seluruh nilai bertanda `perkiraan`."""
+    document_path = Path(path)
+    if not document_path.is_file():
+        raise ToolError(DOCUMENT_NOT_FOUND, "Dokumen tidak ditemukan.")
+    if _detect_format(document_path) != "pdf":
+        raise ToolError(
+            UNSUPPORTED_FORMAT,
+            "Pengukuran PDF hanya menerima berkas dengan ekstensi .pdf.",
+        )
+    try:
+        return _PdfMeasurer(document_path).measure()
+    except ToolError:
+        raise
+    except Exception as error:  # pdfminer melempar berbagai tipe saat berkas rusak
+        raise ToolError(PARSE_FAILED, "Dokumen PDF tidak dapat dibaca.") from error
+
+
+def measure_document(path: Path | str) -> dict:
+    """Arahkan pengukuran ke pembaca DOCX atau PDF menurut ekstensi berkas."""
+    document_path = Path(path)
+    if not document_path.is_file():
+        raise ToolError(DOCUMENT_NOT_FOUND, "Dokumen tidak ditemukan.")
+    if _detect_format(document_path) == "pdf":
+        return measure_pdf(document_path)
+    return measure_docx(document_path)
 
 
 def measure_format(document_id: str, resolve: DocumentResolver) -> dict:
@@ -685,7 +1071,7 @@ def measure_format(document_id: str, resolve: DocumentResolver) -> dict:
         )
     try:
         data = {"document_id": document_id}
-        data.update(measure_docx(resolve(document_id)))
+        data.update(measure_document(resolve(document_id)))
         return success(TOOL_NAME, data, started)
     except FileNotFoundError:
         return failure(

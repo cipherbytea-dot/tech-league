@@ -928,6 +928,692 @@
       }
     }
   ],
+  "pdf_cases": [
+    {
+      "path": "drafts/format_cases/pdf01_bersih.pdf",
+      "sha256": "89de74b2c16b28464233367b2d93e3c1c687aba7390fe2b0dbdd432a34eb865b",
+      "expected": {
+        "format": "pdf",
+        "overall_confidence": "perkiraan",
+        "page_count": 2,
+        "confidence_by_aspect": {
+          "margins": "perkiraan",
+          "typography": "perkiraan",
+          "spacing": "perkiraan",
+          "page_numbers": "perkiraan"
+        },
+        "sections": [
+          {
+            "index": 0,
+            "orientation": "portrait",
+            "page_size_cm": {
+              "width": 20.99,
+              "height": 29.7
+            },
+            "margins_cm": {
+              "top": 3.0,
+              "right": null,
+              "bottom": 24.42,
+              "left": 3.99
+            },
+            "margin_ranges_cm": {
+              "right": [
+                2.95,
+                5.0
+              ]
+            },
+            "margin_tolerance_cm": {
+              "top": 0.05,
+              "left": 0.02,
+              "bottom": 0.02
+            },
+            "header_cm": null,
+            "footer_cm": null,
+            "typography": {
+              "font_name": "Times New Roman",
+              "font_size_pt": 12.0
+            }
+          }
+        ],
+        "typography": {
+          "default_font": "Times New Roman",
+          "default_size_pt": 12.0,
+          "runs": [
+            {
+              "section_index": 0,
+              "paragraph_index": 0,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            },
+            {
+              "section_index": 0,
+              "paragraph_index": 1,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            },
+            {
+              "section_index": 0,
+              "paragraph_index": 2,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            },
+            {
+              "section_index": 0,
+              "paragraph_index": 3,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            },
+            {
+              "section_index": 0,
+              "paragraph_index": 4,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            },
+            {
+              "section_index": 0,
+              "paragraph_index": 5,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            },
+            {
+              "section_index": 0,
+              "paragraph_index": 6,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            },
+            {
+              "section_index": 0,
+              "paragraph_index": 7,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            }
+          ]
+        },
+        "spacing": [
+          {
+            "section_index": 0,
+            "line_spacing": 1.5,
+            "before_pt": null,
+            "after_pt": null
+          }
+        ],
+        "page_numbers": {
+          "present": true,
+          "position": "bottom_center",
+          "format": "arabic"
+        },
+        "warnings": [
+          "Nilai PDF hanya perkiraan karena diukur dari kotak teks; gunakan DOCX untuk hasil pasti.",
+          "Jarak header dan footer tidak dapat diukur pada PDF; nilai dilaporkan null.",
+          "Jarak antar paragraf tidak dapat dipastikan pada PDF; nilai dilaporkan null."
+        ]
+      }
+    },
+    {
+      "path": "drafts/format_cases/pdf02_tanpa_nomor.pdf",
+      "sha256": "27e697060c3857865dd9d8bdb287801d6067371068dec6363f6ef317a875639c",
+      "expected": {
+        "format": "pdf",
+        "overall_confidence": "perkiraan",
+        "page_count": 1,
+        "confidence_by_aspect": {
+          "margins": "perkiraan",
+          "typography": "perkiraan",
+          "spacing": "perkiraan",
+          "page_numbers": "perkiraan"
+        },
+        "sections": [
+          {
+            "index": 0,
+            "orientation": "portrait",
+            "page_size_cm": {
+              "width": 20.99,
+              "height": 29.7
+            },
+            "margins_cm": {
+              "top": 3.0,
+              "right": null,
+              "bottom": 24.42,
+              "left": 3.99
+            },
+            "margin_ranges_cm": {
+              "right": [
+                2.95,
+                5.0
+              ]
+            },
+            "margin_tolerance_cm": {
+              "top": 0.05,
+              "left": 0.02,
+              "bottom": 0.02
+            },
+            "header_cm": null,
+            "footer_cm": null,
+            "typography": {
+              "font_name": "Times New Roman",
+              "font_size_pt": 12.0
+            }
+          }
+        ],
+        "typography": {
+          "default_font": "Times New Roman",
+          "default_size_pt": 12.0,
+          "runs": [
+            {
+              "section_index": 0,
+              "paragraph_index": 0,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            },
+            {
+              "section_index": 0,
+              "paragraph_index": 1,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            },
+            {
+              "section_index": 0,
+              "paragraph_index": 2,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            },
+            {
+              "section_index": 0,
+              "paragraph_index": 3,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            }
+          ]
+        },
+        "spacing": [
+          {
+            "section_index": 0,
+            "line_spacing": 1.5,
+            "before_pt": null,
+            "after_pt": null
+          }
+        ],
+        "page_numbers": {
+          "present": false,
+          "position": null,
+          "format": null
+        },
+        "warnings": [
+          "Nilai PDF hanya perkiraan karena diukur dari kotak teks; gunakan DOCX untuk hasil pasti.",
+          "Nomor halaman tidak terdeteksi pada lapisan teks PDF; nilai presence false.",
+          "Jarak header dan footer tidak dapat diukur pada PDF; nilai dilaporkan null.",
+          "Jarak antar paragraf tidak dapat dipastikan pada PDF; nilai dilaporkan null."
+        ]
+      }
+    },
+    {
+      "path": "drafts/format_cases/pdf03_landscape.pdf",
+      "sha256": "543479d9bcce6c1533fb72271b732dc26a1ebd535d0279f6c3755432deb2b05f",
+      "expected": {
+        "format": "pdf",
+        "overall_confidence": "perkiraan",
+        "page_count": 1,
+        "confidence_by_aspect": {
+          "margins": "perkiraan",
+          "typography": "perkiraan",
+          "spacing": "perkiraan",
+          "page_numbers": "perkiraan"
+        },
+        "sections": [
+          {
+            "index": 0,
+            "orientation": "landscape",
+            "page_size_cm": {
+              "width": 29.7,
+              "height": 20.99
+            },
+            "margins_cm": {
+              "top": 2.5,
+              "right": null,
+              "bottom": 17.35,
+              "left": 2.5
+            },
+            "margin_ranges_cm": {
+              "right": [
+                2.45,
+                4.5
+              ]
+            },
+            "margin_tolerance_cm": {
+              "top": 0.05,
+              "left": 0.02,
+              "bottom": 0.02
+            },
+            "header_cm": null,
+            "footer_cm": null,
+            "typography": {
+              "font_name": "Helvetica",
+              "font_size_pt": 11.0
+            }
+          }
+        ],
+        "typography": {
+          "default_font": "Helvetica",
+          "default_size_pt": 11.0,
+          "runs": [
+            {
+              "section_index": 0,
+              "paragraph_index": 0,
+              "font": "Helvetica",
+              "size_pt": 11.0,
+              "bold": false
+            },
+            {
+              "section_index": 0,
+              "paragraph_index": 1,
+              "font": "Helvetica",
+              "size_pt": 11.0,
+              "bold": false
+            },
+            {
+              "section_index": 0,
+              "paragraph_index": 2,
+              "font": "Helvetica",
+              "size_pt": 11.0,
+              "bold": false
+            }
+          ]
+        },
+        "spacing": [
+          {
+            "section_index": 0,
+            "line_spacing": 1.0,
+            "before_pt": null,
+            "after_pt": null
+          }
+        ],
+        "page_numbers": {
+          "present": true,
+          "position": "bottom_right",
+          "format": "arabic"
+        },
+        "warnings": [
+          "Nilai PDF hanya perkiraan karena diukur dari kotak teks; gunakan DOCX untuk hasil pasti.",
+          "Jarak header dan footer tidak dapat diukur pada PDF; nilai dilaporkan null.",
+          "Jarak antar paragraf tidak dapat dipastikan pada PDF; nilai dilaporkan null."
+        ]
+      }
+    },
+    {
+      "path": "drafts/format_cases/pdf04_huruf_campur.pdf",
+      "sha256": "46dc474015654e1893a2eb6591598f4f72ff821624eeeb6ee32454a19fc1cd1e",
+      "expected": {
+        "format": "pdf",
+        "overall_confidence": "perkiraan",
+        "page_count": 1,
+        "confidence_by_aspect": {
+          "margins": "perkiraan",
+          "typography": "perkiraan",
+          "spacing": "perkiraan",
+          "page_numbers": "perkiraan"
+        },
+        "sections": [
+          {
+            "index": 0,
+            "orientation": "portrait",
+            "page_size_cm": {
+              "width": 20.99,
+              "height": 29.7
+            },
+            "margins_cm": {
+              "top": 3.0,
+              "right": null,
+              "bottom": 23.68,
+              "left": 3.99
+            },
+            "margin_ranges_cm": {
+              "right": [
+                2.95,
+                5.0
+              ]
+            },
+            "margin_tolerance_cm": {
+              "top": 0.05,
+              "left": 0.02,
+              "bottom": 0.02
+            },
+            "header_cm": null,
+            "footer_cm": null,
+            "typography": {
+              "font_name": "Times New Roman",
+              "font_size_pt": 12.0
+            }
+          }
+        ],
+        "typography": {
+          "default_font": "Times New Roman",
+          "default_size_pt": 12.0,
+          "runs": [
+            {
+              "section_index": 0,
+              "paragraph_index": 0,
+              "font": "Helvetica",
+              "size_pt": 14.0,
+              "bold": true
+            },
+            {
+              "section_index": 0,
+              "paragraph_index": 1,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            },
+            {
+              "section_index": 0,
+              "paragraph_index": 2,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            },
+            {
+              "section_index": 0,
+              "paragraph_index": 3,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            },
+            {
+              "section_index": 0,
+              "paragraph_index": 4,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            }
+          ]
+        },
+        "spacing": [
+          {
+            "section_index": 0,
+            "line_spacing": 1.5,
+            "before_pt": null,
+            "after_pt": null
+          }
+        ],
+        "page_numbers": {
+          "present": true,
+          "position": "bottom_center",
+          "format": "arabic"
+        },
+        "warnings": [
+          "Nilai PDF hanya perkiraan karena diukur dari kotak teks; gunakan DOCX untuk hasil pasti.",
+          "Jarak header dan footer tidak dapat diukur pada PDF; nilai dilaporkan null.",
+          "Jarak antar paragraf tidak dapat dipastikan pada PDF; nilai dilaporkan null."
+        ]
+      }
+    },
+    {
+      "path": "drafts/format_cases/pdf05_dua_ukuran.pdf",
+      "sha256": "3b4de6caf0da6a6f9c0989f60ef2a1e0b49a0b06f55e5740ffdfd81c2913c107",
+      "expected": {
+        "format": "pdf",
+        "overall_confidence": "perkiraan",
+        "page_count": 2,
+        "confidence_by_aspect": {
+          "margins": "perkiraan",
+          "typography": "perkiraan",
+          "spacing": "perkiraan",
+          "page_numbers": "perkiraan"
+        },
+        "sections": [
+          {
+            "index": 0,
+            "orientation": "portrait",
+            "page_size_cm": {
+              "width": 20.99,
+              "height": 29.7
+            },
+            "margins_cm": {
+              "top": 3.0,
+              "right": null,
+              "bottom": 21.88,
+              "left": 3.99
+            },
+            "margin_ranges_cm": {
+              "right": [
+                2.95,
+                5.0
+              ]
+            },
+            "margin_tolerance_cm": {
+              "top": 0.05,
+              "left": 0.02,
+              "bottom": 0.02
+            },
+            "header_cm": null,
+            "footer_cm": null,
+            "typography": {
+              "font_name": "Times New Roman",
+              "font_size_pt": 12.0
+            }
+          },
+          {
+            "index": 1,
+            "orientation": "landscape",
+            "page_size_cm": {
+              "width": 29.7,
+              "height": 20.99
+            },
+            "margins_cm": {
+              "top": 2.5,
+              "right": null,
+              "bottom": 17.35,
+              "left": 2.5
+            },
+            "margin_ranges_cm": {
+              "right": [
+                2.45,
+                4.5
+              ]
+            },
+            "margin_tolerance_cm": {
+              "top": 0.05,
+              "left": 0.02,
+              "bottom": 0.02
+            },
+            "header_cm": null,
+            "footer_cm": null,
+            "typography": {
+              "font_name": "Helvetica",
+              "font_size_pt": 11.0
+            }
+          }
+        ],
+        "typography": {
+          "default_font": "Times New Roman",
+          "default_size_pt": 12.0,
+          "runs": [
+            {
+              "section_index": 0,
+              "paragraph_index": 0,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            },
+            {
+              "section_index": 0,
+              "paragraph_index": 1,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            },
+            {
+              "section_index": 0,
+              "paragraph_index": 2,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            },
+            {
+              "section_index": 0,
+              "paragraph_index": 3,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            },
+            {
+              "section_index": 0,
+              "paragraph_index": 4,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            },
+            {
+              "section_index": 0,
+              "paragraph_index": 5,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            },
+            {
+              "section_index": 0,
+              "paragraph_index": 6,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            },
+            {
+              "section_index": 0,
+              "paragraph_index": 7,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            },
+            {
+              "section_index": 1,
+              "paragraph_index": 8,
+              "font": "Helvetica",
+              "size_pt": 11.0,
+              "bold": false
+            },
+            {
+              "section_index": 1,
+              "paragraph_index": 9,
+              "font": "Helvetica",
+              "size_pt": 11.0,
+              "bold": false
+            },
+            {
+              "section_index": 1,
+              "paragraph_index": 10,
+              "font": "Helvetica",
+              "size_pt": 11.0,
+              "bold": false
+            }
+          ]
+        },
+        "spacing": [
+          {
+            "section_index": 0,
+            "line_spacing": 1.5,
+            "before_pt": null,
+            "after_pt": null
+          },
+          {
+            "section_index": 1,
+            "line_spacing": 1.0,
+            "before_pt": null,
+            "after_pt": null
+          }
+        ],
+        "page_numbers": {
+          "present": true,
+          "position": null,
+          "format": "arabic"
+        },
+        "warnings": [
+          "Nilai PDF hanya perkiraan karena diukur dari kotak teks; gunakan DOCX untuk hasil pasti.",
+          "Jarak header dan footer tidak dapat diukur pada PDF; nilai dilaporkan null.",
+          "Jarak antar paragraf tidak dapat dipastikan pada PDF; nilai dilaporkan null."
+        ]
+      }
+    },
+    {
+      "path": "drafts/format_cases/pdf06_tanpa_teks.pdf",
+      "sha256": "c4b0d0cac6792bc3a80ed877042489a148a9fbbe90e7e92ad37da1d187054685",
+      "expected": {
+        "format": "pdf",
+        "overall_confidence": "perkiraan",
+        "page_count": 1,
+        "confidence_by_aspect": {
+          "margins": "perkiraan",
+          "typography": "perkiraan",
+          "spacing": "perkiraan",
+          "page_numbers": "perkiraan"
+        },
+        "sections": [
+          {
+            "index": 0,
+            "orientation": "portrait",
+            "page_size_cm": {
+              "width": 20.99,
+              "height": 29.7
+            },
+            "margins_cm": {
+              "top": null,
+              "right": null,
+              "bottom": null,
+              "left": null
+            },
+            "margin_ranges_cm": {},
+            "margin_tolerance_cm": {
+              "top": 0.05,
+              "left": 0.02,
+              "bottom": 0.02
+            },
+            "header_cm": null,
+            "footer_cm": null,
+            "typography": {
+              "font_name": null,
+              "font_size_pt": null
+            }
+          }
+        ],
+        "typography": {
+          "default_font": null,
+          "default_size_pt": null,
+          "runs": []
+        },
+        "spacing": [
+          {
+            "section_index": 0,
+            "line_spacing": null,
+            "before_pt": null,
+            "after_pt": null
+          }
+        ],
+        "page_numbers": {
+          "present": false,
+          "position": null,
+          "format": null
+        },
+        "warnings": [
+          "Nilai PDF hanya perkiraan karena diukur dari kotak teks; gunakan DOCX untuk hasil pasti.",
+          "Bagian 0: margin tidak ditemukan pada teks; nilai dilaporkan null.",
+          "Bagian 0: spasi baris tidak dapat diukur dari baris teks; line_spacing dilaporkan null.",
+          "Nomor halaman tidak terdeteksi pada lapisan teks PDF; nilai presence false.",
+          "Jarak header dan footer tidak dapat diukur pada PDF; nilai dilaporkan null.",
+          "Jarak antar paragraf tidak dapat dipastikan pada PDF; nilai dilaporkan null."
+        ]
+      }
+    }
+  ],
   "api": [
     {
       "path": "api/crossref/01_crossref_200.json",
