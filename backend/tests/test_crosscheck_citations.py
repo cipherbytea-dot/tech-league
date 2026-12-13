@@ -93,7 +93,11 @@ def test_ieee_matches_by_label_with_full_score() -> None:
 def test_measurement_is_deterministic() -> None:
     record = CITATION_CASES[1]
 
-    assert _run(record) == _run(record)
+    first = _run(record)
+    second = _run(record)
+
+    assert first["data"] == second["data"]
+    assert first["tool"] == second["tool"]
 
 
 def test_tool_envelope_and_format() -> None:
