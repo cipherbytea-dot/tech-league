@@ -8,6 +8,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
+import sqlalchemy as sa
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -19,9 +20,11 @@ from app.db.session import (
     build_session_factory,
     enable_sqlite_foreign_keys,
 )
+from app.services.rate_limit import SlidingWindowLimiter
 from app.services.run_events import RunEventBroker
 
 API_PREFIX = "/api/v1"
+RATE_LIMIT_WINDOW_SECONDS = 60.0
 
 
 def _prepare_sqlite_directory(database_url: str) -> None:
@@ -44,6 +47,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     enable_sqlite_foreign_keys(engine)
     session_factory = build_session_factory(engine)
     broker = RunEventBroker()
+    login_limiter = SlidingWindowLimiter(
+        resolved.login_rate_limit_per_minute,
+        RATE_LIMIT_WINDOW_SECONDS,
+    )
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
@@ -55,13 +62,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.engine = engine
     app.state.session_factory = session_factory
     app.state.broker = broker
+    app.state.login_limiter = login_limiter
 
     app.add_middleware(
         CORSMiddleware,
         allow_origins=list(resolved.cors_origins),
         allow_credentials=False,
         allow_methods=["*"],
-        allow_headers=["Authorization", "Content-Type", "Last-Event-ID"],
+        allow_headers=["Authorization", "Content-Type", "Last-Event-ID", "X-Request-ID"],
         expose_headers=["X-Request-ID"],
     )
 
@@ -77,12 +85,27 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/health", tags=["meta"])
     async def health() -> dict[str, str]:
-        return {"status": "ok"}
+        database_ok = await _database_ok(app)
+        return {
+            "status": "ok" if database_ok else "degraded",
+            "version": app.version,
+            "database": "ok" if database_ok else "down",
+        }
 
     for router in (auth.router, projects.router, runs.router, meta.router):
         app.include_router(router, prefix=API_PREFIX)
 
     return app
+
+
+async def _database_ok(app: FastAPI) -> bool:
+    """Periksa koneksi basis data tanpa melempar galat ke pemanggil."""
+    try:
+        async with app.state.engine.connect() as connection:
+            await connection.execute(sa.text("SELECT 1"))
+    except Exception:  # noqa: BLE001 - pemeriksaan kesehatan tidak boleh gagal
+        return False
+    return True
 
 
 app = create_app()

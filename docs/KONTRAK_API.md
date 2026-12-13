@@ -917,7 +917,7 @@ Medan payload aditif panel pelacakan 2.6 (disetujui APIP pada kontrak 1.0.5):
 
 Bila medan ini tidak ada, frontend menyembunyikan bagian terkait dan tidak mengarang nilai progres.
 
-Implementasi backend 2.6 memakai tiga perintah pengembangan, semuanya data sintetis: `make migrate` menjalankan Alembic, `make seed-demo` memuat akun demo + satu proyek + satu run `awaiting_gate1` + riwayat event dari `fixtures/api/tracking/demo_run.json`, dan `scripts/replay_run_events.py --clear` memutar ulang event dengan jeda. Replay bukan endpoint produksi.
+Implementasi backend 2.6 memakai tiga perintah pengembangan, semuanya data sintetis: `make migrate` menjalankan Alembic, `make seed-demo` memuat akun demo + satu proyek + satu run `awaiting_gate1` + riwayat event dari `fixtures/api/tracking/demo_run.json`, dan `make replay-demo` memutar ulang skenario dengan jeda ke **run baru** (run lama ditutup dengan event `status`), sehingga klien yang sudah memegang `seq` lama tidak membeku. Replay bukan endpoint produksi.
 
 #### `POST /runs/{run_id}/stream-token`
 

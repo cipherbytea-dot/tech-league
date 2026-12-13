@@ -74,7 +74,7 @@ seed-demo:
 	cd backend && uv run python ../scripts/seed_demo_run.py
 
 replay-demo:
-	cd backend && uv run python ../scripts/replay_run_events.py --clear
+	cd backend && uv run python ../scripts/replay_run_events.py
 
 fixtures:
 	python3 scripts/generate_fixtures.py
