@@ -229,6 +229,7 @@ Diperbarui agent setiap kali push menyentuh sebuah fase. Prosedur push dan check
 | Fase 2 (backend panel pelacakan, 2.6) | `feat/api-pelacakan-agen-2-6` (PR #7) | `fe966a3` (merge) | 13 Des 2026 | ✅ tersinkron (PR #7 merge); uji asap panel live lolos | — |
 | Fase 2 (pengukuran format DOCX, 2.1) | `feat/ukur-format-docx-2-1` (PR #4) | `851d90d` (merge `793cf85`) | 13 Des 2026 | ✅ tersinkron (PR #4 merge) | Beri tahu TEGUH: kontrak 1.0.3 aditif (`sections[].typography`, `runs[].section_index`) |
 | Fase 2 (pengukuran format PDF, 2.2) | `feat/ukur-format-pdf-2-2` (PR #5) | `c58662c` (merge) | 13 Des 2026 | ✅ tersinkron (PR #5 merge) | — |
+| Fase 2 (pustaka aturan, 2.3) | `feat/pustaka-aturan-2-3` | `ade0847` | 13 Des 2026 | ✅ cabang tersinkron; PR belum dibuat karena `gh` belum terautentikasi | Buat PR: `https://github.com/cipherbytea-dot/tech-league/pull/new/feat/pustaka-aturan-2-3` |
 | Fase 2 (pemeriksaan inti) | — | — | — | ⬜ | — |
 | Fase 3 (verifikasi referensi) | — | — | — | ⬜ | — |
 | Fase 4 (perbaikan + deployment) | — | — | — | ⬜ | — |
