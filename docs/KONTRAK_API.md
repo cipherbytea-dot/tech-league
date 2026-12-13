@@ -4,11 +4,11 @@ Kontrak teknis antara backend, agen, dan frontend: skema basis data, kontrak ant
 
 | Atribut | Nilai |
 |---|---|
-| Versi kontrak | 1.0.7 |
+| Versi kontrak | 1.0.8 |
 | Tanggal | 13 Desember 2026 |
-| Subfase PLAN | 1.2–1.3, 2.1–2.5 (Fase 1–2) |
+| Subfase PLAN | 1.2–1.3, 2.1–2.5, 2.7 (Fase 1–2) |
 | Pemilik | APIP (backend/agen) + TEGUH (frontend), sesuai `PLAN.md` §2 |
-| Status | ✅ Disetujui APIP dan TEGUH (1.0.0); 1.0.1–1.0.5 berisi perbaikan non-breaking. 1.0.6–1.0.7 menambah rincian pustaka aturan 2.3 serta pemeriksaan sitasi/angka 2.4–2.5 dan menunggu tinjauan APIP/TEGUH |
+| Status | ✅ Disetujui APIP dan TEGUH (1.0.0); 1.0.1–1.0.5 berisi perbaikan non-breaking. 1.0.6–1.0.8 menambah rincian pustaka aturan 2.3, pemeriksaan sitasi/angka 2.4–2.5, serta medan daftar proyek 2.7 dan menunggu tinjauan APIP/TEGUH |
 | Sumber aturan | `AGENTS.md`, `PLAN.md`, `PONDASI_PROYEK.md`, `DESIGN.md` |
 
 **Sifat dokumen.** Dokumen ini normatif untuk penamaan, enum, bentuk payload, dan semantik. Detail implementasi internal (struktur kelas, ORM, antrean) tidak mengikat. Selama `docs/KONTRAK_API.md` belum berubah, frontend dan backend wajib mengikuti dokumen ini.
@@ -719,7 +719,7 @@ Objek proyek (dipakai di daftar, detail, dan respons tulis):
 
 #### `GET /projects`
 
-Peran-scoped: pengusul melihat proyek miliknya; peninjau melihat proyek yang ditugaskan. Filter: `status`, `q` (cari judul), paginasi.
+Peran-scoped: pengusul melihat proyek miliknya; peninjau melihat proyek yang ditugaskan. Filter: `status`, `q` (judul atau nama skema), paginasi. Urutan: status yang perlu tindakan lebih dulu (`needs_revision`, `awaiting_review`, `checking`, `draft`, `submitted`, `archived`), lalu tenggat terdekat.
 
 ```json
 {
@@ -727,19 +727,25 @@ Peran-scoped: pengusul melihat proyek miliknya; peninjau melihat proyek yang dit
     {
       "id": "…",
       "title": "Proposal Hibah PDP 2026",
+      "scheme_code": "PDP-2026",
       "scheme_name": "Penelitian Dosen Pemula 2026",
+      "institution": "Kemendikbudristek",
       "status": "needs_revision",
       "deadline_at": "2026-12-31T16:59:00Z",
       "deadline_label": "31 Des 2026, 23.59 WIB",
       "days_remaining_wib": 19,
       "penggugur_open": 3,
       "catatan_open": 5,
-      "latest_run_id": "…"
+      "readiness_score": 15,
+      "latest_run_id": "…",
+      "created_at": "2026-12-12T08:30:00Z"
     }
   ],
   "total": 1, "limit": 20, "offset": 0
 }
 ```
+
+`readiness_score` bernilai `null` bila proyek belum pernah diperiksa. Ringkasan referensi belum menjadi bagian respons daftar sampai tabel `references` tersedia pada Fase 3.
 
 #### `POST /projects`
 
@@ -2114,10 +2120,11 @@ GET  /revisions/{id}/diff              → changes
 | 1.0.5 | 13 Des 2026 | Medan payload aditif panel pelacakan 2.6 disetujui: `plan.status`, `tool_call`/`tool_result.duration_ms`, `progress.checked_refs`/`total_refs`, `eta_seconds`, `gate`; ditambah aturan urutan panggilan alat, paginasi event, `after_seq` menang atas `Last-Event-ID`, batas payload 4 KB dan pesan 300 karakter, serta perintah seed demo | APIP |
 | 1.0.6 | 13 Des 2026 | Rincian pustaka aturan 2.3: arti `library`/`cached`, pencarian cache per skema/lembaga/tahun, `force_refresh` menaikkan versi dan mengarsipkan versi lama, bentuk tabel `structured`, aturan `model` selalu `draft`, medan aditif `warnings`, nama ruleset, serta autentikasi/paginasi `GET /rulesets` | APIP (draf agent, menunggu tinjauan) |
 | 1.0.7 | 13 Des 2026 | Rincian pemeriksaan 2.4–2.5: pola sitasi APA/IEEE dan `auto`, heading pustaka, normalisasi dan ambang 90, arti indeks/halaman/paragraf, pemetaan kode aturan ke batas angka, `budget_itemized_total`, deteksi durasi/anggota/judul, bentuk `mismatches`, serta bukti temuan | APIP (draf agent, menunggu tinjauan) |
+| 1.0.8 | 13 Des 2026 | Daftar proyek 2.7: medan aditif `scheme_code`, `institution`, `readiness_score`, `created_at`; `q` mencari judul atau nama skema; urutan status dan tenggat; catatan bahwa ringkasan referensi menyusul Fase 3 | APIP (draf agent, menunggu tinjauan) |
 
 | Peran | Nama | Status | Tanggal |
 |---|---|---|---|
 | Backend/agen | APIP | ✅ Menyetujui draf 1.0.0–1.0.5 | 13 Des 2026 |
-| Frontend | TEGUH | ✅ Menyetujui draf 1.0.0; 1.0.1–1.0.5 hanya menambah dan memperjelas, tidak memutus kompatibilitas (1.0.2–1.0.7 belum diberitahukan) | 13 Des 2026 |
+| Frontend | TEGUH | ✅ Menyetujui draf 1.0.0; 1.0.1–1.0.5 hanya menambah dan memperjelas, tidak memutus kompatibilitas (1.0.2–1.0.8 belum diberitahukan) | 13 Des 2026 |
 
 **Catatan pembuka untuk frontend.** Kerangka tipe TypeScript boleh diturunkan dari §3 (enum), §5 (endpoint), dan §6 (bentuk temuan/referensi). Mock data untuk pengembangan awal akan disiapkan pada subfase 1.5 di `fixtures/api/`; sampai itu ada, gunakan contoh payload di §12.
