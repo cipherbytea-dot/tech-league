@@ -89,7 +89,7 @@ Distribusi: **24 subfase dikerjakan AI agent · 3 campuran (1.1, 4.6, 4.7) · 8 
 
 > 2.6: panel frontend (Ruang Kerja, layar pelacakan, strip rencana, jejak alat, SSE + fallback polling, mode demo) sudah di `main`; sisi backend (FastAPI, tabel `runs`/`run_events`, `GET /runs/{id}`, daftar + SSE event, cancel, proyek, meta alat, seed demo) selesai dengan kontrak 1.0.5. Uji asap panel live lolos 13 Des 2026 atas pengamatan APIP: proyek, run, strip rencana, jejak alat, progres/ETA, dan banner Gerbang 1 tampil dari API sungguhan dengan `NEXT_PUBLIC_TRACKING_DEMO=0`. Status ✅ menunggu merge PR #7.
 >
-> 2.7: Beranda `Proposal Saya` menggantikan halaman perkenalan, dengan kartu ringkasan, filter status, pencarian judul/skema, tabel proyek, kondisi kosong, dan mode demo. Backend menambah `GET /projects` per peran serta seed empat proyek lintas status; kontrak naik ke 1.0.8 (aditif). Ringkasan referensi sengaja ditunda sampai Fase 3 dan tampil sebagai "Belum diperiksa". Status ✅ menunggu tinjauan visual TEGUH dan merge PR.
+> 2.7: Beranda `Proposal Saya` menggantikan halaman perkenalan, dengan kartu ringkasan, filter status, pencarian judul/skema, tabel proyek, kondisi kosong, dan mode demo. Backend menambah `GET /projects` per peran serta seed empat proyek lintas status; kontrak naik ke 1.0.8 (aditif). Ringkasan referensi sengaja ditunda sampai Fase 3 dan tampil sebagai "Belum diperiksa". Status ✅ merge PR #16 pada 13 Des 2026.
 
 ### Fase 3 — Mesin Verifikasi Referensi + Dua Layar Persetujuan (Minggu 3, 21–27 Des 2026) · Status: ⬜
 
@@ -231,7 +231,7 @@ Diperbarui agent setiap kali push menyentuh sebuah fase. Prosedur push dan check
 | Fase 1 (uji coba sumber metadata, 1.6) | `main` (PR #2) | `c97fb95` | 13 Des 2026 | ✅ tersinkron (PR #2 merge) | — |
 | Fase 2 (panel pelacakan, 2.6) | `feat/panel-pelacakan-agen-2-6` | `5de4f77` | 12 Des 2026 | ✅ frontend tersinkron di `main` | — |
 | Fase 2 (backend panel pelacakan, 2.6) | `feat/api-pelacakan-agen-2-6` (PR #7) | `fe966a3` (merge) | 13 Des 2026 | ✅ tersinkron (PR #7 merge); uji asap panel live lolos | — |
-| Fase 2 (Beranda, 2.7) | `feat/beranda-2-7` (PR #16) | `6533ea5` | 13 Des 2026 | ✅ tersinkron, menunggu tinjauan visual TEGUH dan merge | Tinjauan visual render 07–11 dan 27 oleh TEGUH |
+| Fase 2 (Beranda, 2.7) | `feat/beranda-2-7` (PR #16) | `8d09695` (merge `d709e45`) | 13 Des 2026 | ✅ tersinkron (PR #16 merge) | — |
 | Fase 2 (pengukuran format DOCX, 2.1) | `feat/ukur-format-docx-2-1` (PR #4) | `851d90d` (merge `793cf85`) | 13 Des 2026 | ✅ tersinkron (PR #4 merge) | Beri tahu TEGUH: kontrak 1.0.3 aditif (`sections[].typography`, `runs[].section_index`) |
 | Fase 2 (pengukuran format PDF, 2.2) | `feat/ukur-format-pdf-2-2` (PR #5) | `c58662c` (merge) | 13 Des 2026 | ✅ tersinkron (PR #5 merge) | — |
 | Fase 2 (pustaka aturan, 2.3) | `feat/pustaka-aturan-2-3` (PR #10) | `76acc82` (merge) | 13 Des 2026 | ✅ tersinkron (PR #10 merge) | — |
