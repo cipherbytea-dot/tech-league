@@ -1,25 +1,44 @@
 # Perintah Telisik.
-# Target backend (setup, dev, migrate, test, fmt) ditambahkan bersama
-# backend pada Fase 2; sementara frontend dan fixtures sudah tersedia.
+# Target backend tersedia sejak subfase 2.1. Perintah dev dan migrate
+# ditambahkan saat titik masuk FastAPI dan migrasi Alembic dibuat.
 
-.PHONY: help seed fixtures check frontend-setup frontend-dev frontend-check
+.PHONY: help setup seed fixtures test fmt check \
+	backend-setup backend-test backend-check backend-fmt \
+	frontend-setup frontend-dev frontend-check
 
 help:
+	@echo "make setup           pasang dependensi backend dan frontend"
+	@echo "make test            jalankan seluruh uji backend"
+	@echo "make fmt             rapikan kode backend dan frontend"
+	@echo "make check           ruff, pytest, ESLint, tsc, dan build frontend"
 	@echo "make seed            muat dan periksa data dummy dari fixtures/"
 	@echo "make fixtures        bangkitkan ulang fixtures sintetis"
-	@echo "make frontend-setup  pasang dependensi frontend dengan npm ci"
 	@echo "make frontend-dev    jalankan frontend di port 3000"
 	@echo "make frontend-check  lint, typecheck, uji, dan build frontend"
-	@echo "make check           alias frontend-check sampai backend tersedia"
 
-seed:
-	python3 scripts/seed_fixtures.py
+setup: backend-setup frontend-setup
 
-fixtures:
-	python3 scripts/generate_fixtures.py
+backend-setup:
+	cd backend && uv sync
 
 frontend-setup:
 	cd frontend && npm ci
+
+test: backend-test
+
+backend-test:
+	cd backend && uv run pytest -q
+
+backend-check:
+	cd backend && uv run ruff check .
+	cd backend && uv run ruff format --check .
+
+backend-fmt:
+	cd backend && uv run ruff format .
+	cd backend && uv run ruff check --fix .
+
+fmt: backend-fmt
+	cd frontend && npm run lint -- --fix
 
 frontend-dev:
 	cd frontend && npm run dev
@@ -30,4 +49,10 @@ frontend-check:
 	cd frontend && npm test
 	cd frontend && npm run build
 
-check: frontend-check
+check: backend-check backend-test frontend-check
+
+seed:
+	python3 scripts/seed_fixtures.py
+
+fixtures:
+	python3 scripts/generate_fixtures.py

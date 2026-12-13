@@ -4,11 +4,11 @@ Kontrak teknis antara backend, agen, dan frontend: skema basis data, kontrak ant
 
 | Atribut | Nilai |
 |---|---|
-| Versi kontrak | 1.0.2 |
-| Tanggal | 12 Desember 2026 |
-| Subfase PLAN | 1.2–1.3 (Fase 1) |
+| Versi kontrak | 1.0.3 |
+| Tanggal | 13 Desember 2026 |
+| Subfase PLAN | 1.2–1.3, 2.1 (Fase 1–2) |
 | Pemilik | APIP (backend/agen) + TEGUH (frontend), sesuai `PLAN.md` §2 |
-| Status | ✅ Disetujui APIP dan TEGUH (1.0.0); 1.0.1 dan 1.0.2 berisi perbaikan non-breaking. 1.0.2 menambah kode galat `DATA_POLICY_RESTRICTED` dan wajib diberitahukan ke TEGUH |
+| Status | ✅ Disetujui APIP dan TEGUH (1.0.0); 1.0.1, 1.0.2, dan 1.0.3 berisi perbaikan non-breaking. 1.0.3 menambah medan aditif hasil `measure_format` dan wajib diberitahukan ke TEGUH |
 | Sumber aturan | `AGENTS.md`, `PLAN.md`, `PONDASI_PROYEK.md`, `DESIGN.md` |
 
 **Sifat dokumen.** Dokumen ini normatif untuk penamaan, enum, bentuk payload, dan semantik. Detail implementasi internal (struktur kelas, ORM, antrean) tidak mengikat. Selama `docs/KONTRAK_API.md` belum berubah, frontend dan backend wajib mengikuti dokumen ini.
@@ -1461,6 +1461,19 @@ Aturan PDF:
 - `page_count` tetap `pasti`.
 - `warnings` wajib memuat anjuran memakai DOCX untuk hasil pasti.
 
+Aturan tambahan implementasi DOCX (aditif, versi 1.0.3):
+
+- `sections[i].typography` menambah `{ "font_name": string|null, "font_size_pt": number|null }`, hasil nilai dominan bagian tersebut. Ini medan aditif; konsumen lama boleh mengabaikannya.
+- `typography.runs[j].section_index` menambah indeks bagian asal run. `paragraph_index` tetap indeks paragraf global 0-based sepanjang `w:body`, termasuk paragraf pembawa `w:sectPr`.
+- Nilai dominan dihitung dari bobot jumlah karakter teks, bukan jumlah paragraf. Seri dimenangkan nilai yang muncul lebih dulu.
+- Pembulatan: sentimeter dan poin dua desimal, kecuali jarak header/footer dan `before_pt`/`after_pt` satu desimal. Konversi twip memakai `1440/2.54` per sentimeter.
+- `lineRule` selain `auto` (misalnya `exact`) tidak dapat dinyatakan sebagai kelipatan baris: `line_spacing` dilaporkan `null` disertai peringatan.
+- `page_numbers` saat tidak ada field `PAGE`: `{ "present": false, "position": null, "format": null }`. Saat ada: `position` berisi `top_*`/`bottom_*` bila tunggal, `null` bila ganda, dan `format` dipetakan dari `w:pgNumType` (`decimal` menjadi `arabic`).
+- `page_count` DOCX dibaca dari `docProps/app.xml` medan `Pages`; bila tidak ada, `null` dan peringatan.
+- `overall_confidence` adalah nilai terendah dari `margins`, `typography`, dan `spacing`. `page_numbers` selalu `perkiraan` untuk DOCX dan tidak menurunkan nilai keseluruhan.
+- Margin, ukuran halaman, jarak header/footer, dan tipografi yang tidak ditemukan dilaporkan `null` disertai peringatan; alat tidak menebak nilai bawaan Word.
+- Spasi baris yang tidak ditulis di mana pun memakai bawaan OOXML satu baris (`240` twip), bukan tebakan.
+
 ### 6.3 `build_checklist`
 
 | Atribut | Nilai |
@@ -2053,10 +2066,11 @@ GET  /revisions/{id}/diff              → changes
 | 1.0.0 | 12 Des 2026 | Draf awal: konvensi, skema 17 tabel, endpoint, 12 alat, state, gerbang | APIP |
 | 1.0.1 | 12 Des 2026 | Perbaikan hasil audit: transisi status proyek/run/temuan, autentikasi SSE, endpoint stream token/attempts/artifacts/share-links, kunci dedupe referensi, konsistensi aksi margin dan skema payload | APIP |
 | 1.0.2 | 12 Des 2026 | Aturan penyedia model AI: variabel `LLM_BASE_URL`/`LLM_MODEL`/`LLM_DATA_POLICY`, janji tanpa pelatihan dibatasi pada `no_training`, kode galat `403 DATA_POLICY_RESTRICTED` pada unggah dokumen | APIP |
+| 1.0.3 | 13 Des 2026 | Medan aditif hasil `measure_format` DOCX: `sections[].typography`, `runs[].section_index`, aturan nilai dominan, pembulatan, `lineRule` non-auto, dan bentuk `page_numbers` saat tidak ada | APIP |
 
 | Peran | Nama | Status | Tanggal |
 |---|---|---|---|
-| Backend/agen | APIP | ✅ Menyetujui draf 1.0.0, 1.0.1, dan 1.0.2 | 12 Des 2026 |
-| Frontend | TEGUH | ✅ Menyetujui draf 1.0.0; 1.0.1 dan 1.0.2 hanya menambah dan memperjelas, tidak memutus kompatibilitas (1.0.2 belum diberitahukan) | 12 Des 2026 |
+| Backend/agen | APIP | ✅ Menyetujui draf 1.0.0, 1.0.1, 1.0.2, dan 1.0.3 | 13 Des 2026 |
+| Frontend | TEGUH | ✅ Menyetujui draf 1.0.0; 1.0.1, 1.0.2, dan 1.0.3 hanya menambah dan memperjelas, tidak memutus kompatibilitas (1.0.2 dan 1.0.3 belum diberitahukan) | 13 Des 2026 |
 
 **Catatan pembuka untuk frontend.** Kerangka tipe TypeScript boleh diturunkan dari §3 (enum), §5 (endpoint), dan §6 (bentuk temuan/referensi). Mock data untuk pengembangan awal akan disiapkan pada subfase 1.5 di `fixtures/api/`; sampai itu ada, gunakan contoh payload di §12.

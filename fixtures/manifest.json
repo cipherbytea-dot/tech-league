@@ -100,6 +100,834 @@
       "rujukan_tanpa_kutipan"
     ]
   },
+  "format_cases": [
+    {
+      "path": "drafts/format_cases/case01_bersih.docx",
+      "sha256": "aebd99a7e05e7486cbe977cb897d8783aa6f57542c9f8a69079fc330904220a3",
+      "expected": {
+        "format": "docx",
+        "overall_confidence": "pasti",
+        "page_count": 4,
+        "confidence_by_aspect": {
+          "margins": "pasti",
+          "typography": "pasti",
+          "spacing": "pasti",
+          "page_numbers": "perkiraan"
+        },
+        "sections": [
+          {
+            "index": 0,
+            "orientation": "portrait",
+            "page_size_cm": {
+              "width": 21.0,
+              "height": 29.7
+            },
+            "margins_cm": {
+              "top": 3.0,
+              "right": 3.0,
+              "bottom": 3.0,
+              "left": 4.0
+            },
+            "header_cm": 1.25,
+            "footer_cm": 1.25,
+            "typography": {
+              "font_name": "Times New Roman",
+              "font_size_pt": 12.0
+            }
+          },
+          {
+            "index": 1,
+            "orientation": "portrait",
+            "page_size_cm": {
+              "width": 21.0,
+              "height": 29.7
+            },
+            "margins_cm": {
+              "top": 3.0,
+              "right": 3.0,
+              "bottom": 3.0,
+              "left": 4.0
+            },
+            "header_cm": 1.25,
+            "footer_cm": 1.25,
+            "typography": {
+              "font_name": "Times New Roman",
+              "font_size_pt": 12.0
+            }
+          }
+        ],
+        "typography": {
+          "default_font": "Times New Roman",
+          "default_size_pt": 12.0,
+          "runs": [
+            {
+              "section_index": 0,
+              "paragraph_index": 0,
+              "font": "Times New Roman",
+              "size_pt": 14.0,
+              "bold": true
+            },
+            {
+              "section_index": 0,
+              "paragraph_index": 1,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            },
+            {
+              "section_index": 1,
+              "paragraph_index": 2,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            },
+            {
+              "section_index": 1,
+              "paragraph_index": 3,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            }
+          ]
+        },
+        "spacing": [
+          {
+            "section_index": 0,
+            "line_spacing": 1.5,
+            "before_pt": 0.0,
+            "after_pt": 0.0
+          },
+          {
+            "section_index": 1,
+            "line_spacing": 1.5,
+            "before_pt": 0.0,
+            "after_pt": 0.0
+          }
+        ],
+        "page_numbers": {
+          "present": false,
+          "position": null,
+          "format": null
+        },
+        "warnings": []
+      }
+    },
+    {
+      "path": "drafts/format_cases/case02_margin_bagian_kedua.docx",
+      "sha256": "03f2283133010b8b8f33238d22e863bbcbbec0cfb92a7cca3df2b980d01af21d",
+      "expected": {
+        "format": "docx",
+        "overall_confidence": "pasti",
+        "page_count": 3,
+        "confidence_by_aspect": {
+          "margins": "pasti",
+          "typography": "pasti",
+          "spacing": "pasti",
+          "page_numbers": "perkiraan"
+        },
+        "sections": [
+          {
+            "index": 0,
+            "orientation": "portrait",
+            "page_size_cm": {
+              "width": 21.0,
+              "height": 29.7
+            },
+            "margins_cm": {
+              "top": 3.0,
+              "right": 3.0,
+              "bottom": 3.0,
+              "left": 4.0
+            },
+            "header_cm": 1.25,
+            "footer_cm": 1.25,
+            "typography": {
+              "font_name": "Times New Roman",
+              "font_size_pt": 12.0
+            }
+          },
+          {
+            "index": 1,
+            "orientation": "portrait",
+            "page_size_cm": {
+              "width": 21.0,
+              "height": 29.7
+            },
+            "margins_cm": {
+              "top": 3.0,
+              "right": 3.0,
+              "bottom": 3.0,
+              "left": 2.5
+            },
+            "header_cm": 1.25,
+            "footer_cm": 1.25,
+            "typography": {
+              "font_name": "Times New Roman",
+              "font_size_pt": 12.0
+            }
+          }
+        ],
+        "typography": {
+          "default_font": "Times New Roman",
+          "default_size_pt": 12.0,
+          "runs": [
+            {
+              "section_index": 0,
+              "paragraph_index": 0,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            },
+            {
+              "section_index": 1,
+              "paragraph_index": 1,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            }
+          ]
+        },
+        "spacing": [
+          {
+            "section_index": 0,
+            "line_spacing": 1.5,
+            "before_pt": 0.0,
+            "after_pt": 0.0
+          },
+          {
+            "section_index": 1,
+            "line_spacing": 1.5,
+            "before_pt": 0.0,
+            "after_pt": 0.0
+          }
+        ],
+        "page_numbers": {
+          "present": false,
+          "position": null,
+          "format": null
+        },
+        "warnings": []
+      }
+    },
+    {
+      "path": "drafts/format_cases/case03_huruf_campur.docx",
+      "sha256": "fa81da3733cf06def85d1197c1f0ac08004cf66c224986a8e8d0e73d2bad436f",
+      "expected": {
+        "format": "docx",
+        "overall_confidence": "pasti",
+        "page_count": 2,
+        "confidence_by_aspect": {
+          "margins": "pasti",
+          "typography": "pasti",
+          "spacing": "pasti",
+          "page_numbers": "perkiraan"
+        },
+        "sections": [
+          {
+            "index": 0,
+            "orientation": "portrait",
+            "page_size_cm": {
+              "width": 21.0,
+              "height": 29.7
+            },
+            "margins_cm": {
+              "top": 3.0,
+              "right": 3.0,
+              "bottom": 3.0,
+              "left": 4.0
+            },
+            "header_cm": 1.25,
+            "footer_cm": 1.25,
+            "typography": {
+              "font_name": "Arial",
+              "font_size_pt": 11.0
+            }
+          }
+        ],
+        "typography": {
+          "default_font": "Times New Roman",
+          "default_size_pt": 12.0,
+          "runs": [
+            {
+              "section_index": 0,
+              "paragraph_index": 0,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            },
+            {
+              "section_index": 0,
+              "paragraph_index": 1,
+              "font": "Arial",
+              "size_pt": 11.0,
+              "bold": false
+            }
+          ]
+        },
+        "spacing": [
+          {
+            "section_index": 0,
+            "line_spacing": 1.5,
+            "before_pt": 0.0,
+            "after_pt": 0.0
+          }
+        ],
+        "page_numbers": {
+          "present": false,
+          "position": null,
+          "format": null
+        },
+        "warnings": []
+      }
+    },
+    {
+      "path": "drafts/format_cases/case04_spasi_ganda.docx",
+      "sha256": "d00815f2e5671dd596bd0f124fcaddffeead0c8b86b49f0d744029e530e5d590",
+      "expected": {
+        "format": "docx",
+        "overall_confidence": "pasti",
+        "page_count": 2,
+        "confidence_by_aspect": {
+          "margins": "pasti",
+          "typography": "pasti",
+          "spacing": "pasti",
+          "page_numbers": "perkiraan"
+        },
+        "sections": [
+          {
+            "index": 0,
+            "orientation": "portrait",
+            "page_size_cm": {
+              "width": 21.0,
+              "height": 29.7
+            },
+            "margins_cm": {
+              "top": 3.0,
+              "right": 3.0,
+              "bottom": 3.0,
+              "left": 4.0
+            },
+            "header_cm": 1.25,
+            "footer_cm": 1.25,
+            "typography": {
+              "font_name": "Times New Roman",
+              "font_size_pt": 12.0
+            }
+          }
+        ],
+        "typography": {
+          "default_font": "Times New Roman",
+          "default_size_pt": 12.0,
+          "runs": [
+            {
+              "section_index": 0,
+              "paragraph_index": 0,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            },
+            {
+              "section_index": 0,
+              "paragraph_index": 1,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            },
+            {
+              "section_index": 0,
+              "paragraph_index": 2,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            }
+          ]
+        },
+        "spacing": [
+          {
+            "section_index": 0,
+            "line_spacing": 2.0,
+            "before_pt": 0.0,
+            "after_pt": 0.0
+          }
+        ],
+        "page_numbers": {
+          "present": false,
+          "position": null,
+          "format": null
+        },
+        "warnings": []
+      }
+    },
+    {
+      "path": "drafts/format_cases/case05_landscape.docx",
+      "sha256": "03a6aa9e45157dfa8114651c209782061065d25b250d402edd971715b245fa33",
+      "expected": {
+        "format": "docx",
+        "overall_confidence": "pasti",
+        "page_count": 1,
+        "confidence_by_aspect": {
+          "margins": "pasti",
+          "typography": "pasti",
+          "spacing": "pasti",
+          "page_numbers": "perkiraan"
+        },
+        "sections": [
+          {
+            "index": 0,
+            "orientation": "landscape",
+            "page_size_cm": {
+              "width": 29.7,
+              "height": 21.0
+            },
+            "margins_cm": {
+              "top": 3.0,
+              "right": 3.0,
+              "bottom": 3.0,
+              "left": 4.0
+            },
+            "header_cm": 1.25,
+            "footer_cm": 1.25,
+            "typography": {
+              "font_name": "Times New Roman",
+              "font_size_pt": 12.0
+            }
+          }
+        ],
+        "typography": {
+          "default_font": "Times New Roman",
+          "default_size_pt": 12.0,
+          "runs": [
+            {
+              "section_index": 0,
+              "paragraph_index": 0,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            }
+          ]
+        },
+        "spacing": [
+          {
+            "section_index": 0,
+            "line_spacing": 1.5,
+            "before_pt": 0.0,
+            "after_pt": 0.0
+          }
+        ],
+        "page_numbers": {
+          "present": false,
+          "position": null,
+          "format": null
+        },
+        "warnings": []
+      }
+    },
+    {
+      "path": "drafts/format_cases/case06_tanpa_pgmar.docx",
+      "sha256": "0bb2fecf2506cbd8479fd9d20ae66f804495f984e0c5eb3889c3ff46bfa386e5",
+      "expected": {
+        "format": "docx",
+        "overall_confidence": "perkiraan",
+        "page_count": null,
+        "confidence_by_aspect": {
+          "margins": "perkiraan",
+          "typography": "pasti",
+          "spacing": "pasti",
+          "page_numbers": "perkiraan"
+        },
+        "sections": [
+          {
+            "index": 0,
+            "orientation": "portrait",
+            "page_size_cm": {
+              "width": 21.0,
+              "height": 29.7
+            },
+            "margins_cm": {
+              "top": null,
+              "right": null,
+              "bottom": null,
+              "left": null
+            },
+            "header_cm": null,
+            "footer_cm": null,
+            "typography": {
+              "font_name": "Times New Roman",
+              "font_size_pt": 12.0
+            }
+          }
+        ],
+        "typography": {
+          "default_font": "Times New Roman",
+          "default_size_pt": 12.0,
+          "runs": [
+            {
+              "section_index": 0,
+              "paragraph_index": 0,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            }
+          ]
+        },
+        "spacing": [
+          {
+            "section_index": 0,
+            "line_spacing": 1.5,
+            "before_pt": 0.0,
+            "after_pt": 0.0
+          }
+        ],
+        "page_numbers": {
+          "present": false,
+          "position": null,
+          "format": null
+        },
+        "warnings": [
+          "Bagian 0: pengaturan margin, header, dan footer tidak ditemukan; nilai dilaporkan null.",
+          "page_count tidak tersedia pada properti dokumen."
+        ]
+      }
+    },
+    {
+      "path": "drafts/format_cases/case07_nomor_halaman.docx",
+      "sha256": "7739fb4614429917cad2998163d2ae20474d466fe483e96a940c8e51bcc923c4",
+      "expected": {
+        "format": "docx",
+        "overall_confidence": "pasti",
+        "page_count": 5,
+        "confidence_by_aspect": {
+          "margins": "pasti",
+          "typography": "pasti",
+          "spacing": "pasti",
+          "page_numbers": "perkiraan"
+        },
+        "sections": [
+          {
+            "index": 0,
+            "orientation": "portrait",
+            "page_size_cm": {
+              "width": 21.0,
+              "height": 29.7
+            },
+            "margins_cm": {
+              "top": 3.0,
+              "right": 3.0,
+              "bottom": 3.0,
+              "left": 4.0
+            },
+            "header_cm": 1.25,
+            "footer_cm": 1.25,
+            "typography": {
+              "font_name": "Times New Roman",
+              "font_size_pt": 12.0
+            }
+          }
+        ],
+        "typography": {
+          "default_font": "Times New Roman",
+          "default_size_pt": 12.0,
+          "runs": [
+            {
+              "section_index": 0,
+              "paragraph_index": 0,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            }
+          ]
+        },
+        "spacing": [
+          {
+            "section_index": 0,
+            "line_spacing": 1.5,
+            "before_pt": 0.0,
+            "after_pt": 0.0
+          }
+        ],
+        "page_numbers": {
+          "present": true,
+          "position": "bottom_center",
+          "format": "arabic"
+        },
+        "warnings": []
+      }
+    },
+    {
+      "path": "drafts/format_cases/case08_huruf_tema.docx",
+      "sha256": "93a408841f5e066efd79cf616f0c6889fa621a36a64b1c6721b09bd82c66602a",
+      "expected": {
+        "format": "docx",
+        "overall_confidence": "pasti",
+        "page_count": 2,
+        "confidence_by_aspect": {
+          "margins": "pasti",
+          "typography": "pasti",
+          "spacing": "pasti",
+          "page_numbers": "perkiraan"
+        },
+        "sections": [
+          {
+            "index": 0,
+            "orientation": "portrait",
+            "page_size_cm": {
+              "width": 21.0,
+              "height": 29.7
+            },
+            "margins_cm": {
+              "top": 3.0,
+              "right": 3.0,
+              "bottom": 3.0,
+              "left": 4.0
+            },
+            "header_cm": 1.25,
+            "footer_cm": 1.25,
+            "typography": {
+              "font_name": "Georgia",
+              "font_size_pt": 12.0
+            }
+          }
+        ],
+        "typography": {
+          "default_font": "Times New Roman",
+          "default_size_pt": 12.0,
+          "runs": [
+            {
+              "section_index": 0,
+              "paragraph_index": 0,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            },
+            {
+              "section_index": 0,
+              "paragraph_index": 1,
+              "font": "Georgia",
+              "size_pt": 12.0,
+              "bold": false
+            }
+          ]
+        },
+        "spacing": [
+          {
+            "section_index": 0,
+            "line_spacing": 1.5,
+            "before_pt": 0.0,
+            "after_pt": 0.0
+          }
+        ],
+        "page_numbers": {
+          "present": false,
+          "position": null,
+          "format": null
+        },
+        "warnings": []
+      }
+    },
+    {
+      "path": "drafts/format_cases/case09_line_exact.docx",
+      "sha256": "e4d5a7c10b73a927b96ef6a1cce8a2e750796ea17b930560572df0aa5b61e97e",
+      "expected": {
+        "format": "docx",
+        "overall_confidence": "perkiraan",
+        "page_count": 2,
+        "confidence_by_aspect": {
+          "margins": "pasti",
+          "typography": "pasti",
+          "spacing": "perkiraan",
+          "page_numbers": "perkiraan"
+        },
+        "sections": [
+          {
+            "index": 0,
+            "orientation": "portrait",
+            "page_size_cm": {
+              "width": 21.0,
+              "height": 29.7
+            },
+            "margins_cm": {
+              "top": 3.0,
+              "right": 3.0,
+              "bottom": 3.0,
+              "left": 4.0
+            },
+            "header_cm": 1.25,
+            "footer_cm": 1.25,
+            "typography": {
+              "font_name": "Times New Roman",
+              "font_size_pt": 12.0
+            }
+          }
+        ],
+        "typography": {
+          "default_font": "Times New Roman",
+          "default_size_pt": 12.0,
+          "runs": [
+            {
+              "section_index": 0,
+              "paragraph_index": 0,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            },
+            {
+              "section_index": 0,
+              "paragraph_index": 1,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            }
+          ]
+        },
+        "spacing": [
+          {
+            "section_index": 0,
+            "line_spacing": null,
+            "before_pt": 0.0,
+            "after_pt": 0.0
+          }
+        ],
+        "page_numbers": {
+          "present": false,
+          "position": null,
+          "format": null
+        },
+        "warnings": [
+          "Bagian 0: lineRule exact tidak dapat dinyatakan sebagai kelipatan baris; line_spacing dilaporkan null."
+        ]
+      }
+    },
+    {
+      "path": "drafts/format_cases/case10_tiga_bagian.docx",
+      "sha256": "0021b0ec7a9929ba7622cbf115c4262621b4a960fe54f548fca1df262e2d1dcb",
+      "expected": {
+        "format": "docx",
+        "overall_confidence": "pasti",
+        "page_count": 6,
+        "confidence_by_aspect": {
+          "margins": "pasti",
+          "typography": "pasti",
+          "spacing": "pasti",
+          "page_numbers": "perkiraan"
+        },
+        "sections": [
+          {
+            "index": 0,
+            "orientation": "portrait",
+            "page_size_cm": {
+              "width": 21.0,
+              "height": 29.7
+            },
+            "margins_cm": {
+              "top": 3.0,
+              "right": 3.0,
+              "bottom": 3.0,
+              "left": 4.0
+            },
+            "header_cm": 1.25,
+            "footer_cm": 1.25,
+            "typography": {
+              "font_name": "Times New Roman",
+              "font_size_pt": 12.0
+            }
+          },
+          {
+            "index": 1,
+            "orientation": "landscape",
+            "page_size_cm": {
+              "width": 29.7,
+              "height": 21.0
+            },
+            "margins_cm": {
+              "top": 2.5,
+              "right": 2.5,
+              "bottom": 2.5,
+              "left": 2.5
+            },
+            "header_cm": 1.25,
+            "footer_cm": 1.25,
+            "typography": {
+              "font_name": "Arial",
+              "font_size_pt": 11.0
+            }
+          },
+          {
+            "index": 2,
+            "orientation": "portrait",
+            "page_size_cm": {
+              "width": 21.0,
+              "height": 29.7
+            },
+            "margins_cm": {
+              "top": 3.0,
+              "right": 3.0,
+              "bottom": 3.0,
+              "left": 3.0
+            },
+            "header_cm": 1.25,
+            "footer_cm": 1.25,
+            "typography": {
+              "font_name": "Times New Roman",
+              "font_size_pt": 12.0
+            }
+          }
+        ],
+        "typography": {
+          "default_font": "Times New Roman",
+          "default_size_pt": 12.0,
+          "runs": [
+            {
+              "section_index": 0,
+              "paragraph_index": 0,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            },
+            {
+              "section_index": 1,
+              "paragraph_index": 1,
+              "font": "Arial",
+              "size_pt": 11.0,
+              "bold": false
+            },
+            {
+              "section_index": 2,
+              "paragraph_index": 2,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            }
+          ]
+        },
+        "spacing": [
+          {
+            "section_index": 0,
+            "line_spacing": 1.5,
+            "before_pt": 0.0,
+            "after_pt": 0.0
+          },
+          {
+            "section_index": 1,
+            "line_spacing": 1.0,
+            "before_pt": 0.0,
+            "after_pt": 0.0
+          },
+          {
+            "section_index": 2,
+            "line_spacing": 1.0,
+            "before_pt": 0.0,
+            "after_pt": 0.0
+          }
+        ],
+        "page_numbers": {
+          "present": false,
+          "position": null,
+          "format": null
+        },
+        "warnings": []
+      }
+    }
+  ],
   "api": [
     {
       "path": "api/crossref/01_crossref_200.json",

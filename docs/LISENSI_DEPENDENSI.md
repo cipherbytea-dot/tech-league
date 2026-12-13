@@ -1,8 +1,8 @@
 # LISENSI_DEPENDENSI.md — Telisik
 
-Inventaris lisensi dependensi langsung. Diperbarui 12 Des 2026 untuk subfase 2.6.
-Semua lisensi dicek dari medan `license` paket pada `node_modules` setelah
-`npm ci`; tidak ada lisensi yang ditebak.
+Inventaris lisensi dependensi langsung. Diperbarui 13 Des 2026 untuk subfase 2.1
+dan 2.6. Semua lisensi dicek dari medan `license`/`License-Expression` paket
+setelah pemasangan; tidak ada lisensi yang ditebak.
 
 ## Frontend
 
@@ -34,5 +34,15 @@ Semua lisensi dicek dari medan `license` paket pada `node_modules` setelah
 
 ## Backend
 
-Belum ada dependensi backend pada subfase ini. Tabel backend diisi saat
-`backend/` dibuat pada Fase 2.
+| Paket | Versi | Lisensi | Dipakai untuk |
+|---|---|---|---|
+| `python-docx` | 1.2.0 | MIT | Membaca DOCX: bagian, margin, huruf, dan spasi |
+| `lxml` | 6.2.1 | BSD-3-Clause | Dependensi XML `python-docx` (transitif) |
+| `httpx` | 0.29.0 | BSD-3-Clause | Klien Crossref dan OpenAlex |
+| `pytest` | 9.2.0 | MIT | Uji backend |
+| `pytest-asyncio` | 1.5.0 | Apache-2.0 | Uji fungsi asinkron |
+| `ruff` | 0.17.7 | MIT | Pemeriksa gaya dan format Python |
+
+`python-docx` dipilih sesuai `PONDASI_PROYEK.md` §Batasan Teknis karena margin
+dan spasi DOCX berada di pengaturan bagian, bukan paragraf. `PyMuPDF` tetap
+dilarang karena AGPL.

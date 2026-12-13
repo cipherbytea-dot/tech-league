@@ -73,11 +73,11 @@ Distribusi: **24 subfase dikerjakan AI agent · 3 campuran (1.1, 4.6, 4.7) · 8 
 | 1.6 | Uji coba sumber metadata | B | Panggilan Crossref dan OpenAlex berhasil diuji; batas laju dan medan penarikan `updated-by`/`update-to` terdokumentasi | APIP | AI agent | ✅ |
 | 1.7 | Wawancara & persetujuan responden | L | Persetujuan responden terdokumentasi; identitas dianonimkan; responden boleh berhenti kapan saja | TEGUH | Manusia | ⬜ |
 
-### Fase 2 — Mesin Pemeriksaan + Tiga Layar Awal (Minggu 2, 14–20 Des 2026) · Status: ⬜
+### Fase 2 — Mesin Pemeriksaan + Tiga Layar Awal (Minggu 2, 14–20 Des 2026) · Status: 🔄
 
 | No | Subfase | Jalur | Kriteria selesai | Pemilik | Pengerja | Status |
 |---|---|---|---|---|---|---|
-| 2.1 | Pengukuran format DOCX | B | `measure_format` membaca margin/huruf/spasi per bagian dokumen; cocok seluruhnya pada 10 draf uji; uji tanpa jaringan | APIP | AI agent | ⬜ |
+| 2.1 | Pengukuran format DOCX | B | `measure_format` membaca margin/huruf/spasi per bagian dokumen; cocok seluruhnya pada 10 draf uji; uji tanpa jaringan | APIP | AI agent | ✅ |
 | 2.2 | Pengukuran format PDF | B | Perkiraan dengan label `confidence` perkiraan; pesan pengarahan ke DOCX tampil | APIP | AI agent | ⬜ |
 | 2.3 | Pustaka aturan | B | Aturan tersimpan per skema/tahun/lembaga; percabangan "lewati ekstraksi bila sudah ada" berjalan | APIP | AI agent | ⬜ |
 | 2.4 | Lintas-cek sitasi dua arah | B | `crosscheck_citations` menghasilkan dua daftar (kutipan tanpa pustaka, pustaka tanpa kutipan); terdeteksi seluruhnya pada 20 entri uji; deterministik | APIP | AI agent | ⬜ |
@@ -171,6 +171,8 @@ Tingkat prioritas (sumber: `PONDASI_PROYEK.md` §Rencana Pengerjaan):
 | 12 Des 2026 | Fixtures sintetis dibangkitkan `scripts/generate_fixtures.py` dan diverifikasi `make seed`; `make seed` memuat katalog fixtures ke SQLite `fixtures/.seed/`, bukan ke 17 tabel produk | Skema produk baru dibuat pada Fase 2; katalog mencegah duplikasi model dan tetap memberi satu perintah seed yang berjalan. Berkas biner tidak diedit tangan, sehingga nilai margin/huruf/spasi diketahui persis untuk uji 2.1 |
 | 12 Des 2026 | Panel pelacakan 2.6 memakai SSE lewat `fetch` streaming dengan `Authorization`, sambung ulang `after_seq`, fallback polling, dan mode demo sintetis; ETA serta angka rujukan hanya dari payload event | `EventSource` tidak dapat mengirim header otorisasi. ETA `progress.checked_refs`/`progress.total_refs` dan `duration_ms` adalah medan aditif yang wajib dipasok APIP; frontend tidak mengarang progres |
 | 13 Des 2026 | Fase 1.6 selesai: uji coba sumber metadata Crossref + OpenAlex (tes deterministik tanpa jaringan), dokumentasi batas laju per mode dan meda penarikan `updated-by`/`update-to` di `docs/KONTRAK_API.md` | Mencapai kriteria selesai 1.6 |
+| 13 Des 2026 | Fase 2.1 selesai: `measure_format` DOCX deterministik; 10 draf uji di `fixtures/drafts/format_cases/` dengan oracle di `fixtures/manifest.json`; `python-docx` MIT ditambahkan | Kriteria selesai 2.1; nilai tertulis di berkas dibandingkan langsung, bukan ditebak. Fixtures sintetis memperpanjang pola 1.5 dan dipakai juga oleh 2.3–2.5 |
+| 13 Des 2026 | Nilai dominan per bagian dihitung dari bobot jumlah karakter, bukan jumlah paragraf; kontrak naik ke 1.0.3 dengan medan aditif `sections[].typography` dan `runs[].section_index` | Draf nyata mencampur ukuran judul dan ukuran badan. Modus per paragraf bisa salah saat judul sedikit tetapi menonjol; bobot karakter mengikuti teks yang dibaca. Tambahan bersifat aditif sehingga frontend lama tidak rusak |
 
 ### 4.1 Ketentuan Data Penyedia Model AI (Fase 1.3)
 
@@ -219,6 +221,7 @@ Diperbarui agent setiap kali push menyentuh sebuah fase. Prosedur push dan check
 | Fase 1 (data dummy, 1.5) | `main` | `1c30ea6` | 12 Des 2026 | ✅ tersinkron | — |
 | Fase 1 (uji coba sumber metadata, 1.6) | `main` (PR #2) | `c97fb95` | 13 Des 2026 | ✅ tersinkron (PR #2 merge) | — |
 | Fase 2 (panel pelacakan, 2.6) | `feat/panel-pelacakan-agen-2-6` | `5de4f77` | 12 Des 2026 | ✅ cabang tersinkron; PR belum dibuat | Buat PR dari cabang; tinjau TEGUH; APIP memasok medan payload aditif |
+| Fase 2 (pengukuran format DOCX, 2.1) | `feat/ukur-format-docx-2-1` | `c89ba5d` | 13 Des 2026 | ⚠️ commit lokal; push gagal karena kredensial Git tidak tersedia | Jalankan checklist autentikasi `AGENTS.md` §6, lalu `git push -u origin feat/ukur-format-docx-2-1` dan buat PR |
 | Fase 2 (pemeriksaan inti) | — | — | — | ⬜ | — |
 | Fase 3 (verifikasi referensi) | — | — | — | ⬜ | — |
 | Fase 4 (perbaikan + deployment) | — | — | — | ⬜ | — |
