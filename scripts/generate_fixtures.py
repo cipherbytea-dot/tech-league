@@ -72,6 +72,99 @@ GUIDE_PAGES: list[list[tuple[str, str]]] = [
     ],
 ]
 
+GUIDE_RULE_HEADERS = (
+    "Kode",
+    "Ketentuan",
+    "Kategori",
+    "Metode",
+    "Severity",
+    "Params",
+)
+
+GUIDE_RULE_ROWS: list[tuple[str, str, str, str, str, str]] = [
+    ("PAPER_SIZE", "Proposal memakai kertas A4.", "format", "pasti", "penggugur", '{"paper_size":"A4"}'),
+    ("MARGIN_KIRI_MIN", "Margin kiri minimal 4 cm.", "format", "pasti", "penggugur", '{"min_cm":4.0}'),
+    ("MARGIN_ATAS_MIN", "Margin atas minimal 3 cm.", "format", "pasti", "penggugur", '{"min_cm":3.0}'),
+    ("MARGIN_KANAN_MIN", "Margin kanan minimal 3 cm.", "format", "pasti", "penggugur", '{"min_cm":3.0}'),
+    ("MARGIN_BAWAH_MIN", "Margin bawah minimal 3 cm.", "format", "pasti", "penggugur", '{"min_cm":3.0}'),
+    (
+        "FONT_NAME",
+        "Badan proposal memakai huruf Times New Roman.",
+        "format",
+        "pasti",
+        "penggugur",
+        '{"family":"Times New Roman"}',
+    ),
+    ("FONT_SIZE", "Ukuran huruf badan proposal 12 pt.", "format", "pasti", "penggugur", '{"pt":12.0}'),
+    ("LINE_SPACING", "Spasi baris proposal 1,5.", "format", "pasti", "penggugur", '{"value":1.5}'),
+    ("MAX_PAGES", "Panjang proposal maksimum 20 halaman.", "format", "pasti", "penggugur", '{"max":20}'),
+    (
+        "MAX_TITLE_WORDS",
+        "Judul usulan maksimum 20 kata.",
+        "format",
+        "pasti",
+        "catatan",
+        '{"max_words":20}',
+    ),
+    (
+        "MIN_REFERENCES",
+        "Daftar pustaka paling sedikit 15 rujukan.",
+        "sitasi",
+        "pasti",
+        "penggugur",
+        '{"min":15}',
+    ),
+    (
+        "MAX_BUDGET",
+        "Anggaran maksimum Rp50.000.000.",
+        "angka",
+        "pasti",
+        "penggugur",
+        '{"max_idr":50000000}',
+    ),
+    ("DURATION_MONTHS", "Durasi pelaksanaan 8 bulan.", "angka", "pasti", "penggugur", '{"months":8}'),
+    (
+        "MAX_TEAM_MEMBERS",
+        "Anggota tim maksimum 3 orang.",
+        "angka",
+        "pasti",
+        "penggugur",
+        '{"max":3}',
+    ),
+    (
+        "BUDGET_CONSISTENCY",
+        "Rincian anggaran konsisten dengan total.",
+        "angka",
+        "pasti",
+        "penggugur",
+        "{}",
+    ),
+    (
+        "CITATION_TWO_WAY",
+        "Setiap kutipan dan rujukan harus saling cocok.",
+        "sitasi",
+        "pasti",
+        "penggugur",
+        "{}",
+    ),
+    (
+        "NUMBER_CONSISTENCY",
+        "Angka durasi, anggota, dan anggaran harus sama.",
+        "angka",
+        "pasti",
+        "penggugur",
+        "{}",
+    ),
+    (
+        "FINAL_FORMAT_PDF",
+        "Berkas akhir dikirim dalam format PDF.",
+        "administratif",
+        "pasti",
+        "catatan",
+        '{"format":"pdf"}',
+    ),
+]
+
 DRAFT_SECTION_ONE = [
     ("title", "Analisis Kelayakan Anggaran dan Kesiapan Sumber Daya pada Usulan Penelitian Pemula Bidang Ketahanan Pangan Berbasis Komunitas di Wilayah Pesisir Utara Jawa Barat Tahun Anggaran 2027"),
     ("h2", "Abstrak"),
@@ -187,6 +280,42 @@ def page_stream(blocks: list[tuple[str, str]]) -> bytes:
     return b"<< /Length " + str(len(stream)).encode() + b" >>\nstream\n" + stream + b"\nendstream"
 
 
+def table_page_stream() -> bytes:
+    """Halaman tabel aturan: garis tabel nyata supaya dapat diekstrak pdfplumber."""
+    columns = (35, 128, 308, 352, 394, 441, 555)
+    row_height = 23
+    top = 740
+    bottom = top - row_height * (len(GUIDE_RULE_ROWS) + 1)
+    commands = ["BT", "/F2 11 Tf", "1 0 0 1 35 790 Tm", "(6. Tabel Aturan Ringkas) Tj"]
+    commands += [
+        "/F1 8 Tf",
+        "1 0 0 1 35 774 Tm",
+        "(Tabel ini merangkum aturan pada bagian 1 sampai 5 untuk pembacaan mesin.) Tj",
+        "ET",
+        "0.6 w",
+    ]
+    for index in range(len(GUIDE_RULE_ROWS) + 2):
+        y = top - index * row_height
+        commands.append(f"{columns[0]} {y} m {columns[-1]} {y} l S")
+    for x in columns:
+        commands.append(f"{x} {top} m {x} {bottom} l S")
+
+    rows = [GUIDE_RULE_HEADERS, *GUIDE_RULE_ROWS]
+    for row_index, row in enumerate(rows):
+        y = top - row_index * row_height - 15
+        font = "F2" if row_index == 0 else "F1"
+        size = 7 if row_index == 0 else 6.5
+        commands.append("BT")
+        commands.append(f"/{font} {size} Tf")
+        for column_index, value in enumerate(row):
+            x = columns[column_index] + 3
+            commands.append(f"1 0 0 1 {x} {y} Tm")
+            commands.append(f"({escape_pdf(value)}) Tj")
+        commands.append("ET")
+    stream = "\n".join(commands).encode("latin-1")
+    return b"<< /Length " + str(len(stream)).encode() + b" >>\nstream\n" + stream + b"\nendstream"
+
+
 def build_guide(path: Path) -> int:
     writer = PdfWriter()
     writer.add(b"<< /Type /Catalog /Pages 2 0 R >>")
@@ -194,8 +323,10 @@ def build_guide(path: Path) -> int:
     writer.add(b"<< /Type /Font /Subtype /Type1 /BaseFont /Times-Roman /Encoding /WinAnsiEncoding >>")
     writer.add(b"<< /Type /Font /Subtype /Type1 /BaseFont /Times-Bold /Encoding /WinAnsiEncoding >>")
     kids = []
-    for blocks in GUIDE_PAGES:
-        content = writer.add(page_stream(blocks))
+    streams = [page_stream(blocks) for blocks in GUIDE_PAGES]
+    streams.append(table_page_stream())
+    for stream in streams:
+        content = writer.add(stream)
         page = writer.add(
             f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] "
             f"/Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents {content} 0 R >>".encode("ascii")
@@ -1673,6 +1804,23 @@ def main() -> int:
             "path": GUIDE_PATH.relative_to(FIXTURES).as_posix(),
             "pages": pages,
             "sha256": digest(GUIDE_PATH),
+            "rule_table": {
+                "page": pages,
+                "headers": list(GUIDE_RULE_HEADERS),
+                "rules": [
+                    {
+                        "code": code,
+                        "title": title,
+                        "requirement": title,
+                        "category": category,
+                        "check_method": method,
+                        "severity": severity,
+                        "guide_page": pages,
+                        "params": json.loads(params),
+                    }
+                    for code, title, category, method, severity, params in GUIDE_RULE_ROWS
+                ],
+            },
         },
         "draft": {
             "path": DRAFT_PATH.relative_to(FIXTURES).as_posix(),

@@ -53,6 +53,37 @@ class RunEventType(StrEnum):
     ERROR = "error"
 
 
+class DocumentKind(StrEnum):
+    GUIDE = "guide"
+    DRAFT = "draft"
+    ENDORSEMENT = "endorsement"
+
+
+class RulesetStatus(StrEnum):
+    DRAFT = "draft"
+    ACTIVE = "active"
+    ARCHIVED = "archived"
+
+
+class ExtractionStrategy(StrEnum):
+    LIBRARY = "library"
+    CACHED = "cached"
+    STRUCTURED = "structured"
+    MODEL = "model"
+    MANUAL_PENDING = "manual_pending"
+
+
+class CheckMethod(StrEnum):
+    PASTI = "pasti"
+    PERKIRAAN = "perkiraan"
+    MODEL = "model"
+
+
+class Severity(StrEnum):
+    PENGGUGUR = "penggugur"
+    CATATAN = "catatan"
+
+
 ACTIVE_RUN_STATUSES = (
     RunStatus.QUEUED,
     RunStatus.RUNNING,
@@ -72,6 +103,7 @@ def _enum(enum_type: type[StrEnum], name: str) -> sa.Enum:
         enum_type,
         name=name,
         native_enum=False,
+        create_constraint=True,
         values_callable=lambda items: [item.value for item in items],
         validate_strings=True,
     )
@@ -144,6 +176,129 @@ class Project(Base):
         sa.Index("ix_projects_reviewer_id", "reviewer_id"),
         sa.Index("ix_projects_status", "status"),
     )
+
+
+class Document(Base):
+    __tablename__ = "documents"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        sa.Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        sa.Uuid(as_uuid=True),
+        sa.ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    kind: Mapped[DocumentKind] = mapped_column(_enum(DocumentKind, "document_kind"), nullable=False)
+    version_label: Mapped[str | None] = mapped_column(sa.String(20), nullable=True)
+    original_filename: Mapped[str] = mapped_column(sa.String(255), nullable=False)
+    mime_type: Mapped[str] = mapped_column(sa.String(120), nullable=False)
+    size_bytes: Mapped[int] = mapped_column(sa.BigInteger, nullable=False)
+    sha256: Mapped[str] = mapped_column(sa.String(64), nullable=False)
+    storage_key: Mapped[str] = mapped_column(sa.String(512), nullable=False)
+    page_count: Mapped[int | None] = mapped_column(sa.Integer, nullable=True)
+    parsed_json: Mapped[dict[str, Any] | None] = mapped_column(_json(), nullable=True)
+    note: Mapped[str | None] = mapped_column(sa.String(1000), nullable=True)
+    uploaded_by: Mapped[uuid.UUID | None] = mapped_column(
+        sa.Uuid(as_uuid=True), sa.ForeignKey("users.id"), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        sa.DateTime(timezone=True), nullable=False, default=utcnow
+    )
+
+    __table_args__ = (
+        sa.UniqueConstraint(
+            "project_id",
+            "kind",
+            "version_label",
+            name="uq_documents_project_kind_version",
+        ),
+        sa.Index("ix_documents_project_kind", "project_id", "kind"),
+        sa.Index("ix_documents_project_created", "project_id", "created_at"),
+    )
+
+
+class Ruleset(Base):
+    __tablename__ = "rulesets"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        sa.Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    scheme_code: Mapped[str] = mapped_column(sa.String(50), nullable=False)
+    institution: Mapped[str] = mapped_column(sa.String(160), nullable=False)
+    year: Mapped[int] = mapped_column(sa.Integer, nullable=False)
+    version: Mapped[int] = mapped_column(sa.Integer, nullable=False, default=1)
+    name: Mapped[str] = mapped_column(sa.String(200), nullable=False)
+    source_document_id: Mapped[uuid.UUID | None] = mapped_column(
+        sa.Uuid(as_uuid=True),
+        sa.ForeignKey("documents.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    status: Mapped[RulesetStatus] = mapped_column(
+        _enum(RulesetStatus, "ruleset_status"),
+        nullable=False,
+        default=RulesetStatus.DRAFT,
+    )
+    extraction_strategy: Mapped[ExtractionStrategy] = mapped_column(
+        _enum(ExtractionStrategy, "extraction_strategy"), nullable=False
+    )
+    # Peringatan ekstraksi disimpan agar panggilan cache tidak melupakannya.
+    warnings: Mapped[list[str]] = mapped_column(_json(), nullable=False, default=list)
+    created_at: Mapped[datetime] = mapped_column(
+        sa.DateTime(timezone=True), nullable=False, default=utcnow
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        sa.DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow
+    )
+
+    __table_args__ = (
+        sa.UniqueConstraint(
+            "scheme_code",
+            "institution",
+            "year",
+            "version",
+            name="uq_rulesets_key_version",
+        ),
+        sa.Index("ix_rulesets_key_status", "scheme_code", "institution", "year", "status"),
+        # Hanya satu versi aktif per kombinasi; versi lama harus diarsipkan.
+        sa.Index(
+            "uq_rulesets_active_key",
+            "scheme_code",
+            "institution",
+            "year",
+            unique=True,
+            postgresql_where=sa.text("status = 'active'"),
+            sqlite_where=sa.text("status = 'active'"),
+        ),
+    )
+
+
+class Rule(Base):
+    __tablename__ = "rules"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        sa.Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    ruleset_id: Mapped[uuid.UUID] = mapped_column(
+        sa.Uuid(as_uuid=True),
+        sa.ForeignKey("rulesets.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    code: Mapped[str] = mapped_column(sa.String(64), nullable=False)
+    title: Mapped[str] = mapped_column(sa.String(200), nullable=False)
+    category: Mapped[str] = mapped_column(sa.String(40), nullable=False)
+    requirement: Mapped[str] = mapped_column(sa.Text, nullable=False)
+    check_method: Mapped[CheckMethod] = mapped_column(
+        _enum(CheckMethod, "check_method"), nullable=False
+    )
+    severity: Mapped[Severity] = mapped_column(_enum(Severity, "severity"), nullable=False)
+    guide_page: Mapped[int | None] = mapped_column(sa.Integer, nullable=True)
+    params: Mapped[dict[str, Any]] = mapped_column(_json(), nullable=False, default=dict)
+    is_active: Mapped[bool] = mapped_column(
+        sa.Boolean, nullable=False, default=True, server_default=sa.true()
+    )
+
+    __table_args__ = (sa.UniqueConstraint("ruleset_id", "code", name="uq_rules_ruleset_code"),)
 
 
 class Run(Base):
