@@ -5,6 +5,16 @@ fixtures/.seed/
 __pycache__/
 *.py[cod]
 
+# Kunci SSH lokal; tidak boleh masuk repositori
+id_ed25519
+id_ed25519.pub
+id_rsa
+id_rsa.pub
+*.pem
+*.key
+/eval "$(ssh-agent -s)"
+/eval "$(ssh-agent -s)".pub
+
 # Rahasia lokal; contoh tetap dilacak
 .env
 .env.*
