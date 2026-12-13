@@ -4,11 +4,11 @@ Kontrak teknis antara backend, agen, dan frontend: skema basis data, kontrak ant
 
 | Atribut | Nilai |
 |---|---|
-| Versi kontrak | 1.0.3 |
+| Versi kontrak | 1.0.4 |
 | Tanggal | 13 Desember 2026 |
-| Subfase PLAN | 1.2–1.3, 2.1 (Fase 1–2) |
+| Subfase PLAN | 1.2–1.3, 2.1–2.2 (Fase 1–2) |
 | Pemilik | APIP (backend/agen) + TEGUH (frontend), sesuai `PLAN.md` §2 |
-| Status | ✅ Disetujui APIP dan TEGUH (1.0.0); 1.0.1, 1.0.2, dan 1.0.3 berisi perbaikan non-breaking. 1.0.3 menambah medan aditif hasil `measure_format` dan wajib diberitahukan ke TEGUH |
+| Status | ✅ Disetujui APIP dan TEGUH (1.0.0); 1.0.1–1.0.4 berisi perbaikan non-breaking. 1.0.4 memerinci hasil `measure_format` PDF dan wajib diberitahukan ke TEGUH |
 | Sumber aturan | `AGENTS.md`, `PLAN.md`, `PONDASI_PROYEK.md`, `DESIGN.md` |
 
 **Sifat dokumen.** Dokumen ini normatif untuk penamaan, enum, bentuk payload, dan semantik. Detail implementasi internal (struktur kelas, ORM, antrean) tidak mengikat. Selama `docs/KONTRAK_API.md` belum berubah, frontend dan backend wajib mengikuti dokumen ini.
@@ -1474,6 +1474,18 @@ Aturan tambahan implementasi DOCX (aditif, versi 1.0.3):
 - Margin, ukuran halaman, jarak header/footer, dan tipografi yang tidak ditemukan dilaporkan `null` disertai peringatan; alat tidak menebak nilai bawaan Word.
 - Spasi baris yang tidak ditulis di mana pun memakai bawaan OOXML satu baris (`240` twip), bukan tebakan.
 
+Aturan tambahan implementasi PDF (aditif, versi 1.0.4):
+
+- `sections[]` dibentuk dari kelompok halaman berurutan yang ukuran halamannya sama. Dokumen satu ukuran menghasilkan satu bagian; dokumen campuran portrait dan landscape menghasilkan beberapa bagian.
+- Margin diukur dari kotak teks, bukan dari kotak halaman: `left` dan `top` adalah jarak terkecil teks ke tepi, `right` dan `bottom` adalah jarak terjauh. Baris yang dikenali sebagai nomor halaman tidak diikutkan. Karena baris tidak selalu mencapai margin kanan, `right` cenderung lebih besar dari margin sebenarnya; seluruh aspek tetap `perkiraan`.
+- `header_cm` dan `footer_cm` selalu `null` disertai peringatan karena PDF tidak menyimpan jarak header/footer.
+- `typography.runs` memuat satu entri per baris teks, dan `paragraph_index` adalah indeks baris 0-based sepanjang dokumen, bukan indeks paragraf. PDF tidak menyimpan struktur paragraf.
+- `typography.default_font`, `sections[].typography`, dan `spacing[].line_spacing` dihitung dari baris teks tanpa nomor halaman. Spasi baris adalah median jarak garis dasar dibagi ukuran huruf dominan, dibulatkan dua desimal; bila baris kurang dari tiga, nilainya `null` disertai peringatan.
+- `spacing[].before_pt` dan `spacing[].after_pt` selalu `null` disertai peringatan karena jarak antar paragraf tidak dapat dipastikan.
+- `page_numbers` dideteksi dari baris yang seluruh isinya berupa nomor, dengan awalan opsional `Halaman`/`hal.`/`page`, di zona atas atau bawah 15 persen halaman. Bila tidak terdeteksi: `{ "present": false, "position": null, "format": null }` disertai peringatan. Bila terdeteksi di beberapa penempatan, `position` bernilai `null` menurut aturan DOCX.
+- Nama huruf PDF dipetakan dari nama internal berkas ke nama keluarga untuk keluarga umum (Times New Roman, Arial, Helvetica, Courier New, Calibri, Cambria, Georgia, Verdana, Tahoma, Garamond, Book Antiqua). Nama lain dilaporkan apa adanya disertai peringatan.
+- `warnings` selalu memuat anjuran memakai DOCX untuk hasil pasti, dengan urutan tetap: anjuran DOCX, peringatan per bagian (margin lalu spasi), nomor halaman tidak terdeteksi, header/footer, jarak paragraf, lalu nama huruf internal.
+
 ### 6.3 `build_checklist`
 
 | Atribut | Nilai |
@@ -2067,10 +2079,11 @@ GET  /revisions/{id}/diff              → changes
 | 1.0.1 | 12 Des 2026 | Perbaikan hasil audit: transisi status proyek/run/temuan, autentikasi SSE, endpoint stream token/attempts/artifacts/share-links, kunci dedupe referensi, konsistensi aksi margin dan skema payload | APIP |
 | 1.0.2 | 12 Des 2026 | Aturan penyedia model AI: variabel `LLM_BASE_URL`/`LLM_MODEL`/`LLM_DATA_POLICY`, janji tanpa pelatihan dibatasi pada `no_training`, kode galat `403 DATA_POLICY_RESTRICTED` pada unggah dokumen | APIP |
 | 1.0.3 | 13 Des 2026 | Medan aditif hasil `measure_format` DOCX: `sections[].typography`, `runs[].section_index`, aturan nilai dominan, pembulatan, `lineRule` non-auto, dan bentuk `page_numbers` saat tidak ada | APIP |
+| 1.0.4 | 13 Des 2026 | Perincian hasil `measure_format` PDF: pembentukan bagian dari ukuran halaman, batas margin dari kotak teks, arti `paragraph_index`, deteksi nomor halaman, dan urutan peringatan | APIP |
 
 | Peran | Nama | Status | Tanggal |
 |---|---|---|---|
-| Backend/agen | APIP | ✅ Menyetujui draf 1.0.0, 1.0.1, 1.0.2, dan 1.0.3 | 13 Des 2026 |
-| Frontend | TEGUH | ✅ Menyetujui draf 1.0.0; 1.0.1, 1.0.2, dan 1.0.3 hanya menambah dan memperjelas, tidak memutus kompatibilitas (1.0.2 dan 1.0.3 belum diberitahukan) | 13 Des 2026 |
+| Backend/agen | APIP | ✅ Menyetujui draf 1.0.0–1.0.4 | 13 Des 2026 |
+| Frontend | TEGUH | ✅ Menyetujui draf 1.0.0; 1.0.1–1.0.4 hanya menambah dan memperjelas, tidak memutus kompatibilitas (1.0.2–1.0.4 belum diberitahukan) | 13 Des 2026 |
 
 **Catatan pembuka untuk frontend.** Kerangka tipe TypeScript boleh diturunkan dari §3 (enum), §5 (endpoint), dan §6 (bentuk temuan/referensi). Mock data untuk pengembangan awal akan disiapkan pada subfase 1.5 di `fixtures/api/`; sampai itu ada, gunakan contoh payload di §12.

@@ -78,7 +78,7 @@ Distribusi: **24 subfase dikerjakan AI agent · 3 campuran (1.1, 4.6, 4.7) · 8 
 | No | Subfase | Jalur | Kriteria selesai | Pemilik | Pengerja | Status |
 |---|---|---|---|---|---|---|
 | 2.1 | Pengukuran format DOCX | B | `measure_format` membaca margin/huruf/spasi per bagian dokumen; cocok seluruhnya pada 10 draf uji; uji tanpa jaringan | APIP | AI agent | ✅ |
-| 2.2 | Pengukuran format PDF | B | Perkiraan dengan label `confidence` perkiraan; pesan pengarahan ke DOCX tampil | APIP | AI agent | ⬜ |
+| 2.2 | Pengukuran format PDF | B | Perkiraan dengan label `confidence` perkiraan; pesan pengarahan ke DOCX tampil | APIP | AI agent | ✅ |
 | 2.3 | Pustaka aturan | B | Aturan tersimpan per skema/tahun/lembaga; percabangan "lewati ekstraksi bila sudah ada" berjalan | APIP | AI agent | ⬜ |
 | 2.4 | Lintas-cek sitasi dua arah | B | `crosscheck_citations` menghasilkan dua daftar (kutipan tanpa pustaka, pustaka tanpa kutipan); terdeteksi seluruhnya pada 20 entri uji; deterministik | APIP | AI agent | ⬜ |
 | 2.5 | Pemeriksaan konsistensi angka | B | `check_numbers` mendeteksi seluruhnya pada 5 draf uji (anggaran, durasi, anggota, kecocokan judul) | APIP | AI agent | ⬜ |
@@ -173,6 +173,8 @@ Tingkat prioritas (sumber: `PONDASI_PROYEK.md` §Rencana Pengerjaan):
 | 13 Des 2026 | Fase 1.6 selesai: uji coba sumber metadata Crossref + OpenAlex (tes deterministik tanpa jaringan), dokumentasi batas laju per mode dan meda penarikan `updated-by`/`update-to` di `docs/KONTRAK_API.md` | Mencapai kriteria selesai 1.6 |
 | 13 Des 2026 | Fase 2.1 selesai: `measure_format` DOCX deterministik; 10 draf uji di `fixtures/drafts/format_cases/` dengan oracle di `fixtures/manifest.json`; `python-docx` MIT ditambahkan | Kriteria selesai 2.1; nilai tertulis di berkas dibandingkan langsung, bukan ditebak. Fixtures sintetis memperpanjang pola 1.5 dan dipakai juga oleh 2.3–2.5 |
 | 13 Des 2026 | Nilai dominan per bagian dihitung dari bobot jumlah karakter, bukan jumlah paragraf; kontrak naik ke 1.0.3 dengan medan aditif `sections[].typography` dan `runs[].section_index` | Draf nyata mencampur ukuran judul dan ukuran badan. Modus per paragraf bisa salah saat judul sedikit tetapi menonjol; bobot karakter mengikuti teks yang dibaca. Tambahan bersifat aditif sehingga frontend lama tidak rusak |
+| 13 Des 2026 | Fase 2.2 selesai: `measure_format` membaca PDF dengan `pdfplumber`; 6 draf uji di `fixtures/drafts/format_cases/`; seluruh aspek PDF bertanda `perkiraan` disertai anjuran DOCX; kontrak 1.0.4 | Kriteria selesai 2.2; PDF tidak menyimpan pengaturan bagian, jadi margin diukur dari kotak teks dan dilaporkan sebagai perkiraan, bukan ditebak sebagai nilai pasti |
+| 13 Des 2026 | Bagian PDF dibentuk dari kelompok halaman berurutan berukuran sama; `runs[].paragraph_index` pada PDF berarti indeks baris teks | PDF tidak menyimpan nomor bagian seperti DOCX. Mengarang struktur paragraf akan menyesatkan peninjau, jadi yang dilaporkan adalah baris teks yang benar-benar ada |
 
 ### 4.1 Ketentuan Data Penyedia Model AI (Fase 1.3)
 
@@ -222,6 +224,7 @@ Diperbarui agent setiap kali push menyentuh sebuah fase. Prosedur push dan check
 | Fase 1 (uji coba sumber metadata, 1.6) | `main` (PR #2) | `c97fb95` | 13 Des 2026 | ✅ tersinkron (PR #2 merge) | — |
 | Fase 2 (panel pelacakan, 2.6) | `feat/panel-pelacakan-agen-2-6` | `5de4f77` | 12 Des 2026 | ✅ cabang tersinkron; PR belum dibuat | Buat PR dari cabang; tinjau TEGUH; APIP memasok medan payload aditif |
 | Fase 2 (pengukuran format DOCX, 2.1) | `feat/ukur-format-docx-2-1` (PR #4) | `851d90d` (merge `793cf85`) | 13 Des 2026 | ✅ tersinkron (PR #4 merge) | Beri tahu TEGUH: kontrak 1.0.3 aditif (`sections[].typography`, `runs[].section_index`) |
+| Fase 2 (pengukuran format PDF, 2.2) | `feat/ukur-format-pdf-2-2` | — | 13 Des 2026 | ⚠️ commit lokal; menunggu push pengguna | Push cabang dengan PAT, lalu buat PR lewat peramban |
 | Fase 2 (pemeriksaan inti) | — | — | — | ⬜ | — |
 | Fase 3 (verifikasi referensi) | — | — | — | ⬜ | — |
 | Fase 4 (perbaikan + deployment) | — | — | — | ⬜ | — |

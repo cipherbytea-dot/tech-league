@@ -37,6 +37,14 @@ setelah pemasangan; tidak ada lisensi yang ditebak.
 | Paket | Versi | Lisensi | Dipakai untuk |
 |---|---|---|---|
 | `python-docx` | 1.2.0 | MIT | Membaca DOCX: bagian, margin, huruf, dan spasi |
+| `pdfplumber` | 0.11.11 | MIT | Membaca PDF: kotak teks, huruf, dan baris |
+| `pdfminer.six` | 20260107 | MIT | Dependensi pembaca PDF `pdfplumber` (transitif) |
+| `pillow` | 13.0.0 | MIT-CMU | Dependensi gambar `pdfplumber` (transitif) |
+| `pypdfium2` | 5.15.2 | BSD-3-Clause / Apache-2.0 | Render halaman `pdfplumber` (transitif) |
+| `cryptography` | 51.0.1 | Apache-2.0 OR BSD-3-Clause | Enkripsi PDF (transitif `pdfminer.six`) |
+| `cffi` | 2.1.1 | MIT-0 | Antarmuka C `cryptography` (transitif) |
+| `pycparser` | 3.12 | BSD-3-Clause | Parser C `cffi` (transitif) |
+| `charset-normalizer` | 3.5.3 | MIT | Deteksi pengodean teks `pdfplumber` (transitif) |
 | `lxml` | 6.2.1 | BSD-3-Clause | Dependensi XML `python-docx` (transitif) |
 | `httpx` | 0.29.0 | BSD-3-Clause | Klien Crossref dan OpenAlex |
 | `pytest` | 9.2.0 | MIT | Uji backend |
@@ -44,5 +52,6 @@ setelah pemasangan; tidak ada lisensi yang ditebak.
 | `ruff` | 0.17.7 | MIT | Pemeriksa gaya dan format Python |
 
 `python-docx` dipilih sesuai `PONDASI_PROYEK.md` §Batasan Teknis karena margin
-dan spasi DOCX berada di pengaturan bagian, bukan paragraf. `PyMuPDF` tetap
-dilarang karena AGPL.
+dan spasi DOCX berada di pengaturan bagian, bukan paragraf. `pdfplumber` dipilih
+untuk PDF karena berbasis `pdfminer.six` dan tidak menarik pustaka AGPL.
+`PyMuPDF` tetap dilarang karena AGPL.
