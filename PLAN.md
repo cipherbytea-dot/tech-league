@@ -87,7 +87,7 @@ Distribusi: **24 subfase dikerjakan AI agent · 3 campuran (1.1, 4.6, 4.7) · 8 
 | 2.8 | Frontend: Buat Proyek | F | Unggah dua berkas + kotak persetujuan data eksplisit (tidak tercentang otomatis) sesuai `referensi-ui/` | TEGUH | AI agent | ⬜ |
 | 2.9 | Frontend: Ruang Kerja | F | Temuan dengan halaman bukti dan label keyakinan; rantai fallback terlihat; sesuai `referensi-ui/` | TEGUH | AI agent | ⬜ |
 
-> 2.6: panel frontend (Ruang Kerja, layar pelacakan, strip rencana, jejak alat, SSE + fallback polling, mode demo) selesai di cabang `feat/panel-pelacakan-agen-2-6`. Status tetap 🔄 sampai APIP memasok medan aditif payload SSE (`progress`, `eta_seconds`, `duration_ms`) dan endpoint `/runs/{id}` hidup.
+> 2.6: panel frontend (Ruang Kerja, layar pelacakan, strip rencana, jejak alat, SSE + fallback polling, mode demo) sudah di `main`; sisi backend (FastAPI, tabel `runs`/`run_events`, `GET /runs/{id}`, daftar + SSE event, cancel, proyek, meta alat, seed demo) selesai di cabang `feat/api-pelacakan-agen-2-6` dengan kontrak 1.0.5. Status tetap 🔄 sampai PR ditinjau TEGUH dan uji asap panel live lolos.
 
 ### Fase 3 — Mesin Verifikasi Referensi + Dua Layar Persetujuan (Minggu 3, 21–27 Des 2026) · Status: ⬜
 
@@ -175,6 +175,7 @@ Tingkat prioritas (sumber: `PONDASI_PROYEK.md` §Rencana Pengerjaan):
 | 13 Des 2026 | Nilai dominan per bagian dihitung dari bobot jumlah karakter, bukan jumlah paragraf; kontrak naik ke 1.0.3 dengan medan aditif `sections[].typography` dan `runs[].section_index` | Draf nyata mencampur ukuran judul dan ukuran badan. Modus per paragraf bisa salah saat judul sedikit tetapi menonjol; bobot karakter mengikuti teks yang dibaca. Tambahan bersifat aditif sehingga frontend lama tidak rusak |
 | 13 Des 2026 | Fase 2.2 selesai: `measure_format` membaca PDF dengan `pdfplumber`; 6 draf uji di `fixtures/drafts/format_cases/`; seluruh aspek PDF bertanda `perkiraan` disertai anjuran DOCX; kontrak 1.0.4 | Kriteria selesai 2.2; PDF tidak menyimpan pengaturan bagian, jadi margin diukur dari kotak teks dan dilaporkan sebagai perkiraan, bukan ditebak sebagai nilai pasti |
 | 13 Des 2026 | Bagian PDF dibentuk dari kelompok halaman berurutan berukuran sama; `runs[].paragraph_index` pada PDF berarti indeks baris teks | PDF tidak menyimpan nomor bagian seperti DOCX. Mengarang struktur paragraf akan menyesatkan peninjau, jadi yang dilaporkan adalah baris teks yang benar-benar ada |
+| 13 Des 2026 | Sisi backend 2.6 dibangun sebagai slice tracking penuh: FastAPI, empat tabel (`users`, `projects`, `runs`, `run_events`), login JWT HS256 + scrypt, daftar/SSE event, cancel, proyek, meta alat, seed demo; kontrak 1.0.5 menyetujui medan aditif | Panel live tidak bisa diuji tanpa endpoint dan penyimpanan event. Slice ini dipakai ulang Fase 3–4; tabel lain menyusul di subfasenya. SSE memeriksa ulang basis data saat antrean sepi supaya event dari proses replay/seed tetap sampai |
 
 ### 4.1 Ketentuan Data Penyedia Model AI (Fase 1.3)
 
@@ -222,7 +223,8 @@ Diperbarui agent setiap kali push menyentuh sebuah fase. Prosedur push dan check
 | Fase 1 (setup repo, 1.4) | `main` | `9f259a0` | 12 Des 2026 | ✅ remote + push + riwayat bersih; proteksi cabang opsional belum aktif | Nyalakan proteksi cabang bila diinginkan (§7) |
 | Fase 1 (data dummy, 1.5) | `main` | `1c30ea6` | 12 Des 2026 | ✅ tersinkron | — |
 | Fase 1 (uji coba sumber metadata, 1.6) | `main` (PR #2) | `c97fb95` | 13 Des 2026 | ✅ tersinkron (PR #2 merge) | — |
-| Fase 2 (panel pelacakan, 2.6) | `feat/panel-pelacakan-agen-2-6` | `5de4f77` | 12 Des 2026 | ✅ cabang tersinkron; PR belum dibuat | Buat PR dari cabang; tinjau TEGUH; APIP memasok medan payload aditif |
+| Fase 2 (panel pelacakan, 2.6) | `feat/panel-pelacakan-agen-2-6` | `5de4f77` | 12 Des 2026 | ✅ frontend tersinkron di `main` | — |
+| Fase 2 (backend panel pelacakan, 2.6) | `feat/api-pelacakan-agen-2-6` | `d290bb1` | 13 Des 2026 | ✅ cabang tersinkron; PR menyusul | Buat PR; tinjau TEGUH; isi `JWT_SECRET` + `DEMO_PASSWORD`; uji asap panel live |
 | Fase 2 (pengukuran format DOCX, 2.1) | `feat/ukur-format-docx-2-1` (PR #4) | `851d90d` (merge `793cf85`) | 13 Des 2026 | ✅ tersinkron (PR #4 merge) | Beri tahu TEGUH: kontrak 1.0.3 aditif (`sections[].typography`, `runs[].section_index`) |
 | Fase 2 (pengukuran format PDF, 2.2) | `feat/ukur-format-pdf-2-2` | — | 13 Des 2026 | ⚠️ commit lokal; menunggu push pengguna | Push cabang dengan PAT, lalu buat PR lewat peramban |
 | Fase 2 (pemeriksaan inti) | — | — | — | ⬜ | — |
