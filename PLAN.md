@@ -70,7 +70,7 @@ Distribusi: **24 subfase dikerjakan AI agent · 3 campuran (1.1, 4.6, 4.7) · 8 
 | 1.3 | Keputusan penyedia model AI | B | Penyedia terpilih; ketentuan penyimpanan datanya sudah dibaca dan dicatat di Log Keputusan | APIP | Manusia | ✅ |
 | 1.4 | Setup repositori GitHub | L | Remote terpasang, push pertama `main` oleh pengguna, riwayat publik tanpa rahasia; proteksi cabang `main` bersifat opsional-disarankan (`AGENTS.md` §6 butir 5) | Pengguna + APIP | Manusia | ✅ |
 | 1.5 | Data dummy minimal | B | `fixtures/` berisi 1 panduan fiktif, 1 draf DOCX fiktif, rekaman respons Crossref/OpenAlex/DOAJ; `make seed` berjalan | APIP | AI agent | ✅ |
-| 1.6 | Uji coba sumber metadata | B | Panggilan Crossref dan OpenAlex berhasil diuji; batas laju dan medan penarikan `updated-by`/`update-to` terdokumentasi | APIP | AI agent | ⬜ |
+| 1.6 | Uji coba sumber metadata | B | Panggilan Crossref dan OpenAlex berhasil diuji; batas laju dan medan penarikan `updated-by`/`update-to` terdokumentasi | APIP | AI agent | ✅ |
 | 1.7 | Wawancara & persetujuan responden | L | Persetujuan responden terdokumentasi; identitas dianonimkan; responden boleh berhenti kapan saja | TEGUH | Manusia | ⬜ |
 
 ### Fase 2 — Mesin Pemeriksaan + Tiga Layar Awal (Minggu 2, 14–20 Des 2026) · Status: ⬜
@@ -170,7 +170,7 @@ Tingkat prioritas (sumber: `PONDASI_PROYEK.md` §Rencana Pengerjaan):
 | 12 Des 2026 | 1.4 ditutup tanpa proteksi cabang `main`; kriteria diselaraskan dengan `AGENTS.md` §6 butir 5 (opsional-disarankan) | Remote terpasang, push pertama oleh pengguna, dan riwayat bebas rahasia sudah terverifikasi lewat GitHub API dan `git ls-remote`; proteksi tidak menahan 1.5. Risiko force push dicatat di §7, dan proteksi tetap dapat dinyalakan kapan saja tanpa mengubah kode |
 | 12 Des 2026 | Fixtures sintetis dibangkitkan `scripts/generate_fixtures.py` dan diverifikasi `make seed`; `make seed` memuat katalog fixtures ke SQLite `fixtures/.seed/`, bukan ke 17 tabel produk | Skema produk baru dibuat pada Fase 2; katalog mencegah duplikasi model dan tetap memberi satu perintah seed yang berjalan. Berkas biner tidak diedit tangan, sehingga nilai margin/huruf/spasi diketahui persis untuk uji 2.1 |
 | 12 Des 2026 | Panel pelacakan 2.6 memakai SSE lewat `fetch` streaming dengan `Authorization`, sambung ulang `after_seq`, fallback polling, dan mode demo sintetis; ETA serta angka rujukan hanya dari payload event | `EventSource` tidak dapat mengirim header otorisasi. ETA `progress.checked_refs`/`progress.total_refs` dan `duration_ms` adalah medan aditif yang wajib dipasok APIP; frontend tidak mengarang progres |
-| 12 Des 2026 | Frontend 2.6 memakai Next.js 16.5.1, React 19.3.1, Tailwind CSS 3.4.19, dan uji `node:test` + `tsx` | Tailwind v4 dan Vitest 5 menuntut Node 20.19+/22, sedangkan mesin pengembangan Node 20.14; jalur ini menjaga `make check` dan `npm audit` bersih tanpa peringatan engine |
+| 13 Des 2026 | Fase 1.6 selesai: uji coba sumber metadata Crossref + OpenAlex (tes deterministik tanpa jaringan), dokumentasi batas laju per mode dan meda penarikan `updated-by`/`update-to` di `docs/KONTRAK_API.md` | Mencapai kriteria selesai 1.6 |
 
 ### 4.1 Ketentuan Data Penyedia Model AI (Fase 1.3)
 

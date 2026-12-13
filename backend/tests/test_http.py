@@ -1,0 +1,136 @@
+"""Uji klien HTTP dasar: coba ulang, Retry-After, timeout, anggaran harian."""
+
+from __future__ import annotations
+
+import httpx
+import pytest
+from conftest import mock_client
+
+from app.services.http import (
+    UPSTREAM_RATE_LIMITED,
+    UPSTREAM_TIMEOUT,
+    UpstreamError,
+    request_json,
+)
+
+
+async def test_retries_rate_limit_then_succeeds():
+    calls: list[httpx.Request] = []
+    sleeps: list[float] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request)
+        if len(calls) < 3:
+            return httpx.Response(429, json={"status": "error"})
+        return httpx.Response(200, json={"status": "ok"})
+
+    async def fake_sleep(seconds: float) -> None:
+        sleeps.append(seconds)
+
+    async with mock_client(handler) as client:
+        result = await request_json(
+            client,
+            "https://contoh.test/works",
+            sleep=fake_sleep,
+            jitter=False,
+        )
+
+    assert result.status == 200
+    assert result.attempts == 3
+    assert len(calls) == 3
+    assert sleeps == [1.0, 3.0]
+
+
+async def test_honors_retry_after_header():
+    calls: list[httpx.Request] = []
+    sleeps: list[float] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request)
+        if len(calls) == 1:
+            return httpx.Response(429, headers={"Retry-After": "2"}, json={})
+        return httpx.Response(200, json={"status": "ok"})
+
+    async def fake_sleep(seconds: float) -> None:
+        sleeps.append(seconds)
+
+    async with mock_client(handler) as client:
+        await request_json(
+            client,
+            "https://contoh.test/works",
+            sleep=fake_sleep,
+            jitter=False,
+        )
+
+    assert sleeps == [2.0]
+
+
+async def test_timeout_raises_typed_error_after_retries():
+    calls: list[httpx.Request] = []
+    sleeps: list[float] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request)
+        raise httpx.ReadTimeout("habis waktu", request=request)
+
+    async def fake_sleep(seconds: float) -> None:
+        sleeps.append(seconds)
+
+    async with mock_client(handler) as client:
+        with pytest.raises(UpstreamError) as caught:
+            await request_json(
+                client,
+                "https://contoh.test/works",
+                sleep=fake_sleep,
+                jitter=False,
+            )
+
+    assert caught.value.code == UPSTREAM_TIMEOUT
+    assert caught.value.retryable is True
+    assert len(calls) == 3
+    assert sleeps == [1.0, 3.0]
+
+
+async def test_daily_budget_is_not_retried():
+    calls: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request)
+        return httpx.Response(429, json={"reason": "daily_budget"})
+
+    async with mock_client(handler) as client:
+        with pytest.raises(UpstreamError) as caught:
+            await request_json(
+                client,
+                "https://contoh.test/works",
+                stop_on_daily_budget=True,
+                sleep=_no_sleep,
+                jitter=False,
+            )
+
+    assert caught.value.code == UPSTREAM_RATE_LIMITED
+    assert caught.value.retryable is False
+    assert len(calls) == 1
+
+
+async def test_client_error_is_returned_without_retry():
+    calls: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request)
+        return httpx.Response(404, json={"status": "error"})
+
+    async with mock_client(handler) as client:
+        result = await request_json(
+            client,
+            "https://contoh.test/works",
+            sleep=_no_sleep,
+            jitter=False,
+        )
+
+    assert result.status == 404
+    assert len(calls) == 1
+
+
+async def _no_sleep(seconds: float) -> None:
+    return None

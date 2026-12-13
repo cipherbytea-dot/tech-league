@@ -1667,6 +1667,14 @@ Keluaran:
 }
 ```
 
+#### Batas laju
+
+Crossref membedakan batas laju antara kueri tunggal per DOI dan pencarian bibliografis. Klien memakai antrean terpisah: DOI konkurensi 2, pencarian konkurensi 1, serta header `User-Agent` dengan `CROSSREF_MAILTO`. OpenAlex mengirim `mailto=OPENALEX_MAILTO` dan kunci API opsional. Kedua klien mencoba ulang 429/5xx (backoff 1 detik lalu 3 detik + jitter), menghormati `Retry-After`, dan berhenti mencoba ulang bila anggaran harian habis (`stop_on_daily_budget`). Cache simpan hasil 7 hari per kueri ternormalisasi; `force_refresh=true` melewati cache (dipakai pemantauan pascapengajuan). DOI yang tidak ditemukan tidak di-cache agar pendaftaran baru tidak tersembunyi selama 7 hari.
+
+#### Meda penarikan (`updated-by` / `update-to`)
+
+Periksa `update-to` dengan `type = "retraction"` dan `updated-by`/`update-to` terkait. Bila ada penanda penarikan, `is_retracted: true` dan `notice_doi` diisi. Artikel ditarik **tidak** diperlakukan sebagai tidak ditemukan.
+
 ### 6.9 `query_doaj`
 
 | Atribut | Nilai |
