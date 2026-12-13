@@ -107,6 +107,26 @@ export interface ProjectDetail extends Project {
   documents: DocumentSummary[];
 }
 
+export type ProjectListItem = Pick<
+  Project,
+  | "id"
+  | "title"
+  | "scheme_code"
+  | "scheme_name"
+  | "institution"
+  | "status"
+  | "deadline_at"
+  | "deadline_label"
+  | "days_remaining_wib"
+  | "penggugur_open"
+  | "catatan_open"
+  | "readiness_score"
+  | "latest_run_id"
+  | "created_at"
+>;
+
+export type ProjectList = Paginated<ProjectListItem>;
+
 export interface Readiness {
   project_id: string;
   latest_run_id: string | null;

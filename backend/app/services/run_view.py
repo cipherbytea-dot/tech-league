@@ -59,7 +59,7 @@ def deadline_label(deadline_at: datetime) -> str:
     """Label tenggat berbahasa Indonesia dalam WIB."""
     local = as_utc(deadline_at).astimezone(WIB)
     month = MONTHS[local.month - 1]
-    return f"{local.day} {month} {local.year}, {local.hour:02d}.{local.minute:02d} WIB"
+    return f"{local.day:02d} {month} {local.year}, {local.hour:02d}.{local.minute:02d} WIB"
 
 
 def run_payload(run: Run) -> dict[str, Any]:
@@ -113,6 +113,26 @@ async def build_project_payload(
         if user is not None:
             reviewer = {"id": str(user.id), "full_name": user.full_name}
 
+    payload = project_summary(project, run, now=current)
+    payload.update(
+        {
+            "reviewer": reviewer,
+            "data_consent_at": to_iso_z(project.data_consent_at),
+            "retention_expires_at": to_iso_z(project.retention_expires_at),
+            "documents": [],
+        }
+    )
+    return payload
+
+
+def project_summary(
+    project: Project,
+    run: Run | None,
+    *,
+    now: datetime | None = None,
+) -> dict[str, Any]:
+    """Ringkasan proyek untuk satu baris daftar Beranda."""
+    current = now or datetime.now(UTC)
     return {
         "id": str(project.id),
         "title": project.title,
@@ -127,11 +147,7 @@ async def build_project_payload(
         "catatan_open": run.catatan_open if run else 0,
         "readiness_score": run.readiness_score if run else None,
         "latest_run_id": str(run.id) if run else None,
-        "reviewer": reviewer,
-        "data_consent_at": to_iso_z(project.data_consent_at),
-        "retention_expires_at": to_iso_z(project.retention_expires_at),
         "created_at": to_iso_z(project.created_at),
-        "documents": [],
     }
 
 

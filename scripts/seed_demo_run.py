@@ -78,12 +78,96 @@ async def upsert_user(
     return user
 
 
+EXTRA_PROJECTS = (
+    {
+        "key": "terapan",
+        "title": "Optimalisasi Rantai Pasok Pangan Lokal di Wilayah Pesisir Jawa Barat",
+        "scheme_code": "PT-2026",
+        "scheme_name": "Penelitian Terapan 2026",
+        "deadline_days": 26,
+        "status": ProjectStatus.AWAITING_REVIEW,
+        "penggugur_open": 0,
+        "catatan_open": 2,
+        "readiness_score": 90,
+    },
+    {
+        "key": "pascasarjana",
+        "title": "Model Prediksi Risiko Banjir Rob Menggunakan Citra Satelit Terbuka",
+        "scheme_code": "PPS-2026",
+        "scheme_name": "Penelitian Pascasarjana 2026",
+        "deadline_days": 26,
+        "status": ProjectStatus.NEEDS_REVISION,
+        "penggugur_open": 1,
+        "catatan_open": 4,
+        "readiness_score": 80,
+    },
+    {
+        "key": "dasar",
+        "title": "Pemetaan Keragaman Hayati Mangrove Berbasis Analisis Akustik",
+        "scheme_code": "PD-2026",
+        "scheme_name": "Penelitian Dasar 2026",
+        "deadline_days": -11,
+        "status": ProjectStatus.SUBMITTED,
+        "penggugur_open": 0,
+        "catatan_open": 0,
+        "readiness_score": 100,
+    },
+)
+
+
+async def upsert_extra_projects(
+    session: AsyncSession,
+    owner: User,
+    reviewer: User,
+    now: datetime,
+) -> int:
+    """Proyek demo dengan status berbeda agar Beranda punya semua varian."""
+    for item in EXTRA_PROJECTS:
+        project_id = demo_id(f"project:{item['key']}")
+        project = await session.get(Project, project_id)
+        if project is None:
+            project = Project(id=project_id, owner_id=owner.id)
+            session.add(project)
+        project.reviewer_id = reviewer.id
+        project.title = item["title"]
+        project.scheme_code = item["scheme_code"]
+        project.scheme_name = item["scheme_name"]
+        project.institution = "Universitas Contoh"
+        project.deadline_at = deadline_after_days(now, item["deadline_days"])
+        project.status = item["status"]
+        project.goal = "Periksa proposal demo terhadap panduan skema."
+        project.data_consent_at = now - timedelta(days=2)
+        project.retention_expires_at = now + timedelta(days=5)
+        project.created_at = now - timedelta(days=2)
+        project.updated_at = now - timedelta(days=1)
+
+        run_id = demo_id(f"run:{item['key']}-01")
+        run = await session.get(Run, run_id)
+        if run is None:
+            run = Run(
+                id=run_id,
+                project_id=project_id,
+                created_by=owner.id,
+                goal=project.goal,
+            )
+            session.add(run)
+        run.goal = project.goal
+        await session.execute(delete(Run).where(Run.project_id == project_id, Run.id != run_id))
+        run.status = RunStatus.COMPLETED
+        run.plan = []
+        run.penggugur_open = item["penggugur_open"]
+        run.catatan_open = item["catatan_open"]
+        run.readiness_score = item["readiness_score"]
+        run.created_at = now - timedelta(days=1)
+        run.started_at = now - timedelta(days=1)
+        run.finished_at = now - timedelta(hours=23)
+    return len(EXTRA_PROJECTS)
+
+
 async def seed() -> None:
     settings = load_settings()
     if not settings.demo_password:
-        raise SystemExit(
-            "DEMO_PASSWORD belum diisi di backend/.env. Isi dulu, lalu ulangi."
-        )
+        raise SystemExit("DEMO_PASSWORD belum diisi di backend/.env. Isi dulu, lalu ulangi.")
     if len(settings.demo_password) < 8:
         raise SystemExit("DEMO_PASSWORD minimal 8 karakter.")
 
@@ -132,8 +216,15 @@ async def seed() -> None:
         run_id = SEED_RUN_ID
         run = await session.get(Run, run_id)
         if run is None:
-            run = Run(id=run_id, project_id=project_id, created_by=pengusul.id)
+            run = Run(
+                id=run_id,
+                project_id=project_id,
+                created_by=pengusul.id,
+                goal=fixture["project"]["goal"],
+            )
             session.add(run)
+        run.goal = fixture["project"]["goal"]
+        await session.execute(delete(Run).where(Run.project_id == project_id, Run.id != run_id))
         run.ruleset_id = None
         run.goal = fixture["project"]["goal"]
         run.status = RunStatus(fixture["run"]["status"])
@@ -149,7 +240,6 @@ async def seed() -> None:
 
         await session.flush()
         await session.execute(delete(RunEvent).where(RunEvent.run_id == run_id))
-
         created_at = run.started_at
         for index, item in enumerate(fixture["events"], start=1):
             validate_event(
@@ -171,8 +261,9 @@ async def seed() -> None:
                 )
             )
 
+        extra_count = await upsert_extra_projects(session, pengusul, peninjau, now)
         await session.commit()
-        print(f"Proyek demo : {project_id}")
+        print(f"Proyek demo : {project_id} (+{extra_count} varian status)")
         print(f"Run demo    : {run_id}")
         print(f"Event       : {len(fixture['events'])}")
         print(f"Login       : {PENGUSUL_EMAIL} / DEMO_PASSWORD")

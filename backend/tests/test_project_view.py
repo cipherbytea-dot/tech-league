@@ -29,6 +29,7 @@ def test_tenggat_lewat_menghasilkan_nol_atau_negatif() -> None:
 
 def test_label_tenggat_dalam_wib() -> None:
     assert deadline_label(DEADLINE) == "26 Des 2026, 23.59 WIB"
+    assert deadline_label(datetime(2027, 1, 8, 16, 59, tzinfo=UTC)) == ("08 Jan 2027, 23.59 WIB")
 
 
 def test_skor_kesiapan_dijepit() -> None:

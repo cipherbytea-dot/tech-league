@@ -150,3 +150,12 @@ export function IconDownload(props: IconProps) {
     </IconBase>
   );
 }
+
+export function IconSearch(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <circle cx="11" cy="11" r="6" />
+      <path d="m16 16 4 4" />
+    </IconBase>
+  );
+}

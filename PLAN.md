@@ -83,11 +83,13 @@ Distribusi: **24 subfase dikerjakan AI agent · 3 campuran (1.1, 4.6, 4.7) · 8 
 | 2.4 | Lintas-cek sitasi dua arah | B | `crosscheck_citations` menghasilkan dua daftar (kutipan tanpa pustaka, pustaka tanpa kutipan); terdeteksi seluruhnya pada 20 entri uji; deterministik | APIP | AI agent | ✅ |
 | 2.5 | Pemeriksaan konsistensi angka | B | `check_numbers` mendeteksi seluruhnya pada 5 draf uji (anggaran, durasi, anggota, kecocokan judul) | APIP | AI agent | ✅ |
 | 2.6 | Panel pelacakan agen | F | Rencana kerja dan jejak pemanggilan alat terlihat di layar Ruang Kerja | APIP + TEGUH | AI agent | ✅ |
-| 2.7 | Frontend: Beranda | F | Layar sesuai `referensi-ui/`: daftar proyek, skor kesiapan, tenggat | TEGUH | AI agent | ⬜ |
+| 2.7 | Frontend: Beranda | F | Layar sesuai `referensi-ui/`: daftar proyek, skor kesiapan, tenggat | TEGUH | AI agent | ✅ |
 | 2.8 | Frontend: Buat Proyek | F | Unggah dua berkas + kotak persetujuan data eksplisit (tidak tercentang otomatis) sesuai `referensi-ui/` | TEGUH | AI agent | ⬜ |
 | 2.9 | Frontend: Ruang Kerja | F | Temuan dengan halaman bukti dan label keyakinan; rantai fallback terlihat; sesuai `referensi-ui/` | TEGUH | AI agent | ⬜ |
 
 > 2.6: panel frontend (Ruang Kerja, layar pelacakan, strip rencana, jejak alat, SSE + fallback polling, mode demo) sudah di `main`; sisi backend (FastAPI, tabel `runs`/`run_events`, `GET /runs/{id}`, daftar + SSE event, cancel, proyek, meta alat, seed demo) selesai dengan kontrak 1.0.5. Uji asap panel live lolos 13 Des 2026 atas pengamatan APIP: proyek, run, strip rencana, jejak alat, progres/ETA, dan banner Gerbang 1 tampil dari API sungguhan dengan `NEXT_PUBLIC_TRACKING_DEMO=0`. Status ✅ menunggu merge PR #7.
+>
+> 2.7: Beranda `Proposal Saya` menggantikan halaman perkenalan, dengan kartu ringkasan, filter status, pencarian judul/skema, tabel proyek, kondisi kosong, dan mode demo. Backend menambah `GET /projects` per peran serta seed empat proyek lintas status; kontrak naik ke 1.0.8 (aditif). Ringkasan referensi sengaja ditunda sampai Fase 3 dan tampil sebagai "Belum diperiksa". Status ✅ menunggu tinjauan visual TEGUH dan merge PR.
 
 ### Fase 3 — Mesin Verifikasi Referensi + Dua Layar Persetujuan (Minggu 3, 21–27 Des 2026) · Status: ⬜
 
