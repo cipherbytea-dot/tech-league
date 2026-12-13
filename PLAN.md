@@ -233,7 +233,7 @@ Diperbarui agent setiap kali push menyentuh sebuah fase. Prosedur push dan check
 | Fase 2 (pengukuran format PDF, 2.2) | `feat/ukur-format-pdf-2-2` (PR #5) | `c58662c` (merge) | 13 Des 2026 | ✅ tersinkron (PR #5 merge) | — |
 | Fase 2 (pustaka aturan, 2.3) | `feat/pustaka-aturan-2-3` (PR #10) | `76acc82` (merge) | 13 Des 2026 | ✅ tersinkron (PR #10 merge) | — |
 | Fase 2 (pemeriksaan inti, 2.4–2.5) | `feat/pemeriksaan-sitasi-angka-2-4-2-5` (PR #12) | `4932152` (merge) | 13 Des 2026 | ✅ tersinkron (PR #12 merge) | — |
-| Fase 2 (perbaikan uji determinisme sitasi) | `fix/uji-determinisme-sitasi` | `920e873` | 13 Des 2026 | ✅ cabang tersinkron; menunggu PR | Buat PR dari tautan GitHub, minta tinjauan APIP |
+| Fase 2 (perbaikan uji determinisme sitasi) | `fix/uji-determinisme-sitasi` (PR #13) | `c5c13c0` (merge) | 13 Des 2026 | ✅ tersinkron (PR #13 merge) | — |
 | Fase 3 (verifikasi referensi) | — | — | — | ⬜ | — |
 | Fase 4 (perbaikan + deployment) | — | — | — | ⬜ | — |
 
