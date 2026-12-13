@@ -4,11 +4,11 @@ Kontrak teknis antara backend, agen, dan frontend: skema basis data, kontrak ant
 
 | Atribut | Nilai |
 |---|---|
-| Versi kontrak | 1.0.4 |
+| Versi kontrak | 1.0.6 |
 | Tanggal | 13 Desember 2026 |
-| Subfase PLAN | 1.2–1.3, 2.1–2.2 (Fase 1–2) |
+| Subfase PLAN | 1.2–1.3, 2.1–2.3 (Fase 1–2) |
 | Pemilik | APIP (backend/agen) + TEGUH (frontend), sesuai `PLAN.md` §2 |
-| Status | ✅ Disetujui APIP dan TEGUH (1.0.0); 1.0.1–1.0.4 berisi perbaikan non-breaking. 1.0.4 memerinci hasil `measure_format` PDF dan wajib diberitahukan ke TEGUH |
+| Status | ✅ Disetujui APIP dan TEGUH (1.0.0); 1.0.1–1.0.5 berisi perbaikan non-breaking. 1.0.6 menambah rincian pustaka aturan 2.3 dan menunggu tinjauan APIP/TEGUH |
 | Sumber aturan | `AGENTS.md`, `PLAN.md`, `PONDASI_PROYEK.md`, `DESIGN.md` |
 
 **Sifat dokumen.** Dokumen ini normatif untuk penamaan, enum, bentuk payload, dan semantik. Detail implementasi internal (struktur kelas, ORM, antrean) tidak mengikat. Selama `docs/KONTRAK_API.md` belum berubah, frontend dan backend wajib mengikuti dokumen ini.
@@ -326,9 +326,10 @@ Indeks: `(project_id, kind)`, `(project_id, created_at)`. Unik: `(project_id, ki
 | `source_document_id` | uuid | FK `documents.id`, null |
 | `status` | enum `ruleset_status` | default `draft` |
 | `extraction_strategy` | enum `extraction_strategy` | not null |
+| `warnings` | jsonb | not null, default `[]`; peringatan baris ekstraksi yang dilewati |
 | `created_at`, `updated_at` | timestamptz | not null |
 
-Unik: `(scheme_code, institution, year, version)`.
+Unik: `(scheme_code, institution, year, version)`. Unik parsial: satu baris `active` per `(scheme_code, institution, year)`. Pencocokan `scheme_code` dan `institution` persis (peka huruf besar-kecil); pengirim wajib memakai ejaan yang sama.
 
 #### `rules`
 
@@ -551,6 +552,7 @@ Token asli hanya dikembalikan sekali saat pembuatan. Tidak pernah disimpan dalam
 
 - `users.email` unik (disimpan huruf kecil).
 - `documents` unik `(project_id, kind, version_label)` bila label tidak null.
+- `rulesets` parsial unik untuk versi aktif: `UNIQUE (scheme_code, institution, year) WHERE status = 'active'`; `force_refresh` mengarsipkan versi lama sebelum menyimpan versi aktif baru.
 - `runs` parsial unik untuk status aktif per proyek: `UNIQUE (project_id) WHERE status IN ('queued','running','awaiting_gate1','awaiting_gate2')`.
 - `findings` dan `approvals` memakai `ON DELETE CASCADE` agar jejak ikut terhapus saat proyek dihapus.
 - `references.run_id` dan `rulesets.source_document_id` memakai `ON DELETE SET NULL`; `revisions.base_document_id`/`output_document_id` memakai `ON DELETE CASCADE` agar penghapusan proyek tidak terblokir.
@@ -679,7 +681,7 @@ Untuk panel pelacakan agen. Tanpa autentikasi, cache 1 jam.
 
 #### `GET /rulesets`
 
-Query: `scheme_code`, `institution`, `year` (semua opsional). Hanya ruleset berstatus `active` yang dikembalikan ke pengusul; `draft` disembunyikan.
+Memerlukan Bearer. Query: `scheme_code`, `institution`, `year` (semua opsional), `limit` (default 20, maksimum 100), `offset`. Urutan `year` menurun, lalu `scheme_code`, lalu `version` menurun. Hanya ruleset berstatus `active` yang dikembalikan; `draft` dan `archived` disembunyikan dari semua peran.
 
 ```json
 { "items": [ { "id": "…", "scheme_code": "PDP-2026", "name": "Penelitian Dosen Pemula 2026", "institution": "Kemendikbudristek", "year": 2026, "version": 1, "rule_count": 24 } ], "total": 1, "limit": 20, "offset": 0 }
@@ -1515,17 +1517,28 @@ Keluaran:
     "cache_hit": true
   },
   "rules": [ "Rule" ],
-  "needs_human_review": false
+  "needs_human_review": false,
+  "warnings": []
 }
 ```
 
 Urutan strategi:
 
-1. `library` — ruleset aktif sudah ada untuk kombinasi skema/lembaga/tahun.
-2. `cached` — ruleset tersimpan dari run sebelumnya.
+1. `library` — ruleset aktif sudah ada untuk kombinasi skema/lembaga/tahun dan tidak berasal dari dokumen panduan.
+2. `cached` — ruleset tersimpan dari run sebelumnya, termasuk hasil ekstraksi panduan; `cache_hit=true`.
 3. `structured` — panduan memuat tabel aturan yang dapat diparsing deterministik.
 4. `model` — ekstraksi dengan `ReasoningProvider`; hasil berstatus `draft` dan `needs_human_review: true`.
 5. `manual_pending` — tidak ada panduan dan model tidak tersedia; kembalikan `ok:false` dengan `RULESET_NOT_FOUND`.
+
+Aturan cache dan versi:
+
+- Pencarian cache memakai `scheme_code + institution + year`. Ruleset berstatus `archived` tidak dipakai; versi `active` didahulukan dari `draft`.
+- `cache_hit=true` dan `meta.cached=true` bila ruleset non-arsip ditemukan tanpa `force_refresh`. Panduan tidak dibaca ulang. `warnings` tersimpan ikut dikembalikan.
+- `force_refresh=true` mengekstraksi ulang lalu menyimpan `version` tertinggi + 1. Versi lama diarsipkan hanya bila hasil baru langsung `active`; hasil `model` yang `draft` tidak mengarsipkan pustaka aktif, sehingga pustaka lama tetap dipakai sampai pengganti ditinjau.
+- `structured` hanya menerima tabel dengan kolom `Kode`, `Ketentuan`, `Kategori`, `Metode`, `Severity`, dan `Params`. `Params` wajib objek JSON. Baris rusak atau duplikat dilewati dan dilaporkan pada `warnings`, bukan ditebak.
+- Bila panduan tidak memuat tabel dan provider tidak tersedia, hasilnya `RULESET_NOT_FOUND`. Bila provider tersedia, hasil `model` disimpan sebagai `draft` dan tidak pernah otomatis menjadi `active`.
+- `guide_page` diisi nomor halaman tabel untuk PDF; untuk DOCX boleh `null`.
+- Nama ruleset dibentuk `Pustaka Aturan {scheme_code} {year}` karena input alat tidak memuat nama skema.
 
 ### 6.4 `check_compliance`
 
@@ -2085,6 +2098,7 @@ GET  /revisions/{id}/diff              → changes
 | 1.0.3 | 13 Des 2026 | Medan aditif hasil `measure_format` DOCX: `sections[].typography`, `runs[].section_index`, aturan nilai dominan, pembulatan, `lineRule` non-auto, dan bentuk `page_numbers` saat tidak ada | APIP |
 | 1.0.4 | 13 Des 2026 | Perincian hasil `measure_format` PDF: pembentukan bagian dari ukuran halaman, batas margin dari kotak teks, arti `paragraph_index`, deteksi nomor halaman, dan urutan peringatan | APIP |
 | 1.0.5 | 13 Des 2026 | Medan payload aditif panel pelacakan 2.6 disetujui: `plan.status`, `tool_call`/`tool_result.duration_ms`, `progress.checked_refs`/`total_refs`, `eta_seconds`, `gate`; ditambah aturan urutan panggilan alat, paginasi event, `after_seq` menang atas `Last-Event-ID`, batas payload 4 KB dan pesan 300 karakter, serta perintah seed demo | APIP |
+| 1.0.6 | 13 Des 2026 | Rincian pustaka aturan 2.3: arti `library`/`cached`, pencarian cache per skema/lembaga/tahun, `force_refresh` menaikkan versi dan mengarsipkan versi lama, bentuk tabel `structured`, aturan `model` selalu `draft`, medan aditif `warnings`, nama ruleset, serta autentikasi/paginasi `GET /rulesets` | APIP (draf agent, menunggu tinjauan) |
 
 | Peran | Nama | Status | Tanggal |
 |---|---|---|---|
