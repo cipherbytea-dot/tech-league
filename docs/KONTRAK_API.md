@@ -4,11 +4,11 @@ Kontrak teknis antara backend, agen, dan frontend: skema basis data, kontrak ant
 
 | Atribut | Nilai |
 |---|---|
-| Versi kontrak | 1.0.6 |
+| Versi kontrak | 1.0.7 |
 | Tanggal | 13 Desember 2026 |
-| Subfase PLAN | 1.2–1.3, 2.1–2.3 (Fase 1–2) |
+| Subfase PLAN | 1.2–1.3, 2.1–2.5 (Fase 1–2) |
 | Pemilik | APIP (backend/agen) + TEGUH (frontend), sesuai `PLAN.md` §2 |
-| Status | ✅ Disetujui APIP dan TEGUH (1.0.0); 1.0.1–1.0.5 berisi perbaikan non-breaking. 1.0.6 menambah rincian pustaka aturan 2.3 dan menunggu tinjauan APIP/TEGUH |
+| Status | ✅ Disetujui APIP dan TEGUH (1.0.0); 1.0.1–1.0.5 berisi perbaikan non-breaking. 1.0.6–1.0.7 menambah rincian pustaka aturan 2.3 serta pemeriksaan sitasi/angka 2.4–2.5 dan menunggu tinjauan APIP/TEGUH |
 | Sumber aturan | `AGENTS.md`, `PLAN.md`, `PONDASI_PROYEK.md`, `DESIGN.md` |
 
 **Sifat dokumen.** Dokumen ini normatif untuk penamaan, enum, bentuk payload, dan semantik. Detail implementasi internal (struktur kelas, ORM, antrean) tidak mengikat. Selama `docs/KONTRAK_API.md` belum berubah, frontend dan backend wajib mengikuti dokumen ini.
@@ -1599,10 +1599,16 @@ Keluaran:
 }
 ```
 
-- Gaya `apa`: pola `(Nama, Tahun)` dan `Nama (Tahun)`.
-- Gaya `ieee`: pola `[n]` dan `[n, m]`.
-- Pencocokan memakai `rapidfuzz` `token_set_ratio`; ambang `90`.
-- Hasil deterministik: urutan masukan dipertahankan; tanpa nilai acak.
+- Gaya `apa`: pola `(Nama, Tahun)` dan `Nama (Tahun)`. Satu kelompok tanda kurung dapat memuat beberapa kutipan yang dipisah `;`.
+- Gaya `ieee`: pola `[n]` dan `[n, m]`; rentang `[2-4]` diperluas menjadi setiap nomor. Satu nomor menghasilkan satu entri `citations`.
+- Gaya `auto`: hitung kemunculan kutipan APA dan nomor IEEE di badan; IEEE dipilih hanya bila jumlah nomor lebih banyak, selain itu APA. Seri dimenangkan APA.
+- Bagian pustaka dimulai dari heading `Daftar Pustaka`, `Daftar Rujukan`, `Referensi`, `Reference(s)`, atau `Bibliography` (peka huruf besar/kecil, boleh berakhiran `:`). Tanpa heading, `bibliography` kosong dan seluruh kutipan menjadi `unmatched_citations`.
+- Hanya blok sebelum heading yang dipindai sebagai kutipan. Setiap blok setelah heading dianggap satu entri pustaka.
+- Pencocokan APA memakai `rapidfuzz` `token_set_ratio` pada bentuk ternormalisasi `nama-keluarga-pertama tahun` (huruf kecil). Ambang `90`, inklusif. Tahun kutipan dan tahun rujukan wajib sama; skor hanya membandingkan nama. Bila beberapa rujukan memiliki skor sama, indeks rujukan terkecil dipilih.
+- Pencocokan IEEE memakai label `[n]` pada awal entri pustaka dan bernilai `100` tanpa fuzzy. Nomor tanpa entri menjadi `unmatched_citations`; entri tanpa nomor menjadi `uncited_references`.
+- `citations[].index` dan `bibliography[].index` 0-based menurut urutan kemunculan. `matched[].score` bilangan bulat 0–100.
+- Pada DOCX, `page` bernilai `null` dan `paragraph_index` adalah indeks paragraf badan 0-based. Pada PDF, `page` adalah nomor halaman 1-based dan `paragraph_index` adalah indeks baris teks 0-based.
+- Hasil deterministik: urutan masukan dipertahankan; tanpa nilai acak. Amplop alat menambahkan `document_id` dan `format` (`docx`/`pdf`) secara aditif.
 
 ### 6.6 `check_numbers`
 
@@ -1620,6 +1626,7 @@ Keluaran:
 {
   "extracted": {
     "budget_total": 48500000,
+    "budget_itemized_total": 48500000,
     "budget_ceiling": 50000000,
     "duration_months": 10,
     "duration_limit_months": 12,
@@ -1633,8 +1640,15 @@ Keluaran:
 }
 ```
 
-- Angka rupiah diparse dari pola `Rp`, titik ribuan, dan kata "juta".
-- Perbandingan judul memakai `rapidfuzz` dengan ambang `85`; selisih di bawah ambang menjadi `catatan`, bukan `penggugur`.
+- Batas diambil dari aturan ruleset aktif: `MAX_BUDGET` (`params.max_idr` atau `max`), `DURATION_MONTHS` (`params.months`), `MAX_TEAM_MEMBERS` (`params.max_members` atau `max`), dan `MIN_TEAM_MEMBERS` (`params.min_members` atau `min`) bila ada. Kode lain diabaikan.
+- Angka rupiah diparse dari pola `Rp`, titik ribuan, koma desimal, dan kata "juta"/"miliar". Contoh: `Rp50.000.000`, `Rp 50.000.000,00`, `Rp50 juta`, `Rp1,5 juta`.
+- `budget_total` adalah total yang diklaim (paragraf memuat "total anggaran", "anggaran yang diajukan", atau "total usulan"). `budget_itemized_total` adalah jumlah baris rincian bernomor format `Label: Rp…`. Medan `budget_itemized_total` bersifat aditif.
+- `duration_months` adalah kemunculan durasi pertama; seluruh kemunculan `n bulan`/`n bln` dibandingkan. Durasi berbeda antarbagian menjadi `DURATION_INCONSISTENT`; nilai terpanjang di atas `duration_limit_months` menjadi `DURATION_OVER_LIMIT`. Aturan yang menuntut durasi tepat harus dinyatakan sebagai aturan terpisah, bukan ditebak dari `duration_limit_months`.
+- `member_count` dibaca dari pola "tim terdiri atas n orang", "jumlah anggota tim n orang", atau "anggota tim sebanyak n orang". Nilai di luar rentang `member_min`–`member_max` menjadi `MEMBER_COUNT_OUT_OF_RANGE`.
+- Judul dikenali dari label eksplisit: `Judul:` (sampul), `Judul Penelitian:` (abstrak), dan `Judul Usulan:`/`Judul Lampiran:` (lampiran). Bila label sampul tidak ada, paragraf pertama non-kosong dipakai sebagai sampul. Perbandingan memakai `rapidfuzz` `token_set_ratio` setelah huruf kecil dan tanda baca dinormalkan.
+- Selisih judul di bawah ambang `85` menjadi `catatan`, bukan `penggugur`. Hanya pasangan terburuk yang dilaporkan agar satu masalah tidak berulang.
+- Setiap `mismatches[]` memuat `code`, `field`, `expected`, `actual`, `severity`, dan `paragraph_index`.
+- Setiap `findings[]` memakai bentuk `FindingDraft` dengan `confidence: pasti`. `evidence.guide_page` diisi halaman aturan terkait; untuk `TITLE_MISMATCH` nilainya `null` karena tidak berasal dari tabel aturan. DOCX memakai `draft_page: null` dan `draft_locator`; PDF memakai nomor halaman.
 - Nilai yang tidak ditemukan dilaporkan `null` dan tidak menghasilkan temuan.
 
 ### 6.7 `query_crossref`
@@ -2099,10 +2113,11 @@ GET  /revisions/{id}/diff              → changes
 | 1.0.4 | 13 Des 2026 | Perincian hasil `measure_format` PDF: pembentukan bagian dari ukuran halaman, batas margin dari kotak teks, arti `paragraph_index`, deteksi nomor halaman, dan urutan peringatan | APIP |
 | 1.0.5 | 13 Des 2026 | Medan payload aditif panel pelacakan 2.6 disetujui: `plan.status`, `tool_call`/`tool_result.duration_ms`, `progress.checked_refs`/`total_refs`, `eta_seconds`, `gate`; ditambah aturan urutan panggilan alat, paginasi event, `after_seq` menang atas `Last-Event-ID`, batas payload 4 KB dan pesan 300 karakter, serta perintah seed demo | APIP |
 | 1.0.6 | 13 Des 2026 | Rincian pustaka aturan 2.3: arti `library`/`cached`, pencarian cache per skema/lembaga/tahun, `force_refresh` menaikkan versi dan mengarsipkan versi lama, bentuk tabel `structured`, aturan `model` selalu `draft`, medan aditif `warnings`, nama ruleset, serta autentikasi/paginasi `GET /rulesets` | APIP (draf agent, menunggu tinjauan) |
+| 1.0.7 | 13 Des 2026 | Rincian pemeriksaan 2.4–2.5: pola sitasi APA/IEEE dan `auto`, heading pustaka, normalisasi dan ambang 90, arti indeks/halaman/paragraf, pemetaan kode aturan ke batas angka, `budget_itemized_total`, deteksi durasi/anggota/judul, bentuk `mismatches`, serta bukti temuan | APIP (draf agent, menunggu tinjauan) |
 
 | Peran | Nama | Status | Tanggal |
 |---|---|---|---|
 | Backend/agen | APIP | ✅ Menyetujui draf 1.0.0–1.0.5 | 13 Des 2026 |
-| Frontend | TEGUH | ✅ Menyetujui draf 1.0.0; 1.0.1–1.0.5 hanya menambah dan memperjelas, tidak memutus kompatibilitas (1.0.2–1.0.5 belum diberitahukan) | 13 Des 2026 |
+| Frontend | TEGUH | ✅ Menyetujui draf 1.0.0; 1.0.1–1.0.5 hanya menambah dan memperjelas, tidak memutus kompatibilitas (1.0.2–1.0.7 belum diberitahukan) | 13 Des 2026 |
 
 **Catatan pembuka untuk frontend.** Kerangka tipe TypeScript boleh diturunkan dari §3 (enum), §5 (endpoint), dan §6 (bentuk temuan/referensi). Mock data untuk pengembangan awal akan disiapkan pada subfase 1.5 di `fixtures/api/`; sampai itu ada, gunakan contoh payload di §12.
