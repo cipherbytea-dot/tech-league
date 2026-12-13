@@ -232,7 +232,7 @@ Diperbarui agent setiap kali push menyentuh sebuah fase. Prosedur push dan check
 | Fase 2 (pengukuran format DOCX, 2.1) | `feat/ukur-format-docx-2-1` (PR #4) | `851d90d` (merge `793cf85`) | 13 Des 2026 | ✅ tersinkron (PR #4 merge) | Beri tahu TEGUH: kontrak 1.0.3 aditif (`sections[].typography`, `runs[].section_index`) |
 | Fase 2 (pengukuran format PDF, 2.2) | `feat/ukur-format-pdf-2-2` (PR #5) | `c58662c` (merge) | 13 Des 2026 | ✅ tersinkron (PR #5 merge) | — |
 | Fase 2 (pustaka aturan, 2.3) | `feat/pustaka-aturan-2-3` (PR #10) | `76acc82` (merge) | 13 Des 2026 | ✅ tersinkron (PR #10 merge) | — |
-| Fase 2 (pemeriksaan inti, 2.4–2.5) | `feat/pemeriksaan-sitasi-angka-2-4-2-5` | `f3396f1` | 13 Des 2026 | ✅ cabang tersinkron; PR belum dibuat (`gh` belum login) | Buat PR dari tautan GitHub, lalu minta tinjauan APIP |
+| Fase 2 (pemeriksaan inti, 2.4–2.5) | `feat/pemeriksaan-sitasi-angka-2-4-2-5` | `efffd13` | 13 Des 2026 | ✅ cabang tersinkron; PR belum dibuat (pengguna memakai PAT, PR manual) | Buat PR dari tautan GitHub, lalu minta tinjauan APIP |
 | Fase 3 (verifikasi referensi) | — | — | — | ⬜ | — |
 | Fase 4 (perbaikan + deployment) | — | — | — | ⬜ | — |
 
