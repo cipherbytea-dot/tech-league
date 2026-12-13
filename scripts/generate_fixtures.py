@@ -549,6 +549,628 @@ def write_tapes(tapes: list[dict[str, object]]) -> list[dict[str, object]]:
     return records
 
 
+# --- Sepuluh draf uji pengukuran format (subfase 2.1) ----------------------
+
+FORMAT_CASES_DIR = FIXTURES / "drafts" / "format_cases"
+CM_TWIPS = 1440 / 2.54
+A4_CM = {"width": 21.0, "height": 29.7}
+LANDSCAPE_CM = {"width": 29.7, "height": 21.0}
+STANDARD_MARGINS_CM = {"top": 3.0, "right": 3.0, "bottom": 3.0, "left": 4.0}
+STANDARD_DEFAULTS = {"font": "Times New Roman", "size_pt": 12.0, "line_spacing": 1.5}
+PROSE_LONG = (
+    "Pemeriksaan format membandingkan setiap nilai pada dokumen dengan ketentuan "
+    "panduan hibah, lalu melaporkan selisihnya tanpa mengubah berkas asli. "
+    "Kalimat ini sengaja panjang agar bobot karakter stabil."
+)
+PROSE_SHORT = "Ringkasan singkat."
+TITLE_TEXT = (
+    "Analisis Kelayakan Anggaran dan Kesiapan Sumber Daya pada Usulan Penelitian Pemula"
+)
+
+
+def cm_to_twips(value: float) -> int:
+    return round(value * CM_TWIPS)
+
+
+def pt_to_twips(value: float) -> int:
+    return round(value * 20)
+
+
+def pt_to_half_points(value: float) -> int:
+    return round(value * 2)
+
+
+def body(text: str, **overrides: object) -> dict[str, object]:
+    paragraph: dict[str, object] = {
+        "text": text,
+        "font": None,
+        "theme": None,
+        "size_pt": None,
+        "bold": False,
+        "line_spacing": None,
+        "line_rule": None,
+        "line_pt": None,
+        "before_pt": None,
+        "after_pt": None,
+    }
+    paragraph.update(overrides)
+    return paragraph
+
+
+def case_section(
+    paragraphs: list[dict[str, object]],
+    *,
+    margins: dict[str, float] | None = STANDARD_MARGINS_CM,
+    page_size: dict[str, float] | None = A4_CM,
+    header_cm: float | None = 1.25,
+    footer_cm: float | None = 1.25,
+    typography: dict[str, object] | None = None,
+    line_spacing: float | None = 1.5,
+    before_pt: float = 0.0,
+    after_pt: float = 0.0,
+    footer_field: dict[str, str] | None = None,
+    number_format: str | None = None,
+) -> dict[str, object]:
+    return {
+        "paragraphs": paragraphs,
+        "margins": margins,
+        "page_size": page_size,
+        "header_cm": header_cm,
+        "footer_cm": footer_cm,
+        "expected_typography": typography
+        or {"font_name": "Times New Roman", "font_size_pt": 12.0},
+        "expected_line_spacing": line_spacing,
+        "expected_before_pt": before_pt,
+        "expected_after_pt": after_pt,
+        "footer_field": footer_field,
+        "number_format": number_format,
+    }
+
+
+def format_case_paragraph(
+    paragraph: dict[str, object], sect_pr: str | None = None
+) -> str:
+    properties: list[str] = []
+    if paragraph["line_spacing"] is not None:
+        spacing = round(float(paragraph["line_spacing"]) * 240)
+        properties.append(f'<w:spacing w:line="{spacing}" w:lineRule="auto"/>')
+    elif paragraph["line_pt"] is not None:
+        rule = str(paragraph["line_rule"] or "exact")
+        line = pt_to_twips(float(paragraph["line_pt"]))
+        properties.append(f'<w:spacing w:line="{line}" w:lineRule="{rule}"/>')
+    if paragraph["before_pt"] is not None or paragraph["after_pt"] is not None:
+        attributes = ""
+        if paragraph["before_pt"] is not None:
+            attributes += f' w:before="{pt_to_twips(float(paragraph["before_pt"]))}"'
+        if paragraph["after_pt"] is not None:
+            attributes += f' w:after="{pt_to_twips(float(paragraph["after_pt"]))}"'
+        properties.append(f"<w:spacing{attributes}/>")
+    if sect_pr is not None:
+        properties.append(sect_pr)
+    paragraph_properties = (
+        "<w:pPr>" + "".join(properties) + "</w:pPr>" if properties else ""
+    )
+
+    run_properties: list[str] = []
+    if paragraph["font"] is not None:
+        font = escape(str(paragraph["font"]))
+        run_properties.append(f'<w:rFonts w:ascii="{font}" w:hAnsi="{font}"/>')
+    elif paragraph["theme"] is not None:  # type: ignore[operator]
+        theme = escape(str(paragraph["theme"]))
+        run_properties.append(
+            f'<w:rFonts w:asciiTheme="{theme}" w:hAnsiTheme="{theme}"/>'
+        )
+    if paragraph["size_pt"] is not None:
+        half_points = pt_to_half_points(float(paragraph["size_pt"]))
+        run_properties.append(
+            f'<w:sz w:val="{half_points}"/><w:szCs w:val="{half_points}"/>'
+        )
+    if paragraph["bold"]:
+        run_properties.append("<w:b/>")
+    run_properties_xml = (
+        "<w:rPr>" + "".join(run_properties) + "</w:rPr>" if run_properties else ""
+    )
+    text = escape(str(paragraph["text"]))
+    return (
+        f"<w:p>{paragraph_properties}<w:r>{run_properties_xml}"
+        f'<w:t xml:space="preserve">{text}</w:t></w:r></w:p>'
+    )
+
+
+def format_case_section_properties(
+    section: dict[str, object], footer_rid: str | None
+) -> str:
+    properties: list[str] = []
+    if footer_rid is not None and section["footer_field"] is not None:
+        properties.append(f'<w:footerReference w:type="default" r:id="{footer_rid}"/>')
+    page_size = section["page_size"]
+    if page_size is not None:
+        width = cm_to_twips(float(page_size["width"]))  # type: ignore[index]
+        height = cm_to_twips(float(page_size["height"]))  # type: ignore[index]
+        properties.append(f'<w:pgSz w:w="{width}" w:h="{height}"/>')
+    margins = section["margins"]
+    if margins is not None:
+        attributes = "".join(
+            f' w:{side}="{cm_to_twips(float(margins[side]))}"'  # type: ignore[index]
+            for side in ("top", "right", "bottom", "left")
+        )
+        if section["header_cm"] is not None:
+            attributes += f' w:header="{cm_to_twips(float(section["header_cm"]))}"'
+        if section["footer_cm"] is not None:
+            attributes += f' w:footer="{cm_to_twips(float(section["footer_cm"]))}"'
+        properties.append(f'<w:pgMar{attributes} w:gutter="0"/>')
+    if section["number_format"] is not None:
+        properties.append(f'<w:pgNumType w:fmt="{section["number_format"]}"/>')
+    return "<w:sectPr>" + "".join(properties) + "</w:sectPr>"
+
+
+def format_case_styles(defaults: dict[str, object]) -> str:
+    run_properties: list[str] = []
+    if defaults.get("font") is not None:
+        font = escape(str(defaults["font"]))
+        run_properties.append(f'<w:rFonts w:ascii="{font}" w:hAnsi="{font}"/>')
+    if defaults.get("size_pt") is not None:
+        half_points = pt_to_half_points(float(defaults["size_pt"]))
+        run_properties.append(
+            f'<w:sz w:val="{half_points}"/><w:szCs w:val="{half_points}"/>'
+        )
+    paragraph_properties: list[str] = []
+    if defaults.get("line_spacing") is not None:
+        line = round(float(defaults["line_spacing"]) * 240)
+        paragraph_properties.append(f'<w:spacing w:line="{line}" w:lineRule="auto"/>')
+    return (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+        "<w:docDefaults><w:rPrDefault><w:rPr>"
+        + "".join(run_properties)
+        + "</w:rPr></w:rPrDefault><w:pPrDefault><w:pPr>"
+        + "".join(paragraph_properties)
+        + "</w:pPr></w:pPrDefault></w:docDefaults></w:styles>"
+    )
+
+
+def format_case_footer(align: str) -> str:
+    return (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+        f'<w:p><w:pPr><w:jc w:val="{align}"/></w:pPr>'
+        '<w:r><w:fldChar w:fldCharType="begin"/></w:r>'
+        '<w:r><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r>'
+        '<w:r><w:fldChar w:fldCharType="separate"/></w:r>'
+        "<w:r><w:t>1</w:t></w:r>"
+        '<w:r><w:fldChar w:fldCharType="end"/></w:r></w:p></w:ftr>'
+    )
+
+
+def format_case_theme(fonts: dict[str, str]) -> str:
+    def font_group(name: str, typeface: str) -> str:
+        return (
+            f"<a:{name}><a:latin typeface=\"{typeface}\"/>"
+            '<a:ea typeface=""/><a:cs typeface=""/></a:' + name + ">"
+        )
+
+    return (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" '
+        'name="Tema Fiktif Telisik"><a:themeElements><a:fontScheme '
+        'name="Tema Fiktif Telisik">'
+        + font_group("majorFont", fonts.get("major", "Georgia"))
+        + font_group("minorFont", fonts.get("minor", "Georgia"))
+        + "</a:fontScheme></a:themeElements></a:theme>"
+    )
+
+
+def write_format_case(path: Path, spec: dict[str, object]) -> None:
+    defaults = spec["doc_defaults"]
+    assert isinstance(defaults, dict)
+    theme_fonts = spec.get("theme_fonts")
+    assert theme_fonts is None or isinstance(theme_fonts, dict)
+    sections = spec["sections"]
+    assert isinstance(sections, list)
+    has_footer = any(section["footer_field"] is not None for section in sections)
+    footer_rid = "rIdFooter" if has_footer else None
+
+    body_parts: list[str] = []
+    for section_index, section in enumerate(sections):
+        paragraphs = section["paragraphs"]
+        assert isinstance(paragraphs, list) and paragraphs
+        closes_section = (
+            section_index < len(sections) - 1
+        )
+        for paragraph_index, paragraph in enumerate(paragraphs):
+            sect_pr = None
+            if closes_section and paragraph_index == len(paragraphs) - 1:
+                sect_pr = format_case_section_properties(section, footer_rid)
+            body_parts.append(format_case_paragraph(paragraph, sect_pr))
+    body_parts.append(format_case_section_properties(sections[-1], footer_rid))
+
+    document = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" '
+        'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+        "<w:body>" + "".join(body_parts) + "</w:body></w:document>"
+    )
+
+    content_types = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+        '<Default Extension="xml" ContentType="application/xml"/>'
+        '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>'
+        '<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>'
+        + (
+            '<Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>'
+            if has_footer
+            else ""
+        )
+        + (
+            '<Override PartName="/word/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>'
+            if theme_fonts is not None
+            else ""
+        )
+        + '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>'
+        '<Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>'
+        "</Types>"
+    )
+    root_rels = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>'
+        '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>'
+        '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/>'
+        "</Relationships>"
+    )
+    document_rels = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'
+        + (
+            '<Relationship Id="rIdTheme" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme" Target="theme/theme1.xml"/>'
+            if theme_fonts is not None
+            else ""
+        )
+        + (
+            '<Relationship Id="rIdFooter" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>'
+            if has_footer
+            else ""
+        )
+        + "</Relationships>"
+    )
+    core = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" '
+        'xmlns:dc="http://purl.org/dc/elements/1.1/">'
+        "<dc:title>Draf Uji Format Telisik</dc:title>"
+        "<dc:creator>Telisik Fixtures</dc:creator>"
+        "<dc:description>Data uji sintetis, bukan proposal nyata.</dc:description>"
+        "</cp:coreProperties>"
+    )
+    pages = spec.get("page_count")
+    page_property = f"<Pages>{pages}</Pages>" if pages is not None else ""
+    app = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties">'
+        "<Application>Telisik fixtures</Application>" + page_property + "</Properties>"
+    )
+    parts = {
+        "[Content_Types].xml": content_types,
+        "_rels/.rels": root_rels,
+        "word/document.xml": document,
+        "word/_rels/document.xml.rels": document_rels,
+        "word/styles.xml": format_case_styles(defaults),
+        "docProps/core.xml": core,
+        "docProps/app.xml": app,
+    }
+    if theme_fonts is not None:
+        parts["word/theme/theme1.xml"] = format_case_theme(theme_fonts)
+    if has_footer:
+        align = "center"
+        for section in sections:
+            if section["footer_field"] is not None:
+                align = str(section["footer_field"].get("align", "center"))
+                break
+        parts["word/footer1.xml"] = format_case_footer(align)
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
+        for name, text in parts.items():
+            info = zipfile.ZipInfo(name, date_time=(2026, 12, 12, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            archive.writestr(info, text.encode("utf-8"))
+
+
+def format_cases() -> list[dict[str, object]]:
+    return [
+        {
+            "name": "case01_bersih",
+            "doc_defaults": STANDARD_DEFAULTS,
+            "page_count": 4,
+            "sections": [
+                case_section(
+                    [
+                        body(TITLE_TEXT, size_pt=14.0, bold=True),
+                        body(PROSE_LONG),
+                    ]
+                ),
+                case_section([body(PROSE_LONG), body(PROSE_SHORT)]),
+            ],
+        },
+        {
+            "name": "case02_margin_bagian_kedua",
+            "doc_defaults": STANDARD_DEFAULTS,
+            "page_count": 3,
+            "sections": [
+                case_section([body(PROSE_LONG)]),
+                case_section(
+                    [body(PROSE_LONG)],
+                    margins={"top": 3.0, "right": 3.0, "bottom": 3.0, "left": 2.5},
+                ),
+            ],
+        },
+        {
+            "name": "case03_huruf_campur",
+            "doc_defaults": STANDARD_DEFAULTS,
+            "page_count": 2,
+            "sections": [
+                case_section(
+                    [
+                        body(PROSE_LONG),
+                        body(PROSE_LONG + " " + PROSE_LONG, font="Arial", size_pt=11.0),
+                    ],
+                    typography={"font_name": "Arial", "font_size_pt": 11.0},
+                )
+            ],
+        },
+        {
+            "name": "case04_spasi_ganda",
+            "doc_defaults": STANDARD_DEFAULTS,
+            "page_count": 2,
+            "sections": [
+                case_section(
+                    [
+                        body(PROSE_LONG, line_spacing=2.0),
+                        body(PROSE_LONG + " " + PROSE_LONG, line_spacing=2.0),
+                        body(PROSE_SHORT, line_spacing=1.5),
+                    ],
+                    line_spacing=2.0,
+                )
+            ],
+        },
+        {
+            "name": "case05_landscape",
+            "doc_defaults": STANDARD_DEFAULTS,
+            "page_count": 1,
+            "sections": [case_section([body(PROSE_LONG)], page_size=LANDSCAPE_CM)],
+        },
+        {
+            "name": "case06_tanpa_pgmar",
+            "doc_defaults": STANDARD_DEFAULTS,
+            "page_count": None,
+            "sections": [
+                case_section(
+                    [body(PROSE_LONG)],
+                    margins=None,
+                    header_cm=None,
+                    footer_cm=None,
+                )
+            ],
+            "warnings": [
+                "Bagian 0: pengaturan margin, header, dan footer tidak ditemukan; "
+                "nilai dilaporkan null.",
+                "page_count tidak tersedia pada properti dokumen.",
+            ],
+        },
+        {
+            "name": "case07_nomor_halaman",
+            "doc_defaults": STANDARD_DEFAULTS,
+            "page_count": 5,
+            "sections": [
+                case_section(
+                    [body(PROSE_LONG)],
+                    footer_field={"align": "center"},
+                    number_format="decimal",
+                )
+            ],
+            "page_numbers": {
+                "present": True,
+                "position": "bottom_center",
+                "format": "arabic",
+            },
+        },
+        {
+            "name": "case08_huruf_tema",
+            "doc_defaults": STANDARD_DEFAULTS,
+            "theme_fonts": {"major": "Georgia", "minor": "Georgia"},
+            "page_count": 2,
+            "sections": [
+                case_section(
+                    [
+                        body(PROSE_SHORT),
+                        body(PROSE_LONG + " " + PROSE_LONG, theme="minorHAnsi"),
+                    ],
+                    typography={"font_name": "Georgia", "font_size_pt": 12.0},
+                )
+            ],
+        },
+        {
+            "name": "case09_line_exact",
+            "doc_defaults": STANDARD_DEFAULTS,
+            "page_count": 2,
+            "sections": [
+                case_section(
+                    [
+                        body(PROSE_LONG, line_rule="exact", line_pt=18.0),
+                        body(PROSE_SHORT, line_spacing=1.5),
+                    ],
+                    line_spacing=None,
+                )
+            ],
+            "warnings": [
+                "Bagian 0: lineRule exact tidak dapat dinyatakan sebagai kelipatan baris; "
+                "line_spacing dilaporkan null."
+            ],
+        },
+        {
+            "name": "case10_tiga_bagian",
+            "doc_defaults": STANDARD_DEFAULTS,
+            "page_count": 6,
+            "sections": [
+                case_section([body(PROSE_LONG)]),
+                case_section(
+                    [
+                        body(
+                            PROSE_LONG,
+                            font="Arial",
+                            size_pt=11.0,
+                            line_spacing=1.0,
+                        )
+                    ],
+                    page_size=LANDSCAPE_CM,
+                    margins={"top": 2.5, "right": 2.5, "bottom": 2.5, "left": 2.5},
+                    typography={"font_name": "Arial", "font_size_pt": 11.0},
+                    line_spacing=1.0,
+                ),
+                case_section(
+                    [body(PROSE_LONG, line_spacing=1.0)],
+                    margins={"top": 3.0, "right": 3.0, "bottom": 3.0, "left": 3.0},
+                    line_spacing=1.0,
+                ),
+            ],
+        },
+    ]
+
+
+def expected_for_case(spec: dict[str, object]) -> dict[str, object]:
+    defaults = spec["doc_defaults"]
+    assert isinstance(defaults, dict)
+    theme_fonts = spec.get("theme_fonts") or {}
+    assert isinstance(theme_fonts, dict)
+    sections = spec["sections"]
+    assert isinstance(sections, list)
+
+    expected_sections: list[dict[str, object]] = []
+    expected_spacing: list[dict[str, object]] = []
+    runs: list[dict[str, object]] = []
+    paragraph_index = 0
+    for section_index, section in enumerate(sections):
+        page_size = section["page_size"]
+        expected_sections.append(
+            {
+                "index": section_index,
+                "orientation": (
+                    None
+                    if page_size is None
+                    else (
+                        "landscape"
+                        if page_size["width"] > page_size["height"]
+                        else "portrait"
+                    )
+                ),
+                "page_size_cm": page_size,
+                "margins_cm": section["margins"]
+                or {side: None for side in ("top", "right", "bottom", "left")},
+                "header_cm": section["header_cm"],
+                "footer_cm": section["footer_cm"],
+                "typography": section["expected_typography"],
+            }
+        )
+        expected_spacing.append(
+            {
+                "section_index": section_index,
+                "line_spacing": section["expected_line_spacing"],
+                "before_pt": section["expected_before_pt"],
+                "after_pt": section["expected_after_pt"],
+            }
+        )
+        for paragraph in section["paragraphs"]:
+            font = paragraph["font"]
+            if font is None and paragraph["theme"] is not None:
+                theme = str(paragraph["theme"])
+                family = "major" if theme.lower().startswith("major") else "minor"
+                font = theme_fonts.get(family)
+            runs.append(
+                {
+                    "section_index": section_index,
+                    "paragraph_index": paragraph_index,
+                    "font": font if font is not None else defaults.get("font"),
+                    "size_pt": (
+                        paragraph["size_pt"]
+                        if paragraph["size_pt"] is not None
+                        else defaults.get("size_pt")
+                    ),
+                    "bold": bool(paragraph["bold"]),
+                }
+            )
+            paragraph_index += 1
+
+    margins_ok = all(
+        section["page_size_cm"] is not None
+        and all(value is not None for value in section["margins_cm"].values())
+        for section in expected_sections
+    )
+    typography_ok = (
+        defaults.get("font") is not None
+        and defaults.get("size_pt") is not None
+        and all(
+            section["typography"]["font_name"] is not None
+            and section["typography"]["font_size_pt"] is not None
+            for section in expected_sections
+        )
+    )
+    spacing_ok = all(
+        entry["line_spacing"] is not None for entry in expected_spacing
+    )
+    by_aspect = {
+        "margins": "pasti" if margins_ok else "perkiraan",
+        "typography": "pasti" if typography_ok else "perkiraan",
+        "spacing": "pasti" if spacing_ok else "perkiraan",
+        "page_numbers": "perkiraan",
+    }
+    order = {"pasti": 0, "perkiraan": 1, "model": 2}
+    overall = max(
+        (by_aspect["margins"], by_aspect["typography"], by_aspect["spacing"]),
+        key=lambda value: order[value],
+    )
+
+    return {
+        "format": "docx",
+        "overall_confidence": overall,
+        "page_count": spec.get("page_count"),
+        "confidence_by_aspect": by_aspect,
+        "sections": expected_sections,
+        "typography": {
+            "default_font": defaults.get("font"),
+            "default_size_pt": defaults.get("size_pt"),
+            "runs": runs,
+        },
+        "spacing": expected_spacing,
+        "page_numbers": spec.get(
+            "page_numbers",
+            {"present": False, "position": None, "format": None},
+        ),
+        "warnings": spec.get("warnings", []),
+    }
+
+
+def write_format_cases() -> list[dict[str, object]]:
+    FORMAT_CASES_DIR.mkdir(parents=True, exist_ok=True)
+    for stale in FORMAT_CASES_DIR.glob("*.docx"):
+        stale.unlink()
+    records: list[dict[str, object]] = []
+    for spec in format_cases():
+        name = str(spec["name"])
+        path = FORMAT_CASES_DIR / f"{name}.docx"
+        write_format_case(path, spec)
+        records.append(
+            {
+                "path": path.relative_to(FIXTURES).as_posix(),
+                "sha256": digest(path),
+                "expected": expected_for_case(spec),
+            }
+        )
+    return records
+
+
 FIXTURES_README = """# fixtures/
 
 Data uji sintetis untuk Telisik. Tidak ada proposal, penulis, lembaga, atau
@@ -558,6 +1180,7 @@ jurnal nyata di dalam berkas ini.
 |---|---|
 | `guides/panduan_hibah_pemula_2027_fiktif.pdf` | Panduan hibah fiktif berisi aturan format, anggaran, tim, dan rujukan |
 | `drafts/proposal_fiktif_v1.docx` | Draf proposal fiktif dua bagian dengan pelanggaran yang disengaja |
+| `drafts/format_cases/` | Sepuluh draf uji pengukuran format dengan nilai harapan di manifest |
 | `api/` | Rekaman respons Crossref, OpenAlex, dan DOAJ yang dibangun tangan |
 | `manifest.json` | Nilai yang diharapkan, dipakai uji dan `make seed` |
 
@@ -573,6 +1196,7 @@ Hasil bangkit ulang identik karena cap waktu zip dan urutan medan tetap.
 def main() -> int:
     pages = build_guide(GUIDE_PATH)
     draft = build_draft(DRAFT_PATH)
+    format_case_records = write_format_cases()
     api_records = write_tapes(api_tapes())
     (FIXTURES / "README.md").write_text(FIXTURES_README, encoding="utf-8")
     manifest = {
@@ -591,11 +1215,13 @@ def main() -> int:
             "sha256": digest(DRAFT_PATH),
             **draft,
         },
+        "format_cases": format_case_records,
         "api": api_records,
     }
     MANIFEST_PATH.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"panduan : {GUIDE_PATH.relative_to(ROOT)} ({pages} halaman)")
     print(f"draf    : {DRAFT_PATH.relative_to(ROOT)} ({len(draft['sections'])} bagian)")
+    print(f"kasus   : {len(format_case_records)} draf di fixtures/drafts/format_cases/")
     print(f"rekaman : {len(api_records)} berkas di fixtures/api/")
     print(f"manifest: {MANIFEST_PATH.relative_to(ROOT)}")
     return 0

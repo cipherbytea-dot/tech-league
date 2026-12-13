@@ -213,6 +213,19 @@ def check_draft(manifest: dict, report: list[tuple[str, str]]) -> None:
     )
 
 
+def check_format_cases(manifest: dict, report: list[tuple[str, str]]) -> None:
+    records = manifest.get("format_cases", [])
+    require(len(records) == 10, "jumlah draf uji format harus 10")
+    for record in records:
+        path = FIXTURES / record["path"]
+        require(path.is_file(), f"draf uji format tidak ada: {path}")
+        require(sha256(path) == record["sha256"], f"sha256 draf uji format tidak cocok: {record['path']}")
+        expected = record.get("expected", {})
+        require(expected.get("format") == "docx", f"draf uji format bukan docx: {record['path']}")
+        require(bool(expected.get("sections")), f"draf uji format tanpa bagian: {record['path']}")
+    report.append(("draf format", f"ok, {len(records)} draf"))
+
+
 def check_api(manifest: dict, report: list[tuple[str, str]]) -> None:
     for record in manifest["api"]:
         path = FIXTURES / record["path"]
@@ -250,7 +263,10 @@ def write_catalog(manifest: dict, report: list[tuple[str, str]]) -> None:
         )
         connection.execute("DELETE FROM fixture")
         connection.execute("DELETE FROM api_recording")
-        fixtures = [("guide", manifest["guide"])] + [("draft", manifest["draft"])]
+        fixtures = (
+            [("guide", manifest["guide"]), ("draft", manifest["draft"])]
+            + [("format_case", item) for item in manifest.get("format_cases", [])]
+        )
         for kind, item in fixtures:
             path = FIXTURES / item["path"]
             connection.execute(
@@ -284,6 +300,7 @@ def main() -> int:
         report.append(("manifest", f"ok, versi {manifest['version']}"))
         check_guide(manifest, report)
         check_draft(manifest, report)
+        check_format_cases(manifest, report)
         check_api(manifest, report)
         check_retraction(manifest)
         report.append(("rekaman penarikan", "ok, updated-by terdeteksi"))
