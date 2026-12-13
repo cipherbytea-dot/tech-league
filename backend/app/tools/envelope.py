@@ -8,6 +8,7 @@ DOCUMENT_NOT_FOUND = "DOCUMENT_NOT_FOUND"
 INVALID_INPUT = "INVALID_INPUT"
 PARSE_FAILED = "PARSE_FAILED"
 UNSUPPORTED_FORMAT = "UNSUPPORTED_FORMAT"
+RULESET_NOT_FOUND = "RULESET_NOT_FOUND"
 INTERNAL = "INTERNAL"
 
 
@@ -26,14 +27,14 @@ def elapsed_ms(started: float) -> int:
     return max(0, round((time.perf_counter() - started) * 1000))
 
 
-def success(tool: str, data: dict, started: float) -> dict:
+def success(tool: str, data: dict, started: float, *, cached: bool = False) -> dict:
     """Amplop berhasil dengan durasi dan status cache."""
     return {
         "ok": True,
         "tool": tool,
         "data": data,
         "error": None,
-        "meta": {"duration_ms": elapsed_ms(started), "cached": False},
+        "meta": {"duration_ms": elapsed_ms(started), "cached": cached},
     }
 
 
