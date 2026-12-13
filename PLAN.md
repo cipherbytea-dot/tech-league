@@ -224,7 +224,7 @@ Diperbarui agent setiap kali push menyentuh sebuah fase. Prosedur push dan check
 | Fase 1 (data dummy, 1.5) | `main` | `1c30ea6` | 12 Des 2026 | ✅ tersinkron | — |
 | Fase 1 (uji coba sumber metadata, 1.6) | `main` (PR #2) | `c97fb95` | 13 Des 2026 | ✅ tersinkron (PR #2 merge) | — |
 | Fase 2 (panel pelacakan, 2.6) | `feat/panel-pelacakan-agen-2-6` | `5de4f77` | 12 Des 2026 | ✅ frontend tersinkron di `main` | — |
-| Fase 2 (backend panel pelacakan, 2.6) | `feat/api-pelacakan-agen-2-6` | `d290bb1` | 13 Des 2026 | ✅ cabang tersinkron; PR menyusul | Buat PR; tinjau TEGUH; isi `JWT_SECRET` + `DEMO_PASSWORD`; uji asap panel live |
+| Fase 2 (backend panel pelacakan, 2.6) | `feat/api-pelacakan-agen-2-6` | `01fc358` | 13 Des 2026 | ✅ cabang tersinkron; PR #7 | Tinjau TEGUH; merge manusia; uji asap panel live |
 | Fase 2 (pengukuran format DOCX, 2.1) | `feat/ukur-format-docx-2-1` (PR #4) | `851d90d` (merge `793cf85`) | 13 Des 2026 | ✅ tersinkron (PR #4 merge) | Beri tahu TEGUH: kontrak 1.0.3 aditif (`sections[].typography`, `runs[].section_index`) |
 | Fase 2 (pengukuran format PDF, 2.2) | `feat/ukur-format-pdf-2-2` | — | 13 Des 2026 | ⚠️ commit lokal; menunggu push pengguna | Push cabang dengan PAT, lalu buat PR lewat peramban |
 | Fase 2 (pemeriksaan inti) | — | — | — | ⬜ | — |
