@@ -50,6 +50,25 @@ setelah pemasangan; tidak ada lisensi yang ditebak.
 | `pytest` | 9.2.0 | MIT | Uji backend |
 | `pytest-asyncio` | 1.5.0 | Apache-2.0 | Uji fungsi asinkron |
 | `ruff` | 0.17.7 | MIT | Pemeriksa gaya dan format Python |
+| `fastapi` | 0.168.0 | MIT | Kerangka API dan SSE pelacakan |
+| `starlette` | 1.10.0 | BSD-3-Clause | Dependensi inti FastAPI (transitif) |
+| `uvicorn` | 0.56.0 | BSD-3-Clause | Server ASGI pengembangan |
+| `sqlalchemy` | 2.1.10 | MIT | Model dan sesi basis data |
+| `greenlet` | 3.5.6 | MIT AND PSF-2.0 | Dependensi async SQLAlchemy (transitif) |
+| `alembic` | 1.20.1 | MIT | Migrasi skema |
+| `aiosqlite` | 0.22.1 | MIT | Driver SQLite async untuk dev dan uji |
+| `asyncpg` | 0.32.0 | Apache-2.0 | Driver PostgreSQL Supabase |
+| `pyjwt` | 2.15.1 | MIT | Token Bearer JWT HS256 |
+| `python-dotenv` | 1.2.4 | BSD-3-Clause | Membaca `backend/.env` |
+| `pydantic` | 2.14.4 | MIT | Validasi payload API |
+| `pydantic-core` | 2.50.5 | MIT | Inti validasi pydantic (transitif) |
+| `mako` | 1.4.3 | MIT | Templat migrasi Alembic (transitif) |
+| `markupsafe` | 3.0.4 | BSD-3-Clause | Dependensi Mako (transitif) |
+| `click` | 8.5.1 | BSD-3-Clause | Antarmuka perintah Alembic/uvicorn (transitif) |
+
+Lisensi `aiosqlite` dibaca dari berkas `LICENSE` paket karena medan metadata
+tidak mencantumkannya. Kata sandi memakai `hashlib.scrypt` dari pustaka standar,
+jadi tidak ada dependensi hashing tambahan. Tidak ada lisensi AGPL.
 
 `python-docx` dipilih sesuai `PONDASI_PROYEK.md` §Batasan Teknis karena margin
 dan spasi DOCX berada di pengaturan bagian, bukan paragraf. `pdfplumber` dipilih
