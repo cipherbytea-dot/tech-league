@@ -101,6 +101,9 @@ def test_settings(database_url: str) -> Settings:
         sse_heartbeat_seconds=0.05,
         event_payload_max_bytes=4096,
         event_message_max=300,
+        sse_poll_seconds=0.02,
+        event_batch_limit=200,
+        login_rate_limit_per_minute=10,
     )
 
 
@@ -239,7 +242,13 @@ async def seed_dataset(session: AsyncSession) -> Dataset:
 
 
 @pytest.fixture
-async def app(tmp_path: Path) -> AsyncIterator[Any]:
+def database_url(tmp_path: Path) -> str:
+    """URL basis data SQLite sementara."""
+    return f"sqlite+aiosqlite:///{tmp_path / 'test.db'}"
+
+
+@pytest.fixture
+async def app(tmp_path: Path, database_url: str) -> AsyncIterator[Any]:
     """Aplikasi dengan basis data SQLite sementara dan data uji."""
     database_url = f"sqlite+aiosqlite:///{tmp_path / 'test.db'}"
     application = create_app(test_settings(database_url))

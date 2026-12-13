@@ -8,12 +8,9 @@ memakai Alembic.
 from __future__ import annotations
 
 import asyncio
-import json
 import sys
-import uuid
 from datetime import UTC, datetime, time, timedelta
 from pathlib import Path
-from typing import Any
 from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -38,13 +35,17 @@ from app.db.session import (  # noqa: E402
     build_session_factory,
     enable_sqlite_foreign_keys,
 )
+from app.services.demo_data import (  # noqa: E402
+    PENGUSUL_EMAIL,
+    PENINJAU_EMAIL,
+    PROJECT_ID,
+    SEED_RUN_ID,
+    demo_id,
+    load_fixture,
+)
 from app.services.run_events import validate_event  # noqa: E402
 from app.services.security import hash_password  # noqa: E402
 
-FIXTURE = ROOT / "fixtures" / "api" / "tracking" / "demo_run.json"
-NAMESPACE = uuid.UUID("3f0f8d1a-0c25-4f77-9f8e-6a1d2c3b4a59")
-PENGUSUL_EMAIL = "pengusul@telisik.example"
-PENINJAU_EMAIL = "peninjau@telisik.example"
 WIB = ZoneInfo("Asia/Jakarta")
 
 
@@ -53,11 +54,6 @@ def deadline_after_days(now: datetime, days: int) -> datetime:
     target = (now.astimezone(WIB) + timedelta(days=days)).date()
     local = datetime.combine(target, time(23, 59), tzinfo=WIB)
     return local.astimezone(UTC)
-
-
-def demo_id(name: str) -> uuid.UUID:
-    """UUID tetap supaya seed berulang tidak menggandakan baris."""
-    return uuid.uuid5(NAMESPACE, name)
 
 
 async def upsert_user(
@@ -80,10 +76,6 @@ async def upsert_user(
     user.password_hash = hash_password(password)
     user.updated_at = datetime.now(UTC)
     return user
-
-
-def load_fixture() -> dict[str, Any]:
-    return json.loads(FIXTURE.read_text(encoding="utf-8"))
 
 
 async def seed() -> None:
@@ -120,7 +112,7 @@ async def seed() -> None:
             password=settings.demo_password,
         )
 
-        project_id = demo_id("project:pdp-2026")
+        project_id = PROJECT_ID
         project = await session.get(Project, project_id)
         if project is None:
             project = Project(id=project_id, owner_id=pengusul.id)
@@ -137,7 +129,7 @@ async def seed() -> None:
         project.retention_expires_at = now + timedelta(days=7)
         project.updated_at = now
 
-        run_id = demo_id("run:pdp-2026-01")
+        run_id = SEED_RUN_ID
         run = await session.get(Run, run_id)
         if run is None:
             run = Run(id=run_id, project_id=project_id, created_by=pengusul.id)

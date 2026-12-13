@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.errors import ApiError
 from app.config import Settings
 from app.db.models import Project, Role, Run, User
+from app.services.rate_limit import SlidingWindowLimiter
 from app.services.run_events import RunEventBroker
 from app.services.security import decode_access_token
 
@@ -30,6 +31,11 @@ def get_broker(request: Request) -> RunEventBroker:
     return request.app.state.broker
 
 
+def get_login_limiter(request: Request) -> SlidingWindowLimiter:
+    """Ambil pembatas laju login milik aplikasi ini."""
+    return request.app.state.login_limiter
+
+
 async def get_session(request: Request) -> AsyncIterator[AsyncSession]:
     """Satu sesi per permintaan; selalu ditutup setelah respons."""
     async with request.app.state.session_factory() as session:
@@ -39,6 +45,7 @@ async def get_session(request: Request) -> AsyncIterator[AsyncSession]:
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 BrokerDep = Annotated[RunEventBroker, Depends(get_broker)]
+LoginLimiterDep = Annotated[SlidingWindowLimiter, Depends(get_login_limiter)]
 
 
 async def get_current_user(

@@ -2,12 +2,17 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
+
+logger = logging.getLogger("telisik.api")
+
+INTERNAL_MESSAGE = "Terjadi galat pada server. Sertakan request_id saat melapor."
 
 
 class ApiError(Exception):
@@ -20,12 +25,14 @@ class ApiError(Exception):
         message: str,
         *,
         details: dict[str, Any] | None = None,
+        headers: dict[str, str] | None = None,
     ) -> None:
         super().__init__(message)
         self.status_code = status_code
         self.code = code
         self.message = message
         self.details = details
+        self.headers = headers
 
 
 def error_body(
@@ -45,20 +52,30 @@ def error_body(
     }
 
 
+def _with_request_id(response: JSONResponse, request: Request) -> JSONResponse:
+    """Pastikan korelasi tetap ada walau galat lolos di luar middleware biasa."""
+    request_id = getattr(request.state, "request_id", None)
+    if request_id:
+        response.headers["X-Request-ID"] = request_id
+    return response
+
+
 def install_error_handlers(app: FastAPI) -> None:
-    """Pasang handler galat aplikasi, validasi, dan HTTP bawaan."""
+    """Pasang handler galat aplikasi, validasi, HTTP bawaan, dan galat tak terduga."""
 
     @app.exception_handler(ApiError)
     async def _api_error(request: Request, error: ApiError) -> JSONResponse:
-        return JSONResponse(
+        response = JSONResponse(
             status_code=error.status_code,
             content=error_body(error.code, error.message, request, error.details),
+            headers=error.headers,
         )
+        return _with_request_id(response, request)
 
     @app.exception_handler(RequestValidationError)
     async def _validation_error(request: Request, error: RequestValidationError) -> JSONResponse:
         details = {"fields": _field_errors(error)}
-        return JSONResponse(
+        response = JSONResponse(
             status_code=400,
             content=error_body(
                 "VALIDATION_ERROR",
@@ -67,6 +84,7 @@ def install_error_handlers(app: FastAPI) -> None:
                 details,
             ),
         )
+        return _with_request_id(response, request)
 
     @app.exception_handler(StarletteHTTPException)
     async def _http_error(request: Request, error: StarletteHTTPException) -> JSONResponse:
@@ -76,10 +94,27 @@ def install_error_handlers(app: FastAPI) -> None:
             404: "NOT_FOUND",
             405: "METHOD_NOT_ALLOWED",
         }.get(error.status_code, "INTERNAL")
-        return JSONResponse(
+        response = JSONResponse(
             status_code=error.status_code,
             content=error_body(code, str(error.detail), request),
         )
+        return _with_request_id(response, request)
+
+    @app.exception_handler(Exception)
+    async def _unhandled_error(request: Request, error: Exception) -> JSONResponse:
+        # Log hanya jejak dan metadata permintaan; isi proposal tidak pernah masuk.
+        logger.exception(
+            "galat tak tertangani %s pada %s %s (request_id=%s)",
+            type(error).__name__,
+            request.method,
+            request.url.path,
+            getattr(request.state, "request_id", None),
+        )
+        response = JSONResponse(
+            status_code=500,
+            content=error_body("INTERNAL", INTERNAL_MESSAGE, request),
+        )
+        return _with_request_id(response, request)
 
 
 def _field_errors(error: RequestValidationError) -> list[dict[str, Any]]:

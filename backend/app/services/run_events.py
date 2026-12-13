@@ -19,7 +19,7 @@ from typing import Any
 import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.db.models import TERMINAL_RUN_STATUSES, Run, RunEvent, RunEventType
+from app.db.models import TERMINAL_RUN_STATUSES, Run, RunEvent, RunEventType, RunStatus
 
 DEFAULT_PAYLOAD_MAX_BYTES = 4096
 DEFAULT_MESSAGE_MAX = 300
@@ -111,8 +111,18 @@ def validate_event(
 
 
 async def lock_run(session: AsyncSession, run_id: uuid.UUID) -> Run:
-    """Ambil run dengan kunci baris agar penomoran event berurutan."""
-    run = await session.scalar(sa.select(Run).where(Run.id == run_id).with_for_update())
+    """Ambil run dengan kunci baris agar penomoran event berurutan.
+
+    ``populate_existing`` memaksa nilai dibaca ulang dari basis data; tanpa itu
+    sesi yang sudah memuat run lebih awal akan memakai status lama walau baris
+    sudah berubah dan terkunci.
+    """
+    run = await session.scalar(
+        sa.select(Run)
+        .where(Run.id == run_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
     if run is None:
         raise RunNotFound(str(run_id))
     return run
@@ -227,18 +237,67 @@ def _is_terminal_event(event: EventView) -> bool:
     return status in {item.value for item in TERMINAL_RUN_STATUSES}
 
 
-async def _snapshot(
+def terminal_status_frame(status: RunStatus, seq: int) -> EventView:
+    """Bingkai status akhir dari baris run, dipakai bila event status tak ada.
+
+    Sebagian jalur (misalnya proses agen yang mati lalu ditandai gagal oleh
+    pengawas) mengubah status run tanpa menulis event. Tanpa bingkai ini klien
+    tidak pernah tahu pemeriksaan berakhir. Bingkai tidak dipersistensi.
+    """
+    return {
+        "seq": max(1, seq),
+        "type": RunEventType.STATUS.value,
+        "tool_name": None,
+        "message": "Status akhir pemeriksaan diambil dari basis data.",
+        "payload": {"status": status.value},
+        "created_at": to_iso_z(datetime.now(UTC)),
+    }
+
+
+async def _read_batch(
     session_factory: async_sessionmaker[AsyncSession],
     run_id: uuid.UUID,
     after_seq: int,
-) -> tuple[list[EventView], bool]:
+    batch_limit: int,
+) -> tuple[list[EventView], RunStatus | None]:
+    """Baca satu batch event dan status run; status ``None`` berarti run hilang."""
     async with session_factory() as session:
         run = await session.get(Run, run_id)
         if run is None:
-            raise RunNotFound(str(run_id))
-        events = await load_events_after(session, run_id, after_seq)
-        terminal = run.status in TERMINAL_RUN_STATUSES
-    return events, terminal
+            return [], None
+        events = await load_events_after(
+            session,
+            run_id,
+            after_seq,
+            limit=batch_limit,
+        )
+        return events, run.status
+
+
+async def _stream_batches(
+    run_id: uuid.UUID,
+    after_seq: int,
+    session_factory: async_sessionmaker[AsyncSession],
+    batch_limit: int,
+) -> AsyncIterator[EventView]:
+    """Alirkan riwayat per batch supaya memori tidak tumbuh tanpa batas."""
+    cursor = after_seq
+    while True:
+        events, status = await _read_batch(
+            session_factory,
+            run_id,
+            cursor,
+            batch_limit,
+        )
+        if status is None or not events:
+            return
+        for event in events:
+            cursor = event["seq"]
+            yield event
+            if _is_terminal_event(event):
+                return
+        if len(events) < batch_limit:
+            return
 
 
 async def stream_run_events(
@@ -249,25 +308,32 @@ async def stream_run_events(
     *,
     heartbeat_seconds: float = 15.0,
     poll_seconds: float = 1.5,
+    batch_limit: int = 200,
 ) -> AsyncIterator[str]:
     """Hasilkan bingkai SSE tanpa kehilangan event di antara backlog dan siaran.
 
     Langganan dibuka sebelum backlog dibaca. Event yang tiba saat backlog
     dibaca akan muncul di dua jalur dan dibuang lewat pemeriksaan ``seq``.
-    Saat antrean sepi, basis data diperiksa ulang supaya event dari proses lain
-    (misalnya seed atau replay) tetap sampai walau broker berbeda proses.
+    Riwayat dibaca per batch, dan saat antrean sepi basis data diperiksa ulang
+    supaya event dari proses lain (seed atau replay) tetap sampai. Bila run
+    berakhir tanpa event status, klien menerima satu bingkai status sintetis
+    dari baris run lalu aliran ditutup.
     """
     queue = broker.subscribe(run_id)
     loop = asyncio.get_running_loop()
     try:
-        backlog, terminal = await _snapshot(session_factory, run_id, after_seq)
         last_seq = after_seq
-        for event in backlog:
-            last_seq = max(last_seq, event["seq"])
+        async for event in _stream_batches(run_id, after_seq, session_factory, batch_limit):
+            last_seq = event["seq"]
             yield format_sse_event(event)
             if _is_terminal_event(event):
                 return
-        if terminal:
+
+        status = await _run_status(session_factory, run_id)
+        if status is None:
+            return
+        if status in TERMINAL_RUN_STATUSES:
+            yield format_sse_event(terminal_status_frame(status, last_seq + 1))
             return
 
         last_ping = loop.time()
@@ -275,14 +341,22 @@ async def stream_run_events(
             try:
                 event = await asyncio.wait_for(queue.get(), timeout=poll_seconds)
             except TimeoutError:
-                fresh = await _fetch_after(session_factory, run_id, last_seq)
-                if fresh:
-                    for event in fresh:
-                        last_seq = event["seq"]
-                        yield format_sse_event(event)
-                        if _is_terminal_event(event):
-                            return
-                    continue
+                events, status = await _read_batch(
+                    session_factory,
+                    run_id,
+                    last_seq,
+                    batch_limit,
+                )
+                for item in events:
+                    last_seq = item["seq"]
+                    yield format_sse_event(item)
+                    if _is_terminal_event(item):
+                        return
+                if status is None:
+                    return
+                if status in TERMINAL_RUN_STATUSES:
+                    yield format_sse_event(terminal_status_frame(status, last_seq + 1))
+                    return
                 if loop.time() - last_ping >= heartbeat_seconds:
                     last_ping = loop.time()
                     yield format_ping()
@@ -298,10 +372,10 @@ async def stream_run_events(
         broker.unsubscribe(run_id, queue)
 
 
-async def _fetch_after(
+async def _run_status(
     session_factory: async_sessionmaker[AsyncSession],
     run_id: uuid.UUID,
-    after_seq: int,
-) -> list[EventView]:
+) -> RunStatus | None:
     async with session_factory() as session:
-        return await load_events_after(session, run_id, after_seq)
+        run = await session.get(Run, run_id)
+        return run.status if run is not None else None

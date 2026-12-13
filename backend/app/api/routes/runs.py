@@ -30,7 +30,6 @@ from app.db.models import (
 from app.services.run_events import (
     EventRejected,
     event_view,
-    lock_run,
     record_event,
     stream_run_events,
 )
@@ -93,6 +92,8 @@ async def get_events(
             request.app.state.session_factory,
             broker,
             heartbeat_seconds=settings.sse_heartbeat_seconds,
+            poll_seconds=settings.sse_poll_seconds,
+            batch_limit=settings.event_batch_limit,
         )
         # Lepaskan koneksi permintaan sebelum stream panjang; generator memakai
         # sesi sendiri per pembacaan.
@@ -154,9 +155,21 @@ async def cancel_run(
     if run.status not in ACTIVE_RUN_STATUSES:
         raise ApiError(409, "RUN_NOT_ACTIVE", "Pemeriksaan ini sudah tidak aktif.")
 
-    locked = await lock_run(session, run_id)
-    locked.status = RunStatus.CANCELLED
-    locked.finished_at = datetime.now(UTC)
+    now = datetime.now(UTC)
+    # Perubahan bersyarat: hanya satu permintaan yang boleh menang, walau dua
+    # permintaan datang bersamaan. Pemeriksaan status di atas hanya pintasan.
+    result = await session.execute(
+        sa.update(Run)
+        .where(Run.id == run_id, Run.status.in_(ACTIVE_RUN_STATUSES))
+        .values(status=RunStatus.CANCELLED, finished_at=now)
+        .execution_options(synchronize_session=False)
+    )
+    if result.rowcount != 1:
+        raise ApiError(409, "RUN_NOT_ACTIVE", "Pemeriksaan ini sudah tidak aktif.")
+
+    locked = await session.get(Run, run_id, populate_existing=True)
+    if locked is None:
+        raise ApiError(404, "NOT_FOUND", "Pemeriksaan tidak ditemukan.")
     project.status = (
         ProjectStatus.NEEDS_REVISION
         if locked.penggugur_open + locked.catatan_open > 0

@@ -99,3 +99,13 @@ def decode_access_token(
         algorithms=[ALGORITHM],
         options={"require": ["sub", "role", "exp", "jti"]},
     )
+
+
+# Hash umpan dibangkitkan sekali saat modul dimuat, bukan per permintaan.
+# Dipakai ``burn_password_check`` agar surel tak terdaftar memakan waktu sama.
+DUMMY_HASH = hash_password("kata-sandi-umpan-telisik")
+
+
+def burn_password_check(password: str) -> None:
+    """Jalankan satu verifikasi umpan; hasilnya selalu diabaikan."""
+    verify_password(password, DUMMY_HASH)
