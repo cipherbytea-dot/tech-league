@@ -221,6 +221,7 @@ Diperbarui agent setiap kali push menyentuh sebuah fase. Prosedur push dan check
 | Fase 1 (data dummy, 1.5) | `main` | `1c30ea6` | 12 Des 2026 | ✅ tersinkron | — |
 | Fase 1 (uji coba sumber metadata, 1.6) | `main` (PR #2) | `c97fb95` | 13 Des 2026 | ✅ tersinkron (PR #2 merge) | — |
 | Fase 2 (panel pelacakan, 2.6) | `feat/panel-pelacakan-agen-2-6` | `5de4f77` | 12 Des 2026 | ✅ cabang tersinkron; PR belum dibuat | Buat PR dari cabang; tinjau TEGUH; APIP memasok medan payload aditif |
+| Fase 2 (pengukuran format DOCX, 2.1) | `feat/ukur-format-docx-2-1` | `c89ba5d` | 13 Des 2026 | ⚠️ commit lokal; push gagal karena kredensial Git tidak tersedia | Jalankan checklist autentikasi `AGENTS.md` §6, lalu `git push -u origin feat/ukur-format-docx-2-1` dan buat PR |
 | Fase 2 (pemeriksaan inti) | — | — | — | ⬜ | — |
 | Fase 3 (verifikasi referensi) | — | — | — | ⬜ | — |
 | Fase 4 (perbaikan + deployment) | — | — | — | ⬜ | — |
