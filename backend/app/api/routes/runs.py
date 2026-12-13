@@ -1,0 +1,177 @@
+"""Endpoint run, daftar event, aliran SSE, dan pembatalan."""
+
+from __future__ import annotations
+
+import uuid
+from datetime import UTC, datetime
+from typing import Any
+
+import sqlalchemy as sa
+from fastapi import APIRouter, Header, Query, Request
+from fastapi.responses import StreamingResponse
+
+from app.api.deps import (
+    BrokerDep,
+    CurrentUser,
+    SessionDep,
+    SettingsDep,
+    ensure_run_access,
+)
+from app.api.errors import ApiError
+from app.db.models import (
+    ACTIVE_RUN_STATUSES,
+    Project,
+    ProjectStatus,
+    Run,
+    RunEvent,
+    RunStatus,
+    User,
+)
+from app.services.run_events import (
+    EventRejected,
+    event_view,
+    lock_run,
+    record_event,
+    stream_run_events,
+)
+from app.services.run_view import run_payload
+
+router = APIRouter(prefix="/runs", tags=["runs"])
+
+DEFAULT_EVENT_LIMIT = 100
+MAX_EVENT_LIMIT = 500
+
+
+async def _load_run(
+    session: SessionDep,
+    run_id: uuid.UUID,
+    user: User,
+) -> tuple[Run, Project]:
+    run = await session.get(Run, run_id)
+    if run is None:
+        raise ApiError(404, "NOT_FOUND", "Pemeriksaan tidak ditemukan.")
+    project = await session.get(Project, run.project_id)
+    if project is None:
+        raise ApiError(404, "NOT_FOUND", "Proyek tidak ditemukan.")
+    ensure_run_access(run, project, user)
+    return run, project
+
+
+@router.get("/{run_id}")
+async def get_run(
+    run_id: uuid.UUID,
+    session: SessionDep,
+    user: CurrentUser,
+) -> dict[str, Any]:
+    """Ringkasan run beserta rencana kerja dan skor kesiapan."""
+    run, _project = await _load_run(session, run_id, user)
+    return run_payload(run)
+
+
+@router.get("/{run_id}/events")
+async def get_events(
+    run_id: uuid.UUID,
+    request: Request,
+    session: SessionDep,
+    user: CurrentUser,
+    broker: BrokerDep,
+    settings: SettingsDep,
+    stream: bool = Query(False),
+    after_seq: int | None = Query(None, ge=0),
+    limit: int = Query(DEFAULT_EVENT_LIMIT, ge=1, le=MAX_EVENT_LIMIT),
+    offset: int = Query(0, ge=0),
+    last_event_id: str | None = Header(None, alias="Last-Event-ID"),
+) -> Any:
+    """Daftar event berhalaman atau aliran ``text/event-stream``."""
+    await _load_run(session, run_id, user)
+    from_seq = _resolve_after_seq(after_seq, last_event_id)
+
+    if stream:
+        generator = stream_run_events(
+            run_id,
+            from_seq,
+            request.app.state.session_factory,
+            broker,
+            heartbeat_seconds=settings.sse_heartbeat_seconds,
+        )
+        # Lepaskan koneksi permintaan sebelum stream panjang; generator memakai
+        # sesi sendiri per pembacaan.
+        await session.close()
+        return StreamingResponse(
+            generator,
+            media_type="text/event-stream",
+            headers={
+                "Cache-Control": "no-cache",
+                "Connection": "keep-alive",
+                "X-Accel-Buffering": "no",
+            },
+        )
+
+    total = await session.scalar(
+        sa.select(sa.func.count())
+        .select_from(RunEvent)
+        .where(RunEvent.run_id == run_id, RunEvent.seq > from_seq)
+    )
+    statement = (
+        sa.select(RunEvent)
+        .where(RunEvent.run_id == run_id, RunEvent.seq > from_seq)
+        .order_by(RunEvent.seq)
+        .offset(offset)
+        .limit(limit)
+    )
+    rows = (await session.scalars(statement)).all()
+    return {
+        "items": [event_view(row) for row in rows],
+        "total": int(total or 0),
+        "limit": limit,
+        "offset": offset,
+    }
+
+
+def _resolve_after_seq(after_seq: int | None, last_event_id: str | None) -> int:
+    """``after_seq`` menang; ``Last-Event-ID`` dipakai bila tidak dikirim."""
+    if after_seq is not None:
+        return after_seq
+    if last_event_id is None:
+        return 0
+    try:
+        return max(0, int(last_event_id))
+    except ValueError:
+        return 0
+
+
+@router.post("/{run_id}/cancel", status_code=202)
+async def cancel_run(
+    run_id: uuid.UUID,
+    session: SessionDep,
+    user: CurrentUser,
+    broker: BrokerDep,
+) -> dict[str, Any]:
+    """Batalkan run aktif; hanya pemilik proyek yang boleh."""
+    run, project = await _load_run(session, run_id, user)
+    if project.owner_id != user.id:
+        raise ApiError(403, "FORBIDDEN", "Hanya pemilik proyek yang dapat membatalkan.")
+    if run.status not in ACTIVE_RUN_STATUSES:
+        raise ApiError(409, "RUN_NOT_ACTIVE", "Pemeriksaan ini sudah tidak aktif.")
+
+    locked = await lock_run(session, run_id)
+    locked.status = RunStatus.CANCELLED
+    locked.finished_at = datetime.now(UTC)
+    project.status = (
+        ProjectStatus.NEEDS_REVISION
+        if locked.penggugur_open + locked.catatan_open > 0
+        else ProjectStatus.DRAFT
+    )
+    try:
+        view = await record_event(
+            session,
+            locked,
+            "status",
+            message="Pemeriksaan dibatalkan oleh pemilik proyek.",
+            payload={"status": RunStatus.CANCELLED.value},
+        )
+    except EventRejected as error:
+        raise ApiError(500, error.code, error.message) from error
+    await session.commit()
+    broker.publish(run_id, view)
+    return {"run_id": str(locked.id), "status": locked.status.value}
