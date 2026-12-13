@@ -94,6 +94,9 @@ async def get_events(
             broker,
             heartbeat_seconds=settings.sse_heartbeat_seconds,
         )
+        # Lepaskan koneksi permintaan sebelum stream panjang; generator memakai
+        # sesi sendiri per pembacaan.
+        await session.close()
         return StreamingResponse(
             generator,
             media_type="text/event-stream",
