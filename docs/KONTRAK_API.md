@@ -885,7 +885,7 @@ Galat: `409 CONSENT_REQUIRED`, `409 MISSING_DOCUMENTS` (`details.missing`), `409
 
 #### `GET /runs/{run_id}/events`
 
-- Tanpa `stream`: daftar event dengan paginasi + `?after_seq=`.
+- Tanpa `stream`: daftar event dengan paginasi + `?after_seq=`. Bentuk respons `{"items":[RunEvent],"total":3,"limit":100,"offset":0}`; `limit` bawaan 100, maksimum 500.
 - Dengan `stream=1`: `text/event-stream`.
 - Autentikasi SSE: klien memakai `fetch` streaming dengan header `Authorization`, bukan `EventSource`; alternatifnya minta token khusus lewat `POST /runs/{run_id}/stream-token` lalu kirim `?token=…`. Token berlaku 30 detik, sekali pakai untuk membuka satu koneksi, terikat pada satu run, dan tidak boleh masuk log.
 
@@ -899,11 +899,13 @@ data: {"seq":42,"type":"tool_call","tool_name":"measure_format","message":"Mengu
 ```
 
 - Heartbeat `event: ping` setiap 15 detik.
-- Klien dapat menyambung ulang dengan `Last-Event-ID` atau `after_seq`.
+- Klien dapat menyambung ulang dengan `Last-Event-ID` atau `after_seq`. Bila keduanya dikirim, `after_seq` menang.
 - Event terakhir bertipe `status` dengan `payload.status` terminal (`completed`, `failed`, `cancelled`, `rejected`).
-- Event **tidak** memuat teks proposal. Maksimum `payload` 4 KB per event.
+- Event **tidak** memuat teks proposal. Maksimum `payload` 4 KB dan `message` 300 karakter per event; pelanggaran ditolak sebelum masuk basis data.
+- `tool_call` dan `tool_result` dikirim berurutan, satu panggilan aktif per `tool_name`; `duration_ms` hanya ada di `tool_result`.
+- Penomoran `seq` unik per run dan tidak pernah bolong. Backend memeriksa ulang basis data saat antrean sepi, sehingga event dari proses lain (seed atau replay) tetap sampai ke klien.
 
-Medan payload aditif yang dipakai panel pelacakan 2.6 di `frontend/` (usulan TEGUH, menunggu persetujuan APIP sebelum diimplementasikan):
+Medan payload aditif panel pelacakan 2.6 (disetujui APIP pada kontrak 1.0.5):
 
 | Jenis event | Medan payload | Arti |
 |---|---|---|
@@ -914,6 +916,8 @@ Medan payload aditif yang dipakai panel pelacakan 2.6 di `frontend/` (usulan TEG
 | `gate` | `gate` | `1` untuk gerbang pengusul, `2` untuk gerbang peninjau |
 
 Bila medan ini tidak ada, frontend menyembunyikan bagian terkait dan tidak mengarang nilai progres.
+
+Implementasi backend 2.6 memakai tiga perintah pengembangan, semuanya data sintetis: `make migrate` menjalankan Alembic, `make seed-demo` memuat akun demo + satu proyek + satu run `awaiting_gate1` + riwayat event dari `fixtures/api/tracking/demo_run.json`, dan `scripts/replay_run_events.py --clear` memutar ulang event dengan jeda. Replay bukan endpoint produksi.
 
 #### `POST /runs/{run_id}/stream-token`
 
@@ -2080,10 +2084,11 @@ GET  /revisions/{id}/diff              → changes
 | 1.0.2 | 12 Des 2026 | Aturan penyedia model AI: variabel `LLM_BASE_URL`/`LLM_MODEL`/`LLM_DATA_POLICY`, janji tanpa pelatihan dibatasi pada `no_training`, kode galat `403 DATA_POLICY_RESTRICTED` pada unggah dokumen | APIP |
 | 1.0.3 | 13 Des 2026 | Medan aditif hasil `measure_format` DOCX: `sections[].typography`, `runs[].section_index`, aturan nilai dominan, pembulatan, `lineRule` non-auto, dan bentuk `page_numbers` saat tidak ada | APIP |
 | 1.0.4 | 13 Des 2026 | Perincian hasil `measure_format` PDF: pembentukan bagian dari ukuran halaman, batas margin dari kotak teks, arti `paragraph_index`, deteksi nomor halaman, dan urutan peringatan | APIP |
+| 1.0.5 | 13 Des 2026 | Medan payload aditif panel pelacakan 2.6 disetujui: `plan.status`, `tool_call`/`tool_result.duration_ms`, `progress.checked_refs`/`total_refs`, `eta_seconds`, `gate`; ditambah aturan urutan panggilan alat, paginasi event, `after_seq` menang atas `Last-Event-ID`, batas payload 4 KB dan pesan 300 karakter, serta perintah seed demo | APIP |
 
 | Peran | Nama | Status | Tanggal |
 |---|---|---|---|
-| Backend/agen | APIP | ✅ Menyetujui draf 1.0.0–1.0.4 | 13 Des 2026 |
-| Frontend | TEGUH | ✅ Menyetujui draf 1.0.0; 1.0.1–1.0.4 hanya menambah dan memperjelas, tidak memutus kompatibilitas (1.0.2–1.0.4 belum diberitahukan) | 13 Des 2026 |
+| Backend/agen | APIP | ✅ Menyetujui draf 1.0.0–1.0.5 | 13 Des 2026 |
+| Frontend | TEGUH | ✅ Menyetujui draf 1.0.0; 1.0.1–1.0.5 hanya menambah dan memperjelas, tidak memutus kompatibilitas (1.0.2–1.0.5 belum diberitahukan) | 13 Des 2026 |
 
 **Catatan pembuka untuk frontend.** Kerangka tipe TypeScript boleh diturunkan dari §3 (enum), §5 (endpoint), dan §6 (bentuk temuan/referensi). Mock data untuk pengembangan awal akan disiapkan pada subfase 1.5 di `fixtures/api/`; sampai itu ada, gunakan contoh payload di §12.
