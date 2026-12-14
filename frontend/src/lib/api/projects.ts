@@ -1,5 +1,13 @@
 import { apiFetch } from "@/lib/api/client";
-import type { ProjectList, ProjectStatus } from "@/lib/api/types";
+import type {
+  ConsentResponse,
+  CreateProjectInput,
+  CreatedProject,
+  Paginated,
+  ProjectList,
+  ProjectStatus,
+  RulesetSummary,
+} from "@/lib/api/types";
 
 export interface ListProjectsParams {
   status?: ProjectStatus;
@@ -27,4 +35,28 @@ export function listProjects(
 
   const suffix = query.size > 0 ? `?${query}` : "";
   return apiFetch<ProjectList>(`/projects${suffix}`);
+}
+
+const RULESET_LIMIT = 100;
+
+export function getRulesets(): Promise<Paginated<RulesetSummary>> {
+  return apiFetch<Paginated<RulesetSummary>>(
+    `/rulesets?limit=${RULESET_LIMIT}`,
+  );
+}
+
+export function createProject(
+  input: CreateProjectInput,
+): Promise<CreatedProject> {
+  return apiFetch<CreatedProject>("/projects", {
+    body: JSON.stringify(input),
+    method: "POST",
+  });
+}
+
+export function postConsent(projectId: string): Promise<ConsentResponse> {
+  return apiFetch<ConsentResponse>(`/projects/${projectId}/consent`, {
+    body: JSON.stringify({ accepted: true }),
+    method: "POST",
+  });
 }

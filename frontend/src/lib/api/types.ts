@@ -181,3 +181,77 @@ export interface CancelRunResponse {
   run_id: string;
   status: RunStatus;
 }
+
+export type CitationStyle = "apa" | "ieee" | "auto";
+
+export interface RulesetSummary {
+  id: string;
+  scheme_code: string;
+  name: string;
+  institution: string;
+  year: number;
+  version: number;
+  rule_count: number;
+  /** Tenggat skema; kosong pada kontrak sebelum 1.0.11. */
+  deadline_at: string;
+  deadline_label: string;
+}
+
+export interface CreateProjectInput {
+  title: string;
+  scheme_code: string;
+  scheme_name: string;
+  institution: string;
+  deadline_at: string;
+  /** Aditif 1.0.11; backend lama boleh mengabaikan. */
+  citation_style?: CitationStyle;
+  reviewer_email?: string;
+}
+
+export interface ProjectWarning {
+  code: string;
+  message: string;
+}
+
+export interface CreatedProject extends Project {
+  warnings: ProjectWarning[];
+}
+
+export interface ConsentResponse {
+  data_consent_at: string;
+  retention_expires_at: string;
+}
+
+export interface UploadedDocument {
+  id: string;
+  project_id: string;
+  kind: DocumentKind;
+  version_label: string | null;
+  original_filename: string;
+  mime_type: string;
+  size_bytes: number;
+  sha256: string;
+  storage_key: string;
+  created_at: string;
+}
+
+export interface UploadDocumentInput {
+  file: File;
+  kind: DocumentKind;
+  versionLabel?: string | null;
+  note?: string | null;
+  idempotencyKey: string;
+}
+
+export interface StartRunInput {
+  goal: string;
+  ruleset_id: string | null;
+  guide_document_id: string | null;
+  draft_document_id: string | null;
+}
+
+export interface StartRunResponse {
+  run_id: string;
+  status: RunStatus;
+  created_at: string;
+}
