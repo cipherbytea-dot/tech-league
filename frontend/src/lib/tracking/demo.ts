@@ -49,13 +49,13 @@ const DEMO_PLAN: PlanStep[] = [
 export const DEMO_PROJECT: ProjectDetail = {
   id: DEMO_PROJECT_ID,
   title:
-    "Sistem Peringatan Dini Kekeringan Lahan Sawah Berbasis Citra Terbuka",
+    "Deteksi Dini Kualitas Air Tambak Berbasis Sensor IoT Hemat Daya",
   scheme_code: "PDP-2026",
-  scheme_name: "Penelitian Dosen Pemula (2026)",
+  scheme_name: "Penelitian Dosen Pemula 2026",
   institution: "Universitas Contoh",
   status: "checking",
-  deadline_at: "2026-12-26T16:59:00Z",
-  deadline_label: "26 Des 2026, 23.59 WIB",
+  deadline_at: "2026-12-25T16:59:00Z",
+  deadline_label: "25 Des 2026, 23.59 WIB",
   days_remaining_wib: 14,
   penggugur_open: 3,
   catatan_open: 5,
@@ -69,8 +69,8 @@ export const DEMO_PROJECT: ProjectDetail = {
     {
       id: "demo-draft-v1",
       kind: "draft",
-      version_label: "v1",
-      original_filename: "Draf_Proposal_v1.docx",
+      version_label: "v2",
+      original_filename: "Draf_Proposal_v2.docx",
       size_bytes: 184320,
       page_count: 18,
       note: null,

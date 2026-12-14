@@ -4,16 +4,16 @@ export function Brand() {
   return (
     <Link
       aria-label="Telisik, kembali ke beranda"
-      className="flex shrink-0 items-center gap-gutter-sm"
+      className="flex shrink-0 items-center gap-2"
       href="/"
     >
-      <span className="flex size-9 items-center justify-center rounded-md bg-primary text-on-primary">
+      <span className="flex size-8 items-center justify-center rounded-md bg-primary text-on-primary">
         <svg
           aria-hidden="true"
           fill="none"
-          height="22"
+          height="18"
           viewBox="0 0 24 24"
-          width="22"
+          width="18"
         >
           <path
             d="M6 3.5h8l4 4v13H6z"
@@ -36,11 +36,11 @@ export function Brand() {
           />
         </svg>
       </span>
-      <span className="flex flex-col">
-        <span className="font-serif text-[22px] font-bold leading-none tracking-[-0.2px]">
+      <span className="relative -top-px flex items-baseline gap-2">
+        <span className="font-serif text-[18px] font-bold leading-none tracking-[-0.4px]">
           Telisik
         </span>
-        <span className="mt-0.5 text-label-sm uppercase tracking-[0.14em] text-on-surface-variant">
+        <span className="hidden font-mono text-[10.85px] font-medium leading-none tracking-[-0.3px] text-on-surface-variant sm:inline">
           Cek Proposal
         </span>
       </span>

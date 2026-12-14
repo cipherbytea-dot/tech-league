@@ -1,10 +1,10 @@
 {
   "project": {
-    "title": "Sistem Peringatan Dini Kekeringan Lahan Sawah Berbasis Citra Terbuka",
+    "title": "Deteksi Dini Kualitas Air Tambak Berbasis Sensor IoT Hemat Daya",
     "scheme_code": "PDP-2026",
-    "scheme_name": "Penelitian Dosen Pemula (2026)",
+    "scheme_name": "Penelitian Dosen Pemula 2026",
     "institution": "Universitas Contoh",
-    "deadline_days": 13,
+    "deadline_days": 11,
     "goal": "Periksa proposal saya terhadap panduan ini. Pastikan semua pustaka saya nyata dan masih valid. Saya mau kirim lusa."
   },
   "run": {

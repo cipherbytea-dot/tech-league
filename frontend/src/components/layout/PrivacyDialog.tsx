@@ -40,7 +40,7 @@ export function PrivacyDialog() {
   return (
     <>
       <button
-        className="text-left text-label-md text-primary underline decoration-outline-variant underline-offset-4 hover:decoration-primary"
+        className="text-left text-[11px] font-bold leading-[18px] tracking-[0.3px] text-primary hover:text-primary-container"
         onClick={() => setOpen(true)}
         ref={triggerRef}
         type="button"

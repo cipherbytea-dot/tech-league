@@ -3,13 +3,16 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { useDemoEmpty } from "@/lib/home/useDemoEmpty";
+
 interface NavItem {
   href: string;
   label: string;
   isActive: (pathname: string) => boolean;
+  badge?: number;
 }
 
-function buildNavItems(projectId: string): NavItem[] {
+function buildNavItems(projectId: string, approvals: number): NavItem[] {
   return [
     {
       href: "/",
@@ -30,6 +33,7 @@ function buildNavItems(projectId: string): NavItem[] {
       href: `/projects/${projectId}/persetujuan`,
       label: "Persetujuan",
       isActive: (pathname) => pathname.includes("/persetujuan"),
+      badge: approvals,
     },
     {
       href: `/projects/${projectId}/riwayat`,
@@ -45,9 +49,13 @@ interface MainNavProps {
 
 export function MainNav({ variant = "desktop" }: MainNavProps) {
   const pathname = usePathname();
+  const demo = process.env.NEXT_PUBLIC_TRACKING_DEMO === "1";
+  const emptyDemo = useDemoEmpty();
+  const approvals = demo ? (emptyDemo ? 0 : 2) : 0;
+
   const projectMatch = pathname.match(/^\/projects\/([^/]+)/);
   const projectId = projectMatch?.[1] ?? "demo";
-  const items = buildNavItems(projectId);
+  const items = buildNavItems(projectId, approvals);
 
   return (
     <nav
@@ -64,16 +72,21 @@ export function MainNav({ variant = "desktop" }: MainNavProps) {
           <Link
             aria-current={active ? "page" : undefined}
             className={[
-              "rounded-md text-body-md transition-colors duration-100 ease-out",
-              variant === "desktop" ? "px-3 py-2" : "px-3 py-2.5",
+              "flex items-center gap-1.5 rounded-md transition-colors duration-100 ease-out",
+              variant === "desktop" ? "px-4 py-0.5" : "px-3 py-2.5",
               active
-                ? "bg-secondary-container font-bold text-on-secondary-container"
-                : "text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface",
+                ? "bg-surface-container text-[11.25px] font-bold leading-5 text-primary"
+                : "text-[13.5px] leading-5 tracking-[0.35px] text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface",
             ].join(" ")}
             href={item.href}
             key={item.href}
           >
             {item.label}
+            {item.badge !== undefined ? (
+              <span className="flex min-w-[17px] items-center justify-center rounded-sm bg-secondary-container px-1 py-px font-mono text-[10px] font-medium leading-[15px] text-on-secondary-container">
+                {item.badge}
+              </span>
+            ) : null}
           </Link>
         );
       })}

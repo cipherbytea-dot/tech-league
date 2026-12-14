@@ -12,13 +12,13 @@ export function AppHeader() {
   const demo = process.env.NEXT_PUBLIC_TRACKING_DEMO === "1";
 
   return (
-    <header className="border-b border-outline-variant bg-surface">
-      <div className="mx-auto flex h-16 max-w-[1280px] items-center gap-gutter-lg px-page-margin">
+    <header className="border-b border-outline-variant bg-white">
+      <div className="mx-auto flex h-16 max-w-[1280px] items-center px-page-margin">
         <Brand />
-        <div className="hidden lg:block">
+        <div className="mx-auto hidden lg:block">
           <MainNav />
         </div>
-        <div className="ml-auto hidden lg:block">
+        <div className="hidden lg:block">
           <UserChip demo={demo} />
         </div>
         <button
@@ -38,7 +38,7 @@ export function AppHeader() {
       </div>
       {menuOpen ? (
         <div
-          className="border-t border-outline-variant bg-surface lg:hidden"
+          className="border-t border-outline-variant bg-white lg:hidden"
           id="mobile-navigation"
           onClick={() => setMenuOpen(false)}
         >
