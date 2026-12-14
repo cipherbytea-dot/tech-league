@@ -1,0 +1,50 @@
+{
+  "source": "crossref",
+  "recorded_at": "2026-12-13T00:00:00Z",
+  "synthetic": true,
+  "request": {
+    "url": "https://api.crossref.org/works/10.1234/ref.update_to"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "status": "ok",
+      "message-type": "work",
+      "message-version": "1.0.0",
+      "message": {
+        "DOI": "10.1234/ref.update_to",
+        "type": "journal-article",
+        "title": [
+          "Artikel yang Ditarik via update-to"
+        ],
+        "container-title": [
+          "Jurnal Fiktif Update"
+        ],
+        "author": [
+          {
+            "given": "Siti",
+            "family": "Rahma"
+          }
+        ],
+        "issued": {
+          "date-parts": [
+            [
+              2021,
+              1,
+              1
+            ]
+          ]
+        },
+        "publisher": "Penerbit Fiktif",
+        "update-to": [
+          {
+            "type": "retraction",
+            "DOI": "10.1234/ref.update_to.retraction",
+            "updated": "2024-01-15T00:00:00Z"
+          }
+        ],
+        "updated-by": []
+      }
+    }
+  }
+}

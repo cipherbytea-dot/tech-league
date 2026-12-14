@@ -101,7 +101,7 @@ Distribusi: **24 subfase dikerjakan AI agent · 3 campuran (1.1, 4.6, 4.7) · 8 
 |---|---|---|---|---|---|---|
 | 3.1 | Rantai fallback tiga sumber | B | Crossref → OpenAlex → DOAJ berjalan; penurunan kuning palsu minimal 30 persen pada 20 referensi uji | APIP | AI agent | ✅ |
 | 3.2 | Kecocokan metadata | B | Ketiganya referensi uji yang memakai identitas asli milik artikel lain tertandai Perlu Ditinjau | APIP | AI agent | ✅ |
-| 3.3 | Status penarikan artikel | B | Medan `updated-by`/`update-to` terbaca; referensi ditarik tampil merah "ditarik oleh penerbit" | APIP | AI agent | ⬜ |
+| 3.3 | Status penarikan artikel | B | Medan `updated-by`/`update-to` terbaca; referensi ditarik tampil merah "ditarik oleh penerbit" | APIP | AI agent | ✅ |
 | 3.4 | Triase & skor kesiapan | B | Temuan terpisah penggugur/catatan; skor "3 penggugur · 5 catatan" tampil | APIP | AI agent | ⬜ |
 | 3.5 | Pelacak tenggat | B | Hitung mundur per skema memakai zona waktu WIB, beserta jumlah penggugur yang belum beres | TEGUH | AI agent | ⬜ |
 | 3.6 | Frontend: Gerbang Persetujuan | F | Menerima/menyunting/menolak per temuan satu per satu + diff versi, sesuai `referensi-ui/` | TEGUH | AI agent | ⬜ |
@@ -194,6 +194,7 @@ Tingkat prioritas (sumber: `PONDASI_PROYEK.md` §Rencana Pengerjaan):
 | 14 Des 2026 | `make seed-demo` mengisi enam referensi demo; `GET /projects` kini mengisi `reference_summary` dan `retracted_count` (kontrak 1.0.10) | Ringkasan yang tadinya "Belum diperiksa" sekarang berasal dari tabel `references`, bukan nilai karangan frontend |
 | 14 Des 2026 | Fase 3.2 selesai: tiga referensi uji mismatch (`ref-10` Crossref, `ref-20` OpenAlex, `ref-21` DOAJ) berakhir `review` dengan skor medan di bawah ambang; benchmark 3.1 tetap 20 referensi; seed demo menghitung skor mismatch dari kandidat fixture | Kriteria selesai 3.2. Identitas yang ditemukan tetapi tidak cocok adalah temuan, bukan alasan mencari sumber yang lebih longgar. `ref-21` ditambahkan agar jalur DOAJ juga terbukti, tanpa mengubah angka benchmark 3.1 |
 | 14 Des 2026 | Frontend 2.8 selesai dan diuji tanpa jaringan: `/projects/new` mengikuti render 12/28, satu tombol menjalankan `POST /projects` → consent → unggah panduan (opsional) → draf `v1` → `POST /runs`; proyek yang sudah dibuat dipakai ulang bila unggahan gagal; kontrak 1.0.11 (aditif) menambah `citation_style`, `rulesets.deadline_at`/`deadline_label`, dan panduan opsional saat ruleset aktif | Kriteria selesai 2.8 pada sisi frontend. Backend `POST /projects`, `/consent`, `/documents`, `/runs` belum ada, jadi status 🔄 dan proyek tidak dibuat ganda saat percobaan ulang. Tenggat tidak dikarang: tanpa `rulesets.deadline_at` tombol diblokir dan pengguna diarahkan melengkapi pustaka aturan. Klaim "tidak dipakai melatih model AI" tidak diulang pada formulir karena hanya benar pada `LLM_DATA_POLICY=no_training` (penyedia saat ini `synthetic_only`); footer bersama tidak diubah pada subfase ini |
+| 14 Des 2026 | Fase 3.3 selesai: deteksi penarikan `updated-by` dan `update-to` Crossref, `is_retracted` OpenAlex; label "Ditarik oleh penerbit" merah; retraction_note dari penerbit; uji Crossref update-to, OpenAlex retraction, 23 kasus referensi (20 benchmark + 2 penarikan + 1 mismatch DOAJ) | Kriteria selesai 3.3. Parser Crossref sudah baca kedua medan; rantai propagasi `problem` status + note; frontend label pakai `STATUS_LABELS.PROBLEM` = "Ditarik oleh penerbit"; fixture tambahan `ref-22` (update-to) dan `ref-23` (OpenAlex retraction); `make check` hijau. |
 
 ### 4.1 Ketentuan Data Penyedia Model AI (Fase 1.3)
 
@@ -252,7 +253,8 @@ Diperbarui agent setiap kali push menyentuh sebuah fase. Prosedur push dan check
 | Fase 2 (perbaikan uji determinisme sitasi) | `fix/uji-determinisme-sitasi` (PR #13) | `c5c13c0` (merge) | 13 Des 2026 | ✅ tersinkron (PR #13 merge) | — |
 | Fase 3 (verifikasi referensi, 3.1) | `feat/rantai-fallback-3-1` (PR #19) | `cadd86a` (merge `271f783`) | 14 Des 2026 | ✅ tersinkron (PR #19 merge) | Beri tahu TEGUH: kontrak 1.0.10 aditif (referensi + ringkasan proyek); `POST /references/{id}/reverify` ditunda ke 4.5 |
 | Fase 3 (kecocokan metadata, 3.2) | `feat/kecocokan-metadata-3-2` (PR #20) | `bcb92e8` | 14 Des 2026 | 🔄 tersinkron, menunggu tinjauan APIP | — |
-| Fase 2 (Buat Proyek, 2.8) | `feat/buat-proyek-2-8` (PR #22) | `04eed89` | 14 Des 2026 | 🔄 tersinkron (PR #22 terbuka, base `main`, mergeable), menunggu tinjauan APIP/TEGUH | APIP: `POST /projects`, `/consent`, `/documents`, `/runs`, kolom `citation_style` + `rulesets.deadline_at`; TEGUH: tinjauan visual render 12/28; merge oleh manusia setelah tinjauan |
+| Fase 2 (Buat Proyek, 2.8) | `feat/buat-proyek-2-8` (PR #22) | `b291bd0` | 14 Des 2026 | 🔄 tersinkron (PR #22 terbuka, base `main`), menunggu tinjauan APIP/TEGUH | APIP: `POST /projects`, `/consent`, `/documents`, `/runs`, kolom `citation_style` + `rulesets.deadline_at`; TEGUH: tinjauan visual render 12/28; merge oleh manusia setelah tinjauan |
+| Fase 3 (status penarikan, 3.3) | `feat/status-penarikan-3-3` (PR #21) | `bf04675` | 14 Des 2026 | 🔄 tersinkron, menunggu tinjauan APIP | — |
 | Fase 4 (perbaikan + deployment) | — | — | — | ⬜ | — |
 
 ---

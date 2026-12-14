@@ -49,3 +49,22 @@ async def test_search_empty_is_not_found():
     assert result["found"] is False
     assert result["candidates"] == []
     assert result["meta"]["http_status"] == 200
+
+
+async def test_doi_retracted_detected():
+    client = _client("api/openalex/05_openalex_200_retracted.json")
+    try:
+        result = await client.query(doi="10.1234/ref.retracted_oa")
+    finally:
+        await client.aclose()
+
+    assert result["source"] == "openalex"
+    assert result["found"] is True
+    candidate = result["candidates"][0]
+    assert candidate["doi"] == "10.1234/ref.retracted_oa"
+    assert candidate["title"] == "Artikel Ditarik oleh Penerbit via OpenAlex"
+    assert candidate["year"] == 2022
+    assert candidate["venue"] == "Jurnal Fiktif Terapan"
+    assert candidate["type"] == "article"
+    assert candidate["is_retracted"] is True
+    assert result["meta"]["http_status"] == 200

@@ -31,7 +31,7 @@ from app.services.reference_verification import (
 STATUS_LABELS = {
     ReferenceStatus.VERIFIED: "Terverifikasi",
     ReferenceStatus.REVIEW: "Perlu Ditinjau",
-    ReferenceStatus.PROBLEM: "Bermasalah",
+    ReferenceStatus.PROBLEM: "Ditarik oleh penerbit",
 }
 
 
@@ -170,7 +170,7 @@ def summary_payload(counts: ReferenceCounts | None) -> dict[str, Any] | None:
         return None
     if counts.problem:
         status = ReferenceStatus.PROBLEM
-        label = f"{counts.problem} Bermasalah"
+        label = f"{counts.problem} Ditarik oleh penerbit"
         icon = "retracted"
     elif counts.review:
         status = ReferenceStatus.REVIEW

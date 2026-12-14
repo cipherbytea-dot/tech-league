@@ -2992,6 +2992,70 @@
           }
         ]
       }
+        },
+    {
+      "id": "ref-22",
+      "raw_text": "Siti Rahma (2021). Artikel yang Ditarik via update-to. Jurnal Fiktif Update, 8(1), 33-49. https://doi.org/10.1234/ref.update_to",
+      "doi": "10.1234/ref.update_to",
+      "title": "Artikel yang Ditarik via update-to",
+      "authors": "Siti Rahma",
+      "year": 2021,
+      "journal": "Jurnal Fiktif Update",
+      "scenario": "retracted_update_to",
+      "expected": {
+        "crossref_only": "problem",
+        "chain": "problem",
+        "verified_via": "crossref",
+        "metadata_match": {
+          "title": 1.0,
+          "authors": 1.0,
+          "journal": 1.0,
+          "year_match": true
+        },
+        "attempts": [
+          {
+            "source": "crossref",
+            "found": true,
+            "http_status": 200,
+            "error_code": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "ref-23",
+      "raw_text": "Andi Pratama (2022). Artikel Ditarik oleh Penerbit via OpenAlex. Jurnal Fiktif Terapan, 9(1), 1-10. https://doi.org/10.1234/ref.retracted_oa",
+      "doi": "10.1234/ref.retracted_oa",
+      "title": "Artikel Ditarik oleh Penerbit via OpenAlex",
+      "authors": "Andi Pratama",
+      "year": 2022,
+      "journal": "Jurnal Fiktif Terapan",
+      "scenario": "retracted_openalex",
+      "expected": {
+        "crossref_only": "review",
+        "chain": "problem",
+        "verified_via": "openalex",
+        "metadata_match": {
+          "title": 1.0,
+          "authors": 1.0,
+          "journal": 1.0,
+          "year_match": true
+        },
+        "attempts": [
+          {
+            "source": "crossref",
+            "found": false,
+            "http_status": 404,
+            "error_code": null
+          },
+          {
+            "source": "openalex",
+            "found": true,
+            "http_status": 200,
+            "error_code": null
+          }
+        ]
+      }
     }
   ],
   "reference_demo": [
@@ -3004,7 +3068,7 @@
   ],
   "reference_responses": {
     "path": "api/references/responses.json",
-    "sha256": "1ffff21b0ffd6e32540c24e191ccb3d1aa4994c6e9fd72f3099d6377670b804a"
+    "sha256": "202ea659efbdd5660112d963a7cff94318c41aeb68e4da18596947d489751c7b"
   },
   "api": [
     {
@@ -3048,6 +3112,20 @@
       "http_status": 200,
       "url": "https://doaj.org/api/search/articles/doi%3A10.1234%2Fjfk.2021.008",
       "sha256": "95c9e4e437dfbcd7b937e33b71cd255df2b55abe4c206fd4f771f4388e31ff4a"
+    },
+    {
+      "path": "api/crossref/07_crossref_200_update_to_retraction.json",
+      "source": "crossref",
+      "http_status": 200,
+      "url": "https://api.crossref.org/works/10.1234/ref.update_to",
+      "sha256": "7da64bfaf71a1f6ff52bf858461c03e1655c61cbea5b5eae28bc2d79437ba8ca"
+    },
+    {
+      "path": "api/openalex/05_openalex_200_retracted.json",
+      "source": "openalex",
+      "http_status": 200,
+      "url": "https://api.openalex.org/works?filter=doi:10.1234/ref.retracted_oa",
+      "sha256": "fd987ca4a223dcaa3007a0d0ab33d7cec49420f0af7000a762680a6d420b62ce"
     }
   ]
 }
