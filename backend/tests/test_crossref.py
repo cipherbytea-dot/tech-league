@@ -92,3 +92,18 @@ async def test_doi_normalizes_prefix_and_case():
 
     assert result["found"] is True
     assert result["candidates"][0]["doi"] == "10.1234/jmb.2021.001"
+
+
+async def test_doi_retracted_via_update_to():
+    client = _client("api/crossref/07_crossref_200_update_to_retraction.json")
+    try:
+        result = await client.query(mode="doi", doi="10.1234/ref.update_to")
+    finally:
+        await client.aclose()
+
+    assert result["found"] is True
+    assert result["retraction"]["is_retracted"] is True
+    assert result["retraction"]["notice_doi"] == "10.1234/ref.update_to.retraction"
+    assert len(result["retraction"]["update_to"]) == 1
+    assert result["retraction"]["update_to"][0]["type"] == "retraction"
+    assert len(result["retraction"]["updated_by"]) == 0

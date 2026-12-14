@@ -294,9 +294,9 @@ MISMATCH_REFERENCE_IDS = {"ref-10", "ref-20", "ref-21"}
 def check_reference_cases(manifest: dict, report: list[tuple[str, str]]) -> None:
     """Periksa korpus referensi 3.1–3.2 dan buktikan penurunan kuning palsu."""
     cases = manifest.get("reference_cases", [])
-    require(len(cases) == 21, "jumlah referensi uji rantai harus 21")
+    require(len(cases) == 23, "jumlah referensi uji rantai harus 23")
     ids = {str(item["id"]) for item in cases}
-    require(len(ids) == 21, "id referensi uji harus unik")
+    require(len(ids) == 23, "id referensi uji harus unik")
     require(BENCHMARK_REFERENCE_IDS <= ids, "benchmark 3.1 kehilangan referensi")
     require(MISMATCH_REFERENCE_IDS <= ids, "kasus mismatch 3.2 tidak lengkap")
     responses = manifest.get("reference_responses")
@@ -335,20 +335,22 @@ def check_reference_cases(manifest: dict, report: list[tuple[str, str]]) -> None
     report.append(
         (
             "referensi rantai",
-            f"ok, 21 kasus (20 benchmark), review {baseline} -> {chain} ({reduction:.0%}), 3 mismatch",
+            f"ok, 23 kasus (20 benchmark), review {baseline} -> {chain} ({reduction:.0%}), 3 mismatch",
         )
     )
 
 
 def check_retraction(manifest: dict) -> None:
-    doi = "10.5678/jtp.2020.014"
-    records = [
-        item for item in manifest["api"] if item["source"] == "crossref" and item["url"].endswith(doi)
-    ]
-    require(len(records) == 1, f"rekaman Crossref untuk {doi} tidak tunggal")
-    payload = json.loads((FIXTURES / records[0]["path"]).read_text(encoding="utf-8"))
-    updates = payload["response"]["body"]["message"].get("updated-by", [])
-    require(any(update.get("type") == "retraction" for update in updates), "rekaman penarikan tanpa updated-by")
+    doi_updated_by = "10.5678/jtp.2020.014"
+    doi_update_to = "10.1234/ref.update_to"
+    for doi, field in [(doi_updated_by, "updated-by"), (doi_update_to, "update-to")]:
+        records = [
+            item for item in manifest["api"] if item["source"] == "crossref" and item["url"].endswith(doi)
+        ]
+        require(len(records) == 1, f"rekaman Crossref untuk {doi} tidak tunggal")
+        payload = json.loads((FIXTURES / records[0]["path"]).read_text(encoding="utf-8"))
+        updates = payload["response"]["body"]["message"].get(field, [])
+        require(any(update.get("type") == "retraction" for update in updates), f"rekaman penarikan tanpa {field}")
 
 
 def write_catalog(manifest: dict, report: list[tuple[str, str]]) -> None:
