@@ -123,7 +123,29 @@ export type ProjectListItem = Pick<
   | "readiness_score"
   | "latest_run_id"
   | "created_at"
->;
+> & {
+  /** Label versi dokumen yang diperiksa, mis. "v2 · Word". */
+  document_badge?: ProjectDocumentBadge | null;
+  /** Ringkasan topik temuan yang perlu diperbaiki. */
+  finding_summary?: string | null;
+  /** Ringkasan pemeriksaan daftar pustaka; kosong sampai Fase 3. */
+  reference_summary?: ReferenceSummary | null;
+  /** Jumlah artikel ditarik penerbit pada proyek ini. */
+  retracted_count?: number;
+};
+
+export interface ProjectDocumentBadge {
+  version_label: string;
+  format: "docx" | "pdf";
+  estimated?: boolean;
+}
+
+export interface ReferenceSummary {
+  status: "verified" | "review" | "problem";
+  label: string;
+  detail: string;
+  icon?: "alert" | "retracted";
+}
 
 export type ProjectList = Paginated<ProjectListItem>;
 

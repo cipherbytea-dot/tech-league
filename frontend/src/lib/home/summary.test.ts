@@ -4,9 +4,11 @@ import test from "node:test";
 import type { ProjectListItem } from "@/lib/api/types";
 import {
   actionLabel,
+  actionVariant,
   deadlineCountdown,
   deadlineDate,
   filterProjects,
+  schemeLabel,
   summarizeProjects,
 } from "@/lib/home/summary";
 
@@ -32,7 +34,7 @@ function makeProject(overrides: Partial<ProjectListItem> = {}): ProjectListItem 
 
 test("ringkasan memilih tenggat terdekat dan menjumlahkan penggugur", () => {
   const summary = summarizeProjects([
-    makeProject(),
+    makeProject({ retracted_count: 1 }),
     makeProject({
       id: "project-2",
       deadline_label: "06 Jan 2027, 23.59 WIB",
@@ -50,6 +52,7 @@ test("ringkasan memilih tenggat terdekat dan menjumlahkan penggugur", () => {
   assert.equal(summary.nearestDeadline?.id, "project-1");
   assert.equal(summary.openPenggugur, 3);
   assert.equal(summary.projectsWithPenggugur, 1);
+  assert.equal(summary.retractedArticles, 1);
 });
 
 test("proyek terkirim tidak dihitung pada ringkasan terbuka", () => {
@@ -88,6 +91,24 @@ test("label hitung mundur dan tanggal tenggat", () => {
 
 test("label aksi mengikuti status proyek", () => {
   assert.equal(actionLabel("needs_revision"), "Periksa");
-  assert.equal(actionLabel("awaiting_review"), "Lihat Status");
-  assert.equal(actionLabel("submitted"), "Buka Proyek");
+  assert.equal(actionLabel("awaiting_review"), "Minta Persetujuan");
+  assert.equal(actionLabel("submitted"), "Lihat Riwayat");
+});
+
+test("label skema membuang tahun di ujung", () => {
+  assert.equal(
+    schemeLabel("Penelitian Dosen Pemula 2026"),
+    "Penelitian Dosen Pemula",
+  );
+  assert.equal(
+    schemeLabel("Penelitian Terapan (2026)"),
+    "Penelitian Terapan",
+  );
+  assert.equal(schemeLabel("Penelitian Dasar"), "Penelitian Dasar");
+});
+
+test("varian aksi mengikuti status proyek", () => {
+  assert.equal(actionVariant("needs_revision"), "primary");
+  assert.equal(actionVariant("awaiting_review"), "outline");
+  assert.equal(actionVariant("submitted"), "outline");
 });

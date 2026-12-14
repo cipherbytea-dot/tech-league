@@ -72,10 +72,15 @@ export function IconClose(props: IconProps) {
 
 export function IconLogout(props: IconProps) {
   return (
-    <IconBase {...props}>
-      <path d="M10 5H6a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h4" />
-      <path d="M14 8l4 4-4 4M9 12h9" />
-    </IconBase>
+    <svg
+      aria-hidden="true"
+      fill="currentColor"
+      stroke="none"
+      viewBox="0 -960 960 960"
+      {...props}
+    >
+      <path d="M206.78-100.78q-44.3 0-75.15-30.85-30.85-30.85-30.85-75.15v-546.44q0-44.3 30.85-75.15 30.85-30.85 75.15-30.85h277.74v106H206.78v546.44h277.74v106H206.78Zm425.87-152.09L559-328.39 657.61-427H355.48v-106h302.13L559-631.61l73.65-75.52L859.22-480 632.65-252.87Z" />
+    </svg>
   );
 }
 
@@ -93,6 +98,21 @@ export function IconDocument(props: IconProps) {
       <path d="M7 3h7l4 4v14H7z" />
       <path d="M14 3v5h5M10 13h5M10 17h5" />
     </IconBase>
+  );
+}
+
+export function IconFolderOpen(props: IconProps) {
+  return (
+    <svg
+      aria-hidden="true"
+      fill="currentColor"
+      stroke="currentColor"
+      strokeWidth={6.6}
+      viewBox="0 -960 960 960"
+      {...props}
+    >
+      <path d="M166.78-140.78q-44.3 0-75.15-30.85-30.85-30.85-30.85-75.15v-466.44q0-44.87 30.85-75.43 30.85-30.57 75.15-30.57h224.74L480-730.74h313.22q44.87 0 75.43 30.85 30.57 30.85 30.57 75.15H436.26l-88.48-88.48h-181v469.26l93.74-300.78h694.74l-97.35 312.48q-14.78 45.78-46.17 68.63-31.39 22.85-78.31 22.85H166.78Zm112.83-106h471.35l59-191.96H338.61l-59 191.96Zm0 0 59-191.96-59 191.96ZM166.78-624.74v-88.48 88.48Z" />
+    </svg>
   );
 }
 
@@ -156,6 +176,33 @@ export function IconSearch(props: IconProps) {
     <IconBase {...props}>
       <circle cx="11" cy="11" r="6" />
       <path d="m16 16 4 4" />
+    </IconBase>
+  );
+}
+
+export function IconAlertCircle(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 8v5M12 16h.01" />
+    </IconBase>
+  );
+}
+
+export function IconBell(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <path d="M6 17h12l-1.4-2.2a6 6 0 0 1-1-3.3V10a3.6 3.6 0 0 0-7.2 0v1.5a6 6 0 0 1-1 3.3z" />
+      <path d="M10 19a2 2 0 0 0 4 0" />
+    </IconBase>
+  );
+}
+
+export function IconPlaylistRemove(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <path d="M4 7h9M4 12h9M4 17h6" />
+      <path d="m16 15 4 4M20 15l-4 4" />
     </IconBase>
   );
 }

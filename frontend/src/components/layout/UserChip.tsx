@@ -19,24 +19,22 @@ export function UserChip({ demo }: UserChipProps) {
   }
 
   return (
-    <div className="flex items-center gap-2">
-      <span className="flex items-center gap-2 rounded-full border border-outline-variant px-3 py-1.5">
-        <span className="text-label-sm uppercase tracking-[0.08em] text-on-surface-variant">
-          Pengusul
-        </span>
+    <div className="flex items-center gap-[9px]">
+      <span className="flex items-center gap-[8.5px] rounded-md border border-outline-variant bg-surface-container-low px-2 py-1.5">
+        <span className="text-[11.5px] font-bold leading-5 tracking-[0.2px] text-on-surface-variant">Pengusul</span>
         {name ? (
           <>
             <span aria-hidden="true" className="h-4 w-px bg-outline-variant" />
-            <span className="text-label-lg">{name}</span>
+            <span className="text-[11.5px] font-bold leading-5">{name}</span>
           </>
         ) : null}
       </span>
       <button
-        className="flex items-center gap-1.5 rounded-full border border-outline-variant px-3 py-1.5 text-label-lg transition-colors duration-100 ease-out hover:bg-surface-container-low"
+        className="flex items-center gap-1 rounded-md border border-outline-variant px-[7px] py-1.5 text-[12px] font-bold leading-5 transition-colors duration-100 ease-out hover:bg-surface-container-low"
         onClick={handleLogout}
         type="button"
       >
-        <IconLogout className="size-4" />
+        <IconLogout className="size-3.5" />
         Keluar
       </button>
     </div>

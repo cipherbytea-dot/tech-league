@@ -17,6 +17,7 @@ import {
   summarizeProjects,
   type ProjectFilter,
 } from "@/lib/home/summary";
+import { useDemoEmpty } from "@/lib/home/useDemoEmpty";
 
 const PROJECT_LIMIT = 100;
 
@@ -28,6 +29,7 @@ export function HomeView({ demo }: HomeViewProps) {
   const [projects, setProjects] = useState<ProjectListItem[]>(
     demo ? DEMO_PROJECTS : [],
   );
+  const emptyDemo = useDemoEmpty();
   const [loading, setLoading] = useState(!demo);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<ProjectFilter>("all");
@@ -73,10 +75,14 @@ export function HomeView({ demo }: HomeViewProps) {
     setReloadKey((key) => key + 1);
   }
 
-  const summary = useMemo(() => summarizeProjects(projects), [projects]);
+  const source = useMemo(
+    () => (demo && emptyDemo ? [] : projects),
+    [demo, emptyDemo, projects],
+  );
+  const summary = useMemo(() => summarizeProjects(source), [source]);
   const visible = useMemo(
-    () => filterProjects(projects, filter, query),
-    [filter, projects, query],
+    () => filterProjects(source, filter, query),
+    [filter, source, query],
   );
 
   return (
@@ -90,20 +96,24 @@ export function HomeView({ demo }: HomeViewProps) {
           </p>
         ) : error ? (
           <HomeLoadError message={error} onRetry={retry} />
-        ) : projects.length === 0 ? (
+        ) : source.length === 0 ? (
           <HomeEmptyState />
         ) : (
-          <div className="space-y-gutter-lg">
+          <>
             <HomeSummaryCards summary={summary} />
-            <ProjectFilters
-              filter={filter}
-              onFilterChange={setFilter}
-              onQueryChange={setQuery}
-              projects={projects}
-              query={query}
-            />
-            <ProjectTable projects={visible} />
-          </div>
+            <div className="mt-8">
+              <ProjectFilters
+                filter={filter}
+                onFilterChange={setFilter}
+                onQueryChange={setQuery}
+                projects={source}
+                query={query}
+              />
+            </div>
+            <div className="mt-4">
+              <ProjectTable projects={visible} />
+            </div>
+          </>
         )}
       </div>
     </div>

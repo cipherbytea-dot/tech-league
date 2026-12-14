@@ -37,12 +37,26 @@ export function statusLabel(status: ProjectStatus): string {
 
 export function actionLabel(status: ProjectStatus): string {
   if (status === "awaiting_review") {
-    return "Lihat Status";
+    return "Minta Persetujuan";
   }
   if (status === "submitted" || status === "archived") {
-    return "Buka Proyek";
+    return "Lihat Riwayat";
   }
   return "Periksa";
+}
+
+export function actionVariant(
+  status: ProjectStatus,
+): "primary" | "outline" {
+  return status === "needs_revision" ||
+    status === "draft" ||
+    status === "checking"
+    ? "primary"
+    : "outline";
+}
+
+export function schemeLabel(schemeName: string): string {
+  return schemeName.replace(/\s*\(?\b(19|20)\d{2}\)?$/u, "").trim();
 }
 
 export function deadlineCountdown(daysRemaining: number): string {
@@ -84,6 +98,7 @@ export interface ProjectSummary {
   nearestDeadline: ProjectListItem | null;
   openPenggugur: number;
   projectsWithPenggugur: number;
+  retractedArticles: number;
 }
 
 export function summarizeProjects(projects: ProjectListItem[]): ProjectSummary {
@@ -107,5 +122,9 @@ export function summarizeProjects(projects: ProjectListItem[]): ProjectSummary {
     ),
     projectsWithPenggugur: open.filter((project) => project.penggugur_open > 0)
       .length,
+    retractedArticles: projects.reduce(
+      (total, project) => total + (project.retracted_count ?? 0),
+      0,
+    ),
   };
 }
