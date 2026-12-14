@@ -49,6 +49,10 @@ from app.services.demo_data import (  # noqa: E402
     demo_id,
     load_fixture,
 )
+from app.services.reference_verification import (  # noqa: E402
+    ReferenceQuery,
+    metadata_match,
+)
 from app.services.run_events import validate_event  # noqa: E402
 from app.services.security import hash_password  # noqa: E402
 
@@ -193,6 +197,18 @@ async def upsert_demo_references(
         expected = case["expected"]
         status = ReferenceStatus(str(expected["chain"]))
         via = expected.get("verified_via")
+        query = ReferenceQuery(
+            raw_text=str(case["raw_text"]),
+            doi=str(case["doi"]),
+            title=str(case["title"]),
+            authors=str(case["authors"]),
+            year=int(str(case["year"])),
+            journal=str(case["journal"]),
+        )
+        match = expected.get("metadata_match")
+        candidate = expected.get("candidate")
+        if match is None and isinstance(candidate, dict):
+            match = metadata_match(query, candidate)
         reference = Reference(
             id=demo_id(f"reference:{case['id']}"),
             project_id=project_id,
@@ -206,7 +222,7 @@ async def upsert_demo_references(
             journal=str(case["journal"]),
             status=status,
             verified_via=VerifiedVia(str(via)) if via else None,
-            metadata_match=expected.get("metadata_match"),
+            metadata_match=match,
             retraction_note="Ditarik oleh penerbit." if status is ReferenceStatus.PROBLEM else None,
             checked_at=now,
             created_at=now,

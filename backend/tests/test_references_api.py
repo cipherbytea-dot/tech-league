@@ -17,6 +17,7 @@ from app.services.reference_verification import (
     Attempt,
     ReferenceQuery,
     VerificationOutcome,
+    metadata_match,
 )
 from app.services.run_view import readiness_score
 
@@ -264,3 +265,45 @@ async def test_saving_same_reference_updates_row_and_appends_attempts(app):
     assert len(rows) == 1
     assert row.status is ReferenceStatus.VERIFIED
     assert len(attempts) == 4
+
+
+async def test_reference_list_exposes_metadata_match_for_identity_mismatch(app, client):
+    dataset = app.state.dataset
+    case = CASES["ref-10"]
+    candidate = case["expected"]["candidate"]
+    match = metadata_match(_query("ref-10"), candidate)
+    outcome = VerificationOutcome(
+        status=ReferenceStatus.REVIEW,
+        metadata_match=match,
+        attempts=(
+            Attempt(
+                source=VerifiedVia.CROSSREF,
+                query=str(case["doi"]),
+                found=True,
+                http_status=200,
+            ),
+        ),
+    )
+
+    async with app.state.session_factory() as session:
+        await save_outcome(
+            session,
+            project_id=dataset.project.id,
+            run_id=dataset.run.id,
+            reference=_query("ref-10"),
+            outcome=outcome,
+        )
+        await session.commit()
+
+    response = await client.get(
+        f"/api/v1/projects/{dataset.project.id}/references",
+        headers=auth_headers(app, dataset.owner),
+    )
+
+    assert response.status_code == 200
+    item = response.json()["items"][0]
+    assert item["status"] == "review"
+    assert item["verified_via"] is None
+    assert item["metadata_match"] == match
+    assert item["metadata_match"]["title"] < 0.90
+    assert item["metadata_match"]["year_match"] is False

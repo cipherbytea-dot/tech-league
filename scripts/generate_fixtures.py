@@ -2121,7 +2121,7 @@ jurnal nyata di dalam berkas ini.
 | `drafts/check_cases/citation_pdf_smoke.pdf` | Uji asap lintas-cek sitasi pada PDF |
 | `drafts/check_cases/number*.docx` | Lima draf uji konsistensi angka: anggaran, durasi, anggota, judul |
 | `drafts/check_cases/number_pdf_smoke.pdf` | Uji asap konsistensi angka pada PDF |
-| `api/references/responses.json` | Rekaman tiga sumber untuk 20 referensi uji rantai fallback |
+| `api/references/responses.json` | Rekaman tiga sumber untuk 21 referensi uji: 20 benchmark rantai fallback + 1 mismatch DOAJ |
 | `api/` | Rekaman respons Crossref, OpenAlex, dan DOAJ yang dibangun tangan |
 | `manifest.json` | Nilai yang diharapkan, dipakai uji dan `make seed` |
 
@@ -2134,7 +2134,7 @@ Hasil bangkit ulang identik karena cap waktu zip dan urutan medan tetap.
 """
 
 
-# --- Dua puluh referensi uji rantai fallback (subfase 3.1) -----------------
+# --- Referensi uji rantai fallback dan kecocokan metadata (3.1–3.2) --------
 
 REFERENCE_RESPONSES_PATH = FIXTURES / "api" / "references" / "responses.json"
 
@@ -2300,6 +2300,14 @@ REFERENCE_CASES: tuple[tuple[str, str, str, int, str, str], ...] = (
         "Jurnal Fiktif Akuntansi",
         "openalex_mismatch",
     ),
+    (
+        "ref-21",
+        "Kolaborasi Nelayan dan Pemerintah Desa",
+        "Salsabila Putri",
+        2021,
+        "Jurnal Fiktif Kolaborasi",
+        "doaj_mismatch",
+    ),
 )
 
 REFERENCE_DEMO_CASES = ("ref-01", "ref-09", "ref-10", "ref-13", "ref-15", "ref-19")
@@ -2409,7 +2417,12 @@ def reference_openalex_body(
     }
 
 
-def reference_doaj_body(record: dict[str, object], *, found: bool) -> dict[str, object]:
+def reference_doaj_body(
+    record: dict[str, object],
+    *,
+    found: bool,
+    mismatch: bool = False,
+) -> dict[str, object]:
     if not found:
         return {"total": 0, "page": 1, "pageSize": 0, "results": []}
     return {
@@ -2420,10 +2433,13 @@ def reference_doaj_body(record: dict[str, object], *, found: bool) -> dict[str, 
             {
                 "id": str(record["id"]).replace("-", ""),
                 "bibjson": {
-                    "title": record["title"],
-                    "year": str(record["year"]),
-                    "author": [{"name": record["authors"]}],
-                    "journal": {"title": record["journal"], "publisher": "Penerbit Fiktif"},
+                    "title": MISMATCH_TITLE if mismatch else record["title"],
+                    "year": str(MISMATCH_YEAR if mismatch else record["year"]),
+                    "author": [{"name": MISMATCH_AUTHOR if mismatch else record["authors"]}],
+                    "journal": {
+                        "title": MISMATCH_JOURNAL if mismatch else record["journal"],
+                        "publisher": "Penerbit Fiktif",
+                    },
                     "identifier": [{"type": "doi", "id": record["doi"]}],
                     "license": [{"type": "CC BY", "url": "https://contoh.invalid/lisensi"}],
                 },
@@ -2438,6 +2454,16 @@ def reference_attempt(source: str, found: bool, status: int) -> dict[str, object
         "found": found,
         "http_status": status,
         "error_code": None,
+    }
+
+
+def mismatch_candidate() -> dict[str, object]:
+    """Metadata artikel lain yang dipakai ketiga kasus ketidakcocokan."""
+    return {
+        "title": MISMATCH_TITLE,
+        "authors": [MISMATCH_AUTHOR],
+        "year": MISMATCH_YEAR,
+        "journal": MISMATCH_JOURNAL,
     }
 
 
@@ -2463,15 +2489,19 @@ def reference_expected(record: dict[str, object]) -> dict[str, object]:
             "metadata_match": match,
             "attempts": [crossref_attempt],
         }
-    if scenario in {"mismatch", "openalex_mismatch"}:
+    if scenario in {"mismatch", "openalex_mismatch", "doaj_mismatch"}:
         attempts = [crossref_attempt]
         if scenario == "openalex_mismatch":
             attempts.append(reference_attempt("openalex", True, 200))
+        if scenario == "doaj_mismatch":
+            attempts.append(reference_attempt("openalex", False, 200))
+            attempts.append(reference_attempt("doaj", True, 200))
         return {
             "crossref_only": "review",
             "chain": "review",
             "verified_via": None,
             "metadata_match": None,
+            "candidate": mismatch_candidate(),
             "attempts": attempts,
         }
 
@@ -2519,7 +2549,11 @@ def reference_responses(record: dict[str, object]) -> dict[str, object]:
         },
         "doaj": {
             "status": 200,
-            "body": reference_doaj_body(record, found=scenario == "doaj"),
+            "body": reference_doaj_body(
+                record,
+                found=scenario in {"doaj", "doaj_mismatch"},
+                mismatch=scenario == "doaj_mismatch",
+            ),
         },
     }
 

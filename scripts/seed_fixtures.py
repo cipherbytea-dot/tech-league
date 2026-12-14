@@ -287,12 +287,18 @@ def check_api(manifest: dict, report: list[tuple[str, str]]) -> None:
     report.append(("rekaman api", f"ok, {len(manifest['api'])} berkas"))
 
 
+BENCHMARK_REFERENCE_IDS = {f"ref-{number:02d}" for number in range(1, 21)}
+MISMATCH_REFERENCE_IDS = {"ref-10", "ref-20", "ref-21"}
+
+
 def check_reference_cases(manifest: dict, report: list[tuple[str, str]]) -> None:
-    """Periksa korpus referensi 3.1 dan buktikan penurunan kuning palsu."""
+    """Periksa korpus referensi 3.1–3.2 dan buktikan penurunan kuning palsu."""
     cases = manifest.get("reference_cases", [])
-    require(len(cases) == 20, "jumlah referensi uji rantai harus 20")
+    require(len(cases) == 21, "jumlah referensi uji rantai harus 21")
     ids = {str(item["id"]) for item in cases}
-    require(len(ids) == 20, "id referensi uji harus unik")
+    require(len(ids) == 21, "id referensi uji harus unik")
+    require(BENCHMARK_REFERENCE_IDS <= ids, "benchmark 3.1 kehilangan referensi")
+    require(MISMATCH_REFERENCE_IDS <= ids, "kasus mismatch 3.2 tidak lengkap")
     responses = manifest.get("reference_responses")
     require(responses is not None, "rekaman respons referensi tidak ada di manifest")
     path = FIXTURES / responses["path"]
@@ -309,8 +315,18 @@ def check_reference_cases(manifest: dict, report: list[tuple[str, str]]) -> None
         require(expected.get("crossref_only") in {"verified", "review", "problem"}, "status baseline tidak sah")
         require(expected.get("chain") in {"verified", "review", "problem"}, "status rantai tidak sah")
         require(bool(expected.get("attempts")), f"percobaan kosong: {item['id']}")
+        if item["id"] not in BENCHMARK_REFERENCE_IDS:
+            continue
         baseline += expected["crossref_only"] == "review"
         chain += expected["chain"] == "review"
+
+    for item in cases:
+        if item["id"] not in MISMATCH_REFERENCE_IDS:
+            continue
+        expected = item.get("expected") or {}
+        require(expected.get("chain") == "review", f"mismatch tidak review: {item['id']}")
+        require(expected.get("verified_via") is None, f"mismatch punya sumber terverifikasi: {item['id']}")
+        require(isinstance(expected.get("candidate"), dict), f"kandidat mismatch tidak ada: {item['id']}")
 
     demo = manifest.get("reference_demo", [])
     require(demo and set(demo) <= ids, "kasus demo referensi tidak ada di manifest")
@@ -319,7 +335,7 @@ def check_reference_cases(manifest: dict, report: list[tuple[str, str]]) -> None
     report.append(
         (
             "referensi rantai",
-            f"ok, 20 kasus, review {baseline} -> {chain} ({reduction:.0%})",
+            f"ok, 21 kasus (20 benchmark), review {baseline} -> {chain} ({reduction:.0%}), 3 mismatch",
         )
     )
 

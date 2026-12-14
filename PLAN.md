@@ -98,12 +98,14 @@ Distribusi: **24 subfase dikerjakan AI agent · 3 campuran (1.1, 4.6, 4.7) · 8 
 | No | Subfase | Jalur | Kriteria selesai | Pemilik | Pengerja | Status |
 |---|---|---|---|---|---|---|
 | 3.1 | Rantai fallback tiga sumber | B | Crossref → OpenAlex → DOAJ berjalan; penurunan kuning palsu minimal 30 persen pada 20 referensi uji | APIP | AI agent | ✅ |
-| 3.2 | Kecocokan metadata | B | Ketiganya referensi uji yang memakai identitas asli milik artikel lain tertandai Perlu Ditinjau | APIP | AI agent | ⬜ |
+| 3.2 | Kecocokan metadata | B | Ketiganya referensi uji yang memakai identitas asli milik artikel lain tertandai Perlu Ditinjau | APIP | AI agent | ✅ |
 | 3.3 | Status penarikan artikel | B | Medan `updated-by`/`update-to` terbaca; referensi ditarik tampil merah "ditarik oleh penerbit" | APIP | AI agent | ⬜ |
 | 3.4 | Triase & skor kesiapan | B | Temuan terpisah penggugur/catatan; skor "3 penggugur · 5 catatan" tampil | APIP | AI agent | ⬜ |
 | 3.5 | Pelacak tenggat | B | Hitung mundur per skema memakai zona waktu WIB, beserta jumlah penggugur yang belum beres | TEGUH | AI agent | ⬜ |
 | 3.6 | Frontend: Gerbang Persetujuan | F | Menerima/menyunting/menolak per temuan satu per satu + diff versi, sesuai `referensi-ui/` | TEGUH | AI agent | ⬜ |
 | 3.7 | Frontend: Riwayat | F | Jejak audit tanpa isi proposal + progres antarversi, sesuai `referensi-ui/` | TEGUH | AI agent | ⬜ |
+
+> 3.2: tiga referensi uji ber-DOI yang memakai identitas artikel lain kini tertandai `review`/Perlu Ditinjau dengan skor medan tersimpan: `ref-10` (Crossref), `ref-20` (OpenAlex), dan `ref-21` (DOAJ). Rantai berhenti pada sumber pertama yang menemukan DOI tetapi gagal ambang. Benchmark 3.1 tetap dihitung atas 20 referensi lama (11 → 3). Tidak ada perubahan kontrak.
 
 **Batas internal fase ini:** pembekuan fitur internal 30 Des 2026. Setelah tanggal itu hanya perbaikan cacat.
 
@@ -188,6 +190,7 @@ Tingkat prioritas (sumber: `PONDASI_PROYEK.md` §Rencana Pengerjaan):
 | 14 Des 2026 | Skor `authors` memakai nama keluarga kandidat; referensi ber-DOI yang ditemukan tetapi metadata tidak cocok langsung `review` tanpa lanjut sumber lain | Format `Keluarga, Inisial` pada Crossref membuat perbandingan token naif salah. Identitas yang tidak cocok adalah temuan, bukan alasan mencari sumber yang lebih longgar (kasus 3.2) |
 | 14 Des 2026 | Kolom `references.raw_hash` ditambahkan sebagai kunci dedupe aditif; `POST /references/{id}/reverify` ditunda ke subfase 4.5 | Kontrak hanya menyebut sha256 teks tanpa kolom penyimpan; hash perlu disimpan agar indeks unik berjalan. Endpoint reverify butuh job runner yang belum ada |
 | 14 Des 2026 | `make seed-demo` mengisi enam referensi demo; `GET /projects` kini mengisi `reference_summary` dan `retracted_count` (kontrak 1.0.10) | Ringkasan yang tadinya "Belum diperiksa" sekarang berasal dari tabel `references`, bukan nilai karangan frontend |
+| 14 Des 2026 | Fase 3.2 selesai: tiga referensi uji mismatch (`ref-10` Crossref, `ref-20` OpenAlex, `ref-21` DOAJ) berakhir `review` dengan skor medan di bawah ambang; benchmark 3.1 tetap 20 referensi; seed demo menghitung skor mismatch dari kandidat fixture | Kriteria selesai 3.2. Identitas yang ditemukan tetapi tidak cocok adalah temuan, bukan alasan mencari sumber yang lebih longgar. `ref-21` ditambahkan agar jalur DOAJ juga terbukti, tanpa mengubah angka benchmark 3.1 |
 
 ### 4.1 Ketentuan Data Penyedia Model AI (Fase 1.3)
 
@@ -244,7 +247,8 @@ Diperbarui agent setiap kali push menyentuh sebuah fase. Prosedur push dan check
 | Fase 2 (pustaka aturan, 2.3) | `feat/pustaka-aturan-2-3` (PR #10) | `76acc82` (merge) | 13 Des 2026 | ✅ tersinkron (PR #10 merge) | — |
 | Fase 2 (pemeriksaan inti, 2.4–2.5) | `feat/pemeriksaan-sitasi-angka-2-4-2-5` (PR #12) | `4932152` (merge) | 13 Des 2026 | ✅ tersinkron (PR #12 merge) | — |
 | Fase 2 (perbaikan uji determinisme sitasi) | `fix/uji-determinisme-sitasi` (PR #13) | `c5c13c0` (merge) | 13 Des 2026 | ✅ tersinkron (PR #13 merge) | — |
-| Fase 3 (verifikasi referensi) | `feat/rantai-fallback-3-1` (PR #19) | `d9de07e` | 14 Des 2026 | 🔄 tersinkron, menunggu tinjauan APIP | Beri tahu TEGUH: kontrak 1.0.10 aditif (referensi + ringkasan proyek); `POST /references/{id}/reverify` ditunda ke 4.5 |
+| Fase 3 (verifikasi referensi, 3.1) | `feat/rantai-fallback-3-1` (PR #19) | `cadd86a` (merge `271f783`) | 14 Des 2026 | ✅ tersinkron (PR #19 merge) | Beri tahu TEGUH: kontrak 1.0.10 aditif (referensi + ringkasan proyek); `POST /references/{id}/reverify` ditunda ke 4.5 |
+| Fase 3 (kecocokan metadata, 3.2) | `feat/kecocokan-metadata-3-2` (PR #20) | `bcb92e8` | 14 Des 2026 | 🔄 tersinkron, menunggu tinjauan APIP | — |
 | Fase 4 (perbaikan + deployment) | — | — | — | ⬜ | — |
 
 ---
