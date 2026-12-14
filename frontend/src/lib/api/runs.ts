@@ -5,6 +5,8 @@ import type {
   ProjectDetail,
   Run,
   RunEvent,
+  StartRunInput,
+  StartRunResponse,
   ToolMeta,
 } from "@/lib/api/types";
 
@@ -36,4 +38,14 @@ export function cancelRun(runId: string): Promise<CancelRunResponse> {
 
 export function getToolMeta(): Promise<Paginated<ToolMeta>> {
   return apiFetch<Paginated<ToolMeta>>("/meta/tools");
+}
+
+export function startRun(
+  projectId: string,
+  input: StartRunInput,
+): Promise<StartRunResponse> {
+  return apiFetch<StartRunResponse>(`/projects/${projectId}/runs`, {
+    body: JSON.stringify(input),
+    method: "POST",
+  });
 }

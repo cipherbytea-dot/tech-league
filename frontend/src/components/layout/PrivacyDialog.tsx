@@ -4,7 +4,15 @@ import { useEffect, useRef, useState } from "react";
 
 import { IconClose, IconShield } from "@/components/icons";
 
-export function PrivacyDialog() {
+interface PrivacyDialogProps {
+  className?: string;
+  label?: string;
+}
+
+const DEFAULT_TRIGGER_CLASS =
+  "text-left text-[11px] font-bold leading-[18px] tracking-[0.3px] text-primary hover:text-primary-container";
+
+export function PrivacyDialog({ className, label }: PrivacyDialogProps) {
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -40,12 +48,12 @@ export function PrivacyDialog() {
   return (
     <>
       <button
-        className="text-left text-[11px] font-bold leading-[18px] tracking-[0.3px] text-primary hover:text-primary-container"
+        className={className ?? DEFAULT_TRIGGER_CLASS}
         onClick={() => setOpen(true)}
         ref={triggerRef}
         type="button"
       >
-        Kebijakan Privasi (simpan 7 hari)
+        {label ?? "Kebijakan Privasi (simpan 7 hari)"}
       </button>
       {open ? (
         <div

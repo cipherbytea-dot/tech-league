@@ -206,3 +206,31 @@ export function IconPlaylistRemove(props: IconProps) {
     </IconBase>
   );
 }
+
+export function IconHash(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <path d="M9 4 7.5 20M16.5 4 15 20M4 9h16M3 15h16" />
+    </IconBase>
+  );
+}
+
+export function IconQuote(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <path d="M9 6H5v6h4v3a3 3 0 0 1-3 3" />
+      <path d="M19 6h-4v6h4v3a3 3 0 0 1-3 3" />
+    </IconBase>
+  );
+}
+
+export function IconSliders(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <path d="M4 7h10M18 7h2M4 12h4M12 12h8M4 17h12M20 17h0" />
+      <circle cx="16" cy="7" r="2" />
+      <circle cx="10" cy="12" r="2" />
+      <circle cx="18" cy="17" r="2" />
+    </IconBase>
+  );
+}
