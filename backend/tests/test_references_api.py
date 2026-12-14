@@ -197,7 +197,7 @@ async def test_project_list_includes_reference_summary(seeded, client):
     item = next(row for row in response.json()["items"] if row["id"] == str(dataset.project.id))
     assert item["reference_summary"] == {
         "status": "problem",
-        "label": "1 Bermasalah",
+        "label": "1 Ditarik oleh penerbit",
         "detail": "1 cocok · 1 perlu dicek · 1 ditarik",
         "icon": "retracted",
     }
