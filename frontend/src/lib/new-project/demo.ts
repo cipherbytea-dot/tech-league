@@ -1,0 +1,117 @@
+import type {
+  CreateProjectInput,
+  CreatedProject,
+  RulesetSummary,
+  StartRunResponse,
+  UploadedDocument,
+} from "@/lib/api/types";
+import type { NewProjectClient } from "@/lib/new-project/submit";
+import {
+  DEMO_PROJECT,
+  DEMO_PROJECT_ID,
+  DEMO_RUN_ID,
+} from "@/lib/tracking/demo";
+
+const DEMO_CREATED_AT = "2026-12-14T08:00:00Z";
+const DEMO_CONSENT_AT = "2026-12-14T08:01:00Z";
+const DEMO_RETENTION_AT = "2026-12-21T08:01:00Z";
+
+export const DEMO_RULESETS: RulesetSummary[] = [
+  {
+    deadline_at: "2026-12-31T16:59:00Z",
+    deadline_label: "31 Des 2026, 23.59 WIB",
+    id: "demo-ruleset-pdp-2026",
+    institution: "Kemendikbudristek",
+    name: "Penelitian Dosen Pemula (2026)",
+    rule_count: 24,
+    scheme_code: "PDP-2026",
+    version: 1,
+    year: 2026,
+  },
+];
+
+function mimeTypeOf(filename: string): string {
+  return filename.toLowerCase().endsWith(".pdf")
+    ? "application/pdf"
+    : "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+}
+
+function toDemoProject(input: CreateProjectInput): CreatedProject {
+  return {
+    ...DEMO_PROJECT,
+    catatan_open: 0,
+    data_consent_at: null,
+    deadline_at: input.deadline_at,
+    id: DEMO_PROJECT_ID,
+    institution: input.institution,
+    latest_run_id: null,
+    penggugur_open: 0,
+    readiness_score: null,
+    retention_expires_at: null,
+    reviewer: null,
+    scheme_code: input.scheme_code,
+    scheme_name: input.scheme_name,
+    status: "draft",
+    title: input.title,
+    warnings: [],
+  };
+}
+
+function toDemoDocument(
+  projectId: string,
+  kind: "guide" | "draft",
+  file: File,
+  versionLabel: string | null,
+): UploadedDocument {
+  return {
+    created_at: DEMO_CREATED_AT,
+    id: `demo-${kind}-document`,
+    kind,
+    mime_type: mimeTypeOf(file.name),
+    original_filename: file.name,
+    project_id: projectId,
+    sha256: "0".repeat(64),
+    size_bytes: file.size,
+    storage_key: `projects/${projectId}/${kind}/${file.name}`,
+    version_label: versionLabel,
+  };
+}
+
+/** Klien demo sintetis: alur 2.8 dapat dicoba tanpa backend. */
+export function createDemoClient(): NewProjectClient {
+  return {
+    async createProject(input) {
+      return toDemoProject(input);
+    },
+    async postConsent() {
+      return {
+        data_consent_at: DEMO_CONSENT_AT,
+        retention_expires_at: DEMO_RETENTION_AT,
+      };
+    },
+    async uploadDocument(projectId, input) {
+      return toDemoDocument(
+        projectId,
+        input.kind === "guide" ? "guide" : "draft",
+        input.file,
+        input.versionLabel ?? null,
+      );
+    },
+    async startRun() {
+      const response: StartRunResponse = {
+        created_at: DEMO_CREATED_AT,
+        run_id: DEMO_RUN_ID,
+        status: "queued",
+      };
+      return response;
+    },
+  };
+}
+
+export function createDemoIdempotencyKey(): () => string {
+  let counter = 0;
+  return () => {
+    counter += 1;
+    return `demo-idempotency-${counter}`;
+  };
+}
