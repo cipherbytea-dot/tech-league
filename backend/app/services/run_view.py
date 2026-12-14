@@ -14,6 +14,7 @@ import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import Project, Run, User
+from app.services.reference_store import ReferenceCounts, counts_for_project, summary_payload
 
 WIB = timezone(timedelta(hours=7), name="WIB")
 SECONDS_PER_DAY = 86_400
@@ -114,6 +115,9 @@ async def build_project_payload(
             reviewer = {"id": str(user.id), "full_name": user.full_name}
 
     payload = project_summary(project, run, now=current)
+    counts = await counts_for_project(session, project.id)
+    payload["reference_summary"] = summary_payload(counts)
+    payload["retracted_count"] = counts.problem
     payload.update(
         {
             "reviewer": reviewer,
@@ -129,6 +133,7 @@ def project_summary(
     project: Project,
     run: Run | None,
     *,
+    counts: ReferenceCounts | None = None,
     now: datetime | None = None,
 ) -> dict[str, Any]:
     """Ringkasan proyek untuk satu baris daftar Beranda."""
@@ -148,6 +153,8 @@ def project_summary(
         "readiness_score": run.readiness_score if run else None,
         "latest_run_id": str(run.id) if run else None,
         "created_at": to_iso_z(project.created_at),
+        "reference_summary": summary_payload(counts),
+        "retracted_count": counts.problem if counts else 0,
     }
 
 

@@ -2271,6 +2271,681 @@
     "mismatch_codes": [],
     "finding_codes": []
   },
+  "reference_cases": [
+    {
+      "id": "ref-01",
+      "raw_text": "Budi Santoso (2021). Ketahanan Pangan Rumah Tangga Pesisir. Jurnal Fiktif Kebijakan, 8(1), 33-49. https://doi.org/10.1234/ref.01",
+      "doi": "10.1234/ref.01",
+      "title": "Ketahanan Pangan Rumah Tangga Pesisir",
+      "authors": "Budi Santoso",
+      "year": 2021,
+      "journal": "Jurnal Fiktif Kebijakan",
+      "scenario": "crossref",
+      "expected": {
+        "crossref_only": "verified",
+        "chain": "verified",
+        "verified_via": "crossref",
+        "metadata_match": {
+          "title": 1.0,
+          "authors": 1.0,
+          "journal": 1.0,
+          "year_match": true
+        },
+        "attempts": [
+          {
+            "source": "crossref",
+            "found": true,
+            "http_status": 200,
+            "error_code": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "ref-02",
+      "raw_text": "Siti Rahmawati (2020). Pola Konsumsi Ikan pada Keluarga Nelayan. Jurnal Fiktif Ekonomi, 8(1), 33-49. https://doi.org/10.1234/ref.02",
+      "doi": "10.1234/ref.02",
+      "title": "Pola Konsumsi Ikan pada Keluarga Nelayan",
+      "authors": "Siti Rahmawati",
+      "year": 2020,
+      "journal": "Jurnal Fiktif Ekonomi",
+      "scenario": "crossref",
+      "expected": {
+        "crossref_only": "verified",
+        "chain": "verified",
+        "verified_via": "crossref",
+        "metadata_match": {
+          "title": 1.0,
+          "authors": 1.0,
+          "journal": 1.0,
+          "year_match": true
+        },
+        "attempts": [
+          {
+            "source": "crossref",
+            "found": true,
+            "http_status": 200,
+            "error_code": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "ref-03",
+      "raw_text": "Andi Pratama (2019). Pemberdayaan Kelompok Tani melalui Koperasi. Jurnal Fiktif Sosial, 8(1), 33-49. https://doi.org/10.1234/ref.03",
+      "doi": "10.1234/ref.03",
+      "title": "Pemberdayaan Kelompok Tani melalui Koperasi",
+      "authors": "Andi Pratama",
+      "year": 2019,
+      "journal": "Jurnal Fiktif Sosial",
+      "scenario": "crossref",
+      "expected": {
+        "crossref_only": "verified",
+        "chain": "verified",
+        "verified_via": "crossref",
+        "metadata_match": {
+          "title": 1.0,
+          "authors": 1.0,
+          "journal": 1.0,
+          "year_match": true
+        },
+        "attempts": [
+          {
+            "source": "crossref",
+            "found": true,
+            "http_status": 200,
+            "error_code": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "ref-04",
+      "raw_text": "Dewi Lestari (2022). Adaptasi Petani terhadap Perubahan Iklim. Jurnal Fiktif Lingkungan, 8(1), 33-49. https://doi.org/10.1234/ref.04",
+      "doi": "10.1234/ref.04",
+      "title": "Adaptasi Petani terhadap Perubahan Iklim",
+      "authors": "Dewi Lestari",
+      "year": 2022,
+      "journal": "Jurnal Fiktif Lingkungan",
+      "scenario": "crossref",
+      "expected": {
+        "crossref_only": "verified",
+        "chain": "verified",
+        "verified_via": "crossref",
+        "metadata_match": {
+          "title": 1.0,
+          "authors": 1.0,
+          "journal": 1.0,
+          "year_match": true
+        },
+        "attempts": [
+          {
+            "source": "crossref",
+            "found": true,
+            "http_status": 200,
+            "error_code": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "ref-05",
+      "raw_text": "Rizky Hidayat (2021). Literasi Keuangan Pelaku Usaha Mikro. Jurnal Fiktif Manajemen, 8(1), 33-49. https://doi.org/10.1234/ref.05",
+      "doi": "10.1234/ref.05",
+      "title": "Literasi Keuangan Pelaku Usaha Mikro",
+      "authors": "Rizky Hidayat",
+      "year": 2021,
+      "journal": "Jurnal Fiktif Manajemen",
+      "scenario": "crossref",
+      "expected": {
+        "crossref_only": "verified",
+        "chain": "verified",
+        "verified_via": "crossref",
+        "metadata_match": {
+          "title": 1.0,
+          "authors": 1.0,
+          "journal": 1.0,
+          "year_match": true
+        },
+        "attempts": [
+          {
+            "source": "crossref",
+            "found": true,
+            "http_status": 200,
+            "error_code": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "ref-06",
+      "raw_text": "Nur Aisyah (2018). Partisipasi Warga dalam Musyawarah Desa. Jurnal Fiktif Pemerintahan, 8(1), 33-49. https://doi.org/10.1234/ref.06",
+      "doi": "10.1234/ref.06",
+      "title": "Partisipasi Warga dalam Musyawarah Desa",
+      "authors": "Nur Aisyah",
+      "year": 2018,
+      "journal": "Jurnal Fiktif Pemerintahan",
+      "scenario": "crossref",
+      "expected": {
+        "crossref_only": "verified",
+        "chain": "verified",
+        "verified_via": "crossref",
+        "metadata_match": {
+          "title": 1.0,
+          "authors": 1.0,
+          "journal": 1.0,
+          "year_match": true
+        },
+        "attempts": [
+          {
+            "source": "crossref",
+            "found": true,
+            "http_status": 200,
+            "error_code": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "ref-07",
+      "raw_text": "Fajar Nugroho (2023). Pengelolaan Sampah Berbasis Komunitas. Jurnal Fiktif Perkotaan, 8(1), 33-49. https://doi.org/10.1234/ref.07",
+      "doi": "10.1234/ref.07",
+      "title": "Pengelolaan Sampah Berbasis Komunitas",
+      "authors": "Fajar Nugroho",
+      "year": 2023,
+      "journal": "Jurnal Fiktif Perkotaan",
+      "scenario": "crossref",
+      "expected": {
+        "crossref_only": "verified",
+        "chain": "verified",
+        "verified_via": "crossref",
+        "metadata_match": {
+          "title": 1.0,
+          "authors": 1.0,
+          "journal": 1.0,
+          "year_match": true
+        },
+        "attempts": [
+          {
+            "source": "crossref",
+            "found": true,
+            "http_status": 200,
+            "error_code": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "ref-08",
+      "raw_text": "Maya Kusuma (2020). Gizi Balita pada Daerah Pesisir. Jurnal Fiktif Kesehatan, 8(1), 33-49. https://doi.org/10.1234/ref.08",
+      "doi": "10.1234/ref.08",
+      "title": "Gizi Balita pada Daerah Pesisir",
+      "authors": "Maya Kusuma",
+      "year": 2020,
+      "journal": "Jurnal Fiktif Kesehatan",
+      "scenario": "crossref",
+      "expected": {
+        "crossref_only": "verified",
+        "chain": "verified",
+        "verified_via": "crossref",
+        "metadata_match": {
+          "title": 1.0,
+          "authors": 1.0,
+          "journal": 1.0,
+          "year_match": true
+        },
+        "attempts": [
+          {
+            "source": "crossref",
+            "found": true,
+            "http_status": 200,
+            "error_code": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "ref-09",
+      "raw_text": "Andi Pratama (2020). Evaluasi Program Pangan Komunitas Pesisir. Jurnal Fiktif Terapan, 8(1), 33-49. https://doi.org/10.1234/ref.09",
+      "doi": "10.1234/ref.09",
+      "title": "Evaluasi Program Pangan Komunitas Pesisir",
+      "authors": "Andi Pratama",
+      "year": 2020,
+      "journal": "Jurnal Fiktif Terapan",
+      "scenario": "retracted",
+      "expected": {
+        "crossref_only": "problem",
+        "chain": "problem",
+        "verified_via": "crossref",
+        "metadata_match": {
+          "title": 1.0,
+          "authors": 1.0,
+          "journal": 1.0,
+          "year_match": true
+        },
+        "attempts": [
+          {
+            "source": "crossref",
+            "found": true,
+            "http_status": 200,
+            "error_code": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "ref-10",
+      "raw_text": "Tegar Saputra (2022). Strategi Pemasaran Produk Olahan Laut. Jurnal Fiktif Bisnis, 8(1), 33-49. https://doi.org/10.1234/ref.10",
+      "doi": "10.1234/ref.10",
+      "title": "Strategi Pemasaran Produk Olahan Laut",
+      "authors": "Tegar Saputra",
+      "year": 2022,
+      "journal": "Jurnal Fiktif Bisnis",
+      "scenario": "mismatch",
+      "expected": {
+        "crossref_only": "review",
+        "chain": "review",
+        "verified_via": null,
+        "metadata_match": null,
+        "attempts": [
+          {
+            "source": "crossref",
+            "found": true,
+            "http_status": 200,
+            "error_code": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "ref-11",
+      "raw_text": "Intan Permata (2021). Efisiensi Rantai Pasok Ikan Segar. Jurnal Fiktif Logistik, 8(1), 33-49. https://doi.org/10.1234/ref.11",
+      "doi": "10.1234/ref.11",
+      "title": "Efisiensi Rantai Pasok Ikan Segar",
+      "authors": "Intan Permata",
+      "year": 2021,
+      "journal": "Jurnal Fiktif Logistik",
+      "scenario": "openalex",
+      "expected": {
+        "crossref_only": "review",
+        "chain": "verified",
+        "verified_via": "openalex",
+        "metadata_match": {
+          "title": 1.0,
+          "authors": 1.0,
+          "journal": 1.0,
+          "year_match": true
+        },
+        "attempts": [
+          {
+            "source": "crossref",
+            "found": false,
+            "http_status": 404,
+            "error_code": null
+          },
+          {
+            "source": "openalex",
+            "found": true,
+            "http_status": 200,
+            "error_code": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "ref-12",
+      "raw_text": "Yoga Maulana (2020). Kemitraan Nelayan dengan Pasar Modern. Jurnal Fiktif Agribisnis, 8(1), 33-49. https://doi.org/10.1234/ref.12",
+      "doi": "10.1234/ref.12",
+      "title": "Kemitraan Nelayan dengan Pasar Modern",
+      "authors": "Yoga Maulana",
+      "year": 2020,
+      "journal": "Jurnal Fiktif Agribisnis",
+      "scenario": "openalex",
+      "expected": {
+        "crossref_only": "review",
+        "chain": "verified",
+        "verified_via": "openalex",
+        "metadata_match": {
+          "title": 1.0,
+          "authors": 1.0,
+          "journal": 1.0,
+          "year_match": true
+        },
+        "attempts": [
+          {
+            "source": "crossref",
+            "found": false,
+            "http_status": 404,
+            "error_code": null
+          },
+          {
+            "source": "openalex",
+            "found": true,
+            "http_status": 200,
+            "error_code": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "ref-13",
+      "raw_text": "Laras Widya (2019). Wisata Bahari dan Pendapatan Desa. Jurnal Fiktif Pariwisata, 8(1), 33-49. https://doi.org/10.1234/ref.13",
+      "doi": "10.1234/ref.13",
+      "title": "Wisata Bahari dan Pendapatan Desa",
+      "authors": "Laras Widya",
+      "year": 2019,
+      "journal": "Jurnal Fiktif Pariwisata",
+      "scenario": "openalex",
+      "expected": {
+        "crossref_only": "review",
+        "chain": "verified",
+        "verified_via": "openalex",
+        "metadata_match": {
+          "title": 1.0,
+          "authors": 1.0,
+          "journal": 1.0,
+          "year_match": true
+        },
+        "attempts": [
+          {
+            "source": "crossref",
+            "found": false,
+            "http_status": 404,
+            "error_code": null
+          },
+          {
+            "source": "openalex",
+            "found": true,
+            "http_status": 200,
+            "error_code": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "ref-14",
+      "raw_text": "Hendra Gunawan (2017). Kearifan Lokal dalam Konservasi Mangrove. Jurnal Fiktif Pesisir, 8(1), 33-49. https://doi.org/10.1234/ref.14",
+      "doi": "10.1234/ref.14",
+      "title": "Kearifan Lokal dalam Konservasi Mangrove",
+      "authors": "Hendra Gunawan",
+      "year": 2017,
+      "journal": "Jurnal Fiktif Pesisir",
+      "scenario": "doaj",
+      "expected": {
+        "crossref_only": "review",
+        "chain": "verified",
+        "verified_via": "doaj",
+        "metadata_match": {
+          "title": 1.0,
+          "authors": 1.0,
+          "journal": 1.0,
+          "year_match": true
+        },
+        "attempts": [
+          {
+            "source": "crossref",
+            "found": false,
+            "http_status": 404,
+            "error_code": null
+          },
+          {
+            "source": "openalex",
+            "found": false,
+            "http_status": 200,
+            "error_code": null
+          },
+          {
+            "source": "doaj",
+            "found": true,
+            "http_status": 200,
+            "error_code": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "ref-15",
+      "raw_text": "Sri Wahyuni (2022). Bank Sampah dan Ekonomi Sirkular Desa. Jurnal Fiktif Komunitas, 8(1), 33-49. https://doi.org/10.1234/ref.15",
+      "doi": "10.1234/ref.15",
+      "title": "Bank Sampah dan Ekonomi Sirkular Desa",
+      "authors": "Sri Wahyuni",
+      "year": 2022,
+      "journal": "Jurnal Fiktif Komunitas",
+      "scenario": "doaj",
+      "expected": {
+        "crossref_only": "review",
+        "chain": "verified",
+        "verified_via": "doaj",
+        "metadata_match": {
+          "title": 1.0,
+          "authors": 1.0,
+          "journal": 1.0,
+          "year_match": true
+        },
+        "attempts": [
+          {
+            "source": "crossref",
+            "found": false,
+            "http_status": 404,
+            "error_code": null
+          },
+          {
+            "source": "openalex",
+            "found": false,
+            "http_status": 200,
+            "error_code": null
+          },
+          {
+            "source": "doaj",
+            "found": true,
+            "http_status": 200,
+            "error_code": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "ref-16",
+      "raw_text": "Bayu Firmansyah (2018). Pendidikan Anak Nelayan di Sekolah Dasar. Jurnal Fiktif Pendidikan, 8(1), 33-49. https://doi.org/10.1234/ref.16",
+      "doi": "10.1234/ref.16",
+      "title": "Pendidikan Anak Nelayan di Sekolah Dasar",
+      "authors": "Bayu Firmansyah",
+      "year": 2018,
+      "journal": "Jurnal Fiktif Pendidikan",
+      "scenario": "doaj",
+      "expected": {
+        "crossref_only": "review",
+        "chain": "verified",
+        "verified_via": "doaj",
+        "metadata_match": {
+          "title": 1.0,
+          "authors": 1.0,
+          "journal": 1.0,
+          "year_match": true
+        },
+        "attempts": [
+          {
+            "source": "crossref",
+            "found": false,
+            "http_status": 404,
+            "error_code": null
+          },
+          {
+            "source": "openalex",
+            "found": false,
+            "http_status": 200,
+            "error_code": null
+          },
+          {
+            "source": "doaj",
+            "found": true,
+            "http_status": 200,
+            "error_code": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "ref-17",
+      "raw_text": "Ratna Sari (2021). Penguatan Modal Sosial Kelompok Perempuan. Jurnal Fiktif Gender, 8(1), 33-49. https://doi.org/10.1234/ref.17",
+      "doi": "10.1234/ref.17",
+      "title": "Penguatan Modal Sosial Kelompok Perempuan",
+      "authors": "Ratna Sari",
+      "year": 2021,
+      "journal": "Jurnal Fiktif Gender",
+      "scenario": "doaj",
+      "expected": {
+        "crossref_only": "review",
+        "chain": "verified",
+        "verified_via": "doaj",
+        "metadata_match": {
+          "title": 1.0,
+          "authors": 1.0,
+          "journal": 1.0,
+          "year_match": true
+        },
+        "attempts": [
+          {
+            "source": "crossref",
+            "found": false,
+            "http_status": 404,
+            "error_code": null
+          },
+          {
+            "source": "openalex",
+            "found": false,
+            "http_status": 200,
+            "error_code": null
+          },
+          {
+            "source": "doaj",
+            "found": true,
+            "http_status": 200,
+            "error_code": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "ref-18",
+      "raw_text": "Arif Setiawan (2023). Inovasi Pengolahan Hasil Tangkap. Jurnal Fiktif Teknologi, 8(1), 33-49. https://doi.org/10.1234/ref.18",
+      "doi": "10.1234/ref.18",
+      "title": "Inovasi Pengolahan Hasil Tangkap",
+      "authors": "Arif Setiawan",
+      "year": 2023,
+      "journal": "Jurnal Fiktif Teknologi",
+      "scenario": "doaj",
+      "expected": {
+        "crossref_only": "review",
+        "chain": "verified",
+        "verified_via": "doaj",
+        "metadata_match": {
+          "title": 1.0,
+          "authors": 1.0,
+          "journal": 1.0,
+          "year_match": true
+        },
+        "attempts": [
+          {
+            "source": "crossref",
+            "found": false,
+            "http_status": 404,
+            "error_code": null
+          },
+          {
+            "source": "openalex",
+            "found": false,
+            "http_status": 200,
+            "error_code": null
+          },
+          {
+            "source": "doaj",
+            "found": true,
+            "http_status": 200,
+            "error_code": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "ref-19",
+      "raw_text": "Wulan Puspita (2016). Analisis Kebijakan Subsidi Pupuk. Jurnal Fiktif Pertanian, 8(1), 33-49. https://doi.org/10.1234/ref.19",
+      "doi": "10.1234/ref.19",
+      "title": "Analisis Kebijakan Subsidi Pupuk",
+      "authors": "Wulan Puspita",
+      "year": 2016,
+      "journal": "Jurnal Fiktif Pertanian",
+      "scenario": "missing",
+      "expected": {
+        "crossref_only": "review",
+        "chain": "review",
+        "verified_via": null,
+        "metadata_match": null,
+        "attempts": [
+          {
+            "source": "crossref",
+            "found": false,
+            "http_status": 404,
+            "error_code": null
+          },
+          {
+            "source": "openalex",
+            "found": false,
+            "http_status": 200,
+            "error_code": null
+          },
+          {
+            "source": "doaj",
+            "found": false,
+            "http_status": 200,
+            "error_code": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "ref-20",
+      "raw_text": "Galih Ramadhan (2020). Tata Kelola Dana Desa dan Transparansi. Jurnal Fiktif Akuntansi, 8(1), 33-49. https://doi.org/10.1234/ref.20",
+      "doi": "10.1234/ref.20",
+      "title": "Tata Kelola Dana Desa dan Transparansi",
+      "authors": "Galih Ramadhan",
+      "year": 2020,
+      "journal": "Jurnal Fiktif Akuntansi",
+      "scenario": "openalex_mismatch",
+      "expected": {
+        "crossref_only": "review",
+        "chain": "review",
+        "verified_via": null,
+        "metadata_match": null,
+        "attempts": [
+          {
+            "source": "crossref",
+            "found": false,
+            "http_status": 404,
+            "error_code": null
+          },
+          {
+            "source": "openalex",
+            "found": true,
+            "http_status": 200,
+            "error_code": null
+          }
+        ]
+      }
+    }
+  ],
+  "reference_demo": [
+    "ref-01",
+    "ref-09",
+    "ref-10",
+    "ref-13",
+    "ref-15",
+    "ref-19"
+  ],
+  "reference_responses": {
+    "path": "api/references/responses.json",
+    "sha256": "52bd6b2b481b244ceb20d85316229622e7d3e28232ee1570b9aa42bf4741188a"
+  },
   "api": [
     {
       "path": "api/crossref/01_crossref_200.json",

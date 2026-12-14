@@ -12,6 +12,7 @@ jurnal nyata di dalam berkas ini.
 | `drafts/check_cases/citation_pdf_smoke.pdf` | Uji asap lintas-cek sitasi pada PDF |
 | `drafts/check_cases/number*.docx` | Lima draf uji konsistensi angka: anggaran, durasi, anggota, judul |
 | `drafts/check_cases/number_pdf_smoke.pdf` | Uji asap konsistensi angka pada PDF |
+| `api/references/responses.json` | Rekaman tiga sumber untuk 20 referensi uji rantai fallback |
 | `api/` | Rekaman respons Crossref, OpenAlex, dan DOAJ yang dibangun tangan |
 | `manifest.json` | Nilai yang diharapkan, dipakai uji dan `make seed` |
 
