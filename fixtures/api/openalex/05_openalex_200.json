@@ -1,0 +1,19 @@
+{
+  "source": "openalex",
+  "recorded_at": "2026-12-12T00:00:00Z",
+  "synthetic": true,
+  "request": {
+    "url": "https://api.openalex.org/works?search=ketahanan+pangan+pesisir"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "meta": {
+        "count": 0,
+        "page": 1,
+        "per_page": 25
+      },
+      "results": []
+    }
+  }
+}

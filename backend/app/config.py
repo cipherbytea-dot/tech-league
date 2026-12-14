@@ -1,0 +1,94 @@
+"""Konfigurasi aplikasi dari variabel lingkungan.
+
+Nilai rahasia hanya dibaca dari lingkungan atau ``backend/.env`` yang tidak
+ikut di-commit. Berkas ini tidak pernah menulis rahasia ke log.
+"""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+DEFAULT_DATABASE_URL = "sqlite+aiosqlite:///./.local/telisik.db"
+DEFAULT_JWT_EXPIRES_MINUTES = 720
+DEFAULT_HEARTBEAT_SECONDS = 15.0
+DEFAULT_EVENT_POLL_SECONDS = 1.5
+DEFAULT_EVENT_BATCH_LIMIT = 200
+DEFAULT_LOGIN_RATE_LIMIT = 10
+DEFAULT_PAYLOAD_MAX_BYTES = 4096
+DEFAULT_EVENT_MESSAGE_MAX = 300
+DEV_JWT_SECRET = "dev-only-change-me-minimal-32-karakter"
+
+
+def _env_file() -> Path:
+    return Path(__file__).resolve().parents[1] / ".env"
+
+
+@dataclass(frozen=True)
+class Settings:
+    """Nilai konfigurasi yang sudah diparse dan divalidasi."""
+
+    database_url: str
+    jwt_secret: str
+    jwt_expires_minutes: int
+    cors_origins: tuple[str, ...]
+    demo_password: str
+    app_env: str
+    sse_heartbeat_seconds: float
+    event_payload_max_bytes: int
+    event_message_max: int
+    sse_poll_seconds: float = DEFAULT_EVENT_POLL_SECONDS
+    event_batch_limit: int = DEFAULT_EVENT_BATCH_LIMIT
+    login_rate_limit_per_minute: int = DEFAULT_LOGIN_RATE_LIMIT
+
+    @property
+    def is_production(self) -> bool:
+        return self.app_env.lower() == "production"
+
+
+def _split_origins(raw: str) -> tuple[str, ...]:
+    return tuple(origin.strip() for origin in raw.split(",") if origin.strip())
+
+
+def load_settings(environ: dict[str, str] | None = None) -> Settings:
+    """Baca konfigurasi; ``environ`` dipakai uji tanpa menyentuh berkas .env."""
+    if environ is None:
+        load_dotenv(_env_file(), override=False)
+        source = os.environ
+    else:
+        source = environ
+
+    app_env = source.get("APP_ENV", "development")
+    jwt_secret = source.get("JWT_SECRET", DEV_JWT_SECRET)
+    if jwt_secret == DEV_JWT_SECRET and app_env.lower() != "development":
+        # Kunci contoh tertulis di repo; hanya boleh hidup di mesin pengembang.
+        raise RuntimeError(
+            "JWT_SECRET wajib diisi kecuali APP_ENV=development. "
+            "Jangan andalkan nilai contoh di luar pengembangan lokal."
+        )
+    if app_env.lower() == "production" and len(jwt_secret) < 32:
+        raise RuntimeError("JWT_SECRET production wajib diisi minimal 32 karakter")
+
+    return Settings(
+        database_url=source.get("DATABASE_URL", DEFAULT_DATABASE_URL),
+        jwt_secret=jwt_secret,
+        jwt_expires_minutes=int(source.get("JWT_EXPIRES_MINUTES", DEFAULT_JWT_EXPIRES_MINUTES)),
+        cors_origins=_split_origins(
+            source.get("CORS_ORIGINS", "http://localhost:3000"),
+        ),
+        demo_password=source.get("DEMO_PASSWORD", ""),
+        app_env=app_env,
+        sse_heartbeat_seconds=float(source.get("SSE_HEARTBEAT_SECONDS", DEFAULT_HEARTBEAT_SECONDS)),
+        event_payload_max_bytes=int(
+            source.get("EVENT_PAYLOAD_MAX_BYTES", DEFAULT_PAYLOAD_MAX_BYTES)
+        ),
+        event_message_max=int(source.get("EVENT_MESSAGE_MAX", DEFAULT_EVENT_MESSAGE_MAX)),
+        sse_poll_seconds=float(source.get("SSE_POLL_SECONDS", DEFAULT_EVENT_POLL_SECONDS)),
+        event_batch_limit=int(source.get("EVENT_BATCH_LIMIT", DEFAULT_EVENT_BATCH_LIMIT)),
+        login_rate_limit_per_minute=int(
+            source.get("LOGIN_RATE_LIMIT_PER_MINUTE", DEFAULT_LOGIN_RATE_LIMIT)
+        ),
+    )

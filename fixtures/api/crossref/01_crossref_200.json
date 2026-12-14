@@ -1,0 +1,59 @@
+{
+  "source": "crossref",
+  "recorded_at": "2026-12-12T00:00:00Z",
+  "synthetic": true,
+  "request": {
+    "url": "https://api.crossref.org/works/10.1234/jmb.2021.001"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "status": "ok",
+      "message-type": "work",
+      "message-version": "1.0.0",
+      "message": {
+        "DOI": "10.1234/jmb.2021.001",
+        "type": "journal-article",
+        "title": [
+          "Pola Pengeluaran Rumah Tangga Pesisir"
+        ],
+        "container-title": [
+          "Jurnal Fiktif Ekonomi"
+        ],
+        "author": [
+          {
+            "given": "Siti",
+            "family": "Rahmawati"
+          }
+        ],
+        "issued": {
+          "date-parts": [
+            [
+              2020,
+              6,
+              1
+            ]
+          ]
+        },
+        "published": {
+          "date-parts": [
+            [
+              2020,
+              6,
+              1
+            ]
+          ]
+        },
+        "volume": "12",
+        "issue": "2",
+        "page": "101-118",
+        "publisher": "Penerbit Fiktif",
+        "URL": "https://doi.org/10.1234/jmb.2021.001",
+        "is-referenced-by-count": 7,
+        "reference-count": 31,
+        "update-to": [],
+        "updated-by": []
+      }
+    }
+  }
+}

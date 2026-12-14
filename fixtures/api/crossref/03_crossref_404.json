@@ -1,0 +1,16 @@
+{
+  "source": "crossref",
+  "recorded_at": "2026-12-12T00:00:00Z",
+  "synthetic": true,
+  "request": {
+    "url": "https://api.crossref.org/works/10.9999/tidak.ada"
+  },
+  "response": {
+    "status": 404,
+    "body": {
+      "status": "error",
+      "message-type": "work",
+      "message": "Resource not found."
+    }
+  }
+}

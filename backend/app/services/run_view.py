@@ -1,0 +1,157 @@
+"""Pembentuk respons proyek dan run untuk panel pelacakan.
+
+Hitung mundur memakai zona waktu Asia/Jakarta (WIB) di backend sesuai kontrak.
+Nilai yang belum ada (misalnya temuan) dilaporkan nol atau null, bukan dikarang.
+"""
+
+from __future__ import annotations
+
+import math
+from datetime import UTC, datetime, timedelta, timezone
+from typing import Any
+
+import sqlalchemy as sa
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.db.models import Project, Run, User
+
+WIB = timezone(timedelta(hours=7), name="WIB")
+SECONDS_PER_DAY = 86_400
+MONTHS = (
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "Mei",
+    "Jun",
+    "Jul",
+    "Agu",
+    "Sep",
+    "Okt",
+    "Nov",
+    "Des",
+)
+
+
+def as_utc(value: datetime) -> datetime:
+    """Anggap waktu tanpa zona sebagai UTC, lalu konversi ke UTC."""
+    if value.tzinfo is None:
+        return value.replace(tzinfo=UTC)
+    return value.astimezone(UTC)
+
+
+def to_iso_z(value: datetime | None) -> str | None:
+    """Format waktu opsional sebagai ISO-8601 UTC berakhiran ``Z``."""
+    if value is None:
+        return None
+    return as_utc(value).isoformat().replace("+00:00", "Z")
+
+
+def days_remaining_wib(deadline_at: datetime, now: datetime) -> int:
+    """Sisa hari dibulatkan ke atas setelah tenggat dikonversi ke WIB."""
+    deadline = as_utc(deadline_at)
+    current = as_utc(now)
+    remaining = (deadline - current).total_seconds()
+    return math.ceil(remaining / SECONDS_PER_DAY)
+
+
+def deadline_label(deadline_at: datetime) -> str:
+    """Label tenggat berbahasa Indonesia dalam WIB."""
+    local = as_utc(deadline_at).astimezone(WIB)
+    month = MONTHS[local.month - 1]
+    return f"{local.day:02d} {month} {local.year}, {local.hour:02d}.{local.minute:02d} WIB"
+
+
+def run_payload(run: Run) -> dict[str, Any]:
+    """Bentuk objek run sesuai tipe ``Run`` di frontend."""
+    error = None
+    if run.error_code:
+        error = {
+            "code": run.error_code,
+            "message": run.error_message or "Pemeriksaan gagal.",
+            "retryable": False,
+        }
+
+    return {
+        "id": str(run.id),
+        "project_id": str(run.project_id),
+        "status": run.status.value,
+        "goal": run.goal,
+        "plan": run.plan,
+        "penggugur_open": run.penggugur_open,
+        "catatan_open": run.catatan_open,
+        "readiness_score": run.readiness_score,
+        "error": error,
+        "started_at": to_iso_z(run.started_at),
+        "finished_at": to_iso_z(run.finished_at),
+    }
+
+
+async def latest_run(session: AsyncSession, project_id: Any) -> Run | None:
+    """Run terbaru proyek, dipakai untuk ringkasan dan ``latest_run_id``."""
+    return await session.scalar(
+        sa.select(Run)
+        .where(Run.project_id == project_id)
+        .order_by(Run.created_at.desc(), Run.id.desc())
+        .limit(1)
+    )
+
+
+async def build_project_payload(
+    session: AsyncSession,
+    project: Project,
+    *,
+    now: datetime | None = None,
+) -> dict[str, Any]:
+    """Bentuk ``ProjectDetail``; daftar dokumen menyusul di subfase unggah."""
+    current = now or datetime.now(UTC)
+    run = await latest_run(session, project.id)
+
+    reviewer = None
+    if project.reviewer_id is not None:
+        user = await session.get(User, project.reviewer_id)
+        if user is not None:
+            reviewer = {"id": str(user.id), "full_name": user.full_name}
+
+    payload = project_summary(project, run, now=current)
+    payload.update(
+        {
+            "reviewer": reviewer,
+            "data_consent_at": to_iso_z(project.data_consent_at),
+            "retention_expires_at": to_iso_z(project.retention_expires_at),
+            "documents": [],
+        }
+    )
+    return payload
+
+
+def project_summary(
+    project: Project,
+    run: Run | None,
+    *,
+    now: datetime | None = None,
+) -> dict[str, Any]:
+    """Ringkasan proyek untuk satu baris daftar Beranda."""
+    current = now or datetime.now(UTC)
+    return {
+        "id": str(project.id),
+        "title": project.title,
+        "scheme_code": project.scheme_code,
+        "scheme_name": project.scheme_name,
+        "institution": project.institution,
+        "status": project.status.value,
+        "deadline_at": to_iso_z(project.deadline_at),
+        "deadline_label": deadline_label(project.deadline_at),
+        "days_remaining_wib": days_remaining_wib(project.deadline_at, current),
+        "penggugur_open": run.penggugur_open if run else 0,
+        "catatan_open": run.catatan_open if run else 0,
+        "readiness_score": run.readiness_score if run else None,
+        "latest_run_id": str(run.id) if run else None,
+        "created_at": to_iso_z(project.created_at),
+    }
+
+
+def readiness_score(penggugur_open: int, catatan_open: int) -> int:
+    """Rumus skor kesiapan kontrak §9.1, dijepit 0 sampai 100."""
+    raw = 100 - (20 * penggugur_open) - (5 * catatan_open)
+    return max(0, min(100, raw))

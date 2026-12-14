@@ -1,0 +1,65 @@
+{
+  "source": "crossref",
+  "recorded_at": "2026-12-12T00:00:00Z",
+  "synthetic": true,
+  "request": {
+    "url": "https://api.crossref.org/works/10.5678/jtp.2020.014"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "status": "ok",
+      "message-type": "work",
+      "message-version": "1.0.0",
+      "message": {
+        "DOI": "10.5678/jtp.2020.014",
+        "type": "journal-article",
+        "title": [
+          "Evaluasi Program Pangan Komunitas Pesisir"
+        ],
+        "container-title": [
+          "Jurnal Fiktif Terapan"
+        ],
+        "author": [
+          {
+            "given": "Andi",
+            "family": "Pratama"
+          }
+        ],
+        "issued": {
+          "date-parts": [
+            [
+              2020,
+              3,
+              1
+            ]
+          ]
+        },
+        "published": {
+          "date-parts": [
+            [
+              2020,
+              6,
+              1
+            ]
+          ]
+        },
+        "volume": "9",
+        "issue": "1",
+        "page": "1-14",
+        "publisher": "Penerbit Fiktif",
+        "URL": "https://doi.org/10.5678/jtp.2020.014",
+        "is-referenced-by-count": 7,
+        "reference-count": 31,
+        "update-to": [],
+        "updated-by": [
+          {
+            "type": "retraction",
+            "DOI": "10.5678/jtp.2020.014.retraction",
+            "updated": "2023-04-01T00:00:00Z"
+          }
+        ]
+      }
+    }
+  }
+}

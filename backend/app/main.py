@@ -1,0 +1,111 @@
+"""Titik masuk FastAPI Telisik."""
+
+from __future__ import annotations
+
+import uuid
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Any
+
+import sqlalchemy as sa
+from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.api.errors import install_error_handlers
+from app.api.routes import auth, meta, projects, rulesets, runs
+from app.config import Settings, load_settings
+from app.db.session import (
+    build_engine,
+    build_session_factory,
+    enable_sqlite_foreign_keys,
+)
+from app.services.rate_limit import SlidingWindowLimiter
+from app.services.run_events import RunEventBroker
+
+API_PREFIX = "/api/v1"
+RATE_LIMIT_WINDOW_SECONDS = 60.0
+
+
+def _prepare_sqlite_directory(database_url: str) -> None:
+    """Buat direktori berkas SQLite agar koneksi pertama tidak gagal."""
+    prefix = "sqlite+aiosqlite:///"
+    if not database_url.startswith(prefix):
+        return
+    raw_path = database_url[len(prefix) :]
+    if not raw_path or raw_path == ":memory:" or raw_path.startswith("file:"):
+        return
+    Path(raw_path).expanduser().resolve().parent.mkdir(parents=True, exist_ok=True)
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    """Rakit aplikasi; ``settings`` dapat diganti uji tanpa variabel lingkungan."""
+    resolved = settings or load_settings()
+    _prepare_sqlite_directory(resolved.database_url)
+
+    engine = build_engine(resolved.database_url)
+    enable_sqlite_foreign_keys(engine)
+    session_factory = build_session_factory(engine)
+    broker = RunEventBroker()
+    login_limiter = SlidingWindowLimiter(
+        resolved.login_rate_limit_per_minute,
+        RATE_LIMIT_WINDOW_SECONDS,
+    )
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        yield
+        await engine.dispose()
+
+    app = FastAPI(title="Telisik API", version="0.1.0", lifespan=lifespan)
+    app.state.settings = resolved
+    app.state.engine = engine
+    app.state.session_factory = session_factory
+    app.state.broker = broker
+    app.state.login_limiter = login_limiter
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=list(resolved.cors_origins),
+        allow_credentials=False,
+        allow_methods=["*"],
+        allow_headers=["Authorization", "Content-Type", "Last-Event-ID", "X-Request-ID"],
+        expose_headers=["X-Request-ID"],
+    )
+
+    @app.middleware("http")
+    async def _request_id(request: Request, call_next: Any) -> Any:
+        request_id = request.headers.get("X-Request-ID") or uuid.uuid4().hex
+        request.state.request_id = request_id
+        response = await call_next(request)
+        response.headers["X-Request-ID"] = request_id
+        return response
+
+    install_error_handlers(app)
+
+    @app.get("/health", tags=["meta"])
+    async def health() -> dict[str, str]:
+        database_ok = await _database_ok(app)
+        return {
+            "status": "ok" if database_ok else "degraded",
+            "version": app.version,
+            "database": "ok" if database_ok else "down",
+        }
+
+    for router in (auth.router, projects.router, runs.router, rulesets.router, meta.router):
+        app.include_router(router, prefix=API_PREFIX)
+
+    return app
+
+
+async def _database_ok(app: FastAPI) -> bool:
+    """Periksa koneksi basis data tanpa melempar galat ke pemanggil."""
+    try:
+        async with app.state.engine.connect() as connection:
+            await connection.execute(sa.text("SELECT 1"))
+    except Exception:  # noqa: BLE001 - pemeriksaan kesehatan tidak boleh gagal
+        return False
+    return True
+
+
+app = create_app()

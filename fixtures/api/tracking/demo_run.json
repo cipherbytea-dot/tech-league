@@ -1,0 +1,268 @@
+{
+  "project": {
+    "title": "Deteksi Dini Kualitas Air Tambak Berbasis Sensor IoT Hemat Daya",
+    "scheme_code": "PDP-2026",
+    "scheme_name": "Penelitian Dosen Pemula 2026",
+    "institution": "Universitas Contoh",
+    "deadline_days": 11,
+    "goal": "Periksa proposal saya terhadap panduan ini. Pastikan semua pustaka saya nyata dan masih valid. Saya mau kirim lusa."
+  },
+  "run": {
+    "status": "awaiting_gate1",
+    "penggugur_open": 3,
+    "catatan_open": 5,
+    "readiness_score": 15,
+    "plan": [
+      {
+        "step": 1,
+        "action": "measure_format",
+        "label": "Pembacaan Struktur & Format Naskah (DOCX)",
+        "status": "done"
+      },
+      {
+        "step": 2,
+        "action": "check_compliance",
+        "label": "Pemeriksaan Kelengkapan Bagian & Anggaran",
+        "status": "done"
+      },
+      {
+        "step": 3,
+        "action": "query_crossref",
+        "label": "Verifikasi Rantai Pustaka (15 Rujukan)",
+        "status": "done"
+      },
+      {
+        "step": 4,
+        "action": "triage_and_score",
+        "label": "Penyusunan Ringkasan Triase & Saran Perbaikan",
+        "status": "done"
+      },
+      {
+        "step": 5,
+        "action": "gate1_review",
+        "label": "Tinjau Hasil",
+        "status": "running"
+      }
+    ]
+  },
+  "events": [
+    {
+      "delay_ms": 300,
+      "type": "plan",
+      "message": "Rencana kerja disusun untuk empat pemeriksaan.",
+      "payload": { "step": 1, "status": "running" }
+    },
+    {
+      "delay_ms": 200,
+      "type": "tool_call",
+      "tool_name": "read_document",
+      "message": "Membaca struktur naskah DOCX.",
+      "payload": {}
+    },
+    {
+      "delay_ms": 350,
+      "type": "tool_result",
+      "tool_name": "read_document",
+      "message": "Struktur naskah terbaca: 18 halaman, 2 bagian.",
+      "payload": { "status": "ok", "duration_ms": 420 }
+    },
+    {
+      "delay_ms": 200,
+      "type": "tool_call",
+      "tool_name": "measure_format",
+      "message": "Mengukur margin, huruf, dan spasi.",
+      "payload": {}
+    },
+    {
+      "delay_ms": 550,
+      "type": "tool_result",
+      "tool_name": "measure_format",
+      "message": "Pengukuran margin dan spasi selesai.",
+      "payload": {
+        "status": "ok",
+        "confidence": "pasti",
+        "duration_ms": 610,
+        "progress": { "checked_refs": 0, "total_refs": 15 },
+        "eta_seconds": 20
+      }
+    },
+    {
+      "delay_ms": 180,
+      "type": "plan",
+      "payload": { "step": 1, "status": "done" }
+    },
+    {
+      "delay_ms": 120,
+      "type": "plan",
+      "payload": { "step": 2, "status": "running" }
+    },
+    {
+      "delay_ms": 180,
+      "type": "tool_call",
+      "tool_name": "check_compliance",
+      "message": "Memeriksa kelengkapan bagian dan anggaran.",
+      "payload": {}
+    },
+    {
+      "delay_ms": 320,
+      "type": "tool_result",
+      "tool_name": "check_compliance",
+      "message": "Enam bagian wajib dan plafon anggaran diperiksa.",
+      "payload": { "status": "ok", "duration_ms": 380 }
+    },
+    {
+      "delay_ms": 180,
+      "type": "tool_call",
+      "tool_name": "check_numbers",
+      "message": "Menghitung konsistensi angka anggaran dan durasi.",
+      "payload": {}
+    },
+    {
+      "delay_ms": 220,
+      "type": "tool_result",
+      "tool_name": "check_numbers",
+      "message": "Angka anggaran dan durasi konsisten.",
+      "payload": { "status": "ok", "duration_ms": 240 }
+    },
+    {
+      "delay_ms": 180,
+      "type": "plan",
+      "payload": { "step": 2, "status": "done" }
+    },
+    {
+      "delay_ms": 120,
+      "type": "plan",
+      "payload": { "step": 3, "status": "running" }
+    },
+    {
+      "delay_ms": 180,
+      "type": "tool_call",
+      "tool_name": "query_crossref",
+      "message": "Memeriksa Rujukan #1 di Crossref.",
+      "payload": {}
+    },
+    {
+      "delay_ms": 280,
+      "type": "tool_result",
+      "tool_name": "query_crossref",
+      "message": "Rujukan #1 cocok di Crossref.",
+      "payload": {
+        "status": "ok",
+        "found": true,
+        "duration_ms": 267,
+        "progress": { "checked_refs": 1, "total_refs": 15 },
+        "eta_seconds": 19
+      }
+    },
+    {
+      "delay_ms": 180,
+      "type": "tool_call",
+      "tool_name": "query_crossref",
+      "message": "Memeriksa Rujukan #2 di Crossref.",
+      "payload": {}
+    },
+    {
+      "delay_ms": 260,
+      "type": "tool_result",
+      "tool_name": "query_crossref",
+      "message": "Rujukan #2 tidak ditemukan di Crossref.",
+      "payload": {
+        "status": "ok",
+        "found": false,
+        "duration_ms": 274,
+        "progress": { "checked_refs": 2, "total_refs": 15 },
+        "eta_seconds": 18
+      }
+    },
+    {
+      "delay_ms": 180,
+      "type": "tool_call",
+      "tool_name": "query_openalex",
+      "message": "Mencoba OpenAlex untuk Rujukan #2.",
+      "payload": {}
+    },
+    {
+      "delay_ms": 300,
+      "type": "tool_result",
+      "tool_name": "query_openalex",
+      "message": "Rujukan #2 tidak ditemukan di OpenAlex.",
+      "payload": {
+        "status": "ok",
+        "found": false,
+        "duration_ms": 310,
+        "progress": { "checked_refs": 2, "total_refs": 15 },
+        "eta_seconds": 18
+      }
+    },
+    {
+      "delay_ms": 190,
+      "type": "tool_call",
+      "tool_name": "query_doaj",
+      "message": "Mencoba DOAJ untuk Rujukan #2.",
+      "payload": {}
+    },
+    {
+      "delay_ms": 380,
+      "type": "tool_result",
+      "tool_name": "query_doaj",
+      "message": "Rujukan #2 ditemukan di DOAJ (sumber ketiga).",
+      "payload": {
+        "status": "ok",
+        "found": true,
+        "duration_ms": 410,
+        "progress": { "checked_refs": 3, "total_refs": 15 },
+        "eta_seconds": 17
+      }
+    },
+    {
+      "delay_ms": 180,
+      "type": "plan",
+      "payload": { "step": 3, "status": "done" }
+    },
+    {
+      "delay_ms": 120,
+      "type": "plan",
+      "payload": { "step": 4, "status": "running" }
+    },
+    {
+      "delay_ms": 320,
+      "type": "finding",
+      "message": "Temuan penggugur: margin kiri 2,54 cm; panduan meminta 3 cm.",
+      "payload": { "code": "MARGIN_KIRI_MIN", "severity": "penggugur" }
+    },
+    {
+      "delay_ms": 320,
+      "type": "finding",
+      "message": "Catatan: spasi baris 1,15; panduan meminta 1,5.",
+      "payload": { "code": "SPASI_BARIS", "severity": "catatan" }
+    },
+    {
+      "delay_ms": 320,
+      "type": "finding",
+      "message": "Catatan: 1 rujukan belum ditemukan di tiga sumber.",
+      "payload": { "code": "REFERENCE_NOT_FOUND", "severity": "catatan" }
+    },
+    {
+      "delay_ms": 180,
+      "type": "plan",
+      "payload": { "step": 4, "status": "done" }
+    },
+    {
+      "delay_ms": 120,
+      "type": "plan",
+      "payload": { "step": 5, "status": "running" }
+    },
+    {
+      "delay_ms": 320,
+      "type": "gate",
+      "message": "Gerbang 1 menunggu keputusan Anda untuk setiap temuan.",
+      "payload": { "gate": 1 }
+    },
+    {
+      "delay_ms": 320,
+      "type": "status",
+      "message": "Pemeriksaan inti selesai. Menunggu persetujuan pengusul.",
+      "payload": { "status": "awaiting_gate1" }
+    }
+  ]
+}

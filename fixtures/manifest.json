@@ -1,0 +1,2318 @@
+{
+  "version": 1,
+  "synthetic": true,
+  "generated_by": "scripts/generate_fixtures.py",
+  "scheme": "Hibah Penelitian Pemula Fiktif 2027",
+  "rules": {
+    "paper_size": "A4",
+    "margin_left_cm": 4.0,
+    "margin_top_cm": 3.0,
+    "margin_right_cm": 3.0,
+    "margin_bottom_cm": 3.0,
+    "font_name": "Times New Roman",
+    "font_size_pt": 12,
+    "line_spacing": 1.5,
+    "max_pages": 20,
+    "max_title_words": 20,
+    "max_budget_idr": 50000000,
+    "duration_months": 8,
+    "max_team_members": 3,
+    "min_references": 15
+  },
+  "guide": {
+    "path": "guides/panduan_hibah_pemula_2027_fiktif.pdf",
+    "pages": 3,
+    "sha256": "8d1bc5f283e3b3531520daa8206eb9d1db50db106584c788efd62029b2a34820",
+    "rule_table": {
+      "page": 3,
+      "headers": [
+        "Kode",
+        "Ketentuan",
+        "Kategori",
+        "Metode",
+        "Severity",
+        "Params"
+      ],
+      "rules": [
+        {
+          "code": "PAPER_SIZE",
+          "title": "Proposal memakai kertas A4.",
+          "requirement": "Proposal memakai kertas A4.",
+          "category": "format",
+          "check_method": "pasti",
+          "severity": "penggugur",
+          "guide_page": 3,
+          "params": {
+            "paper_size": "A4"
+          }
+        },
+        {
+          "code": "MARGIN_KIRI_MIN",
+          "title": "Margin kiri minimal 4 cm.",
+          "requirement": "Margin kiri minimal 4 cm.",
+          "category": "format",
+          "check_method": "pasti",
+          "severity": "penggugur",
+          "guide_page": 3,
+          "params": {
+            "min_cm": 4.0
+          }
+        },
+        {
+          "code": "MARGIN_ATAS_MIN",
+          "title": "Margin atas minimal 3 cm.",
+          "requirement": "Margin atas minimal 3 cm.",
+          "category": "format",
+          "check_method": "pasti",
+          "severity": "penggugur",
+          "guide_page": 3,
+          "params": {
+            "min_cm": 3.0
+          }
+        },
+        {
+          "code": "MARGIN_KANAN_MIN",
+          "title": "Margin kanan minimal 3 cm.",
+          "requirement": "Margin kanan minimal 3 cm.",
+          "category": "format",
+          "check_method": "pasti",
+          "severity": "penggugur",
+          "guide_page": 3,
+          "params": {
+            "min_cm": 3.0
+          }
+        },
+        {
+          "code": "MARGIN_BAWAH_MIN",
+          "title": "Margin bawah minimal 3 cm.",
+          "requirement": "Margin bawah minimal 3 cm.",
+          "category": "format",
+          "check_method": "pasti",
+          "severity": "penggugur",
+          "guide_page": 3,
+          "params": {
+            "min_cm": 3.0
+          }
+        },
+        {
+          "code": "FONT_NAME",
+          "title": "Badan proposal memakai huruf Times New Roman.",
+          "requirement": "Badan proposal memakai huruf Times New Roman.",
+          "category": "format",
+          "check_method": "pasti",
+          "severity": "penggugur",
+          "guide_page": 3,
+          "params": {
+            "family": "Times New Roman"
+          }
+        },
+        {
+          "code": "FONT_SIZE",
+          "title": "Ukuran huruf badan proposal 12 pt.",
+          "requirement": "Ukuran huruf badan proposal 12 pt.",
+          "category": "format",
+          "check_method": "pasti",
+          "severity": "penggugur",
+          "guide_page": 3,
+          "params": {
+            "pt": 12.0
+          }
+        },
+        {
+          "code": "LINE_SPACING",
+          "title": "Spasi baris proposal 1,5.",
+          "requirement": "Spasi baris proposal 1,5.",
+          "category": "format",
+          "check_method": "pasti",
+          "severity": "penggugur",
+          "guide_page": 3,
+          "params": {
+            "value": 1.5
+          }
+        },
+        {
+          "code": "MAX_PAGES",
+          "title": "Panjang proposal maksimum 20 halaman.",
+          "requirement": "Panjang proposal maksimum 20 halaman.",
+          "category": "format",
+          "check_method": "pasti",
+          "severity": "penggugur",
+          "guide_page": 3,
+          "params": {
+            "max": 20
+          }
+        },
+        {
+          "code": "MAX_TITLE_WORDS",
+          "title": "Judul usulan maksimum 20 kata.",
+          "requirement": "Judul usulan maksimum 20 kata.",
+          "category": "format",
+          "check_method": "pasti",
+          "severity": "catatan",
+          "guide_page": 3,
+          "params": {
+            "max_words": 20
+          }
+        },
+        {
+          "code": "MIN_REFERENCES",
+          "title": "Daftar pustaka paling sedikit 15 rujukan.",
+          "requirement": "Daftar pustaka paling sedikit 15 rujukan.",
+          "category": "sitasi",
+          "check_method": "pasti",
+          "severity": "penggugur",
+          "guide_page": 3,
+          "params": {
+            "min": 15
+          }
+        },
+        {
+          "code": "MAX_BUDGET",
+          "title": "Anggaran maksimum Rp50.000.000.",
+          "requirement": "Anggaran maksimum Rp50.000.000.",
+          "category": "angka",
+          "check_method": "pasti",
+          "severity": "penggugur",
+          "guide_page": 3,
+          "params": {
+            "max_idr": 50000000
+          }
+        },
+        {
+          "code": "DURATION_MONTHS",
+          "title": "Durasi pelaksanaan 8 bulan.",
+          "requirement": "Durasi pelaksanaan 8 bulan.",
+          "category": "angka",
+          "check_method": "pasti",
+          "severity": "penggugur",
+          "guide_page": 3,
+          "params": {
+            "months": 8
+          }
+        },
+        {
+          "code": "MAX_TEAM_MEMBERS",
+          "title": "Anggota tim maksimum 3 orang.",
+          "requirement": "Anggota tim maksimum 3 orang.",
+          "category": "angka",
+          "check_method": "pasti",
+          "severity": "penggugur",
+          "guide_page": 3,
+          "params": {
+            "max": 3
+          }
+        },
+        {
+          "code": "BUDGET_CONSISTENCY",
+          "title": "Rincian anggaran konsisten dengan total.",
+          "requirement": "Rincian anggaran konsisten dengan total.",
+          "category": "angka",
+          "check_method": "pasti",
+          "severity": "penggugur",
+          "guide_page": 3,
+          "params": {}
+        },
+        {
+          "code": "CITATION_TWO_WAY",
+          "title": "Setiap kutipan dan rujukan harus saling cocok.",
+          "requirement": "Setiap kutipan dan rujukan harus saling cocok.",
+          "category": "sitasi",
+          "check_method": "pasti",
+          "severity": "penggugur",
+          "guide_page": 3,
+          "params": {}
+        },
+        {
+          "code": "NUMBER_CONSISTENCY",
+          "title": "Angka durasi, anggota, dan anggaran harus sama.",
+          "requirement": "Angka durasi, anggota, dan anggaran harus sama.",
+          "category": "angka",
+          "check_method": "pasti",
+          "severity": "penggugur",
+          "guide_page": 3,
+          "params": {}
+        },
+        {
+          "code": "FINAL_FORMAT_PDF",
+          "title": "Berkas akhir dikirim dalam format PDF.",
+          "requirement": "Berkas akhir dikirim dalam format PDF.",
+          "category": "administratif",
+          "check_method": "pasti",
+          "severity": "catatan",
+          "guide_page": 3,
+          "params": {
+            "format": "pdf"
+          }
+        }
+      ]
+    }
+  },
+  "draft": {
+    "path": "drafts/proposal_fiktif_v1.docx",
+    "sha256": "4e34fe850318577d719e2d746513c7db9805d99c5802dc6b2e14bdc3a695aae8",
+    "title_word_count": 25,
+    "title_size_pt": 14.0,
+    "budget_total_idr": 61000000,
+    "budget_claimed_idr": 62500000,
+    "team_members": 4,
+    "reference_count": 12,
+    "sections": [
+      {
+        "index": 0,
+        "margins_cm": {
+          "top": 3.0,
+          "right": 3.0,
+          "bottom": 3.0,
+          "left": 4.0
+        },
+        "font_name": "Times New Roman",
+        "font_size_pt": 12.0,
+        "line_spacing": 1.5,
+        "compliant": true
+      },
+      {
+        "index": 1,
+        "margins_cm": {
+          "top": 3.0,
+          "right": 3.0,
+          "bottom": 3.0,
+          "left": 3.0
+        },
+        "font_name": "Arial",
+        "font_size_pt": 11.0,
+        "line_spacing": 1.0,
+        "compliant": false,
+        "violations": [
+          "margin_left",
+          "font_name",
+          "font_size",
+          "line_spacing"
+        ]
+      }
+    ],
+    "citations": [
+      "Santoso 2021",
+      "Rahmawati 2020",
+      "Hidayat 2019"
+    ],
+    "citations_without_reference": [
+      "Hidayat 2019"
+    ],
+    "references_without_citation": [
+      "Pratama 2021",
+      "Lestari 2019",
+      "Nugroho 2020",
+      "Wibowo 2022",
+      "Sari 2018",
+      "Kurniawan 2021",
+      "Halim 2020",
+      "Yuliana 2022",
+      "Firmansyah 2019",
+      "Mardiana 2023"
+    ],
+    "expected_findings": [
+      "margin_kiri_bagian_2",
+      "huruf_bagian_2",
+      "spasi_bagian_2",
+      "judul_melebihi_20_kata",
+      "anggaran_melebihi_batas",
+      "rincian_anggaran_tidak_konsisten",
+      "anggota_tim_melebihi_batas",
+      "rujukan_kurang_dari_15",
+      "kutipan_tanpa_rujukan",
+      "rujukan_tanpa_kutipan"
+    ]
+  },
+  "format_cases": [
+    {
+      "path": "drafts/format_cases/case01_bersih.docx",
+      "sha256": "aebd99a7e05e7486cbe977cb897d8783aa6f57542c9f8a69079fc330904220a3",
+      "expected": {
+        "format": "docx",
+        "overall_confidence": "pasti",
+        "page_count": 4,
+        "confidence_by_aspect": {
+          "margins": "pasti",
+          "typography": "pasti",
+          "spacing": "pasti",
+          "page_numbers": "perkiraan"
+        },
+        "sections": [
+          {
+            "index": 0,
+            "orientation": "portrait",
+            "page_size_cm": {
+              "width": 21.0,
+              "height": 29.7
+            },
+            "margins_cm": {
+              "top": 3.0,
+              "right": 3.0,
+              "bottom": 3.0,
+              "left": 4.0
+            },
+            "header_cm": 1.25,
+            "footer_cm": 1.25,
+            "typography": {
+              "font_name": "Times New Roman",
+              "font_size_pt": 12.0
+            }
+          },
+          {
+            "index": 1,
+            "orientation": "portrait",
+            "page_size_cm": {
+              "width": 21.0,
+              "height": 29.7
+            },
+            "margins_cm": {
+              "top": 3.0,
+              "right": 3.0,
+              "bottom": 3.0,
+              "left": 4.0
+            },
+            "header_cm": 1.25,
+            "footer_cm": 1.25,
+            "typography": {
+              "font_name": "Times New Roman",
+              "font_size_pt": 12.0
+            }
+          }
+        ],
+        "typography": {
+          "default_font": "Times New Roman",
+          "default_size_pt": 12.0,
+          "runs": [
+            {
+              "section_index": 0,
+              "paragraph_index": 0,
+              "font": "Times New Roman",
+              "size_pt": 14.0,
+              "bold": true
+            },
+            {
+              "section_index": 0,
+              "paragraph_index": 1,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            },
+            {
+              "section_index": 1,
+              "paragraph_index": 2,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            },
+            {
+              "section_index": 1,
+              "paragraph_index": 3,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            }
+          ]
+        },
+        "spacing": [
+          {
+            "section_index": 0,
+            "line_spacing": 1.5,
+            "before_pt": 0.0,
+            "after_pt": 0.0
+          },
+          {
+            "section_index": 1,
+            "line_spacing": 1.5,
+            "before_pt": 0.0,
+            "after_pt": 0.0
+          }
+        ],
+        "page_numbers": {
+          "present": false,
+          "position": null,
+          "format": null
+        },
+        "warnings": []
+      }
+    },
+    {
+      "path": "drafts/format_cases/case02_margin_bagian_kedua.docx",
+      "sha256": "03f2283133010b8b8f33238d22e863bbcbbec0cfb92a7cca3df2b980d01af21d",
+      "expected": {
+        "format": "docx",
+        "overall_confidence": "pasti",
+        "page_count": 3,
+        "confidence_by_aspect": {
+          "margins": "pasti",
+          "typography": "pasti",
+          "spacing": "pasti",
+          "page_numbers": "perkiraan"
+        },
+        "sections": [
+          {
+            "index": 0,
+            "orientation": "portrait",
+            "page_size_cm": {
+              "width": 21.0,
+              "height": 29.7
+            },
+            "margins_cm": {
+              "top": 3.0,
+              "right": 3.0,
+              "bottom": 3.0,
+              "left": 4.0
+            },
+            "header_cm": 1.25,
+            "footer_cm": 1.25,
+            "typography": {
+              "font_name": "Times New Roman",
+              "font_size_pt": 12.0
+            }
+          },
+          {
+            "index": 1,
+            "orientation": "portrait",
+            "page_size_cm": {
+              "width": 21.0,
+              "height": 29.7
+            },
+            "margins_cm": {
+              "top": 3.0,
+              "right": 3.0,
+              "bottom": 3.0,
+              "left": 2.5
+            },
+            "header_cm": 1.25,
+            "footer_cm": 1.25,
+            "typography": {
+              "font_name": "Times New Roman",
+              "font_size_pt": 12.0
+            }
+          }
+        ],
+        "typography": {
+          "default_font": "Times New Roman",
+          "default_size_pt": 12.0,
+          "runs": [
+            {
+              "section_index": 0,
+              "paragraph_index": 0,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            },
+            {
+              "section_index": 1,
+              "paragraph_index": 1,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            }
+          ]
+        },
+        "spacing": [
+          {
+            "section_index": 0,
+            "line_spacing": 1.5,
+            "before_pt": 0.0,
+            "after_pt": 0.0
+          },
+          {
+            "section_index": 1,
+            "line_spacing": 1.5,
+            "before_pt": 0.0,
+            "after_pt": 0.0
+          }
+        ],
+        "page_numbers": {
+          "present": false,
+          "position": null,
+          "format": null
+        },
+        "warnings": []
+      }
+    },
+    {
+      "path": "drafts/format_cases/case03_huruf_campur.docx",
+      "sha256": "fa81da3733cf06def85d1197c1f0ac08004cf66c224986a8e8d0e73d2bad436f",
+      "expected": {
+        "format": "docx",
+        "overall_confidence": "pasti",
+        "page_count": 2,
+        "confidence_by_aspect": {
+          "margins": "pasti",
+          "typography": "pasti",
+          "spacing": "pasti",
+          "page_numbers": "perkiraan"
+        },
+        "sections": [
+          {
+            "index": 0,
+            "orientation": "portrait",
+            "page_size_cm": {
+              "width": 21.0,
+              "height": 29.7
+            },
+            "margins_cm": {
+              "top": 3.0,
+              "right": 3.0,
+              "bottom": 3.0,
+              "left": 4.0
+            },
+            "header_cm": 1.25,
+            "footer_cm": 1.25,
+            "typography": {
+              "font_name": "Arial",
+              "font_size_pt": 11.0
+            }
+          }
+        ],
+        "typography": {
+          "default_font": "Times New Roman",
+          "default_size_pt": 12.0,
+          "runs": [
+            {
+              "section_index": 0,
+              "paragraph_index": 0,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            },
+            {
+              "section_index": 0,
+              "paragraph_index": 1,
+              "font": "Arial",
+              "size_pt": 11.0,
+              "bold": false
+            }
+          ]
+        },
+        "spacing": [
+          {
+            "section_index": 0,
+            "line_spacing": 1.5,
+            "before_pt": 0.0,
+            "after_pt": 0.0
+          }
+        ],
+        "page_numbers": {
+          "present": false,
+          "position": null,
+          "format": null
+        },
+        "warnings": []
+      }
+    },
+    {
+      "path": "drafts/format_cases/case04_spasi_ganda.docx",
+      "sha256": "d00815f2e5671dd596bd0f124fcaddffeead0c8b86b49f0d744029e530e5d590",
+      "expected": {
+        "format": "docx",
+        "overall_confidence": "pasti",
+        "page_count": 2,
+        "confidence_by_aspect": {
+          "margins": "pasti",
+          "typography": "pasti",
+          "spacing": "pasti",
+          "page_numbers": "perkiraan"
+        },
+        "sections": [
+          {
+            "index": 0,
+            "orientation": "portrait",
+            "page_size_cm": {
+              "width": 21.0,
+              "height": 29.7
+            },
+            "margins_cm": {
+              "top": 3.0,
+              "right": 3.0,
+              "bottom": 3.0,
+              "left": 4.0
+            },
+            "header_cm": 1.25,
+            "footer_cm": 1.25,
+            "typography": {
+              "font_name": "Times New Roman",
+              "font_size_pt": 12.0
+            }
+          }
+        ],
+        "typography": {
+          "default_font": "Times New Roman",
+          "default_size_pt": 12.0,
+          "runs": [
+            {
+              "section_index": 0,
+              "paragraph_index": 0,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            },
+            {
+              "section_index": 0,
+              "paragraph_index": 1,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            },
+            {
+              "section_index": 0,
+              "paragraph_index": 2,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            }
+          ]
+        },
+        "spacing": [
+          {
+            "section_index": 0,
+            "line_spacing": 2.0,
+            "before_pt": 0.0,
+            "after_pt": 0.0
+          }
+        ],
+        "page_numbers": {
+          "present": false,
+          "position": null,
+          "format": null
+        },
+        "warnings": []
+      }
+    },
+    {
+      "path": "drafts/format_cases/case05_landscape.docx",
+      "sha256": "03a6aa9e45157dfa8114651c209782061065d25b250d402edd971715b245fa33",
+      "expected": {
+        "format": "docx",
+        "overall_confidence": "pasti",
+        "page_count": 1,
+        "confidence_by_aspect": {
+          "margins": "pasti",
+          "typography": "pasti",
+          "spacing": "pasti",
+          "page_numbers": "perkiraan"
+        },
+        "sections": [
+          {
+            "index": 0,
+            "orientation": "landscape",
+            "page_size_cm": {
+              "width": 29.7,
+              "height": 21.0
+            },
+            "margins_cm": {
+              "top": 3.0,
+              "right": 3.0,
+              "bottom": 3.0,
+              "left": 4.0
+            },
+            "header_cm": 1.25,
+            "footer_cm": 1.25,
+            "typography": {
+              "font_name": "Times New Roman",
+              "font_size_pt": 12.0
+            }
+          }
+        ],
+        "typography": {
+          "default_font": "Times New Roman",
+          "default_size_pt": 12.0,
+          "runs": [
+            {
+              "section_index": 0,
+              "paragraph_index": 0,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            }
+          ]
+        },
+        "spacing": [
+          {
+            "section_index": 0,
+            "line_spacing": 1.5,
+            "before_pt": 0.0,
+            "after_pt": 0.0
+          }
+        ],
+        "page_numbers": {
+          "present": false,
+          "position": null,
+          "format": null
+        },
+        "warnings": []
+      }
+    },
+    {
+      "path": "drafts/format_cases/case06_tanpa_pgmar.docx",
+      "sha256": "0bb2fecf2506cbd8479fd9d20ae66f804495f984e0c5eb3889c3ff46bfa386e5",
+      "expected": {
+        "format": "docx",
+        "overall_confidence": "perkiraan",
+        "page_count": null,
+        "confidence_by_aspect": {
+          "margins": "perkiraan",
+          "typography": "pasti",
+          "spacing": "pasti",
+          "page_numbers": "perkiraan"
+        },
+        "sections": [
+          {
+            "index": 0,
+            "orientation": "portrait",
+            "page_size_cm": {
+              "width": 21.0,
+              "height": 29.7
+            },
+            "margins_cm": {
+              "top": null,
+              "right": null,
+              "bottom": null,
+              "left": null
+            },
+            "header_cm": null,
+            "footer_cm": null,
+            "typography": {
+              "font_name": "Times New Roman",
+              "font_size_pt": 12.0
+            }
+          }
+        ],
+        "typography": {
+          "default_font": "Times New Roman",
+          "default_size_pt": 12.0,
+          "runs": [
+            {
+              "section_index": 0,
+              "paragraph_index": 0,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            }
+          ]
+        },
+        "spacing": [
+          {
+            "section_index": 0,
+            "line_spacing": 1.5,
+            "before_pt": 0.0,
+            "after_pt": 0.0
+          }
+        ],
+        "page_numbers": {
+          "present": false,
+          "position": null,
+          "format": null
+        },
+        "warnings": [
+          "Bagian 0: pengaturan margin, header, dan footer tidak ditemukan; nilai dilaporkan null.",
+          "page_count tidak tersedia pada properti dokumen."
+        ]
+      }
+    },
+    {
+      "path": "drafts/format_cases/case07_nomor_halaman.docx",
+      "sha256": "7739fb4614429917cad2998163d2ae20474d466fe483e96a940c8e51bcc923c4",
+      "expected": {
+        "format": "docx",
+        "overall_confidence": "pasti",
+        "page_count": 5,
+        "confidence_by_aspect": {
+          "margins": "pasti",
+          "typography": "pasti",
+          "spacing": "pasti",
+          "page_numbers": "perkiraan"
+        },
+        "sections": [
+          {
+            "index": 0,
+            "orientation": "portrait",
+            "page_size_cm": {
+              "width": 21.0,
+              "height": 29.7
+            },
+            "margins_cm": {
+              "top": 3.0,
+              "right": 3.0,
+              "bottom": 3.0,
+              "left": 4.0
+            },
+            "header_cm": 1.25,
+            "footer_cm": 1.25,
+            "typography": {
+              "font_name": "Times New Roman",
+              "font_size_pt": 12.0
+            }
+          }
+        ],
+        "typography": {
+          "default_font": "Times New Roman",
+          "default_size_pt": 12.0,
+          "runs": [
+            {
+              "section_index": 0,
+              "paragraph_index": 0,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            }
+          ]
+        },
+        "spacing": [
+          {
+            "section_index": 0,
+            "line_spacing": 1.5,
+            "before_pt": 0.0,
+            "after_pt": 0.0
+          }
+        ],
+        "page_numbers": {
+          "present": true,
+          "position": "bottom_center",
+          "format": "arabic"
+        },
+        "warnings": []
+      }
+    },
+    {
+      "path": "drafts/format_cases/case08_huruf_tema.docx",
+      "sha256": "93a408841f5e066efd79cf616f0c6889fa621a36a64b1c6721b09bd82c66602a",
+      "expected": {
+        "format": "docx",
+        "overall_confidence": "pasti",
+        "page_count": 2,
+        "confidence_by_aspect": {
+          "margins": "pasti",
+          "typography": "pasti",
+          "spacing": "pasti",
+          "page_numbers": "perkiraan"
+        },
+        "sections": [
+          {
+            "index": 0,
+            "orientation": "portrait",
+            "page_size_cm": {
+              "width": 21.0,
+              "height": 29.7
+            },
+            "margins_cm": {
+              "top": 3.0,
+              "right": 3.0,
+              "bottom": 3.0,
+              "left": 4.0
+            },
+            "header_cm": 1.25,
+            "footer_cm": 1.25,
+            "typography": {
+              "font_name": "Georgia",
+              "font_size_pt": 12.0
+            }
+          }
+        ],
+        "typography": {
+          "default_font": "Times New Roman",
+          "default_size_pt": 12.0,
+          "runs": [
+            {
+              "section_index": 0,
+              "paragraph_index": 0,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            },
+            {
+              "section_index": 0,
+              "paragraph_index": 1,
+              "font": "Georgia",
+              "size_pt": 12.0,
+              "bold": false
+            }
+          ]
+        },
+        "spacing": [
+          {
+            "section_index": 0,
+            "line_spacing": 1.5,
+            "before_pt": 0.0,
+            "after_pt": 0.0
+          }
+        ],
+        "page_numbers": {
+          "present": false,
+          "position": null,
+          "format": null
+        },
+        "warnings": []
+      }
+    },
+    {
+      "path": "drafts/format_cases/case09_line_exact.docx",
+      "sha256": "e4d5a7c10b73a927b96ef6a1cce8a2e750796ea17b930560572df0aa5b61e97e",
+      "expected": {
+        "format": "docx",
+        "overall_confidence": "perkiraan",
+        "page_count": 2,
+        "confidence_by_aspect": {
+          "margins": "pasti",
+          "typography": "pasti",
+          "spacing": "perkiraan",
+          "page_numbers": "perkiraan"
+        },
+        "sections": [
+          {
+            "index": 0,
+            "orientation": "portrait",
+            "page_size_cm": {
+              "width": 21.0,
+              "height": 29.7
+            },
+            "margins_cm": {
+              "top": 3.0,
+              "right": 3.0,
+              "bottom": 3.0,
+              "left": 4.0
+            },
+            "header_cm": 1.25,
+            "footer_cm": 1.25,
+            "typography": {
+              "font_name": "Times New Roman",
+              "font_size_pt": 12.0
+            }
+          }
+        ],
+        "typography": {
+          "default_font": "Times New Roman",
+          "default_size_pt": 12.0,
+          "runs": [
+            {
+              "section_index": 0,
+              "paragraph_index": 0,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            },
+            {
+              "section_index": 0,
+              "paragraph_index": 1,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            }
+          ]
+        },
+        "spacing": [
+          {
+            "section_index": 0,
+            "line_spacing": null,
+            "before_pt": 0.0,
+            "after_pt": 0.0
+          }
+        ],
+        "page_numbers": {
+          "present": false,
+          "position": null,
+          "format": null
+        },
+        "warnings": [
+          "Bagian 0: lineRule exact tidak dapat dinyatakan sebagai kelipatan baris; line_spacing dilaporkan null."
+        ]
+      }
+    },
+    {
+      "path": "drafts/format_cases/case10_tiga_bagian.docx",
+      "sha256": "0021b0ec7a9929ba7622cbf115c4262621b4a960fe54f548fca1df262e2d1dcb",
+      "expected": {
+        "format": "docx",
+        "overall_confidence": "pasti",
+        "page_count": 6,
+        "confidence_by_aspect": {
+          "margins": "pasti",
+          "typography": "pasti",
+          "spacing": "pasti",
+          "page_numbers": "perkiraan"
+        },
+        "sections": [
+          {
+            "index": 0,
+            "orientation": "portrait",
+            "page_size_cm": {
+              "width": 21.0,
+              "height": 29.7
+            },
+            "margins_cm": {
+              "top": 3.0,
+              "right": 3.0,
+              "bottom": 3.0,
+              "left": 4.0
+            },
+            "header_cm": 1.25,
+            "footer_cm": 1.25,
+            "typography": {
+              "font_name": "Times New Roman",
+              "font_size_pt": 12.0
+            }
+          },
+          {
+            "index": 1,
+            "orientation": "landscape",
+            "page_size_cm": {
+              "width": 29.7,
+              "height": 21.0
+            },
+            "margins_cm": {
+              "top": 2.5,
+              "right": 2.5,
+              "bottom": 2.5,
+              "left": 2.5
+            },
+            "header_cm": 1.25,
+            "footer_cm": 1.25,
+            "typography": {
+              "font_name": "Arial",
+              "font_size_pt": 11.0
+            }
+          },
+          {
+            "index": 2,
+            "orientation": "portrait",
+            "page_size_cm": {
+              "width": 21.0,
+              "height": 29.7
+            },
+            "margins_cm": {
+              "top": 3.0,
+              "right": 3.0,
+              "bottom": 3.0,
+              "left": 3.0
+            },
+            "header_cm": 1.25,
+            "footer_cm": 1.25,
+            "typography": {
+              "font_name": "Times New Roman",
+              "font_size_pt": 12.0
+            }
+          }
+        ],
+        "typography": {
+          "default_font": "Times New Roman",
+          "default_size_pt": 12.0,
+          "runs": [
+            {
+              "section_index": 0,
+              "paragraph_index": 0,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            },
+            {
+              "section_index": 1,
+              "paragraph_index": 1,
+              "font": "Arial",
+              "size_pt": 11.0,
+              "bold": false
+            },
+            {
+              "section_index": 2,
+              "paragraph_index": 2,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            }
+          ]
+        },
+        "spacing": [
+          {
+            "section_index": 0,
+            "line_spacing": 1.5,
+            "before_pt": 0.0,
+            "after_pt": 0.0
+          },
+          {
+            "section_index": 1,
+            "line_spacing": 1.0,
+            "before_pt": 0.0,
+            "after_pt": 0.0
+          },
+          {
+            "section_index": 2,
+            "line_spacing": 1.0,
+            "before_pt": 0.0,
+            "after_pt": 0.0
+          }
+        ],
+        "page_numbers": {
+          "present": false,
+          "position": null,
+          "format": null
+        },
+        "warnings": []
+      }
+    }
+  ],
+  "pdf_cases": [
+    {
+      "path": "drafts/format_cases/pdf01_bersih.pdf",
+      "sha256": "89de74b2c16b28464233367b2d93e3c1c687aba7390fe2b0dbdd432a34eb865b",
+      "expected": {
+        "format": "pdf",
+        "overall_confidence": "perkiraan",
+        "page_count": 2,
+        "confidence_by_aspect": {
+          "margins": "perkiraan",
+          "typography": "perkiraan",
+          "spacing": "perkiraan",
+          "page_numbers": "perkiraan"
+        },
+        "sections": [
+          {
+            "index": 0,
+            "orientation": "portrait",
+            "page_size_cm": {
+              "width": 20.99,
+              "height": 29.7
+            },
+            "margins_cm": {
+              "top": 3.0,
+              "right": null,
+              "bottom": 24.42,
+              "left": 3.99
+            },
+            "margin_ranges_cm": {
+              "right": [
+                2.95,
+                5.0
+              ]
+            },
+            "margin_tolerance_cm": {
+              "top": 0.05,
+              "left": 0.02,
+              "bottom": 0.02
+            },
+            "header_cm": null,
+            "footer_cm": null,
+            "typography": {
+              "font_name": "Times New Roman",
+              "font_size_pt": 12.0
+            }
+          }
+        ],
+        "typography": {
+          "default_font": "Times New Roman",
+          "default_size_pt": 12.0,
+          "runs": [
+            {
+              "section_index": 0,
+              "paragraph_index": 0,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            },
+            {
+              "section_index": 0,
+              "paragraph_index": 1,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            },
+            {
+              "section_index": 0,
+              "paragraph_index": 2,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            },
+            {
+              "section_index": 0,
+              "paragraph_index": 3,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            },
+            {
+              "section_index": 0,
+              "paragraph_index": 4,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            },
+            {
+              "section_index": 0,
+              "paragraph_index": 5,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            },
+            {
+              "section_index": 0,
+              "paragraph_index": 6,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            },
+            {
+              "section_index": 0,
+              "paragraph_index": 7,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            }
+          ]
+        },
+        "spacing": [
+          {
+            "section_index": 0,
+            "line_spacing": 1.5,
+            "before_pt": null,
+            "after_pt": null
+          }
+        ],
+        "page_numbers": {
+          "present": true,
+          "position": "bottom_center",
+          "format": "arabic"
+        },
+        "warnings": [
+          "Nilai PDF hanya perkiraan karena diukur dari kotak teks; gunakan DOCX untuk hasil pasti.",
+          "Jarak header dan footer tidak dapat diukur pada PDF; nilai dilaporkan null.",
+          "Jarak antar paragraf tidak dapat dipastikan pada PDF; nilai dilaporkan null."
+        ]
+      }
+    },
+    {
+      "path": "drafts/format_cases/pdf02_tanpa_nomor.pdf",
+      "sha256": "27e697060c3857865dd9d8bdb287801d6067371068dec6363f6ef317a875639c",
+      "expected": {
+        "format": "pdf",
+        "overall_confidence": "perkiraan",
+        "page_count": 1,
+        "confidence_by_aspect": {
+          "margins": "perkiraan",
+          "typography": "perkiraan",
+          "spacing": "perkiraan",
+          "page_numbers": "perkiraan"
+        },
+        "sections": [
+          {
+            "index": 0,
+            "orientation": "portrait",
+            "page_size_cm": {
+              "width": 20.99,
+              "height": 29.7
+            },
+            "margins_cm": {
+              "top": 3.0,
+              "right": null,
+              "bottom": 24.42,
+              "left": 3.99
+            },
+            "margin_ranges_cm": {
+              "right": [
+                2.95,
+                5.0
+              ]
+            },
+            "margin_tolerance_cm": {
+              "top": 0.05,
+              "left": 0.02,
+              "bottom": 0.02
+            },
+            "header_cm": null,
+            "footer_cm": null,
+            "typography": {
+              "font_name": "Times New Roman",
+              "font_size_pt": 12.0
+            }
+          }
+        ],
+        "typography": {
+          "default_font": "Times New Roman",
+          "default_size_pt": 12.0,
+          "runs": [
+            {
+              "section_index": 0,
+              "paragraph_index": 0,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            },
+            {
+              "section_index": 0,
+              "paragraph_index": 1,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            },
+            {
+              "section_index": 0,
+              "paragraph_index": 2,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            },
+            {
+              "section_index": 0,
+              "paragraph_index": 3,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            }
+          ]
+        },
+        "spacing": [
+          {
+            "section_index": 0,
+            "line_spacing": 1.5,
+            "before_pt": null,
+            "after_pt": null
+          }
+        ],
+        "page_numbers": {
+          "present": false,
+          "position": null,
+          "format": null
+        },
+        "warnings": [
+          "Nilai PDF hanya perkiraan karena diukur dari kotak teks; gunakan DOCX untuk hasil pasti.",
+          "Nomor halaman tidak terdeteksi pada lapisan teks PDF; nilai presence false.",
+          "Jarak header dan footer tidak dapat diukur pada PDF; nilai dilaporkan null.",
+          "Jarak antar paragraf tidak dapat dipastikan pada PDF; nilai dilaporkan null."
+        ]
+      }
+    },
+    {
+      "path": "drafts/format_cases/pdf03_landscape.pdf",
+      "sha256": "543479d9bcce6c1533fb72271b732dc26a1ebd535d0279f6c3755432deb2b05f",
+      "expected": {
+        "format": "pdf",
+        "overall_confidence": "perkiraan",
+        "page_count": 1,
+        "confidence_by_aspect": {
+          "margins": "perkiraan",
+          "typography": "perkiraan",
+          "spacing": "perkiraan",
+          "page_numbers": "perkiraan"
+        },
+        "sections": [
+          {
+            "index": 0,
+            "orientation": "landscape",
+            "page_size_cm": {
+              "width": 29.7,
+              "height": 20.99
+            },
+            "margins_cm": {
+              "top": 2.5,
+              "right": null,
+              "bottom": 17.35,
+              "left": 2.5
+            },
+            "margin_ranges_cm": {
+              "right": [
+                2.45,
+                4.5
+              ]
+            },
+            "margin_tolerance_cm": {
+              "top": 0.05,
+              "left": 0.02,
+              "bottom": 0.02
+            },
+            "header_cm": null,
+            "footer_cm": null,
+            "typography": {
+              "font_name": "Helvetica",
+              "font_size_pt": 11.0
+            }
+          }
+        ],
+        "typography": {
+          "default_font": "Helvetica",
+          "default_size_pt": 11.0,
+          "runs": [
+            {
+              "section_index": 0,
+              "paragraph_index": 0,
+              "font": "Helvetica",
+              "size_pt": 11.0,
+              "bold": false
+            },
+            {
+              "section_index": 0,
+              "paragraph_index": 1,
+              "font": "Helvetica",
+              "size_pt": 11.0,
+              "bold": false
+            },
+            {
+              "section_index": 0,
+              "paragraph_index": 2,
+              "font": "Helvetica",
+              "size_pt": 11.0,
+              "bold": false
+            }
+          ]
+        },
+        "spacing": [
+          {
+            "section_index": 0,
+            "line_spacing": 1.0,
+            "before_pt": null,
+            "after_pt": null
+          }
+        ],
+        "page_numbers": {
+          "present": true,
+          "position": "bottom_right",
+          "format": "arabic"
+        },
+        "warnings": [
+          "Nilai PDF hanya perkiraan karena diukur dari kotak teks; gunakan DOCX untuk hasil pasti.",
+          "Jarak header dan footer tidak dapat diukur pada PDF; nilai dilaporkan null.",
+          "Jarak antar paragraf tidak dapat dipastikan pada PDF; nilai dilaporkan null."
+        ]
+      }
+    },
+    {
+      "path": "drafts/format_cases/pdf04_huruf_campur.pdf",
+      "sha256": "46dc474015654e1893a2eb6591598f4f72ff821624eeeb6ee32454a19fc1cd1e",
+      "expected": {
+        "format": "pdf",
+        "overall_confidence": "perkiraan",
+        "page_count": 1,
+        "confidence_by_aspect": {
+          "margins": "perkiraan",
+          "typography": "perkiraan",
+          "spacing": "perkiraan",
+          "page_numbers": "perkiraan"
+        },
+        "sections": [
+          {
+            "index": 0,
+            "orientation": "portrait",
+            "page_size_cm": {
+              "width": 20.99,
+              "height": 29.7
+            },
+            "margins_cm": {
+              "top": 3.0,
+              "right": null,
+              "bottom": 23.68,
+              "left": 3.99
+            },
+            "margin_ranges_cm": {
+              "right": [
+                2.95,
+                5.0
+              ]
+            },
+            "margin_tolerance_cm": {
+              "top": 0.05,
+              "left": 0.02,
+              "bottom": 0.02
+            },
+            "header_cm": null,
+            "footer_cm": null,
+            "typography": {
+              "font_name": "Times New Roman",
+              "font_size_pt": 12.0
+            }
+          }
+        ],
+        "typography": {
+          "default_font": "Times New Roman",
+          "default_size_pt": 12.0,
+          "runs": [
+            {
+              "section_index": 0,
+              "paragraph_index": 0,
+              "font": "Helvetica",
+              "size_pt": 14.0,
+              "bold": true
+            },
+            {
+              "section_index": 0,
+              "paragraph_index": 1,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            },
+            {
+              "section_index": 0,
+              "paragraph_index": 2,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            },
+            {
+              "section_index": 0,
+              "paragraph_index": 3,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            },
+            {
+              "section_index": 0,
+              "paragraph_index": 4,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            }
+          ]
+        },
+        "spacing": [
+          {
+            "section_index": 0,
+            "line_spacing": 1.5,
+            "before_pt": null,
+            "after_pt": null
+          }
+        ],
+        "page_numbers": {
+          "present": true,
+          "position": "bottom_center",
+          "format": "arabic"
+        },
+        "warnings": [
+          "Nilai PDF hanya perkiraan karena diukur dari kotak teks; gunakan DOCX untuk hasil pasti.",
+          "Jarak header dan footer tidak dapat diukur pada PDF; nilai dilaporkan null.",
+          "Jarak antar paragraf tidak dapat dipastikan pada PDF; nilai dilaporkan null."
+        ]
+      }
+    },
+    {
+      "path": "drafts/format_cases/pdf05_dua_ukuran.pdf",
+      "sha256": "3b4de6caf0da6a6f9c0989f60ef2a1e0b49a0b06f55e5740ffdfd81c2913c107",
+      "expected": {
+        "format": "pdf",
+        "overall_confidence": "perkiraan",
+        "page_count": 2,
+        "confidence_by_aspect": {
+          "margins": "perkiraan",
+          "typography": "perkiraan",
+          "spacing": "perkiraan",
+          "page_numbers": "perkiraan"
+        },
+        "sections": [
+          {
+            "index": 0,
+            "orientation": "portrait",
+            "page_size_cm": {
+              "width": 20.99,
+              "height": 29.7
+            },
+            "margins_cm": {
+              "top": 3.0,
+              "right": null,
+              "bottom": 21.88,
+              "left": 3.99
+            },
+            "margin_ranges_cm": {
+              "right": [
+                2.95,
+                5.0
+              ]
+            },
+            "margin_tolerance_cm": {
+              "top": 0.05,
+              "left": 0.02,
+              "bottom": 0.02
+            },
+            "header_cm": null,
+            "footer_cm": null,
+            "typography": {
+              "font_name": "Times New Roman",
+              "font_size_pt": 12.0
+            }
+          },
+          {
+            "index": 1,
+            "orientation": "landscape",
+            "page_size_cm": {
+              "width": 29.7,
+              "height": 20.99
+            },
+            "margins_cm": {
+              "top": 2.5,
+              "right": null,
+              "bottom": 17.35,
+              "left": 2.5
+            },
+            "margin_ranges_cm": {
+              "right": [
+                2.45,
+                4.5
+              ]
+            },
+            "margin_tolerance_cm": {
+              "top": 0.05,
+              "left": 0.02,
+              "bottom": 0.02
+            },
+            "header_cm": null,
+            "footer_cm": null,
+            "typography": {
+              "font_name": "Helvetica",
+              "font_size_pt": 11.0
+            }
+          }
+        ],
+        "typography": {
+          "default_font": "Times New Roman",
+          "default_size_pt": 12.0,
+          "runs": [
+            {
+              "section_index": 0,
+              "paragraph_index": 0,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            },
+            {
+              "section_index": 0,
+              "paragraph_index": 1,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            },
+            {
+              "section_index": 0,
+              "paragraph_index": 2,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            },
+            {
+              "section_index": 0,
+              "paragraph_index": 3,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            },
+            {
+              "section_index": 0,
+              "paragraph_index": 4,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            },
+            {
+              "section_index": 0,
+              "paragraph_index": 5,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            },
+            {
+              "section_index": 0,
+              "paragraph_index": 6,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            },
+            {
+              "section_index": 0,
+              "paragraph_index": 7,
+              "font": "Times New Roman",
+              "size_pt": 12.0,
+              "bold": false
+            },
+            {
+              "section_index": 1,
+              "paragraph_index": 8,
+              "font": "Helvetica",
+              "size_pt": 11.0,
+              "bold": false
+            },
+            {
+              "section_index": 1,
+              "paragraph_index": 9,
+              "font": "Helvetica",
+              "size_pt": 11.0,
+              "bold": false
+            },
+            {
+              "section_index": 1,
+              "paragraph_index": 10,
+              "font": "Helvetica",
+              "size_pt": 11.0,
+              "bold": false
+            }
+          ]
+        },
+        "spacing": [
+          {
+            "section_index": 0,
+            "line_spacing": 1.5,
+            "before_pt": null,
+            "after_pt": null
+          },
+          {
+            "section_index": 1,
+            "line_spacing": 1.0,
+            "before_pt": null,
+            "after_pt": null
+          }
+        ],
+        "page_numbers": {
+          "present": true,
+          "position": null,
+          "format": "arabic"
+        },
+        "warnings": [
+          "Nilai PDF hanya perkiraan karena diukur dari kotak teks; gunakan DOCX untuk hasil pasti.",
+          "Jarak header dan footer tidak dapat diukur pada PDF; nilai dilaporkan null.",
+          "Jarak antar paragraf tidak dapat dipastikan pada PDF; nilai dilaporkan null."
+        ]
+      }
+    },
+    {
+      "path": "drafts/format_cases/pdf06_tanpa_teks.pdf",
+      "sha256": "c4b0d0cac6792bc3a80ed877042489a148a9fbbe90e7e92ad37da1d187054685",
+      "expected": {
+        "format": "pdf",
+        "overall_confidence": "perkiraan",
+        "page_count": 1,
+        "confidence_by_aspect": {
+          "margins": "perkiraan",
+          "typography": "perkiraan",
+          "spacing": "perkiraan",
+          "page_numbers": "perkiraan"
+        },
+        "sections": [
+          {
+            "index": 0,
+            "orientation": "portrait",
+            "page_size_cm": {
+              "width": 20.99,
+              "height": 29.7
+            },
+            "margins_cm": {
+              "top": null,
+              "right": null,
+              "bottom": null,
+              "left": null
+            },
+            "margin_ranges_cm": {},
+            "margin_tolerance_cm": {
+              "top": 0.05,
+              "left": 0.02,
+              "bottom": 0.02
+            },
+            "header_cm": null,
+            "footer_cm": null,
+            "typography": {
+              "font_name": null,
+              "font_size_pt": null
+            }
+          }
+        ],
+        "typography": {
+          "default_font": null,
+          "default_size_pt": null,
+          "runs": []
+        },
+        "spacing": [
+          {
+            "section_index": 0,
+            "line_spacing": null,
+            "before_pt": null,
+            "after_pt": null
+          }
+        ],
+        "page_numbers": {
+          "present": false,
+          "position": null,
+          "format": null
+        },
+        "warnings": [
+          "Nilai PDF hanya perkiraan karena diukur dari kotak teks; gunakan DOCX untuk hasil pasti.",
+          "Bagian 0: margin tidak ditemukan pada teks; nilai dilaporkan null.",
+          "Bagian 0: spasi baris tidak dapat diukur dari baris teks; line_spacing dilaporkan null.",
+          "Nomor halaman tidak terdeteksi pada lapisan teks PDF; nilai presence false.",
+          "Jarak header dan footer tidak dapat diukur pada PDF; nilai dilaporkan null.",
+          "Jarak antar paragraf tidak dapat dipastikan pada PDF; nilai dilaporkan null."
+        ]
+      }
+    }
+  ],
+  "citation_cases": [
+    {
+      "name": "citation01_apa_bersih",
+      "path": "drafts/check_cases/citation01_apa_bersih.docx",
+      "sha256": "490590419cd6ab2eb8655ef2634618b6348c0ab1b17fb2c266334cecf56f5706",
+      "style": "apa",
+      "expected_style": "apa",
+      "citations": [
+        {
+          "raw": "(Santoso, 2021)",
+          "normalized": "santoso 2021"
+        },
+        {
+          "raw": "(Rahmawati, 2020)",
+          "normalized": "rahmawati 2020"
+        },
+        {
+          "raw": "Pratama et al. (2019)",
+          "normalized": "pratama 2019"
+        },
+        {
+          "raw": "Nugroho (2018)",
+          "normalized": "nugroho 2018"
+        }
+      ],
+      "bibliography": [
+        "Santoso, B. (2021). Perencanaan Biaya Program Pangan. Jurnal Fiktif Kebijakan, 8(1), 33-49.",
+        "Rahmawati, S. (2020). Pola Pengeluaran Rumah Tangga Pesisir. Jurnal Fiktif Ekonomi, 12(2), 101-118.",
+        "Pratama, A., & Lestari, D. (2019). Survei Kesiapan Komunitas. Jurnal Fiktif Sosial, 5(3), 210-225.",
+        "Nugroho, T. (2018). Analisis Biaya Program Desa. Jurnal Fiktif Ekonomi, 13(1), 77-90. https://doi.org/10.1234/fiktif.2018.004"
+      ],
+      "matched": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          3
+        ]
+      ],
+      "unmatched": [],
+      "uncited": []
+    },
+    {
+      "name": "citation02_apa_dua_arah",
+      "path": "drafts/check_cases/citation02_apa_dua_arah.docx",
+      "sha256": "39a0bee76167b07fdf9df40ba37c6daade5e36b037944bdeaf21d63a55f6f4fd",
+      "style": "apa",
+      "expected_style": "apa",
+      "citations": [
+        {
+          "raw": "Hidayat (2020)",
+          "normalized": "hidayat 2020"
+        },
+        {
+          "raw": "(Sari, 2021)",
+          "normalized": "sari 2021"
+        },
+        {
+          "raw": "(Wibowo, 2019)",
+          "normalized": "wibowo 2019"
+        },
+        {
+          "raw": "(Kurniawan, 2023)",
+          "normalized": "kurniawan 2023"
+        }
+      ],
+      "bibliography": [
+        "Hidayat, A. (2020). Evaluasi Program Pangan. Jurnal Fiktif Evaluasi, 6(3), 130-145.",
+        "Sari, M. (2021). Pangan dan Perempuan Pesisir. Jurnal Fiktif Gender, 4(2), 88-102.",
+        "Wibowo, R. (2019). Tata Kelola Dana Desa. Jurnal Fiktif Administrasi, 9(2), 15-29.",
+        "Halim, A. (2022). Anggaran Partisipatif. Jurnal Fiktif Politik, 11(2), 190-205."
+      ],
+      "matched": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          2
+        ]
+      ],
+      "unmatched": [
+        "(Kurniawan, 2023)"
+      ],
+      "uncited": [
+        "Halim, A. (2022). Anggaran Partisipatif. Jurnal Fiktif Politik, 11(2), 190-205."
+      ]
+    },
+    {
+      "name": "citation03_ieee_bersih",
+      "path": "drafts/check_cases/citation03_ieee_bersih.docx",
+      "sha256": "de3613516457634e28a533b0e42a39c5a8b16f9bed68980e390c0c2cfe1aad3e",
+      "style": "ieee",
+      "expected_style": "ieee",
+      "citations": [
+        {
+          "raw": "[1]",
+          "normalized": "[1]"
+        },
+        {
+          "raw": "[2, 3]",
+          "normalized": "[2]"
+        },
+        {
+          "raw": "[2, 3]",
+          "normalized": "[3]"
+        },
+        {
+          "raw": "[4]",
+          "normalized": "[4]"
+        }
+      ],
+      "bibliography": [
+        "[1] Santoso, B. (2021). Perencanaan Biaya Program Pangan. Jurnal Fiktif Kebijakan, 8(1), 33-49.",
+        "[2] Rahmawati, S. (2020). Pola Pengeluaran Rumah Tangga Pesisir. Jurnal Fiktif Ekonomi, 12(2), 101-118.",
+        "[3] Pratama, A., & Lestari, D. (2019). Survei Kesiapan Komunitas. Jurnal Fiktif Sosial, 5(3), 210-225.",
+        "[4] Nugroho, T. (2018). Analisis Biaya Program Desa. Jurnal Fiktif Ekonomi, 13(1), 77-90."
+      ],
+      "matched": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          3
+        ]
+      ],
+      "unmatched": [],
+      "uncited": []
+    },
+    {
+      "name": "citation04_ieee_dua_arah",
+      "path": "drafts/check_cases/citation04_ieee_dua_arah.docx",
+      "sha256": "e758be1ef4a5541778ad574eb22fa2573afcc0396ce36a60d648332e411554f2",
+      "style": "ieee",
+      "expected_style": "ieee",
+      "citations": [
+        {
+          "raw": "[1]",
+          "normalized": "[1]"
+        },
+        {
+          "raw": "[2]",
+          "normalized": "[2]"
+        },
+        {
+          "raw": "[4]",
+          "normalized": "[4]"
+        },
+        {
+          "raw": "[7]",
+          "normalized": "[7]"
+        }
+      ],
+      "bibliography": [
+        "[1] Santoso, B. (2021). Perencanaan Biaya Program Pangan. Jurnal Fiktif Kebijakan, 8(1), 33-49.",
+        "[2] Rahmawati, S. (2020). Pola Pengeluaran Rumah Tangga Pesisir. Jurnal Fiktif Ekonomi, 12(2), 101-118.",
+        "[3] Pratama, A., & Lestari, D. (2019). Survei Kesiapan Komunitas. Jurnal Fiktif Sosial, 5(3), 210-225.",
+        "[4] Nugroho, T. (2018). Analisis Biaya Program Desa. Jurnal Fiktif Ekonomi, 13(1), 77-90."
+      ],
+      "matched": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          3
+        ]
+      ],
+      "unmatched": [
+        "[7]"
+      ],
+      "uncited": [
+        "[3] Pratama, A., & Lestari, D. (2019). Survei Kesiapan Komunitas. Jurnal Fiktif Sosial, 5(3), 210-225."
+      ]
+    },
+    {
+      "name": "citation05_auto_ieee",
+      "path": "drafts/check_cases/citation05_auto_ieee.docx",
+      "sha256": "d6b72997dc220f55288bab0cb4ae71233b95b58dd2ddf5307b7dc70776d9ce8c",
+      "style": "auto",
+      "expected_style": "ieee",
+      "citations": [
+        {
+          "raw": "[1]",
+          "normalized": "[1]"
+        },
+        {
+          "raw": "[2]",
+          "normalized": "[2]"
+        },
+        {
+          "raw": "[3]",
+          "normalized": "[3]"
+        }
+      ],
+      "bibliography": [
+        "[1] Santoso, B. (2021). Perencanaan Biaya Program Pangan. Jurnal Fiktif Kebijakan, 8(1), 33-49.",
+        "[2] Rahmawati, S. (2020). Pola Pengeluaran Rumah Tangga Pesisir. Jurnal Fiktif Ekonomi, 12(2), 101-118.",
+        "[3] Pratama, A., & Lestari, D. (2019). Survei Kesiapan Komunitas. Jurnal Fiktif Sosial, 5(3), 210-225.",
+        "[4] Nugroho, T. (2018). Analisis Biaya Program Desa. Jurnal Fiktif Ekonomi, 13(1), 77-90."
+      ],
+      "matched": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          2
+        ]
+      ],
+      "unmatched": [],
+      "uncited": [
+        "[4] Nugroho, T. (2018). Analisis Biaya Program Desa. Jurnal Fiktif Ekonomi, 13(1), 77-90."
+      ]
+    }
+  ],
+  "citation_pdf_smoke": {
+    "path": "drafts/check_cases/citation_pdf_smoke.pdf",
+    "sha256": "53ebdbb13e570b8fa1b78a571eb4455ede0d0c28b6dbf6c26d02eacfba018a9f",
+    "style": "apa",
+    "expected_style": "apa",
+    "citations": 4,
+    "bibliography": 4,
+    "matched": 3,
+    "unmatched": [
+      "(Kurniawan, 2023)"
+    ],
+    "uncited": [
+      "Nugroho, T. (2018). Anggaran Desa."
+    ]
+  },
+  "number_cases": [
+    {
+      "name": "number01_bersih",
+      "path": "drafts/check_cases/number01_bersih.docx",
+      "sha256": "f1cc07f5d7cb75a04eff7350801f7280de59506dd6e691b5ac587ebd9816a791",
+      "expected_extracted": {
+        "budget_total": 48000000,
+        "budget_itemized_total": 48000000,
+        "budget_ceiling": 50000000,
+        "duration_months": 8,
+        "duration_limit_months": 8,
+        "member_count": 3,
+        "member_min": null,
+        "member_max": 3,
+        "titles": {
+          "cover": "Analisis Ketahanan Pangan Pesisir Berbasis Komunitas",
+          "abstract": "Analisis Ketahanan Pangan Pesisir Berbasis Komunitas",
+          "attachment": "Analisis Ketahanan Pangan Pesisir Berbasis Komunitas"
+        }
+      },
+      "mismatch_codes": [],
+      "finding_codes": [],
+      "severities": {}
+    },
+    {
+      "name": "number02_anggaran_melebihi",
+      "path": "drafts/check_cases/number02_anggaran_melebihi.docx",
+      "sha256": "314a748458df0428c23760c2d5b8ba139bb5f1e84afc6116aa74623a91b539d8",
+      "expected_extracted": {
+        "budget_total": 55000000,
+        "budget_itemized_total": 55000000,
+        "budget_ceiling": 50000000,
+        "duration_months": 8,
+        "duration_limit_months": 8,
+        "member_count": 3,
+        "member_min": null,
+        "member_max": 3,
+        "titles": {
+          "cover": "Analisis Ketahanan Pangan Pesisir Berbasis Komunitas",
+          "abstract": "Analisis Ketahanan Pangan Pesisir Berbasis Komunitas",
+          "attachment": "Analisis Ketahanan Pangan Pesisir Berbasis Komunitas"
+        }
+      },
+      "mismatch_codes": [
+        "BUDGET_OVER_CEILING"
+      ],
+      "finding_codes": [
+        "BUDGET_OVER_CEILING"
+      ],
+      "severities": {
+        "BUDGET_OVER_CEILING": "penggugur"
+      }
+    },
+    {
+      "name": "number03_rincian_tidak_konsisten",
+      "path": "drafts/check_cases/number03_rincian_tidak_konsisten.docx",
+      "sha256": "db32d1879afd70a6deb18ec605a3872c5b8a6367878774d9b9040778f9e06b79",
+      "expected_extracted": {
+        "budget_total": 50000000,
+        "budget_itemized_total": 47000000,
+        "budget_ceiling": 50000000,
+        "duration_months": 8,
+        "duration_limit_months": 8,
+        "member_count": 3,
+        "member_min": null,
+        "member_max": 3,
+        "titles": {
+          "cover": "Analisis Ketahanan Pangan Pesisir Berbasis Komunitas",
+          "abstract": "Analisis Ketahanan Pangan Pesisir Berbasis Komunitas",
+          "attachment": "Analisis Ketahanan Pangan Pesisir Berbasis Komunitas"
+        }
+      },
+      "mismatch_codes": [
+        "BUDGET_ITEM_MISMATCH"
+      ],
+      "finding_codes": [
+        "BUDGET_ITEM_MISMATCH"
+      ],
+      "severities": {
+        "BUDGET_ITEM_MISMATCH": "penggugur"
+      }
+    },
+    {
+      "name": "number04_durasi_menyimpang",
+      "path": "drafts/check_cases/number04_durasi_menyimpang.docx",
+      "sha256": "bec2e2c01a62934ff60868502539cf36f1202b6267221f41dce2e216fdaa80e5",
+      "expected_extracted": {
+        "budget_total": 40000000,
+        "budget_itemized_total": 40000000,
+        "budget_ceiling": 50000000,
+        "duration_months": 12,
+        "duration_limit_months": 8,
+        "member_count": 3,
+        "member_min": null,
+        "member_max": 3,
+        "titles": {
+          "cover": "Analisis Ketahanan Pangan Pesisir Berbasis Komunitas",
+          "abstract": "Analisis Ketahanan Pangan Pesisir Berbasis Komunitas",
+          "attachment": "Analisis Ketahanan Pangan Pesisir Berbasis Komunitas"
+        }
+      },
+      "mismatch_codes": [
+        "DURATION_INCONSISTENT",
+        "DURATION_OVER_LIMIT"
+      ],
+      "finding_codes": [
+        "DURATION_INCONSISTENT",
+        "DURATION_OVER_LIMIT"
+      ],
+      "severities": {
+        "DURATION_INCONSISTENT": "penggugur",
+        "DURATION_OVER_LIMIT": "penggugur"
+      }
+    },
+    {
+      "name": "number05_anggota_dan_judul",
+      "path": "drafts/check_cases/number05_anggota_dan_judul.docx",
+      "sha256": "c2bb6e41fa1bc907e3ae7e70ee1dfbf1048c97175e0b41e393e221fabf3ac926",
+      "expected_extracted": {
+        "budget_total": 45000000,
+        "budget_itemized_total": 45000000,
+        "budget_ceiling": 50000000,
+        "duration_months": 8,
+        "duration_limit_months": 8,
+        "member_count": 4,
+        "member_min": null,
+        "member_max": 3,
+        "titles": {
+          "cover": "Analisis Ketahanan Pangan Pesisir Berbasis Komunitas",
+          "abstract": "Pemetaan Logistik Nelayan Tradisional",
+          "attachment": "Analisis Ketahanan Pangan Pesisir Berbasis Komunitas"
+        }
+      },
+      "mismatch_codes": [
+        "MEMBER_COUNT_OUT_OF_RANGE",
+        "TITLE_MISMATCH"
+      ],
+      "finding_codes": [
+        "MEMBER_COUNT_OUT_OF_RANGE",
+        "TITLE_MISMATCH"
+      ],
+      "severities": {
+        "MEMBER_COUNT_OUT_OF_RANGE": "penggugur",
+        "TITLE_MISMATCH": "catatan"
+      }
+    }
+  ],
+  "number_pdf_smoke": {
+    "path": "drafts/check_cases/number_pdf_smoke.pdf",
+    "sha256": "1179156f7cd275eef02a144cb38d57b59f0531cbba9f445fe85e69f34959aa65",
+    "expected_extracted": {
+      "budget_total": 48000000,
+      "budget_itemized_total": 48000000,
+      "budget_ceiling": 50000000,
+      "duration_months": 8,
+      "duration_limit_months": 8,
+      "member_count": 3,
+      "member_min": null,
+      "member_max": 3,
+      "titles": {
+        "cover": "Analisis Ketahanan Pangan Pesisir Berbasis Komunitas",
+        "abstract": "Analisis Ketahanan Pangan Pesisir Berbasis Komunitas",
+        "attachment": "Analisis Ketahanan Pangan Pesisir Berbasis Komunitas"
+      }
+    },
+    "mismatch_codes": [],
+    "finding_codes": []
+  },
+  "api": [
+    {
+      "path": "api/crossref/01_crossref_200.json",
+      "source": "crossref",
+      "http_status": 200,
+      "url": "https://api.crossref.org/works/10.1234/jmb.2021.001",
+      "sha256": "c5226c789dd5844dd4a9c8c3bac68073a505dd49b2c7ce497b0c4305a6800648"
+    },
+    {
+      "path": "api/crossref/02_crossref_200.json",
+      "source": "crossref",
+      "http_status": 200,
+      "url": "https://api.crossref.org/works/10.5678/jtp.2020.014",
+      "sha256": "6365c0aefac99c27d33c003ad72456bbfc240a570a9cc95d3d605032a8191c41"
+    },
+    {
+      "path": "api/crossref/03_crossref_404.json",
+      "source": "crossref",
+      "http_status": 404,
+      "url": "https://api.crossref.org/works/10.9999/tidak.ada",
+      "sha256": "d2810d8610daf492932255b72130455b122fa22481015aa85121e3a94f62deb2"
+    },
+    {
+      "path": "api/openalex/04_openalex_200.json",
+      "source": "openalex",
+      "http_status": 200,
+      "url": "https://api.openalex.org/works?filter=doi:10.1234/jfk.2021.008",
+      "sha256": "d65bf25ca3daa8191ae7778c32f3593224bf6a79644de74e8aee6c5d024e12ae"
+    },
+    {
+      "path": "api/openalex/05_openalex_200.json",
+      "source": "openalex",
+      "http_status": 200,
+      "url": "https://api.openalex.org/works?search=ketahanan+pangan+pesisir",
+      "sha256": "9c282d1509043f7a8c1c14cafad4c77108902fc9bb3b3fd75d6d768796faf39e"
+    },
+    {
+      "path": "api/doaj/06_doaj_200.json",
+      "source": "doaj",
+      "http_status": 200,
+      "url": "https://doaj.org/api/search/articles/doi%3A10.1234%2Fjfk.2021.008",
+      "sha256": "95c9e4e437dfbcd7b937e33b71cd255df2b55abe4c206fd4f771f4388e31ff4a"
+    }
+  ]
+}
