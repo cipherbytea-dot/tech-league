@@ -252,6 +252,7 @@ Diperbarui agent setiap kali push menyentuh sebuah fase. Prosedur push dan check
 | Fase 2 (perbaikan uji determinisme sitasi) | `fix/uji-determinisme-sitasi` (PR #13) | `c5c13c0` (merge) | 13 Des 2026 | ✅ tersinkron (PR #13 merge) | — |
 | Fase 3 (verifikasi referensi, 3.1) | `feat/rantai-fallback-3-1` (PR #19) | `cadd86a` (merge `271f783`) | 14 Des 2026 | ✅ tersinkron (PR #19 merge) | Beri tahu TEGUH: kontrak 1.0.10 aditif (referensi + ringkasan proyek); `POST /references/{id}/reverify` ditunda ke 4.5 |
 | Fase 3 (kecocokan metadata, 3.2) | `feat/kecocokan-metadata-3-2` (PR #20) | `bcb92e8` | 14 Des 2026 | 🔄 tersinkron, menunggu tinjauan APIP | — |
+| Fase 2 (Buat Proyek, 2.8) | `feat/buat-proyek-2-8` | `2b20152` | 14 Des 2026 | 🔄 tersinkron, frontend selesai; menunggu endpoint APIP dan tinjauan kontrak 1.0.11 | APIP: `POST /projects`, `/consent`, `/documents`, `/runs`, kolom `citation_style` + `rulesets.deadline_at`; TEGUH: tinjauan visual render 12/28 |
 | Fase 4 (perbaikan + deployment) | — | — | — | ⬜ | — |
 
 ---
