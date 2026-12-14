@@ -13,7 +13,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.errors import install_error_handlers
-from app.api.routes import auth, meta, projects, rulesets, runs
+from app.api.routes import auth, meta, projects, references, rulesets, runs
 from app.config import Settings, load_settings
 from app.db.session import (
     build_engine,
@@ -92,7 +92,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "database": "ok" if database_ok else "down",
         }
 
-    for router in (auth.router, projects.router, runs.router, rulesets.router, meta.router):
+    for router in (
+        auth.router,
+        projects.router,
+        references.router,
+        runs.router,
+        rulesets.router,
+        meta.router,
+    ):
         app.include_router(router, prefix=API_PREFIX)
 
     return app

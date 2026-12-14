@@ -1,0 +1,1125 @@
+{
+  "synthetic": true,
+  "generated_by": "scripts/generate_fixtures.py",
+  "cases": {
+    "ref-01": {
+      "crossref": {
+        "status": 200,
+        "body": {
+          "status": "ok",
+          "message-type": "work",
+          "message-version": "1.0.0",
+          "message": {
+            "DOI": "10.1234/ref.01",
+            "type": "journal-article",
+            "title": [
+              "Ketahanan Pangan Rumah Tangga Pesisir"
+            ],
+            "container-title": [
+              "Jurnal Fiktif Kebijakan"
+            ],
+            "author": [
+              {
+                "given": "Budi",
+                "family": "Santoso"
+              }
+            ],
+            "issued": {
+              "date-parts": [
+                [
+                  2021,
+                  1,
+                  1
+                ]
+              ]
+            },
+            "publisher": "Penerbit Fiktif",
+            "update-to": [],
+            "updated-by": []
+          }
+        }
+      },
+      "openalex": {
+        "status": 200,
+        "body": {
+          "meta": {
+            "count": 0,
+            "page": 1,
+            "per_page": 1
+          },
+          "results": []
+        }
+      },
+      "doaj": {
+        "status": 200,
+        "body": {
+          "total": 0,
+          "page": 1,
+          "pageSize": 0,
+          "results": []
+        }
+      }
+    },
+    "ref-02": {
+      "crossref": {
+        "status": 200,
+        "body": {
+          "status": "ok",
+          "message-type": "work",
+          "message-version": "1.0.0",
+          "message": {
+            "DOI": "10.1234/ref.02",
+            "type": "journal-article",
+            "title": [
+              "Pola Konsumsi Ikan pada Keluarga Nelayan"
+            ],
+            "container-title": [
+              "Jurnal Fiktif Ekonomi"
+            ],
+            "author": [
+              {
+                "given": "Siti",
+                "family": "Rahmawati"
+              }
+            ],
+            "issued": {
+              "date-parts": [
+                [
+                  2020,
+                  1,
+                  1
+                ]
+              ]
+            },
+            "publisher": "Penerbit Fiktif",
+            "update-to": [],
+            "updated-by": []
+          }
+        }
+      },
+      "openalex": {
+        "status": 200,
+        "body": {
+          "meta": {
+            "count": 0,
+            "page": 1,
+            "per_page": 1
+          },
+          "results": []
+        }
+      },
+      "doaj": {
+        "status": 200,
+        "body": {
+          "total": 0,
+          "page": 1,
+          "pageSize": 0,
+          "results": []
+        }
+      }
+    },
+    "ref-03": {
+      "crossref": {
+        "status": 200,
+        "body": {
+          "status": "ok",
+          "message-type": "work",
+          "message-version": "1.0.0",
+          "message": {
+            "DOI": "10.1234/ref.03",
+            "type": "journal-article",
+            "title": [
+              "Pemberdayaan Kelompok Tani melalui Koperasi"
+            ],
+            "container-title": [
+              "Jurnal Fiktif Sosial"
+            ],
+            "author": [
+              {
+                "given": "Andi",
+                "family": "Pratama"
+              }
+            ],
+            "issued": {
+              "date-parts": [
+                [
+                  2019,
+                  1,
+                  1
+                ]
+              ]
+            },
+            "publisher": "Penerbit Fiktif",
+            "update-to": [],
+            "updated-by": []
+          }
+        }
+      },
+      "openalex": {
+        "status": 200,
+        "body": {
+          "meta": {
+            "count": 0,
+            "page": 1,
+            "per_page": 1
+          },
+          "results": []
+        }
+      },
+      "doaj": {
+        "status": 200,
+        "body": {
+          "total": 0,
+          "page": 1,
+          "pageSize": 0,
+          "results": []
+        }
+      }
+    },
+    "ref-04": {
+      "crossref": {
+        "status": 200,
+        "body": {
+          "status": "ok",
+          "message-type": "work",
+          "message-version": "1.0.0",
+          "message": {
+            "DOI": "10.1234/ref.04",
+            "type": "journal-article",
+            "title": [
+              "Adaptasi Petani terhadap Perubahan Iklim"
+            ],
+            "container-title": [
+              "Jurnal Fiktif Lingkungan"
+            ],
+            "author": [
+              {
+                "given": "Dewi",
+                "family": "Lestari"
+              }
+            ],
+            "issued": {
+              "date-parts": [
+                [
+                  2022,
+                  1,
+                  1
+                ]
+              ]
+            },
+            "publisher": "Penerbit Fiktif",
+            "update-to": [],
+            "updated-by": []
+          }
+        }
+      },
+      "openalex": {
+        "status": 200,
+        "body": {
+          "meta": {
+            "count": 0,
+            "page": 1,
+            "per_page": 1
+          },
+          "results": []
+        }
+      },
+      "doaj": {
+        "status": 200,
+        "body": {
+          "total": 0,
+          "page": 1,
+          "pageSize": 0,
+          "results": []
+        }
+      }
+    },
+    "ref-05": {
+      "crossref": {
+        "status": 200,
+        "body": {
+          "status": "ok",
+          "message-type": "work",
+          "message-version": "1.0.0",
+          "message": {
+            "DOI": "10.1234/ref.05",
+            "type": "journal-article",
+            "title": [
+              "Literasi Keuangan Pelaku Usaha Mikro"
+            ],
+            "container-title": [
+              "Jurnal Fiktif Manajemen"
+            ],
+            "author": [
+              {
+                "given": "Rizky",
+                "family": "Hidayat"
+              }
+            ],
+            "issued": {
+              "date-parts": [
+                [
+                  2021,
+                  1,
+                  1
+                ]
+              ]
+            },
+            "publisher": "Penerbit Fiktif",
+            "update-to": [],
+            "updated-by": []
+          }
+        }
+      },
+      "openalex": {
+        "status": 200,
+        "body": {
+          "meta": {
+            "count": 0,
+            "page": 1,
+            "per_page": 1
+          },
+          "results": []
+        }
+      },
+      "doaj": {
+        "status": 200,
+        "body": {
+          "total": 0,
+          "page": 1,
+          "pageSize": 0,
+          "results": []
+        }
+      }
+    },
+    "ref-06": {
+      "crossref": {
+        "status": 200,
+        "body": {
+          "status": "ok",
+          "message-type": "work",
+          "message-version": "1.0.0",
+          "message": {
+            "DOI": "10.1234/ref.06",
+            "type": "journal-article",
+            "title": [
+              "Partisipasi Warga dalam Musyawarah Desa"
+            ],
+            "container-title": [
+              "Jurnal Fiktif Pemerintahan"
+            ],
+            "author": [
+              {
+                "given": "Nur",
+                "family": "Aisyah"
+              }
+            ],
+            "issued": {
+              "date-parts": [
+                [
+                  2018,
+                  1,
+                  1
+                ]
+              ]
+            },
+            "publisher": "Penerbit Fiktif",
+            "update-to": [],
+            "updated-by": []
+          }
+        }
+      },
+      "openalex": {
+        "status": 200,
+        "body": {
+          "meta": {
+            "count": 0,
+            "page": 1,
+            "per_page": 1
+          },
+          "results": []
+        }
+      },
+      "doaj": {
+        "status": 200,
+        "body": {
+          "total": 0,
+          "page": 1,
+          "pageSize": 0,
+          "results": []
+        }
+      }
+    },
+    "ref-07": {
+      "crossref": {
+        "status": 200,
+        "body": {
+          "status": "ok",
+          "message-type": "work",
+          "message-version": "1.0.0",
+          "message": {
+            "DOI": "10.1234/ref.07",
+            "type": "journal-article",
+            "title": [
+              "Pengelolaan Sampah Berbasis Komunitas"
+            ],
+            "container-title": [
+              "Jurnal Fiktif Perkotaan"
+            ],
+            "author": [
+              {
+                "given": "Fajar",
+                "family": "Nugroho"
+              }
+            ],
+            "issued": {
+              "date-parts": [
+                [
+                  2023,
+                  1,
+                  1
+                ]
+              ]
+            },
+            "publisher": "Penerbit Fiktif",
+            "update-to": [],
+            "updated-by": []
+          }
+        }
+      },
+      "openalex": {
+        "status": 200,
+        "body": {
+          "meta": {
+            "count": 0,
+            "page": 1,
+            "per_page": 1
+          },
+          "results": []
+        }
+      },
+      "doaj": {
+        "status": 200,
+        "body": {
+          "total": 0,
+          "page": 1,
+          "pageSize": 0,
+          "results": []
+        }
+      }
+    },
+    "ref-08": {
+      "crossref": {
+        "status": 200,
+        "body": {
+          "status": "ok",
+          "message-type": "work",
+          "message-version": "1.0.0",
+          "message": {
+            "DOI": "10.1234/ref.08",
+            "type": "journal-article",
+            "title": [
+              "Gizi Balita pada Daerah Pesisir"
+            ],
+            "container-title": [
+              "Jurnal Fiktif Kesehatan"
+            ],
+            "author": [
+              {
+                "given": "Maya",
+                "family": "Kusuma"
+              }
+            ],
+            "issued": {
+              "date-parts": [
+                [
+                  2020,
+                  1,
+                  1
+                ]
+              ]
+            },
+            "publisher": "Penerbit Fiktif",
+            "update-to": [],
+            "updated-by": []
+          }
+        }
+      },
+      "openalex": {
+        "status": 200,
+        "body": {
+          "meta": {
+            "count": 0,
+            "page": 1,
+            "per_page": 1
+          },
+          "results": []
+        }
+      },
+      "doaj": {
+        "status": 200,
+        "body": {
+          "total": 0,
+          "page": 1,
+          "pageSize": 0,
+          "results": []
+        }
+      }
+    },
+    "ref-09": {
+      "crossref": {
+        "status": 200,
+        "body": {
+          "status": "ok",
+          "message-type": "work",
+          "message-version": "1.0.0",
+          "message": {
+            "DOI": "10.1234/ref.09",
+            "type": "journal-article",
+            "title": [
+              "Evaluasi Program Pangan Komunitas Pesisir"
+            ],
+            "container-title": [
+              "Jurnal Fiktif Terapan"
+            ],
+            "author": [
+              {
+                "given": "Andi",
+                "family": "Pratama"
+              }
+            ],
+            "issued": {
+              "date-parts": [
+                [
+                  2020,
+                  1,
+                  1
+                ]
+              ]
+            },
+            "publisher": "Penerbit Fiktif",
+            "update-to": [],
+            "updated-by": [
+              {
+                "type": "retraction",
+                "DOI": "10.1234/ref.09.retraction",
+                "updated": "2023-04-01T00:00:00Z"
+              }
+            ]
+          }
+        }
+      },
+      "openalex": {
+        "status": 200,
+        "body": {
+          "meta": {
+            "count": 0,
+            "page": 1,
+            "per_page": 1
+          },
+          "results": []
+        }
+      },
+      "doaj": {
+        "status": 200,
+        "body": {
+          "total": 0,
+          "page": 1,
+          "pageSize": 0,
+          "results": []
+        }
+      }
+    },
+    "ref-10": {
+      "crossref": {
+        "status": 200,
+        "body": {
+          "status": "ok",
+          "message-type": "work",
+          "message-version": "1.0.0",
+          "message": {
+            "DOI": "10.1234/ref.10",
+            "type": "journal-article",
+            "title": [
+              "Artikel Lain Tanpa Kaitan dengan Usulan"
+            ],
+            "container-title": [
+              "Jurnal Fiktif Tidak Terkait"
+            ],
+            "author": [
+              {
+                "given": "Penulis",
+                "family": "Lain"
+              }
+            ],
+            "issued": {
+              "date-parts": [
+                [
+                  2015,
+                  1,
+                  1
+                ]
+              ]
+            },
+            "publisher": "Penerbit Fiktif",
+            "update-to": [],
+            "updated-by": []
+          }
+        }
+      },
+      "openalex": {
+        "status": 200,
+        "body": {
+          "meta": {
+            "count": 0,
+            "page": 1,
+            "per_page": 1
+          },
+          "results": []
+        }
+      },
+      "doaj": {
+        "status": 200,
+        "body": {
+          "total": 0,
+          "page": 1,
+          "pageSize": 0,
+          "results": []
+        }
+      }
+    },
+    "ref-11": {
+      "crossref": {
+        "status": 404,
+        "body": {
+          "status": "error",
+          "message-type": "work",
+          "message": "Resource not found."
+        }
+      },
+      "openalex": {
+        "status": 200,
+        "body": {
+          "meta": {
+            "count": 1,
+            "page": 1,
+            "per_page": 1
+          },
+          "results": [
+            {
+              "id": "https://openalex.org/W11000",
+              "doi": "https://doi.org/10.1234/ref.11",
+              "title": "Efisiensi Rantai Pasok Ikan Segar",
+              "publication_year": 2021,
+              "type": "article",
+              "is_retracted": false,
+              "authorships": [
+                {
+                  "author": {
+                    "display_name": "Intan Permata"
+                  }
+                }
+              ],
+              "primary_location": {
+                "source": {
+                  "display_name": "Jurnal Fiktif Logistik",
+                  "issn_l": "0000-0000"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "doaj": {
+        "status": 200,
+        "body": {
+          "total": 0,
+          "page": 1,
+          "pageSize": 0,
+          "results": []
+        }
+      }
+    },
+    "ref-12": {
+      "crossref": {
+        "status": 404,
+        "body": {
+          "status": "error",
+          "message-type": "work",
+          "message": "Resource not found."
+        }
+      },
+      "openalex": {
+        "status": 200,
+        "body": {
+          "meta": {
+            "count": 1,
+            "page": 1,
+            "per_page": 1
+          },
+          "results": [
+            {
+              "id": "https://openalex.org/W12000",
+              "doi": "https://doi.org/10.1234/ref.12",
+              "title": "Kemitraan Nelayan dengan Pasar Modern",
+              "publication_year": 2020,
+              "type": "article",
+              "is_retracted": false,
+              "authorships": [
+                {
+                  "author": {
+                    "display_name": "Yoga Maulana"
+                  }
+                }
+              ],
+              "primary_location": {
+                "source": {
+                  "display_name": "Jurnal Fiktif Agribisnis",
+                  "issn_l": "0000-0000"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "doaj": {
+        "status": 200,
+        "body": {
+          "total": 0,
+          "page": 1,
+          "pageSize": 0,
+          "results": []
+        }
+      }
+    },
+    "ref-13": {
+      "crossref": {
+        "status": 404,
+        "body": {
+          "status": "error",
+          "message-type": "work",
+          "message": "Resource not found."
+        }
+      },
+      "openalex": {
+        "status": 200,
+        "body": {
+          "meta": {
+            "count": 1,
+            "page": 1,
+            "per_page": 1
+          },
+          "results": [
+            {
+              "id": "https://openalex.org/W13000",
+              "doi": "https://doi.org/10.1234/ref.13",
+              "title": "Wisata Bahari dan Pendapatan Desa",
+              "publication_year": 2019,
+              "type": "article",
+              "is_retracted": false,
+              "authorships": [
+                {
+                  "author": {
+                    "display_name": "Laras Widya"
+                  }
+                }
+              ],
+              "primary_location": {
+                "source": {
+                  "display_name": "Jurnal Fiktif Pariwisata",
+                  "issn_l": "0000-0000"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "doaj": {
+        "status": 200,
+        "body": {
+          "total": 0,
+          "page": 1,
+          "pageSize": 0,
+          "results": []
+        }
+      }
+    },
+    "ref-14": {
+      "crossref": {
+        "status": 404,
+        "body": {
+          "status": "error",
+          "message-type": "work",
+          "message": "Resource not found."
+        }
+      },
+      "openalex": {
+        "status": 200,
+        "body": {
+          "meta": {
+            "count": 0,
+            "page": 1,
+            "per_page": 1
+          },
+          "results": []
+        }
+      },
+      "doaj": {
+        "status": 200,
+        "body": {
+          "total": 1,
+          "page": 1,
+          "pageSize": 1,
+          "results": [
+            {
+              "id": "ref14",
+              "bibjson": {
+                "title": "Kearifan Lokal dalam Konservasi Mangrove",
+                "year": "2017",
+                "author": [
+                  {
+                    "name": "Hendra Gunawan"
+                  }
+                ],
+                "journal": {
+                  "title": "Jurnal Fiktif Pesisir",
+                  "publisher": "Penerbit Fiktif"
+                },
+                "identifier": [
+                  {
+                    "type": "doi",
+                    "id": "10.1234/ref.14"
+                  }
+                ],
+                "license": [
+                  {
+                    "type": "CC BY",
+                    "url": "https://contoh.invalid/lisensi"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ref-15": {
+      "crossref": {
+        "status": 404,
+        "body": {
+          "status": "error",
+          "message-type": "work",
+          "message": "Resource not found."
+        }
+      },
+      "openalex": {
+        "status": 200,
+        "body": {
+          "meta": {
+            "count": 0,
+            "page": 1,
+            "per_page": 1
+          },
+          "results": []
+        }
+      },
+      "doaj": {
+        "status": 200,
+        "body": {
+          "total": 1,
+          "page": 1,
+          "pageSize": 1,
+          "results": [
+            {
+              "id": "ref15",
+              "bibjson": {
+                "title": "Bank Sampah dan Ekonomi Sirkular Desa",
+                "year": "2022",
+                "author": [
+                  {
+                    "name": "Sri Wahyuni"
+                  }
+                ],
+                "journal": {
+                  "title": "Jurnal Fiktif Komunitas",
+                  "publisher": "Penerbit Fiktif"
+                },
+                "identifier": [
+                  {
+                    "type": "doi",
+                    "id": "10.1234/ref.15"
+                  }
+                ],
+                "license": [
+                  {
+                    "type": "CC BY",
+                    "url": "https://contoh.invalid/lisensi"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ref-16": {
+      "crossref": {
+        "status": 404,
+        "body": {
+          "status": "error",
+          "message-type": "work",
+          "message": "Resource not found."
+        }
+      },
+      "openalex": {
+        "status": 200,
+        "body": {
+          "meta": {
+            "count": 0,
+            "page": 1,
+            "per_page": 1
+          },
+          "results": []
+        }
+      },
+      "doaj": {
+        "status": 200,
+        "body": {
+          "total": 1,
+          "page": 1,
+          "pageSize": 1,
+          "results": [
+            {
+              "id": "ref16",
+              "bibjson": {
+                "title": "Pendidikan Anak Nelayan di Sekolah Dasar",
+                "year": "2018",
+                "author": [
+                  {
+                    "name": "Bayu Firmansyah"
+                  }
+                ],
+                "journal": {
+                  "title": "Jurnal Fiktif Pendidikan",
+                  "publisher": "Penerbit Fiktif"
+                },
+                "identifier": [
+                  {
+                    "type": "doi",
+                    "id": "10.1234/ref.16"
+                  }
+                ],
+                "license": [
+                  {
+                    "type": "CC BY",
+                    "url": "https://contoh.invalid/lisensi"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ref-17": {
+      "crossref": {
+        "status": 404,
+        "body": {
+          "status": "error",
+          "message-type": "work",
+          "message": "Resource not found."
+        }
+      },
+      "openalex": {
+        "status": 200,
+        "body": {
+          "meta": {
+            "count": 0,
+            "page": 1,
+            "per_page": 1
+          },
+          "results": []
+        }
+      },
+      "doaj": {
+        "status": 200,
+        "body": {
+          "total": 1,
+          "page": 1,
+          "pageSize": 1,
+          "results": [
+            {
+              "id": "ref17",
+              "bibjson": {
+                "title": "Penguatan Modal Sosial Kelompok Perempuan",
+                "year": "2021",
+                "author": [
+                  {
+                    "name": "Ratna Sari"
+                  }
+                ],
+                "journal": {
+                  "title": "Jurnal Fiktif Gender",
+                  "publisher": "Penerbit Fiktif"
+                },
+                "identifier": [
+                  {
+                    "type": "doi",
+                    "id": "10.1234/ref.17"
+                  }
+                ],
+                "license": [
+                  {
+                    "type": "CC BY",
+                    "url": "https://contoh.invalid/lisensi"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ref-18": {
+      "crossref": {
+        "status": 404,
+        "body": {
+          "status": "error",
+          "message-type": "work",
+          "message": "Resource not found."
+        }
+      },
+      "openalex": {
+        "status": 200,
+        "body": {
+          "meta": {
+            "count": 0,
+            "page": 1,
+            "per_page": 1
+          },
+          "results": []
+        }
+      },
+      "doaj": {
+        "status": 200,
+        "body": {
+          "total": 1,
+          "page": 1,
+          "pageSize": 1,
+          "results": [
+            {
+              "id": "ref18",
+              "bibjson": {
+                "title": "Inovasi Pengolahan Hasil Tangkap",
+                "year": "2023",
+                "author": [
+                  {
+                    "name": "Arif Setiawan"
+                  }
+                ],
+                "journal": {
+                  "title": "Jurnal Fiktif Teknologi",
+                  "publisher": "Penerbit Fiktif"
+                },
+                "identifier": [
+                  {
+                    "type": "doi",
+                    "id": "10.1234/ref.18"
+                  }
+                ],
+                "license": [
+                  {
+                    "type": "CC BY",
+                    "url": "https://contoh.invalid/lisensi"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ref-19": {
+      "crossref": {
+        "status": 404,
+        "body": {
+          "status": "error",
+          "message-type": "work",
+          "message": "Resource not found."
+        }
+      },
+      "openalex": {
+        "status": 200,
+        "body": {
+          "meta": {
+            "count": 0,
+            "page": 1,
+            "per_page": 1
+          },
+          "results": []
+        }
+      },
+      "doaj": {
+        "status": 200,
+        "body": {
+          "total": 0,
+          "page": 1,
+          "pageSize": 0,
+          "results": []
+        }
+      }
+    },
+    "ref-20": {
+      "crossref": {
+        "status": 404,
+        "body": {
+          "status": "error",
+          "message-type": "work",
+          "message": "Resource not found."
+        }
+      },
+      "openalex": {
+        "status": 200,
+        "body": {
+          "meta": {
+            "count": 1,
+            "page": 1,
+            "per_page": 1
+          },
+          "results": [
+            {
+              "id": "https://openalex.org/W20000",
+              "doi": "https://doi.org/10.1234/ref.20",
+              "title": "Artikel Lain Tanpa Kaitan dengan Usulan",
+              "publication_year": 2015,
+              "type": "article",
+              "is_retracted": false,
+              "authorships": [
+                {
+                  "author": {
+                    "display_name": "Penulis Lain"
+                  }
+                }
+              ],
+              "primary_location": {
+                "source": {
+                  "display_name": "Jurnal Fiktif Tidak Terkait",
+                  "issn_l": "0000-0000"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "doaj": {
+        "status": 200,
+        "body": {
+          "total": 0,
+          "page": 1,
+          "pageSize": 0,
+          "results": []
+        }
+      }
+    }
+  }
+}

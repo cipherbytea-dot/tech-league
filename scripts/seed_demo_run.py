@@ -8,6 +8,8 @@ memakai Alembic.
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import json
 import sys
 from datetime import UTC, datetime, time, timedelta
 from pathlib import Path
@@ -24,11 +26,15 @@ from app.db.base import Base  # noqa: E402
 from app.db.models import (  # noqa: E402
     Project,
     ProjectStatus,
+    Reference,
+    ReferenceStatus,
     Role,
     Run,
     RunEvent,
     RunStatus,
     User,
+    VerificationAttempt,
+    VerifiedVia,
 )
 from app.db.session import (  # noqa: E402
     build_engine,
@@ -164,6 +170,69 @@ async def upsert_extra_projects(
     return len(EXTRA_PROJECTS)
 
 
+MANIFEST_PATH = ROOT / "fixtures" / "manifest.json"
+
+
+def reference_demo_cases() -> list[dict[str, object]]:
+    """Ambil kasus referensi demo dari manifest fixtures."""
+    manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
+    cases = {str(item["id"]): item for item in manifest.get("reference_cases", [])}
+    return [cases[case_id] for case_id in manifest.get("reference_demo", []) if case_id in cases]
+
+
+async def upsert_demo_references(
+    session: AsyncSession,
+    project_id: object,
+    run_id: object,
+    now: datetime,
+) -> int:
+    """Isi referensi proyek demo dari harapan fixtures, tanpa jaringan."""
+    cases = reference_demo_cases()
+    await session.execute(delete(Reference).where(Reference.project_id == project_id))
+    for case in cases:
+        expected = case["expected"]
+        status = ReferenceStatus(str(expected["chain"]))
+        via = expected.get("verified_via")
+        reference = Reference(
+            id=demo_id(f"reference:{case['id']}"),
+            project_id=project_id,
+            run_id=run_id,
+            raw_text=str(case["raw_text"]),
+            raw_hash=hashlib.sha256(str(case["raw_text"]).encode("utf-8")).hexdigest(),
+            doi=str(case["doi"]),
+            title=str(case["title"]),
+            authors=str(case["authors"]),
+            year=int(str(case["year"])),
+            journal=str(case["journal"]),
+            status=status,
+            verified_via=VerifiedVia(str(via)) if via else None,
+            metadata_match=expected.get("metadata_match"),
+            retraction_note="Ditarik oleh penerbit." if status is ReferenceStatus.PROBLEM else None,
+            checked_at=now,
+            created_at=now,
+            updated_at=now,
+        )
+        session.add(reference)
+        await session.flush()
+        for index, attempt in enumerate(expected["attempts"]):
+            session.add(
+                VerificationAttempt(
+                    reference_id=reference.id,
+                    source=VerifiedVia(str(attempt["source"])),
+                    query=str(case["doi"]),
+                    found=bool(attempt["found"]),
+                    http_status=attempt["http_status"],
+                    error_code=attempt.get("error_code"),
+                    response_excerpt={
+                        "found": bool(attempt["found"]),
+                        "retracted": status is ReferenceStatus.PROBLEM,
+                    },
+                    created_at=now + timedelta(microseconds=index),
+                )
+            )
+    return len(cases)
+
+
 async def seed() -> None:
     settings = load_settings()
     if not settings.demo_password:
@@ -262,10 +331,12 @@ async def seed() -> None:
             )
 
         extra_count = await upsert_extra_projects(session, pengusul, peninjau, now)
+        reference_count = await upsert_demo_references(session, project_id, run_id, now)
         await session.commit()
         print(f"Proyek demo : {project_id} (+{extra_count} varian status)")
         print(f"Run demo    : {run_id}")
         print(f"Event       : {len(fixture['events'])}")
+        print(f"Referensi   : {reference_count} entri demo")
         print(f"Login       : {PENGUSUL_EMAIL} / DEMO_PASSWORD")
 
     await engine.dispose()

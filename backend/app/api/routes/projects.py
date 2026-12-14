@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import CurrentUser, SessionDep, ensure_project_access
 from app.api.errors import ApiError
 from app.db.models import Project, ProjectStatus, Role, Run
+from app.services.reference_store import counts_by_project
 from app.services.run_view import build_project_payload, project_summary
 
 router = APIRouter(prefix="/projects", tags=["projects"])
@@ -68,10 +69,14 @@ async def list_projects(
         )
     )
     runs = await _latest_runs_by_project(session, [project.id for project in projects])
+    counts = await counts_by_project(session, [project.id for project in projects])
     now = datetime.now(UTC)
 
     return {
-        "items": [project_summary(project, runs.get(project.id), now=now) for project in projects],
+        "items": [
+            project_summary(project, runs.get(project.id), counts=counts.get(project.id), now=now)
+            for project in projects
+        ],
         "total": int(total or 0),
         "limit": limit,
         "offset": offset,

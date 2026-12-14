@@ -287,6 +287,43 @@ def check_api(manifest: dict, report: list[tuple[str, str]]) -> None:
     report.append(("rekaman api", f"ok, {len(manifest['api'])} berkas"))
 
 
+def check_reference_cases(manifest: dict, report: list[tuple[str, str]]) -> None:
+    """Periksa korpus referensi 3.1 dan buktikan penurunan kuning palsu."""
+    cases = manifest.get("reference_cases", [])
+    require(len(cases) == 20, "jumlah referensi uji rantai harus 20")
+    ids = {str(item["id"]) for item in cases}
+    require(len(ids) == 20, "id referensi uji harus unik")
+    responses = manifest.get("reference_responses")
+    require(responses is not None, "rekaman respons referensi tidak ada di manifest")
+    path = FIXTURES / responses["path"]
+    require(path.is_file(), f"rekaman respons referensi tidak ada: {path}")
+    require(sha256(path) == responses["sha256"], "sha256 respons referensi tidak cocok")
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    require(payload["synthetic"] is True, "respons referensi tidak ditandai sintetis")
+    require(set(payload["cases"]) == ids, "kasus respons referensi tidak cocok manifest")
+
+    baseline = 0
+    chain = 0
+    for item in cases:
+        expected = item.get("expected") or {}
+        require(expected.get("crossref_only") in {"verified", "review", "problem"}, "status baseline tidak sah")
+        require(expected.get("chain") in {"verified", "review", "problem"}, "status rantai tidak sah")
+        require(bool(expected.get("attempts")), f"percobaan kosong: {item['id']}")
+        baseline += expected["crossref_only"] == "review"
+        chain += expected["chain"] == "review"
+
+    demo = manifest.get("reference_demo", [])
+    require(demo and set(demo) <= ids, "kasus demo referensi tidak ada di manifest")
+    reduction = (baseline - chain) / baseline
+    require(reduction >= 0.30, f"penurunan kuning palsu {reduction:.2f} di bawah 30 persen")
+    report.append(
+        (
+            "referensi rantai",
+            f"ok, 20 kasus, review {baseline} -> {chain} ({reduction:.0%})",
+        )
+    )
+
+
 def check_retraction(manifest: dict) -> None:
     doi = "10.5678/jtp.2020.014"
     records = [
@@ -353,6 +390,7 @@ def main() -> int:
         check_format_cases(manifest, report)
         check_check_cases(manifest, report)
         check_api(manifest, report)
+        check_reference_cases(manifest, report)
         check_retraction(manifest)
         report.append(("rekaman penarikan", "ok, updated-by terdeteksi"))
         if not arguments.check:

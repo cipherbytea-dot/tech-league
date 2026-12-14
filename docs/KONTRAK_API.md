@@ -4,11 +4,11 @@ Kontrak teknis antara backend, agen, dan frontend: skema basis data, kontrak ant
 
 | Atribut | Nilai |
 |---|---|
-| Versi kontrak | 1.0.9 |
-| Tanggal | 13 Desember 2026 |
-| Subfase PLAN | 1.2–1.3, 2.1–2.5, 2.7 (Fase 1–2) |
+| Versi kontrak | 1.0.10 |
+| Tanggal | 14 Desember 2026 |
+| Subfase PLAN | 1.2–1.3, 2.1–2.5, 2.7, 3.1 (Fase 1–3) |
 | Pemilik | APIP (backend/agen) + TEGUH (frontend), sesuai `PLAN.md` §2 |
-| Status | ✅ Disetujui APIP dan TEGUH (1.0.0); 1.0.1–1.0.5 berisi perbaikan non-breaking. 1.0.6–1.0.9 menambah rincian pustaka aturan 2.3, pemeriksaan sitasi/angka 2.4–2.5, serta medan daftar proyek 2.7 dan menunggu tinjauan APIP/TEGUH |
+| Status | ✅ Disetujui APIP dan TEGUH (1.0.0); 1.0.1–1.0.5 berisi perbaikan non-breaking. 1.0.6–1.0.10 menambah rincian pustaka aturan 2.3, pemeriksaan sitasi/angka 2.4–2.5, medan daftar proyek 2.7, serta rantai verifikasi referensi 3.1; 1.0.10 menunggu tinjauan APIP/TEGUH |
 | Sumber aturan | `AGENTS.md`, `PLAN.md`, `PONDASI_PROYEK.md`, `DESIGN.md` |
 
 **Sifat dokumen.** Dokumen ini normatif untuk penamaan, enum, bentuk payload, dan semantik. Detail implementasi internal (struktur kelas, ORM, antrean) tidak mengikat. Selama `docs/KONTRAK_API.md` belum berubah, frontend dan backend wajib mengikuti dokumen ini.
@@ -412,6 +412,7 @@ Indeks: `(run_id, severity, status)`, `(run_id, code)`.
 | `project_id` | uuid | FK `projects.id`, cascade |
 | `run_id` | uuid | FK `runs.id`, null; run verifikasi terakhir |
 | `raw_text` | text | not null, entri pustaka apa adanya |
+| `raw_hash` | varchar(64) | not null, sha256 teks ternormalisasi untuk dedupe |
 | `doi` | varchar(255) | null, dinormalisasi |
 | `title` | text | null |
 | `authors` | text | null |
@@ -424,7 +425,7 @@ Indeks: `(run_id, severity, status)`, `(run_id, code)`.
 | `checked_at` | timestamptz | null |
 | `created_at`, `updated_at` | timestamptz | not null |
 
-Indeks: `(project_id, status)`, `(doi)`. Unik: `(project_id, doi)` bila DOI ada; bila tidak, `(project_id, sha256(raw_text ternormalisasi))`. Verifikasi ulang memakai baris yang sama dan menambah `verification_attempts`. Baris referensi dibuat setelah verifikasi pertama selesai; selama proses, entri hidup di state agen. Dengan begitu `status` selalu salah satu dari tiga nilai kanonik.
+Indeks: `(project_id, status)`, `(doi)`. Unik: `(project_id, doi)` bila DOI ada; bila tidak, `(project_id, raw_hash)`. `raw_hash` adalah sha256 teks ternormalisasi (huruf kecil, spasi dirapatkan). Verifikasi ulang memakai baris yang sama dan menambah `verification_attempts`. Baris referensi dibuat setelah verifikasi pertama selesai; selama proses, entri hidup di state agen. Dengan begitu `status` selalu salah satu dari tiga nilai kanonik.
 
 #### `verification_attempts`
 
@@ -1027,6 +1028,10 @@ Filter: `status`, `q`. Urut `created_at`.
 ```
 
 `metadata_match` berisi `title`, `authors`, `journal` (skor 0–1 dari rapidfuzz) dan `year_match` (boolean). `verified` hanya bila `title ≥ 0,90`, `authors ≥ 0,80`, `journal ≥ 0,80`, dan `year_match` benar. Ditemukan tetapi salah satu gagal menjadi `review`; `problem` hanya untuk artikel yang ditarik.
+
+Skor `authors` membandingkan nama keluarga kandidat dengan kata pada penulis yang ditulis; format `Keluarga, Inisial` memakai bagian sebelum koma sebagai nama keluarga.
+
+`POST /references/{reference_id}/reverify` belum tersedia pada 3.1 karena butuh job runner; keputusan penundaan tercatat di `PLAN.md` §4 dan endpoint dijadwalkan bersama pemantauan 4.5. Frontend belum boleh mengandalkannya.
 
 #### `POST /references/{reference_id}/reverify`
 
@@ -1777,6 +1782,20 @@ Keluaran:
 }
 ```
 
+Kueri DOAJ: `doi:<doi>` bila DOI ada, selain itu `bibjson.title:"<judul>"`; tahun ditambahkan sebagai `bibjson.year:<tahun>` dengan ` AND `. DOI dinormalisasi (tanpa `https://doi.org/` dan huruf kecil).
+
+#### Rantai verifikasi `verify_references`
+
+1. Urutan sumber: Crossref → OpenAlex → DOAJ. Sumber dilewati bila medan kuncinya kosong.
+2. Sumber yang tidak menemukan menghasilkan percobaan `found: false` dan rantai lanjut. Galat layanan dicatat sebagai `error_code` lalu rantai lanjut; satu sumber gagal tidak menghentikan pemeriksaan.
+3. Kandidat pertama yang lolos seluruh ambang §5.8 menjadi `verified` dan rantai berhenti.
+4. Bila referensi memakai DOI dan kandidat ditemukan tetapi tidak lolos ambang, status menjadi `review` dan rantai berhenti: identitas tidak cocok, bukan alasan mencari sumber lain.
+5. Bila referensi hanya memakai judul, kandidat yang tidak lolos ambang tidak menghentikan rantai; sumber berikutnya dicoba dan hasil terburuk tetap `review`.
+6. Artikel bertanda penarikan menjadi `problem` dengan `retraction_note`; bukan `verified`.
+7. Bila semua sumber tidak menemukan, status `review`. Tidak ada kata "palsu".
+
+Setiap percobaan disimpan berurutan pada `verification_attempts` dan dapat dibaca lewat `GET /references/{reference_id}/attempts`. Kueri percobaan berisi DOI ternormalisasi atau judul yang dikirim.
+
 ### 6.10 `find_replacement`
 
 | Atribut | Nilai |
@@ -2140,10 +2159,11 @@ GET  /revisions/{id}/diff              → changes
 | 1.0.7 | 13 Des 2026 | Rincian pemeriksaan 2.4–2.5: pola sitasi APA/IEEE dan `auto`, heading pustaka, normalisasi dan ambang 90, arti indeks/halaman/paragraf, pemetaan kode aturan ke batas angka, `budget_itemized_total`, deteksi durasi/anggota/judul, bentuk `mismatches`, serta bukti temuan | APIP (draf agent, menunggu tinjauan) |
 | 1.0.8 | 13 Des 2026 | Daftar proyek 2.7: medan aditif `scheme_code`, `institution`, `readiness_score`, `created_at`; `q` mencari judul atau nama skema; urutan status dan tenggat; catatan bahwa ringkasan referensi menyusul Fase 3 | APIP (draf agent, menunggu tinjauan) |
 | 1.0.9 | 14 Des 2026 | Daftar proyek 2.7: medan aditif opsional `document_badge`, `finding_summary`, `reference_summary`, `retracted_count`; frontend memakai nilai fallback "Belum diperiksa" bila kosong | APIP (draf agent, menunggu tinjauan) |
+| 1.0.10 | 14 Des 2026 | Rantai verifikasi referensi 3.1: kolom `raw_hash` dan kunci dedupe, urutan Crossref → OpenAlex → DOAJ, aturan berhenti/ lanjut, skor `authors`, kueri DOAJ, status `problem` untuk artikel ditarik, penyimpanan percobaan, ringkasan referensi terisi pada daftar proyek; `POST /references/{id}/reverify` ditunda ke 4.5 | APIP (draf agent, menunggu tinjauan) |
 
 | Peran | Nama | Status | Tanggal |
 |---|---|---|---|
 | Backend/agen | APIP | ✅ Menyetujui draf 1.0.0–1.0.5 | 13 Des 2026 |
-| Frontend | TEGUH | ✅ Menyetujui draf 1.0.0; 1.0.1–1.0.5 hanya menambah dan memperjelas, tidak memutus kompatibilitas (1.0.2–1.0.9 belum diberitahukan) | 14 Des 2026 |
+| Frontend | TEGUH | ✅ Menyetujui draf 1.0.0; 1.0.1–1.0.5 hanya menambah dan memperjelas, tidak memutus kompatibilitas (1.0.2–1.0.10 belum diberitahukan) | 14 Des 2026 |
 
 **Catatan pembuka untuk frontend.** Kerangka tipe TypeScript boleh diturunkan dari §3 (enum), §5 (endpoint), dan §6 (bentuk temuan/referensi). Mock data untuk pengembangan awal akan disiapkan pada subfase 1.5 di `fixtures/api/`; sampai itu ada, gunakan contoh payload di §12.

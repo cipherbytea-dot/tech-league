@@ -2121,6 +2121,7 @@ jurnal nyata di dalam berkas ini.
 | `drafts/check_cases/citation_pdf_smoke.pdf` | Uji asap lintas-cek sitasi pada PDF |
 | `drafts/check_cases/number*.docx` | Lima draf uji konsistensi angka: anggaran, durasi, anggota, judul |
 | `drafts/check_cases/number_pdf_smoke.pdf` | Uji asap konsistensi angka pada PDF |
+| `api/references/responses.json` | Rekaman tiga sumber untuk 20 referensi uji rantai fallback |
 | `api/` | Rekaman respons Crossref, OpenAlex, dan DOAJ yang dibangun tangan |
 | `manifest.json` | Nilai yang diharapkan, dipakai uji dan `make seed` |
 
@@ -2133,6 +2134,416 @@ Hasil bangkit ulang identik karena cap waktu zip dan urutan medan tetap.
 """
 
 
+# --- Dua puluh referensi uji rantai fallback (subfase 3.1) -----------------
+
+REFERENCE_RESPONSES_PATH = FIXTURES / "api" / "references" / "responses.json"
+
+# (id, judul, penulis, tahun, jurnal, skenario)
+REFERENCE_CASES: tuple[tuple[str, str, str, int, str, str], ...] = (
+    (
+        "ref-01",
+        "Ketahanan Pangan Rumah Tangga Pesisir",
+        "Budi Santoso",
+        2021,
+        "Jurnal Fiktif Kebijakan",
+        "crossref",
+    ),
+    (
+        "ref-02",
+        "Pola Konsumsi Ikan pada Keluarga Nelayan",
+        "Siti Rahmawati",
+        2020,
+        "Jurnal Fiktif Ekonomi",
+        "crossref",
+    ),
+    (
+        "ref-03",
+        "Pemberdayaan Kelompok Tani melalui Koperasi",
+        "Andi Pratama",
+        2019,
+        "Jurnal Fiktif Sosial",
+        "crossref",
+    ),
+    (
+        "ref-04",
+        "Adaptasi Petani terhadap Perubahan Iklim",
+        "Dewi Lestari",
+        2022,
+        "Jurnal Fiktif Lingkungan",
+        "crossref",
+    ),
+    (
+        "ref-05",
+        "Literasi Keuangan Pelaku Usaha Mikro",
+        "Rizky Hidayat",
+        2021,
+        "Jurnal Fiktif Manajemen",
+        "crossref",
+    ),
+    (
+        "ref-06",
+        "Partisipasi Warga dalam Musyawarah Desa",
+        "Nur Aisyah",
+        2018,
+        "Jurnal Fiktif Pemerintahan",
+        "crossref",
+    ),
+    (
+        "ref-07",
+        "Pengelolaan Sampah Berbasis Komunitas",
+        "Fajar Nugroho",
+        2023,
+        "Jurnal Fiktif Perkotaan",
+        "crossref",
+    ),
+    (
+        "ref-08",
+        "Gizi Balita pada Daerah Pesisir",
+        "Maya Kusuma",
+        2020,
+        "Jurnal Fiktif Kesehatan",
+        "crossref",
+    ),
+    (
+        "ref-09",
+        "Evaluasi Program Pangan Komunitas Pesisir",
+        "Andi Pratama",
+        2020,
+        "Jurnal Fiktif Terapan",
+        "retracted",
+    ),
+    (
+        "ref-10",
+        "Strategi Pemasaran Produk Olahan Laut",
+        "Tegar Saputra",
+        2022,
+        "Jurnal Fiktif Bisnis",
+        "mismatch",
+    ),
+    (
+        "ref-11",
+        "Efisiensi Rantai Pasok Ikan Segar",
+        "Intan Permata",
+        2021,
+        "Jurnal Fiktif Logistik",
+        "openalex",
+    ),
+    (
+        "ref-12",
+        "Kemitraan Nelayan dengan Pasar Modern",
+        "Yoga Maulana",
+        2020,
+        "Jurnal Fiktif Agribisnis",
+        "openalex",
+    ),
+    (
+        "ref-13",
+        "Wisata Bahari dan Pendapatan Desa",
+        "Laras Widya",
+        2019,
+        "Jurnal Fiktif Pariwisata",
+        "openalex",
+    ),
+    (
+        "ref-14",
+        "Kearifan Lokal dalam Konservasi Mangrove",
+        "Hendra Gunawan",
+        2017,
+        "Jurnal Fiktif Pesisir",
+        "doaj",
+    ),
+    (
+        "ref-15",
+        "Bank Sampah dan Ekonomi Sirkular Desa",
+        "Sri Wahyuni",
+        2022,
+        "Jurnal Fiktif Komunitas",
+        "doaj",
+    ),
+    (
+        "ref-16",
+        "Pendidikan Anak Nelayan di Sekolah Dasar",
+        "Bayu Firmansyah",
+        2018,
+        "Jurnal Fiktif Pendidikan",
+        "doaj",
+    ),
+    (
+        "ref-17",
+        "Penguatan Modal Sosial Kelompok Perempuan",
+        "Ratna Sari",
+        2021,
+        "Jurnal Fiktif Gender",
+        "doaj",
+    ),
+    (
+        "ref-18",
+        "Inovasi Pengolahan Hasil Tangkap",
+        "Arif Setiawan",
+        2023,
+        "Jurnal Fiktif Teknologi",
+        "doaj",
+    ),
+    (
+        "ref-19",
+        "Analisis Kebijakan Subsidi Pupuk",
+        "Wulan Puspita",
+        2016,
+        "Jurnal Fiktif Pertanian",
+        "missing",
+    ),
+    (
+        "ref-20",
+        "Tata Kelola Dana Desa dan Transparansi",
+        "Galih Ramadhan",
+        2020,
+        "Jurnal Fiktif Akuntansi",
+        "openalex_mismatch",
+    ),
+)
+
+REFERENCE_DEMO_CASES = ("ref-01", "ref-09", "ref-10", "ref-13", "ref-15", "ref-19")
+
+MISMATCH_TITLE = "Artikel Lain Tanpa Kaitan dengan Usulan"
+MISMATCH_AUTHOR = "Penulis Lain"
+MISMATCH_JOURNAL = "Jurnal Fiktif Tidak Terkait"
+MISMATCH_YEAR = 2015
+
+
+def reference_doi(case_id: str) -> str:
+    """DOI sintetis stabil dari id kasus."""
+    return f"10.1234/{case_id.replace('-', '.')}"
+
+
+def reference_record(case: tuple[str, str, str, int, str, str]) -> dict[str, object]:
+    case_id, title, authors, year, journal, scenario = case
+    doi = reference_doi(case_id)
+    raw_text = f"{authors} ({year}). {title}. {journal}, 8(1), 33-49. https://doi.org/{doi}"
+    return {
+        "id": case_id,
+        "raw_text": raw_text,
+        "doi": doi,
+        "title": title,
+        "authors": authors,
+        "year": year,
+        "journal": journal,
+        "scenario": scenario,
+    }
+
+
+def reference_crossref_body(
+    record: dict[str, object],
+    *,
+    found: bool,
+    retracted: bool = False,
+    mismatch: bool = False,
+) -> dict[str, object]:
+    if not found:
+        return {
+            "status": "error",
+            "message-type": "work",
+            "message": "Resource not found.",
+        }
+    surname = str(record["authors"]).split()[-1]
+    given = " ".join(str(record["authors"]).split()[:-1]) or "Penulis"
+    message: dict[str, object] = {
+        "DOI": record["doi"],
+        "type": "journal-article",
+        "title": [MISMATCH_TITLE if mismatch else record["title"]],
+        "container-title": [MISMATCH_JOURNAL if mismatch else record["journal"]],
+        "author": [
+            {
+                "given": MISMATCH_AUTHOR.split()[0] if mismatch else given,
+                "family": MISMATCH_AUTHOR.split()[-1] if mismatch else surname,
+            }
+        ],
+        "issued": {"date-parts": [[MISMATCH_YEAR if mismatch else record["year"], 1, 1]]},
+        "publisher": "Penerbit Fiktif",
+        "update-to": [],
+        "updated-by": [],
+    }
+    if retracted:
+        message["updated-by"] = [
+            {
+                "type": "retraction",
+                "DOI": f"{record['doi']}.retraction",
+                "updated": "2023-04-01T00:00:00Z",
+            }
+        ]
+    return {"status": "ok", "message-type": "work", "message-version": "1.0.0", "message": message}
+
+
+def reference_openalex_body(
+    record: dict[str, object],
+    *,
+    found: bool,
+    mismatch: bool = False,
+) -> dict[str, object]:
+    if not found:
+        return {"meta": {"count": 0, "page": 1, "per_page": 1}, "results": []}
+    return {
+        "meta": {"count": 1, "page": 1, "per_page": 1},
+        "results": [
+            {
+                "id": f"https://openalex.org/W{str(record['id']).split('-')[1]}000",
+                "doi": f"https://doi.org/{record['doi']}",
+                "title": MISMATCH_TITLE if mismatch else record["title"],
+                "publication_year": MISMATCH_YEAR if mismatch else record["year"],
+                "type": "article",
+                "is_retracted": False,
+                "authorships": [
+                    {
+                        "author": {
+                            "display_name": MISMATCH_AUTHOR if mismatch else record["authors"]
+                        }
+                    }
+                ],
+                "primary_location": {
+                    "source": {
+                        "display_name": MISMATCH_JOURNAL if mismatch else record["journal"],
+                        "issn_l": "0000-0000",
+                    }
+                },
+            }
+        ],
+    }
+
+
+def reference_doaj_body(record: dict[str, object], *, found: bool) -> dict[str, object]:
+    if not found:
+        return {"total": 0, "page": 1, "pageSize": 0, "results": []}
+    return {
+        "total": 1,
+        "page": 1,
+        "pageSize": 1,
+        "results": [
+            {
+                "id": str(record["id"]).replace("-", ""),
+                "bibjson": {
+                    "title": record["title"],
+                    "year": str(record["year"]),
+                    "author": [{"name": record["authors"]}],
+                    "journal": {"title": record["journal"], "publisher": "Penerbit Fiktif"},
+                    "identifier": [{"type": "doi", "id": record["doi"]}],
+                    "license": [{"type": "CC BY", "url": "https://contoh.invalid/lisensi"}],
+                },
+            }
+        ],
+    }
+
+
+def reference_attempt(source: str, found: bool, status: int) -> dict[str, object]:
+    return {
+        "source": source,
+        "found": found,
+        "http_status": status,
+        "error_code": None,
+    }
+
+
+def reference_expected(record: dict[str, object]) -> dict[str, object]:
+    """Harapan hasil rantai untuk satu skenario, ditulis sebagai oracle uji."""
+    scenario = record["scenario"]
+    crossref_found = scenario in {"crossref", "retracted", "mismatch"}
+    crossref_attempt = reference_attempt("crossref", crossref_found, 200 if crossref_found else 404)
+    match = {"title": 1.0, "authors": 1.0, "journal": 1.0, "year_match": True}
+    if scenario == "crossref":
+        return {
+            "crossref_only": "verified",
+            "chain": "verified",
+            "verified_via": "crossref",
+            "metadata_match": match,
+            "attempts": [crossref_attempt],
+        }
+    if scenario == "retracted":
+        return {
+            "crossref_only": "problem",
+            "chain": "problem",
+            "verified_via": "crossref",
+            "metadata_match": match,
+            "attempts": [crossref_attempt],
+        }
+    if scenario in {"mismatch", "openalex_mismatch"}:
+        attempts = [crossref_attempt]
+        if scenario == "openalex_mismatch":
+            attempts.append(reference_attempt("openalex", True, 200))
+        return {
+            "crossref_only": "review",
+            "chain": "review",
+            "verified_via": None,
+            "metadata_match": None,
+            "attempts": attempts,
+        }
+
+    attempts = [crossref_attempt]
+    if scenario in {"openalex", "doaj", "missing"}:
+        attempts.append(reference_attempt("openalex", scenario == "openalex", 200))
+    if scenario in {"doaj", "missing"}:
+        attempts.append(reference_attempt("doaj", scenario == "doaj", 200))
+    if scenario in {"openalex", "doaj"}:
+        return {
+            "crossref_only": "review",
+            "chain": "verified",
+            "verified_via": scenario,
+            "metadata_match": match,
+            "attempts": attempts,
+        }
+    return {
+        "crossref_only": "review",
+        "chain": "review",
+        "verified_via": None,
+        "metadata_match": None,
+        "attempts": attempts,
+    }
+
+
+def reference_responses(record: dict[str, object]) -> dict[str, object]:
+    scenario = record["scenario"]
+    return {
+        "crossref": {
+            "status": 200 if scenario in {"crossref", "retracted", "mismatch"} else 404,
+            "body": reference_crossref_body(
+                record,
+                found=scenario in {"crossref", "retracted", "mismatch"},
+                retracted=scenario == "retracted",
+                mismatch=scenario == "mismatch",
+            ),
+        },
+        "openalex": {
+            "status": 200,
+            "body": reference_openalex_body(
+                record,
+                found=scenario in {"openalex", "openalex_mismatch"},
+                mismatch=scenario == "openalex_mismatch",
+            ),
+        },
+        "doaj": {
+            "status": 200,
+            "body": reference_doaj_body(record, found=scenario == "doaj"),
+        },
+    }
+
+
+def write_reference_cases() -> tuple[list[dict[str, object]], dict[str, object]]:
+    """Tulis rekaman respons tiga sumber dan kembalikan entri manifest."""
+    records = [reference_record(case) for case in REFERENCE_CASES]
+    payload = {
+        "synthetic": True,
+        "generated_by": "scripts/generate_fixtures.py",
+        "cases": {str(record["id"]): reference_responses(record) for record in records},
+    }
+    REFERENCE_RESPONSES_PATH.parent.mkdir(parents=True, exist_ok=True)
+    REFERENCE_RESPONSES_PATH.write_text(
+        json.dumps(payload, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+    entries = [{**record, "expected": reference_expected(record)} for record in records]
+    return entries, {
+        "path": REFERENCE_RESPONSES_PATH.relative_to(FIXTURES).as_posix(),
+        "sha256": digest(REFERENCE_RESPONSES_PATH),
+    }
+
+
 def main() -> int:
     pages = build_guide(GUIDE_PATH)
     draft = build_draft(DRAFT_PATH)
@@ -2140,6 +2551,7 @@ def main() -> int:
     pdf_case_records = write_pdf_cases()
     citation_records, citation_smoke = write_citation_cases()
     number_records, number_smoke = write_number_cases()
+    reference_records, reference_responses = write_reference_cases()
     api_records = write_tapes(api_tapes())
     (FIXTURES / "README.md").write_text(FIXTURES_README, encoding="utf-8")
     manifest = {
@@ -2181,6 +2593,9 @@ def main() -> int:
         "citation_pdf_smoke": citation_smoke,
         "number_cases": number_records,
         "number_pdf_smoke": number_smoke,
+        "reference_cases": reference_records,
+        "reference_demo": list(REFERENCE_DEMO_CASES),
+        "reference_responses": reference_responses,
         "api": api_records,
     }
     MANIFEST_PATH.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -2190,6 +2605,7 @@ def main() -> int:
     print(f"pdf     : {len(pdf_case_records)} draf pdf di fixtures/drafts/format_cases/")
     print(f"sitasi  : {len(citation_records)} draf docx + 1 pdf di fixtures/drafts/check_cases/")
     print(f"angka   : {len(number_records)} draf docx + 1 pdf di fixtures/drafts/check_cases/")
+    print(f"referensi: {len(reference_records)} kasus rantai fallback di fixtures/api/references/")
     print(f"rekaman : {len(api_records)} berkas di fixtures/api/")
     print(f"manifest: {MANIFEST_PATH.relative_to(ROOT)}")
     return 0

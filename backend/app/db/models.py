@@ -1,7 +1,7 @@
-"""Model tabel pelacakan: pengguna, proyek, run, dan event run.
+"""Model tabel pelacakan, pustaka aturan, dan verifikasi referensi.
 
-Empat tabel ini adalah bagian yang dibutuhkan panel pelacakan 2.6. Tabel lain
-dari ``docs/KONTRAK_API.md`` §4.3 menyusul pada subfasenya masing-masing.
+Tabel dibuat bertahap mengikuti subfase PLAN. Tabel lain dari
+``docs/KONTRAK_API.md`` §4.3 menyusul pada subfasenya masing-masing.
 """
 
 from __future__ import annotations
@@ -82,6 +82,18 @@ class CheckMethod(StrEnum):
 class Severity(StrEnum):
     PENGGUGUR = "penggugur"
     CATATAN = "catatan"
+
+
+class ReferenceStatus(StrEnum):
+    VERIFIED = "verified"
+    REVIEW = "review"
+    PROBLEM = "problem"
+
+
+class VerifiedVia(StrEnum):
+    CROSSREF = "crossref"
+    OPENALEX = "openalex"
+    DOAJ = "doaj"
 
 
 ACTIVE_RUN_STATUSES = (
@@ -383,3 +395,87 @@ class RunEvent(Base):
         sa.UniqueConstraint("run_id", "seq", name="uq_run_events_run_seq"),
         sa.Index("ix_run_events_run_seq", "run_id", "seq"),
     )
+
+
+class Reference(Base):
+    __tablename__ = "references"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        sa.Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        sa.Uuid(as_uuid=True),
+        sa.ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    run_id: Mapped[uuid.UUID | None] = mapped_column(
+        sa.Uuid(as_uuid=True),
+        sa.ForeignKey("runs.id", ondelete="CASCADE"),
+        nullable=True,
+    )
+    raw_text: Mapped[str] = mapped_column(sa.Text, nullable=False)
+    # Hash teks ternormalisasi menjadi kunci dedupe saat referensi tanpa DOI.
+    raw_hash: Mapped[str] = mapped_column(sa.String(64), nullable=False)
+    doi: Mapped[str | None] = mapped_column(sa.String(255), nullable=True)
+    title: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
+    authors: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
+    year: Mapped[int | None] = mapped_column(sa.Integer, nullable=True)
+    journal: Mapped[str | None] = mapped_column(sa.String(300), nullable=True)
+    status: Mapped[ReferenceStatus] = mapped_column(
+        _enum(ReferenceStatus, "reference_status"),
+        nullable=False,
+        default=ReferenceStatus.REVIEW,
+    )
+    verified_via: Mapped[VerifiedVia | None] = mapped_column(
+        _enum(VerifiedVia, "verified_via"), nullable=True
+    )
+    metadata_match: Mapped[dict[str, Any] | None] = mapped_column(_json(), nullable=True)
+    retraction_note: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
+    checked_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        sa.DateTime(timezone=True), nullable=False, default=utcnow
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        sa.DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow
+    )
+
+    __table_args__ = (
+        sa.UniqueConstraint("project_id", "raw_hash", name="uq_references_project_raw_hash"),
+        sa.Index(
+            "uq_references_project_doi",
+            "project_id",
+            "doi",
+            unique=True,
+            postgresql_where=sa.text("doi IS NOT NULL"),
+            sqlite_where=sa.text("doi IS NOT NULL"),
+        ),
+        sa.Index("ix_references_project_status", "project_id", "status"),
+        sa.Index("ix_references_doi", "doi"),
+    )
+
+
+class VerificationAttempt(Base):
+    __tablename__ = "verification_attempts"
+
+    id: Mapped[int] = mapped_column(
+        sa.BigInteger().with_variant(sa.Integer, "sqlite"),
+        primary_key=True,
+        autoincrement=True,
+    )
+    reference_id: Mapped[uuid.UUID] = mapped_column(
+        sa.Uuid(as_uuid=True),
+        sa.ForeignKey("references.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    source: Mapped[VerifiedVia] = mapped_column(_enum(VerifiedVia, "verified_via"), nullable=False)
+    query: Mapped[str] = mapped_column(sa.Text, nullable=False)
+    found: Mapped[bool] = mapped_column(sa.Boolean, nullable=False)
+    http_status: Mapped[int | None] = mapped_column(sa.Integer, nullable=True)
+    latency_ms: Mapped[int | None] = mapped_column(sa.Integer, nullable=True)
+    response_excerpt: Mapped[dict[str, Any] | None] = mapped_column(_json(), nullable=True)
+    error_code: Mapped[str | None] = mapped_column(sa.String(40), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        sa.DateTime(timezone=True), nullable=False, default=utcnow
+    )
+
+    __table_args__ = (sa.Index("ix_verification_attempts_reference", "reference_id", "created_at"),)
