@@ -29,6 +29,9 @@ RESPONSES = json.loads(
     (FIXTURES / "api" / "references" / "responses.json").read_text(encoding="utf-8")
 )
 CASES: list[dict[str, Any]] = MANIFEST["reference_cases"]
+BENCHMARK_IDS = frozenset(f"ref-{number:02d}" for number in range(1, 21))
+BENCHMARK_CASES = [case for case in CASES if case["id"] in BENCHMARK_IDS]
+MISMATCH_IDS = ("ref-10", "ref-20", "ref-21")
 
 
 def _handler(request: httpx.Request) -> httpx.Response:
@@ -117,7 +120,8 @@ async def test_retracted_reference_is_problem_not_review():
 async def test_false_review_reduction_is_at_least_thirty_percent():
     baseline_review = 0
     chain_review = 0
-    for case in CASES:
+    assert len(BENCHMARK_CASES) == 20
+    for case in BENCHMARK_CASES:
         baseline = await _run(case, sources=(VerifiedVia.CROSSREF,))
         chain = await _run(case)
         baseline_review += baseline.status is ReferenceStatus.REVIEW
@@ -223,3 +227,154 @@ def test_metadata_match_flags_wrong_identity():
     )
     assert match["title"] < 0.90
     assert match["year_match"] is False
+
+
+async def test_three_identity_mismatch_cases_are_review():
+    """Tiga referensi ber-DOI milik artikel lain berakhir Perlu Ditinjau."""
+    cases = {case["id"]: case for case in CASES}
+    for case_id in MISMATCH_IDS:
+        outcome = await _run(cases[case_id])
+        match = outcome.metadata_match
+        assert outcome.status is ReferenceStatus.REVIEW, case_id
+        assert outcome.verified_via is None, case_id
+        assert outcome.retraction_note is None, case_id
+        assert match is not None, case_id
+        assert match["title"] < 0.90, case_id
+        assert match["authors"] < 0.80, case_id
+        assert match["journal"] < 0.80, case_id
+        assert match["year_match"] is False, case_id
+        assert outcome.attempts[-1].found is True, case_id
+
+
+async def test_doi_mismatch_stops_chain_before_later_source():
+    """Sumber berikutnya tidak boleh menyelamatkan DOI yang identitasnya salah."""
+
+    class MismatchClient:
+        async def query(self, **_kwargs: Any) -> dict[str, Any]:
+            return {
+                "found": True,
+                "candidates": [
+                    {
+                        "title": "Artikel Lain Tanpa Kaitan dengan Usulan",
+                        "authors": ["Penulis Lain"],
+                        "year": 2015,
+                        "journal": "Jurnal Fiktif Tidak Terkait",
+                    }
+                ],
+                "meta": {"http_status": 200},
+            }
+
+    class MatchingClient:
+        async def query(self, **_kwargs: Any) -> dict[str, Any]:
+            return {
+                "found": True,
+                "candidates": [
+                    {
+                        "title": "Strategi Pemasaran Produk Olahan Laut",
+                        "authors": ["Tegar Saputra"],
+                        "year": 2022,
+                        "journal": "Jurnal Fiktif Bisnis",
+                    }
+                ],
+                "meta": {"http_status": 200},
+            }
+
+    case = next(item for item in CASES if item["id"] == "ref-10")
+    outcome = await verify_reference(
+        _query(case),
+        crossref=MismatchClient(),
+        openalex=MatchingClient(),
+        doaj=MatchingClient(),
+    )
+
+    assert outcome.status is ReferenceStatus.REVIEW
+    assert [item.source for item in outcome.attempts] == [VerifiedVia.CROSSREF]
+
+
+async def test_metadata_match_requires_each_field():
+    """Judul, penulis, jurnal, dan tahun masing-masing bisa menggagalkan verifikasi."""
+
+    class CandidateClient:
+        def __init__(self, candidate: dict[str, Any]) -> None:
+            self.candidate = candidate
+
+        async def query(self, **_kwargs: Any) -> dict[str, Any]:
+            return {
+                "found": True,
+                "candidates": [self.candidate],
+                "meta": {"http_status": 200},
+            }
+
+    class EmptyClient:
+        async def query(self, **_kwargs: Any) -> dict[str, Any]:
+            return {"found": False, "candidates": [], "meta": {"http_status": 200}}
+
+    case = next(item for item in CASES if item["id"] == "ref-01")
+    base = {
+        "title": "Ketahanan Pangan Rumah Tangga Pesisir",
+        "authors": ["Santoso, Budi"],
+        "year": 2021,
+        "journal": "Jurnal Fiktif Kebijakan",
+    }
+    variants = {
+        "title": {**base, "title": "Artikel Lain Tanpa Kaitan dengan Usulan"},
+        "authors": {**base, "authors": ["Penulis Lain"]},
+        "journal": {**base, "journal": "Jurnal Fiktif Tidak Terkait"},
+        "year": {**base, "year": 2020},
+    }
+
+    for field, candidate in variants.items():
+        outcome = await verify_reference(
+            _query(case),
+            crossref=CandidateClient(candidate),
+            openalex=EmptyClient(),
+            doaj=EmptyClient(),
+        )
+        assert outcome.status is ReferenceStatus.REVIEW, field
+        assert outcome.metadata_match is not None, field
+
+
+async def test_title_only_mismatch_checks_all_sources_and_stays_review():
+    """Tanpa DOI, kandidat salah tidak menghentikan rantai; hasil akhir review."""
+
+    class MismatchClient:
+        async def query(self, **_kwargs: Any) -> dict[str, Any]:
+            return {
+                "found": True,
+                "candidates": [
+                    {
+                        "title": "Artikel Lain Tanpa Kaitan dengan Usulan",
+                        "authors": ["Penulis Lain"],
+                        "year": 2015,
+                        "journal": "Jurnal Fiktif Tidak Terkait",
+                    }
+                ],
+                "meta": {"http_status": 200},
+            }
+
+    class EmptyClient:
+        async def query(self, **_kwargs: Any) -> dict[str, Any]:
+            return {"found": False, "candidates": [], "meta": {"http_status": 200}}
+
+    case = next(item for item in CASES if item["id"] == "ref-19")
+    reference = ReferenceQuery(
+        raw_text=str(case["raw_text"]),
+        title=str(case["title"]),
+        authors=str(case["authors"]),
+        year=int(str(case["year"])),
+        journal=str(case["journal"]),
+    )
+    outcome = await verify_reference(
+        reference,
+        crossref=MismatchClient(),
+        openalex=EmptyClient(),
+        doaj=EmptyClient(),
+    )
+
+    assert outcome.status is ReferenceStatus.REVIEW
+    assert [item.source for item in outcome.attempts] == [
+        VerifiedVia.CROSSREF,
+        VerifiedVia.OPENALEX,
+        VerifiedVia.DOAJ,
+    ]
+    assert outcome.metadata_match is not None

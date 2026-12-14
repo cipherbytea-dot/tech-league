@@ -2547,6 +2547,14 @@
         "chain": "review",
         "verified_via": null,
         "metadata_match": null,
+        "candidate": {
+          "title": "Artikel Lain Tanpa Kaitan dengan Usulan",
+          "authors": [
+            "Penulis Lain"
+          ],
+          "year": 2015,
+          "journal": "Jurnal Fiktif Tidak Terkait"
+        },
         "attempts": [
           {
             "source": "crossref",
@@ -2917,6 +2925,14 @@
         "chain": "review",
         "verified_via": null,
         "metadata_match": null,
+        "candidate": {
+          "title": "Artikel Lain Tanpa Kaitan dengan Usulan",
+          "authors": [
+            "Penulis Lain"
+          ],
+          "year": 2015,
+          "journal": "Jurnal Fiktif Tidak Terkait"
+        },
         "attempts": [
           {
             "source": "crossref",
@@ -2926,6 +2942,50 @@
           },
           {
             "source": "openalex",
+            "found": true,
+            "http_status": 200,
+            "error_code": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "ref-21",
+      "raw_text": "Salsabila Putri (2021). Kolaborasi Nelayan dan Pemerintah Desa. Jurnal Fiktif Kolaborasi, 8(1), 33-49. https://doi.org/10.1234/ref.21",
+      "doi": "10.1234/ref.21",
+      "title": "Kolaborasi Nelayan dan Pemerintah Desa",
+      "authors": "Salsabila Putri",
+      "year": 2021,
+      "journal": "Jurnal Fiktif Kolaborasi",
+      "scenario": "doaj_mismatch",
+      "expected": {
+        "crossref_only": "review",
+        "chain": "review",
+        "verified_via": null,
+        "metadata_match": null,
+        "candidate": {
+          "title": "Artikel Lain Tanpa Kaitan dengan Usulan",
+          "authors": [
+            "Penulis Lain"
+          ],
+          "year": 2015,
+          "journal": "Jurnal Fiktif Tidak Terkait"
+        },
+        "attempts": [
+          {
+            "source": "crossref",
+            "found": false,
+            "http_status": 404,
+            "error_code": null
+          },
+          {
+            "source": "openalex",
+            "found": false,
+            "http_status": 200,
+            "error_code": null
+          },
+          {
+            "source": "doaj",
             "found": true,
             "http_status": 200,
             "error_code": null
@@ -2944,7 +3004,7 @@
   ],
   "reference_responses": {
     "path": "api/references/responses.json",
-    "sha256": "52bd6b2b481b244ceb20d85316229622e7d3e28232ee1570b9aa42bf4741188a"
+    "sha256": "1ffff21b0ffd6e32540c24e191ccb3d1aa4994c6e9fd72f3099d6377670b804a"
   },
   "api": [
     {
