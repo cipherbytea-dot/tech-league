@@ -234,6 +234,7 @@ Diperbarui agent setiap kali push menyentuh sebuah fase. Prosedur push dan check
 | Fase 2 (panel pelacakan, 2.6) | `feat/panel-pelacakan-agen-2-6` | `5de4f77` | 12 Des 2026 | ✅ frontend tersinkron di `main` | — |
 | Fase 2 (backend panel pelacakan, 2.6) | `feat/api-pelacakan-agen-2-6` (PR #7) | `fe966a3` (merge) | 13 Des 2026 | ✅ tersinkron (PR #7 merge); uji asap panel live lolos | — |
 | Fase 2 (Beranda, 2.7) | `feat/beranda-2-7` (PR #16) | `6533ea5` | 13 Des 2026 | ✅ tersinkron, menunggu tinjauan visual TEGUH dan merge | Tinjauan visual render 07–11 dan 27 oleh TEGUH |
+| Fase 2 (penyesuaian visual Beranda, 2.7) | `feat/beranda-samakan-desain` (PR #18) | `29546ce` | 14 Des 2026 | ✅ tersinkron, menunggu tinjauan visual TEGUH dan merge | Tinjauan visual render 07–11 dan 27 oleh TEGUH |
 | Fase 2 (pengukuran format DOCX, 2.1) | `feat/ukur-format-docx-2-1` (PR #4) | `851d90d` (merge `793cf85`) | 13 Des 2026 | ✅ tersinkron (PR #4 merge) | Beri tahu TEGUH: kontrak 1.0.3 aditif (`sections[].typography`, `runs[].section_index`) |
 | Fase 2 (pengukuran format PDF, 2.2) | `feat/ukur-format-pdf-2-2` (PR #5) | `c58662c` (merge) | 13 Des 2026 | ✅ tersinkron (PR #5 merge) | — |
 | Fase 2 (pustaka aturan, 2.3) | `feat/pustaka-aturan-2-3` (PR #10) | `76acc82` (merge) | 13 Des 2026 | ✅ tersinkron (PR #10 merge) | — |
