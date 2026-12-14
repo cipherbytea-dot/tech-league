@@ -124,6 +124,14 @@ function buildProjectInput(
   values: NewProjectForm,
   ruleset: RulesetSummary,
 ): CreateProjectInput {
+  if (!ruleset.deadline_at) {
+    throw new SubmitStepError(
+      "project",
+      new Error(
+        "Tenggat skema belum tersedia. Hubungi pengelola aturan sebelum memulai pemeriksaan.",
+      ),
+    );
+  }
   return {
     citation_style: values.citationStyle,
     deadline_at: ruleset.deadline_at,

@@ -192,9 +192,9 @@ export interface RulesetSummary {
   year: number;
   version: number;
   rule_count: number;
-  /** Tenggat skema; kosong pada kontrak sebelum 1.0.11. */
-  deadline_at: string;
-  deadline_label: string;
+  /** Tenggat skema; null bila pustaka aturan belum melengkapinya. */
+  deadline_at: string | null;
+  deadline_label: string | null;
 }
 
 export interface CreateProjectInput {

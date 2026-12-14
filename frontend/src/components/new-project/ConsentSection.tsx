@@ -12,8 +12,7 @@ interface ConsentSectionProps {
 }
 
 export function ConsentSection({ form }: ConsentSectionProps) {
-  const { canSubmit, errors, setField, submit, submitError, submitting, values } =
-    form;
+  const { canSubmit, errors, setField, submitError, submitting, values } = form;
 
   return (
     <NewProjectSection
@@ -91,7 +90,6 @@ export function ConsentSection({ form }: ConsentSectionProps) {
                 : "cursor-not-allowed bg-surface-container-high text-on-surface-variant",
             ].join(" ")}
             disabled={!canSubmit}
-            onClick={() => void submit()}
             type="submit"
           >
             {submitting ? "Memulai…" : "Mulai Pemeriksaan"}
