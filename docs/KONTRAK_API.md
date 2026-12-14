@@ -4,11 +4,11 @@ Kontrak teknis antara backend, agen, dan frontend: skema basis data, kontrak ant
 
 | Atribut | Nilai |
 |---|---|
-| Versi kontrak | 1.0.10 |
+| Versi kontrak | 1.0.11 |
 | Tanggal | 14 Desember 2026 |
-| Subfase PLAN | 1.2–1.3, 2.1–2.5, 2.7, 3.1 (Fase 1–3) |
+| Subfase PLAN | 1.2–1.3, 2.1–2.5, 2.7–2.8, 3.1 (Fase 1–3) |
 | Pemilik | APIP (backend/agen) + TEGUH (frontend), sesuai `PLAN.md` §2 |
-| Status | ✅ Disetujui APIP dan TEGUH (1.0.0); 1.0.1–1.0.5 berisi perbaikan non-breaking. 1.0.6–1.0.10 menambah rincian pustaka aturan 2.3, pemeriksaan sitasi/angka 2.4–2.5, medan daftar proyek 2.7, serta rantai verifikasi referensi 3.1; 1.0.10 menunggu tinjauan APIP/TEGUH |
+| Status | ✅ Disetujui APIP dan TEGUH (1.0.0); 1.0.1–1.0.5 berisi perbaikan non-breaking. 1.0.6–1.0.11 menambah rincian pustaka aturan 2.3, pemeriksaan sitasi/angka 2.4–2.5, medan daftar proyek 2.7, rantai verifikasi referensi 3.1, serta medan pembuatan proyek 2.8; 1.0.11 disetujui frontend dan menunggu tinjauan APIP |
 | Sumber aturan | `AGENTS.md`, `PLAN.md`, `PONDASI_PROYEK.md`, `DESIGN.md` |
 
 **Sifat dokumen.** Dokumen ini normatif untuk penamaan, enum, bentuk payload, dan semantik. Detail implementasi internal (struktur kelas, ORM, antrean) tidak mengikat. Selama `docs/KONTRAK_API.md` belum berubah, frontend dan backend wajib mengikuti dokumen ini.
@@ -183,6 +183,7 @@ Batas layanan luar (Crossref, OpenAlex, DOAJ) dikelola backend lewat antrean, ca
 |---|---|---|
 | `role` | `pengusul`, `peninjau` | `tamu` bukan akun |
 | `project_status` | `draft`, `checking`, `needs_revision`, `awaiting_review`, `submitted`, `archived` | |
+| `citation_style` | `apa`, `ieee`, `auto` | Gaya penulisan pustaka proyek; `auto` mendeteksi dari draf |
 | `document_kind` | `guide`, `draft`, `endorsement` | `endorsement` = PDF pengesahan |
 | `run_status` | `queued`, `running`, `awaiting_gate1`, `awaiting_gate2`, `completed`, `rejected`, `failed`, `cancelled` | `rejected` = Gerbang 2 ditolak |
 | `run_event_type` | `plan`, `tool_call`, `tool_result`, `finding`, `gate`, `status`, `error` | |
@@ -284,6 +285,7 @@ erDiagram
 | `scheme_name` | varchar(200) | not null |
 | `institution` | varchar(160) | not null |
 | `deadline_at` | timestamptz | not null |
+| `citation_style` | enum `citation_style` | default `auto`; `apa`, `ieee`, `auto` |
 | `status` | enum `project_status` | default `draft` |
 | `goal` | text | null, maksimum 1000 karakter |
 | `data_consent_at` | timestamptz | null |
@@ -323,6 +325,7 @@ Indeks: `(project_id, kind)`, `(project_id, created_at)`. Unik: `(project_id, ki
 | `year` | integer | not null |
 | `version` | integer | not null, default 1 |
 | `name` | varchar(200) | not null |
+| `deadline_at` | timestamptz | null; tenggat resmi skema, dipakai `POST /projects` |
 | `source_document_id` | uuid | FK `documents.id`, null |
 | `status` | enum `ruleset_status` | default `draft` |
 | `extraction_strategy` | enum `extraction_strategy` | not null |
@@ -685,10 +688,19 @@ Untuk panel pelacakan agen. Tanpa autentikasi, cache 1 jam.
 Memerlukan Bearer. Query: `scheme_code`, `institution`, `year` (semua opsional), `limit` (default 20, maksimum 100), `offset`. Urutan `year` menurun, lalu `scheme_code`, lalu `version` menurun. Hanya ruleset berstatus `active` yang dikembalikan; `draft` dan `archived` disembunyikan dari semua peran.
 
 ```json
-{ "items": [ { "id": "…", "scheme_code": "PDP-2026", "name": "Penelitian Dosen Pemula 2026", "institution": "Kemendikbudristek", "year": 2026, "version": 1, "rule_count": 24 } ], "total": 1, "limit": 20, "offset": 0 }
+{ "items": [ { "id": "…", "scheme_code": "PDP-2026", "name": "Penelitian Dosen Pemula 2026", "institution": "Kemendikbudristek", "year": 2026, "version": 1, "rule_count": 24, "deadline_at": "2026-12-31T16:59:00Z", "deadline_label": "31 Des 2026, 23.59 WIB" } ], "total": 1, "limit": 20, "offset": 0 }
 ```
 
 `name` adalah kolom `rulesets.name`. `rule_count` dihitung dari jumlah baris `rules` dengan `ruleset_id` tersebut (bukan kolom tersimpan).
+
+Medan aditif 1.0.11:
+
+| Medan | Tipe | Arti |
+|---|---|---|
+| `deadline_at` | string ISO-8601 atau `null` | Tenggat resmi skema dari `rulesets.deadline_at`, disimpan UTC. Bila `null`, layar Buat Proyek tidak boleh mengarang tenggat dan wajib meminta pengelola aturan melengkapinya. |
+| `deadline_label` | string atau `null` | `deadline_at` dalam WIB, contoh `31 Des 2026, 23.59 WIB`. Dihitung dengan aturan §1.8. |
+
+Frontend memakai `ruleset.id` sebagai `ruleset_id`, `ruleset.scheme_code` sebagai `scheme_code`, dan `ruleset.deadline_at` sebagai `deadline_at` saat `POST /projects`. Skema tanpa `deadline_at` belum dapat dipakai membuat proyek pada 2.8.
 
 ### 5.4 Proyek
 
@@ -775,11 +787,13 @@ Empat medan tambahan bersifat opsional dan aditif (versi 1.0.9). Frontend boleh 
   "scheme_name": "Penelitian Dosen Pemula 2026",
   "institution": "Kemendikbudristek",
   "deadline_at": "2026-12-31T23:59:00+07:00",
+  "citation_style": "apa",
   "reviewer_email": "peninjau@telisik.example"
 }
 ```
 
 - `scheme_code` harus cocok dengan ruleset yang tersedia; bila tidak ada, proyek tetap dibuat dan respons memuat `warnings: [{ "code": "RULESET_MISSING", "message": "Pustaka aturan belum tersedia; unggah panduan untuk membangunnya." }]`.
+- `citation_style` opsional (aditif 1.0.11). Nilai `apa`, `ieee`, atau `auto`; default `auto`. Dipakai `crosscheck_citations` dan `write_revision` pada run berikutnya.
 - `reviewer_email` opsional; harus akun `peninjau` yang ada.
 - Respons `201`: objek proyek + `warnings` (array, boleh kosong). Status awal `draft`.
 - Galat: `400 VALIDATION_ERROR`, `404 REVIEWER_NOT_FOUND`, `403 FORBIDDEN` (bukan pengusul).
@@ -790,7 +804,7 @@ Respons `200`: objek proyek + `documents` ringkas + `reviewer` ringkas.
 
 #### `PATCH /projects/{project_id}`
 
-Medan yang boleh diubah pemilik: `title`, `deadline_at`, `reviewer_email`. `reviewer_email` hanya dapat diubah saat status `draft` atau `checking` dan sebelum keputusan Gerbang 1 pertama. Tidak boleh setelah status `submitted`; mengganti peninjau setelah Gerbang 1 memerlukan run baru. Galat: `403 FORBIDDEN`, `409 PROJECT_LOCKED`.
+Medan yang boleh diubah pemilik: `title`, `deadline_at`, `citation_style`, `reviewer_email`. `citation_style` (aditif 1.0.11) hanya memengaruhi run berikutnya dan boleh diubah selama status `draft` atau `checking` sebelum keputusan Gerbang 1 pertama. `reviewer_email` hanya dapat diubah saat status `draft` atau `checking` dan sebelum keputusan Gerbang 1 pertama. Tidak boleh setelah status `submitted`; mengganti peninjau setelah Gerbang 1 memerlukan run baru. Galat: `403 FORBIDDEN`, `409 PROJECT_LOCKED`.
 
 #### `DELETE /projects/{project_id}`
 
@@ -881,9 +895,11 @@ Mengembalikan berkas biner dengan `Content-Disposition: attachment`. Hanya pemil
 { "goal": "Periksa proposal saya terhadap panduan ini. Pastikan semua pustaka saya nyata dan masih valid. Saya mau kirim lusa.", "ruleset_id": null, "guide_document_id": null, "draft_document_id": null }
 ```
 
-- Wajib ada dokumen `guide` dan `draft`. Bila `guide_document_id`/`draft_document_id` tidak dikirim, agen memakai panduan terbaru dan draf dengan nomor versi tertinggi (fallback `created_at` terbaru).
+- Wajib ada dokumen `draft`. Dokumen `guide` wajib kecuali proyek sudah memiliki ruleset `active` yang cocok dengan `scheme_code`/`institution`/`year` proyek; dalam hal itu `guide_document_id` boleh null dan agen memakai aturan tersimpan.
+- Bila `guide_document_id`/`draft_document_id` tidak dikirim, agen memakai panduan terbaru dan draf dengan nomor versi tertinggi (fallback `created_at` terbaru).
 - `ruleset_id` opsional; bila null, agen memilih/membangun ruleset.
 - Status proyek menjadi `checking`.
+- Layar Buat Proyek 2.8 memakai satu tombol: validasi lokal → `POST /projects` → `POST /projects/{id}/consent` → unggah panduan (opsional) → unggah draf `v1` → `POST /projects/{id}/runs`, lalu pindah ke Ruang Kerja dengan `?run={run_id}`. Bila unggahan gagal, proyek yang sudah dibuat dipakai ulang agar tidak ada proyek ganda.
 - Respons `202`:
 
 ```json
@@ -2160,10 +2176,12 @@ GET  /revisions/{id}/diff              → changes
 | 1.0.8 | 13 Des 2026 | Daftar proyek 2.7: medan aditif `scheme_code`, `institution`, `readiness_score`, `created_at`; `q` mencari judul atau nama skema; urutan status dan tenggat; catatan bahwa ringkasan referensi menyusul Fase 3 | APIP (draf agent, menunggu tinjauan) |
 | 1.0.9 | 14 Des 2026 | Daftar proyek 2.7: medan aditif opsional `document_badge`, `finding_summary`, `reference_summary`, `retracted_count`; frontend memakai nilai fallback "Belum diperiksa" bila kosong | APIP (draf agent, menunggu tinjauan) |
 | 1.0.10 | 14 Des 2026 | Rantai verifikasi referensi 3.1: kolom `raw_hash` dan kunci dedupe, urutan Crossref → OpenAlex → DOAJ, aturan berhenti/ lanjut, skor `authors`, kueri DOAJ, status `problem` untuk artikel ditarik, penyimpanan percobaan, ringkasan referensi terisi pada daftar proyek; `POST /references/{id}/reverify` ditunda ke 4.5 | APIP (draf agent, menunggu tinjauan) |
+| 1.0.11 | 14 Des 2026 | Buat Proyek 2.8: enum `citation_style` dan kolom `projects.citation_style`, medan `citation_style` pada `POST`/`PATCH /projects`; kolom `rulesets.deadline_at` serta medan `deadline_at`/`deadline_label` pada `GET /rulesets`; panduan opsional pada `POST /runs` bila ruleset aktif cocok; alur satu tombol dan pemakaian ulang proyek saat unggahan gagal | TEGUH (draf agent, disetujui frontend; menunggu tinjauan APIP) |
 
 | Peran | Nama | Status | Tanggal |
 |---|---|---|---|
 | Backend/agen | APIP | ✅ Menyetujui draf 1.0.0–1.0.5 | 13 Des 2026 |
-| Frontend | TEGUH | ✅ Menyetujui draf 1.0.0; 1.0.1–1.0.5 hanya menambah dan memperjelas, tidak memutus kompatibilitas (1.0.2–1.0.10 belum diberitahukan) | 14 Des 2026 |
+| Frontend | TEGUH | ✅ Menyetujui draf 1.0.0; 1.0.1–1.0.11 hanya menambah dan memperjelas, tidak memutus kompatibilitas (1.0.11 disetujui untuk 2.8) | 14 Des 2026 |
+| Backend/agen | APIP | ⬜ Menunggu tinjauan 1.0.6–1.0.11 | — |
 
 **Catatan pembuka untuk frontend.** Kerangka tipe TypeScript boleh diturunkan dari §3 (enum), §5 (endpoint), dan §6 (bentuk temuan/referensi). Mock data untuk pengembangan awal akan disiapkan pada subfase 1.5 di `fixtures/api/`; sampai itu ada, gunakan contoh payload di §12.
