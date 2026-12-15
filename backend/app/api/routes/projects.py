@@ -3,14 +3,13 @@
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, datetime
 from typing import Any
 
 import sqlalchemy as sa
 from fastapi import APIRouter, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import CurrentUser, SessionDep, ensure_project_access
+from app.api.deps import CurrentUser, NowDep, SessionDep, ensure_project_access
 from app.api.errors import ApiError
 from app.db.models import Project, ProjectStatus, Role, Run
 from app.services.reference_store import counts_by_project
@@ -19,6 +18,7 @@ from app.services.run_view import (
     days_remaining_wib,
     deadline_label,
     deadline_state,
+    latest_run,
     project_summary,
     to_iso_z,
 )
@@ -34,6 +34,7 @@ MAX_LIMIT = 100
 async def list_projects(
     session: SessionDep,
     user: CurrentUser,
+    now: NowDep,
     status: ProjectStatus | None = None,
     q: str | None = Query(None, max_length=200),
     limit: int = Query(DEFAULT_LIMIT, ge=1, le=MAX_LIMIT),
@@ -78,7 +79,6 @@ async def list_projects(
     )
     runs = await _latest_runs_by_project(session, [project.id for project in projects])
     counts = await counts_by_project(session, [project.id for project in projects])
-    now = datetime.now(UTC)
 
     return {
         "items": [
@@ -120,13 +120,14 @@ async def get_project(
     project_id: uuid.UUID,
     session: SessionDep,
     user: CurrentUser,
+    now: NowDep,
 ) -> dict[str, Any]:
     """Detail proyek untuk kepala Ruang Kerja dan panel pelacakan."""
     project = await session.get(Project, project_id)
     if project is None:
         raise ApiError(404, "NOT_FOUND", "Proyek tidak ditemukan.")
     ensure_project_access(project, user)
-    return await build_project_payload(session, project, now=datetime.now(UTC))
+    return await build_project_payload(session, project, now=now)
 
 
 @router.get("/{project_id}/readiness")
@@ -134,6 +135,7 @@ async def get_readiness(
     project_id: uuid.UUID,
     session: SessionDep,
     user: CurrentUser,
+    now: NowDep,
 ) -> dict[str, Any]:
     """Kesiapan pengajuan: hitung mundur tenggat WIB dan jumlah penggugur terbuka."""
     project = await session.get(Project, project_id)
@@ -141,41 +143,20 @@ async def get_readiness(
         raise ApiError(404, "NOT_FOUND", "Proyek tidak ditemukan.")
     ensure_project_access(project, user)
 
-    latest_run = await session.scalar(
-        sa.select(Run)
-        .where(Run.project_id == project_id)
-        .order_by(Run.created_at.desc(), Run.id.desc())
-        .limit(1)
-    )
-
-    now = datetime.now(UTC)
+    current_run = await latest_run(session, project_id)
     days = days_remaining_wib(project.deadline_at, now)
-
-    if latest_run is None:
-        return {
-            "project_id": str(project.id),
-            "latest_run_id": None,
-            "penggugur_open": 0,
-            "catatan_open": 0,
-            "readiness_score": None,
-            "deadline_at": to_iso_z(project.deadline_at),
-            "deadline_label": deadline_label(project.deadline_at),
-            "days_remaining_wib": days,
-            "deadline_state": deadline_state(days),
-            "status": ProjectStatus.DRAFT.value,
-        }
 
     return {
         "project_id": str(project.id),
-        "latest_run_id": str(latest_run.id),
-        "penggugur_open": latest_run.penggugur_open,
-        "catatan_open": latest_run.catatan_open,
-        "readiness_score": latest_run.readiness_score,
+        "latest_run_id": str(current_run.id) if current_run else None,
+        "penggugur_open": current_run.penggugur_open if current_run else 0,
+        "catatan_open": current_run.catatan_open if current_run else 0,
+        "readiness_score": current_run.readiness_score if current_run else None,
         "deadline_at": to_iso_z(project.deadline_at),
         "deadline_label": deadline_label(project.deadline_at),
         "days_remaining_wib": days,
         "deadline_state": deadline_state(days),
-        "status": project.status.value,
+        "status": project.status.value if current_run else ProjectStatus.DRAFT.value,
     }
 
 
