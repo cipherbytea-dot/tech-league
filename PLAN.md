@@ -31,17 +31,17 @@ Detail alasan dan pemetaan kriteria penilaian: `PONDASI_PROYEK.md`.
 
 ### Peta Jalur Pengerjaan
 
-Proyek berjalan di **tiga jalur paralel**. Mayoritas pengerjaan adalah **non-UI**: 29 dari 35 subfase berada di jalur backend/agen dan lintas — UI hanya 6 subfase (lima layar + panel pelacakan), karena antarmuka Telisik memang ringkas dan mengikuti desain yang sudah jadi di `referensi-ui/`. Tulang punggung proyek adalah mesin pemeriksaan dan mesin verifikasi di jalur `B`.
+Proyek berjalan di **tiga jalur paralel**. Mayoritas pengerjaan adalah **non-UI**: 28 dari 34 subfase berada di jalur backend/agen dan lintas — UI hanya 6 subfase (lima layar + panel pelacakan), karena antarmuka Telisik memang ringkas dan mengikuti desain yang sudah jadi di `referensi-ui/`. Tulang punggung proyek adalah mesin pemeriksaan dan mesin verifikasi di jalur `B`.
 
 | Jalur | Kode | Isi | Pemilik | Jumlah subfase |
 |---|---|---|---|---|
 | Backend & Agen (non-UI) | `B` | Mesin pemeriksaan (pengukuran DOCX/PDF, lintas-cek sitasi, konsistensi angka), pustaka aturan, mesin verifikasi referensi (rantai tiga sumber, kecocokan metadata, status penarikan), triase & skor, pelacak tenggat, perbaikan tereksekusi, dua gerbang persetujuan, memori antarversi, pemantauan pascapengajuan | APIP | 19 |
 | Frontend & Antarmuka (UI) | `F` | Lima layar Next.js + panel pelacakan agen; implementasi mengikuti `referensi-ui/` dan `DESIGN.md` | TEGUH | 6 |
-| Lintas & Non-Teknis | `L` | Dokumen root, repositori GitHub, wawancara, deployment, pengujian menyeluruh, proposal/poster/video, finalisasi | Semua / Anggota 3 & 4 | 10 |
+| Lintas & Non-Teknis | `L` | Dokumen root, repositori GitHub, deployment, pengujian menyeluruh, proposal/poster/video, finalisasi | Semua / Anggota 3 & 4 | 9 |
 
 Rincian jalur `B` per fase: Fase 1 → 1.2, 1.3, 1.5, 1.6 · Fase 2 → 2.1–2.5 · Fase 3 → 3.1–3.5 · Fase 4 → 4.1–4.5.
 Rincian jalur `F`: 2.6 panel agen, 2.7 Beranda, 2.8 Buat Proyek, 2.9 Ruang Kerja, 3.6 Gerbang Persetujuan, 3.7 Riwayat.
-Rincian jalur `L`: 1.1, 1.4, 1.7, 4.6, 4.7, 4.8, 5.1–5.4.
+Rincian jalur `L`: 1.1, 1.4, 4.6, 4.7, 4.8, 5.1–5.4.
 
 **Kolom Pengerja** pada setiap tabel subfase menandai siapa yang melaksanakan pekerjaan:
 
@@ -49,7 +49,7 @@ Rincian jalur `L`: 1.1, 1.4, 1.7, 4.6, 4.7, 4.8, 5.1–5.4.
 - **AI + manusia** — AI menyiapkan atau menjalankan sebagian; manusia melakukan bagian yang menyangkut kredensial, keputusan, atau penilaian.
 - **Manusia** — sepenuhnya manusia; agent hanya boleh membantu persiapan bila diminta.
 
-Distribusi: **24 subfase dikerjakan AI agent · 3 campuran (1.1, 4.6, 4.7) · 8 sepenuhnya manusia**. Batas yang tidak pernah berubah: AI tidak pernah memberi persetujuan gerbang, tidak pernah menyentuh kredensial, tidak pernah menandatangani dokumen lomba, dan tidak pernah meng-merge pull request sendiri.
+Distribusi: **24 subfase dikerjakan AI agent · 3 campuran (1.1, 4.6, 4.7) · 7 sepenuhnya manusia**. Batas yang tidak pernah berubah: AI tidak pernah memberi persetujuan gerbang, tidak pernah menyentuh kredensial, tidak pernah menandatangani dokumen lomba, dan tidak pernah meng-merge pull request sendiri.
 
 ### Ringkasan Fase
 
@@ -71,7 +71,6 @@ Distribusi: **24 subfase dikerjakan AI agent · 3 campuran (1.1, 4.6, 4.7) · 8 
 | 1.4 | Setup repositori GitHub | L | Remote terpasang, push pertama `main` oleh pengguna, riwayat publik tanpa rahasia; proteksi cabang `main` bersifat opsional-disarankan (`AGENTS.md` §6 butir 5) | Pengguna + APIP | Manusia | ✅ |
 | 1.5 | Data dummy minimal | B | `fixtures/` berisi 1 panduan fiktif, 1 draf DOCX fiktif, rekaman respons Crossref/OpenAlex/DOAJ; `make seed` berjalan | APIP | AI agent | ✅ |
 | 1.6 | Uji coba sumber metadata | B | Panggilan Crossref dan OpenAlex berhasil diuji; batas laju dan medan penarikan `updated-by`/`update-to` terdokumentasi | APIP | AI agent | ✅ |
-| 1.7 | Wawancara & persetujuan responden | L | Persetujuan responden terdokumentasi; identitas dianonimkan; responden boleh berhenti kapan saja | TEGUH | Manusia | ⬜ |
 
 ### Fase 2 — Mesin Pemeriksaan + Tiga Layar Awal (Minggu 2, 14–20 Des 2026) · Status: 🔄
 
@@ -214,6 +213,7 @@ Tingkat prioritas (sumber: `PONDASI_PROYEK.md` §Rencana Pengerjaan):
 | 15 Des 2026 | Fase 4.4 selesai: layanan `version_memory` + `GET /projects/{id}/runs` (kontrak 1.0.12) dengan `finding_codes`/`fixed_codes`; `persist_triage_scores` menandai temuan run sebelumnya `fixed` dalam transaksi skor | Kriteria selesai 4.4. Progres memakai `findings.code` seperti bunyi §5.11, sehingga kode yang sama dianggap isu yang sama. Penandaan `fixed` ditempelkan pada penyimpanan skor 3.4 karena di situlah run baru selesai ditriase; tidak ada hook pipeline lain yang tersedia. `finding_codes`/`fixed_codes` aditif agar frontend menampilkan "kode yang sudah hilang" tanpa N panggilan `GET /runs/{id}/findings`. Urutan `created_at` menurun mengikuti §1.5 dan render Riwayat 22 |
 | 15 Des 2026 | Fase 3.5 selesai: endpoint `GET /projects/{id}/readiness` memakai `days_remaining_wib`/`deadline_label`/`deadline_state` dan `penggugur_open`/`catatan_open` run terbaru; `deadline_state` ditambahkan ke objek proyek dan baris `GET /projects`; dependensi `get_now` dapat ditimpa uji; kontrak 1.0.14 (aditif) | Kriteria selesai 3.5. Hitung mundur hanya dihitung backend dengan zona WIB; `deadline_state` memakai batas > 7, 1–7, ≤ 0 hari sesuai §9.2. Waktu dibekukan pada uji agar tidak bergantung jam mesin dan tidak memakai `sleep`. Proyek tanpa run melaporkan nol/null dan status `draft`, bukan nilai karangan |
 | 15 Des 2026 | Fase 2.8 backend selesai: endpoint `POST /projects`, `/consent`, `/documents`, `/runs`, `GET /projects/{id}/documents`, dan `GET /documents/{id}/file`; migrasi `0007_buat_proyek` menambah `projects.citation_style` dan `rulesets.deadline_at`; unggah memakai `python-multipart` (Apache-2.0), validasi ekstensi + magic bytes, idempotensi, dedupe SHA-256, dan penyimpanan lokal; `GET /rulesets` memuat `deadline_at`/`deadline_label` (kontrak 1.0.11 sudah tersedia); 25 uji deterministik tanpa jaringan | Melengkapi alur Buat Proyek 2.8 yang sudah tersedia di frontend tanpa mengubah kontrak 1.0.14. Berkas asli tidak pernah ditimpa, data hanya disimpan setelah persetujuan eksplisit, dan `LLM_DATA_POLICY=synthetic_only` tetap menutup unggahan. Retensi proyek diperpanjang pada unggah dan mulai run sesuai §4.5 |
+| 15 Des 2026 | Subfase wawancara & persetujuan responden dihapus dari PLAN.md; jumlah subfase menjadi 34 (jalur L 9, distribusi manusia 7) | Keputusan pemilik produk: wawancara responden tidak diperlukan dalam lingkup proyek. Penomoran subfase lain tidak diubah |
 
 ### 4.1 Ketentuan Data Penyedia Model AI (Fase 1.3)
 
@@ -283,6 +283,7 @@ Diperbarui agent setiap kali push menyentuh sebuah fase. Prosedur push dan check
 | Fase 4 (memori antarversi, 4.4) | `feat/memori-antarversi-4-4` (PR #27) | `c989993` | 15 Des 2026 | 🔄 tersinkron, menunggu tinjauan APIP | TEGUH: kontrak 1.0.12 aditif — `GET /projects/{id}/runs` kini memuat `finding_codes` dan `fixed_codes` untuk layar Riwayat 3.7 |
 | Fase 4 (pemantauan pascapengajuan, 4.5) | `feat/pemantauan-pascapengajuan-4-5` (PR #28) | `fefaf3e` | 15 Des 2026 | 🔄 tersinkron, menunggu tinjauan APIP | APIP: tinjauan migrasi `0006_monitoring` dan penjadwal; TEGUH: kontrak 1.0.13 aditif — endpoint `GET /projects/{id}/monitoring`, `run-now`, `acknowledge`, `POST /references/{id}/reverify`, dan proyek berpindah `submitted` setelah kirim |
 | Fase 3 (pelacak tenggat, 3.5) | `feat/pelacak-tenggat-3-5` | `17be66d` | 15 Des 2026 | 🔄 tersinkron, menunggu tinjauan TEGUH | TEGUH: kontrak 1.0.14 aditif (`deadline_state` pada proyek dan daftar; endpoint `GET /projects/{id}/readiness`); beri tahu frontend pada hari yang sama |
+| Penghapusan subfase wawancara responden | `docs/centang-wawancara-responden-1-7` (PR #31) | `5643f4d` | 15 Des 2026 | 🔄 tersinkron, menunggu merge | — |
 
 ---
 
