@@ -92,6 +92,34 @@ export function IconChevronRight(props: IconProps) {
   );
 }
 
+export function IconHome(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <path d="m4 10.5 8-6.5 8 6.5" />
+      <path d="M6.5 9.5V20h11V9.5" />
+      <path d="M10 20v-5h4v5" />
+    </IconBase>
+  );
+}
+
+export function IconPlusDocument(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <path d="M7 3h7l4 4v14H7z" />
+      <path d="M14 3v5h5M10 16h5M12.5 13.5v5" />
+    </IconBase>
+  );
+}
+
+export function IconUser(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <circle cx="12" cy="8.5" r="3.5" />
+      <path d="M5 20a7 7 0 0 1 14 0" />
+    </IconBase>
+  );
+}
+
 export function IconDocument(props: IconProps) {
   return (
     <IconBase {...props}>

@@ -1,6 +1,10 @@
 import Link from "next/link";
 
-export function Brand() {
+interface BrandProps {
+  compact?: boolean;
+}
+
+export function Brand({ compact = false }: BrandProps) {
   return (
     <Link
       aria-label="Telisik, kembali ke beranda"
@@ -36,14 +40,16 @@ export function Brand() {
           />
         </svg>
       </span>
-      <span className="relative -top-px flex items-baseline gap-2">
-        <span className="font-serif text-[18px] font-bold leading-none tracking-[-0.4px]">
-          Telisik
+      {compact ? null : (
+        <span className="relative -top-px flex items-baseline gap-2">
+          <span className="font-serif text-[18px] font-bold leading-none tracking-[-0.4px]">
+            Telisik
+          </span>
+          <span className="hidden font-mono text-[10.85px] font-medium leading-none tracking-[-0.3px] text-on-surface-variant sm:inline">
+            Cek Proposal
+          </span>
         </span>
-        <span className="hidden font-mono text-[10.85px] font-medium leading-none tracking-[-0.3px] text-on-surface-variant sm:inline">
-          Cek Proposal
-        </span>
-      </span>
+      )}
     </Link>
   );
 }
