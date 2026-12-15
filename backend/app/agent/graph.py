@@ -55,23 +55,15 @@ def _uuid(value: str | UUID) -> UUID:
     return value if isinstance(value, UUID) else UUID(str(value))
 
 
-async def _finding_payloads(session: Any, run_id: UUID) -> list[dict[str, Any]]:
-    rows = list(
-        await session.scalars(
-            sa.select(Finding).where(
-                Finding.run_id == run_id,
-                Finding.status == FindingStatus.OPEN,
-            )
-        )
-    )
-    return [
-        {
-            "finding_id": str(row.id),
-            "title": row.title,
-            "severity": row.severity.value,
-        }
-        for row in rows
-    ]
+async def _gate1_payload(session: Any, run: Run) -> dict[str, Any]:
+    """Payload interrupt Gerbang 1: temuan ``open`` dan pratinjau revisi."""
+    pending = await pending_approvals(session, run)
+    return {
+        "gate": GATE1,
+        "run_id": str(run.id),
+        "findings": pending["findings"],
+        "revisions_preview": pending["revisions_preview"],
+    }
 
 
 async def _has_complete_decisions(session: Any, run_id: UUID) -> bool:
@@ -143,17 +135,22 @@ def build_agent_graph(session_factory: Any, *, checkpointer: Any = None) -> Any:
     async def gate1_review(state: GateGraphState) -> GateGraphState:
         """Jeda LangGraph: berhenti sampai semua temuan diputuskan."""
         async with session_factory() as session:
-            run_id = _uuid(state["run_id"])
-            if await _has_complete_decisions(session, run_id):
+            run = await session.get(Run, _uuid(state["run_id"]))
+            if run is None:
+                raise LookupError("Run tidak ditemukan.")
+            if await _has_complete_decisions(session, run.id):
                 return {"approvals_complete": True}
-            payload = await _finding_payloads(session, run_id)
+            payload = await _gate1_payload(session, run)
 
         while True:
-            interrupt({"gate": GATE1, "run_id": state["run_id"], "findings": payload})
+            interrupt(payload)
             async with session_factory() as session:
-                if await _has_complete_decisions(session, _uuid(state["run_id"])):
+                run = await session.get(Run, _uuid(state["run_id"]))
+                if run is None:
+                    raise LookupError("Run tidak ditemukan.")
+                if await _has_complete_decisions(session, run.id):
                     return {"approvals_complete": True}
-                payload = await _finding_payloads(session, _uuid(state["run_id"]))
+                payload = await _gate1_payload(session, run)
 
     async def execute_revisions(state: GateGraphState) -> GateGraphState:
         """Jaga invarian: tidak ada penulisan permanen tanpa persetujuan."""

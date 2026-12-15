@@ -33,12 +33,13 @@ from app.db.models import (
     User,
 )
 from app.services.revision_payload import InvalidEditPayload, validate_edit_payload
-from app.services.run_events import EventView, record_event
+from app.services.run_events import EventView, lock_run, record_event
 
 GATE1 = 1
 GATE2 = 2
 OPEN_STATUSES = (FindingStatus.OPEN,)
 DECIDABLE = frozenset({"accept", "reject", "edit"})
+PREVIEW_BEFORE_MAX = 120
 ACTION_LABELS = {
     "set_margin": "Atur margin",
     "set_font_family": "Ganti jenis huruf",
@@ -58,9 +59,17 @@ class DecisionResult:
     events: tuple[EventView, ...]
 
 
+MARGIN_ELEMENTS = {
+    "left": "margin_kiri",
+    "right": "margin_kanan",
+    "top": "margin_atas",
+    "bottom": "margin_bawah",
+}
+
+
 def _element_name(action: str, params: dict[str, Any]) -> str:
     if action == "set_margin":
-        return f"margin_{params.get('side', '')}".rstrip("_")
+        return MARGIN_ELEMENTS.get(str(params.get("side", "")), "margin")
     return {
         "set_font_family": "jenis_huruf",
         "set_font_size": "ukuran_huruf",
@@ -69,13 +78,18 @@ def _element_name(action: str, params: dict[str, Any]) -> str:
     }.get(action, action)
 
 
+def _decimal(value: float, digits: int) -> str:
+    """Angka desimal dengan koma, sesuai gaya teks antarmuka."""
+    return f"{value:.{digits}f}".replace(".", ",")
+
+
 def _after_text(action: str, params: dict[str, Any]) -> str:
     if action == "set_margin":
-        return f"{float(params.get('cm', 0)):.2f} cm"
+        return f"{_decimal(float(params.get('cm', 0)), 2)} cm"
     if action == "set_font_size":
         return f"{params.get('pt')} pt"
     if action == "set_line_spacing":
-        return f"{params.get('value')}"
+        return _decimal(float(params.get("value", 0)), 1)
     if action == "set_font_family":
         return str(params.get("family", ""))
     if action == "normalize_citation_style":
@@ -128,10 +142,12 @@ def _preview_view(finding: Finding) -> dict[str, Any] | None:
         return None
     params = proposal.get("params") or {}
     action = str(proposal.get("action", ""))
+    excerpt = finding.evidence.get("excerpt") if isinstance(finding.evidence, dict) else None
     return {
         "finding_id": str(finding.id),
         "element": _element_name(action, params),
-        "before": finding.evidence.get("excerpt") if isinstance(finding.evidence, dict) else None,
+        # Nilai lama baru tersedia setelah 4.1 menyimpan diff; sementara pakai bukti.
+        "before": excerpt[:PREVIEW_BEFORE_MAX] if isinstance(excerpt, str) else None,
         "after": _after_text(action, params),
     }
 
@@ -332,6 +348,8 @@ async def decide_gate1(
     if project.owner_id != actor.id:
         raise ApiError(403, "FORBIDDEN", "Hanya pemilik proyek yang boleh memutuskan Gerbang 1.")
 
+    # Kunci baris run supaya dua kiriman bersamaan tidak menulis keputusan ganda.
+    run = await lock_run(session, run.id)
     findings = await _load_findings(session, run.id)
     finding_by_id = {finding.id: finding for finding in findings}
     incoming = _index_decisions(decisions)
@@ -344,7 +362,7 @@ async def decide_gate1(
         return _already_resolved(run, existing, incoming)
 
     if not findings:
-        await _skip_without_findings(session, run, project, actor)
+        _skip_without_findings(session, run, project, actor)
         run.status = RunStatus.AWAITING_GATE2
         events = await _record_status(
             session, run, RunStatus.AWAITING_GATE2, "Tidak ada temuan; gerbang dilanjutkan."
@@ -436,15 +454,16 @@ async def decide_gate1(
     ]
     executable = any(_is_executable(item, finding_by_id) for item in all_approvals)
 
-    _audit(
-        session,
-        run,
-        project,
-        actor,
-        accepted=counts["accept"],
-        edited=counts["edit"],
-        rejected=counts["reject"],
-    )
+    if sum(counts.values()):
+        _audit(
+            session,
+            run,
+            project,
+            actor,
+            accepted=counts["accept"],
+            edited=counts["edit"],
+            rejected=counts["reject"],
+        )
     run.plan = _mark_gate_done(run.plan)
     if executable:
         run.status = RunStatus.RUNNING

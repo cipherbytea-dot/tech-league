@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field
 from app.agent.graph import resume_gate1
 from app.api.deps import BrokerDep, CurrentUser, SessionDep, ensure_run_access
 from app.api.errors import ApiError
-from app.db.models import Project, Run, User
+from app.db.models import Project, Run, RunStatus, User
 from app.services.gate1 import decide_gate1, pending_approvals
 from app.services.idempotency import (
     normalize_key,
@@ -26,12 +26,14 @@ from app.services.idempotency import (
     remember,
     request_fingerprint,
 )
+from app.services.run_events import record_event
 
 logger = logging.getLogger("telisik.api.gate1")
 
 router = APIRouter(prefix="/runs", tags=["approvals"])
 
 NOTE_MAX_LENGTH = 1000
+RESUME_FAILED_MESSAGE = "Agen gagal dilanjutkan. Keputusan tetap tersimpan dan gerbang menunggu."
 
 
 class DecisionItem(BaseModel):
@@ -84,41 +86,71 @@ async def submit_gate1(
     """Simpan keputusan Gerbang 1 lalu lanjutkan agen.
 
     Wajib header ``Idempotency-Key``. Kunci yang sama dengan isi yang sama
-    memutar ulang respons pertama tanpa menulis ulang keputusan.
+    memutar ulang respons pertama tanpa menulis ulang keputusan. Hak akses
+    diperiksa sebelum kunci dibaca supaya respons tersimpan tidak bocor ke
+    pengguna lain.
     """
     key = normalize_key(idempotency_key)
     scope = f"gate1:{run_id}"
     payload = body.model_dump(mode="json")
     fingerprint = request_fingerprint(scope, payload)
 
+    run, project = await _load_run(session, run_id, user)
     replay = await recall(session, key, scope, fingerprint)
     if replay is not None:
         return JSONResponse(status_code=replay["status"], content=replay["body"])
 
-    run, project = await _load_run(session, run_id, user)
     result = await decide_gate1(session, run, project, user, payload["decisions"])
-    response_body = {"run_id": result.run_id, "status": result.status}
-    remember(session, key, scope, fingerprint, 202, response_body)
     await session.commit()
 
     for event in result.events:
         broker.publish(run_id, event)
 
-    await _resume_agent(request, run_id)
+    status = await _resume_agent(request, run_id)
+    response_body = {"run_id": str(run_id), "status": status}
+    remember(session, key, scope, fingerprint, 202, response_body)
+    await session.commit()
     return JSONResponse(status_code=202, content=response_body)
 
 
-async def _resume_agent(request: Request, run_id: uuid.UUID) -> None:
-    """Lanjutkan graf setelah commit; kegagalan tidak membatalkan keputusan.
+async def _resume_agent(request: Request, run_id: uuid.UUID) -> str:
+    """Lanjutkan graf setelah commit dan kembalikan status run yang sebenarnya.
 
     Keputusan manusia sudah tersimpan permanen. Bila graf gagal dilanjutkan,
-    status run tetap seperti yang tertulis dan jejaknya masuk log aplikasi
-    tanpa isi proposal.
+    status dikembalikan ke ``awaiting_gate1`` seperti bunyi kontrak §8.4 butir 5,
+    kegagalan dicatat sebagai event ``error`` tanpa isi proposal, dan keputusan
+    tetap berlaku.
     """
     graph = getattr(request.app.state, "agent_graph", None)
-    if graph is None:
-        return
-    try:
-        await resume_gate1(graph, run_id)
-    except Exception:  # noqa: BLE001 - kegagalan agen tidak boleh membatalkan gerbang
-        logger.exception("resume graf Gerbang 1 gagal untuk run %s", run_id)
+    if graph is not None:
+        try:
+            await resume_gate1(graph, run_id)
+        except Exception:  # noqa: BLE001 - kegagalan agen tidak boleh membatalkan gerbang
+            logger.exception("resume graf Gerbang 1 gagal untuk run %s", run_id)
+            await _hold_gate(request, run_id)
+    return await _current_status(request, run_id)
+
+
+async def _hold_gate(request: Request, run_id: uuid.UUID) -> None:
+    """Kembalikan run yang gagal dilanjutkan ke status menunggu keputusan."""
+    session_factory = request.app.state.session_factory
+    async with session_factory() as session:
+        run = await session.get(Run, run_id)
+        if run is None or run.status != RunStatus.RUNNING:
+            return
+        run.status = RunStatus.AWAITING_GATE1
+        await record_event(
+            session,
+            run,
+            "error",
+            message=RESUME_FAILED_MESSAGE,
+            payload={"code": "GATE_RESUME_FAILED"},
+        )
+        await session.commit()
+
+
+async def _current_status(request: Request, run_id: uuid.UUID) -> str:
+    session_factory = request.app.state.session_factory
+    async with session_factory() as session:
+        run = await session.get(Run, run_id)
+        return run.status.value if run is not None else RunStatus.AWAITING_GATE1.value

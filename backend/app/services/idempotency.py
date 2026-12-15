@@ -59,7 +59,13 @@ async def recall(
 ) -> dict[str, Any] | None:
     """Kembalikan respons tersimpan, atau ``None`` bila kunci belum dipakai."""
     row = await session.get(IdempotencyKey, key)
-    if row is None or _expired(row.created_at):
+    if row is not None and _expired(row.created_at):
+        # Kunci kedaluwarsa boleh dipakai lagi: hapus baris lama agar kunci baru
+        # dengan nilai sama tidak bentrok pada primary key.
+        await session.delete(row)
+        await session.flush()
+        return None
+    if row is None:
         return None
     if row.scope != scope or row.request_hash != fingerprint:
         raise ApiError(

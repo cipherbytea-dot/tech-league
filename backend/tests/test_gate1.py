@@ -6,7 +6,7 @@ Deterministik, tanpa jaringan, tanpa model AI. Seluruh data sintetis.
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
@@ -170,6 +170,11 @@ async def test_graf_berhenti_di_gerbang_tanpa_menulis_apa_pun(app: Any) -> None:
     result = await graph.ainvoke({"run_id": str(ids["run_id"])}, graph_config(ids["run_id"]))
 
     assert "__interrupt__" in result
+    payload = result["__interrupt__"][0].value
+    assert payload["gate"] == 1
+    assert len(payload["findings"]) == 2
+    assert payload["revisions_preview"][0]["element"] == "margin_kiri"
+    assert payload["revisions_preview"][0]["after"] == "3,00 cm"
     assert await count_rows(app, Approval) == 0
     async with app.state.session_factory() as session:
         run = await session.get(Run, ids["run_id"])
@@ -216,7 +221,9 @@ async def test_pratinjau_gerbang_memuat_temuan_open(app: Any, client: AsyncClien
     assert body["pending_gate"] == 1
     assert len(body["findings"]) == 2
     assert body["findings"][0]["severity"] == "penggugur"
-    assert body["revisions_preview"][0]["element"] == "margin_left"
+    assert body["revisions_preview"][0]["element"] == "margin_kiri"
+    assert body["revisions_preview"][0]["after"] == "3,00 cm"
+    assert body["revisions_preview"][0]["before"] == "2,54 cm"
     assert body["gate2"]["authorized"] is False
 
 
@@ -275,10 +282,11 @@ async def test_accept_dan_reject_tersimpan_lalu_agen_lanjut(app: Any, client: As
     response = await post_gate1(client, app, ids["run_id"], decisions_for(ids))
 
     assert response.status_code == 202
-    assert response.json() == {"run_id": str(ids["run_id"]), "status": "running"}
+    assert response.json() == {"run_id": str(ids["run_id"]), "status": "awaiting_gate2"}
     async with app.state.session_factory() as session:
         margin = await session.get(Finding, ids["margin"])
         manual = await session.get(Finding, ids["manual"])
+        run = await session.get(Run, ids["run_id"])
         approvals = list(
             await session.scalars(sa.select(Approval).where(Approval.run_id == ids["run_id"]))
         )
@@ -287,6 +295,13 @@ async def test_accept_dan_reject_tersimpan_lalu_agen_lanjut(app: Any, client: As
         )
     assert margin.status == FindingStatus.ACCEPTED
     assert manual.status == FindingStatus.REJECTED
+    assert run.status == RunStatus.AWAITING_GATE2
+    assert run.plan[1] == {
+        "step": 2,
+        "action": "gate1_review",
+        "label": "Gerbang 1",
+        "status": "done",
+    }
     assert len(approvals) == 2
     assert {item.decision for item in approvals} == {
         ApprovalDecision.ACCEPT,
@@ -458,3 +473,109 @@ async def test_gerbang_tidak_menunggu_ditolak(app: Any, client: AsyncClient) -> 
 
     assert response.status_code == 409
     assert response.json()["error"]["code"] == "GATE_NOT_PENDING"
+
+
+@pytest.mark.asyncio
+async def test_tanpa_temuan_gerbang_dilewati_dengan_audit(app: Any, client: AsyncClient) -> None:
+    async with app.state.session_factory() as session:
+        run = await session.get(Run, app.state.dataset.run.id)
+        run.status = RunStatus.AWAITING_GATE1
+        run.plan = [
+            {"step": 1, "action": "gate1_review", "label": "Gerbang 1", "status": "running"}
+        ]
+        await session.commit()
+        run_id = run.id
+
+    response = await post_gate1(client, app, run_id, [])
+
+    assert response.status_code == 202
+    assert response.json() == {"run_id": str(run_id), "status": "awaiting_gate2"}
+    async with app.state.session_factory() as session:
+        run = await session.get(Run, run_id)
+        audit = list(await session.scalars(sa.select(AuditLog).where(AuditLog.run_id == run_id)))
+    assert run.status == RunStatus.AWAITING_GATE2
+    assert [item.action for item in audit] == ["gate1_skipped_no_findings"]
+    assert await count_rows(app, Approval) == 0
+
+
+class _BrokenGraph:
+    """Graf palsu yang selalu gagal dilanjutkan."""
+
+    async def aget_state(self, _config: dict[str, Any]) -> Any:
+        raise RuntimeError("graf mati")
+
+
+@pytest.mark.asyncio
+async def test_resume_gagal_mempertahankan_status_menunggu(app: Any, client: AsyncClient) -> None:
+    ids = await prepare_gate1(app)
+    app.state.agent_graph = _BrokenGraph()
+
+    response = await post_gate1(client, app, ids["run_id"], decisions_for(ids))
+
+    assert response.status_code == 202
+    assert response.json() == {"run_id": str(ids["run_id"]), "status": "awaiting_gate1"}
+    async with app.state.session_factory() as session:
+        run = await session.get(Run, ids["run_id"])
+        failures = list(
+            await session.scalars(
+                sa.select(RunEvent).where(
+                    RunEvent.run_id == ids["run_id"], RunEvent.type == "error"
+                )
+            )
+        )
+    assert run.status == RunStatus.AWAITING_GATE1
+    assert await count_rows(app, Approval) == 2
+    assert failures and failures[-1].payload["code"] == "GATE_RESUME_FAILED"
+
+
+@pytest.mark.asyncio
+async def test_kunci_tersimpan_tidak_bocor_ke_pengguna_lain(app: Any, client: AsyncClient) -> None:
+    ids = await prepare_gate1(app)
+    decisions = decisions_for(ids)
+
+    first = await post_gate1(client, app, ids["run_id"], decisions)
+    other = await post_gate1(
+        client,
+        app,
+        ids["run_id"],
+        decisions,
+        user=app.state.dataset.outsider,
+    )
+
+    assert first.status_code == 202
+    assert other.status_code == 403
+    assert other.json()["error"]["code"] == "FORBIDDEN"
+
+
+@pytest.mark.asyncio
+async def test_kunci_kedaluwarsa_boleh_dipakai_lagi(app: Any) -> None:
+    from app.db.models import IdempotencyKey
+    from app.services.idempotency import recall, remember
+
+    old = datetime.now(UTC) - timedelta(hours=25)
+    async with app.state.session_factory() as session:
+        session.add(
+            IdempotencyKey(
+                key="kunci-kedaluwarsa-01",
+                scope="gate1:lama",
+                request_hash="hash-lama",
+                response_status=202,
+                response_body={"run_id": "lama", "status": "running"},
+                created_at=old,
+            )
+        )
+        await session.commit()
+
+        assert await recall(session, "kunci-kedaluwarsa-01", "gate1:lama", "hash-lama") is None
+        remember(
+            session,
+            "kunci-kedaluwarsa-01",
+            "gate1:baru",
+            "hash-baru",
+            202,
+            {"run_id": "baru", "status": "running"},
+        )
+        await session.commit()
+        replay = await recall(session, "kunci-kedaluwarsa-01", "gate1:baru", "hash-baru")
+
+    assert replay == {"status": 202, "body": {"run_id": "baru", "status": "running"}}
