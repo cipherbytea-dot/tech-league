@@ -12,6 +12,7 @@ API tidak bergantung pada tabel internal checkpointer (kontrak §7.5).
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from typing import Any, TypedDict
 from uuid import UUID
 
@@ -23,6 +24,7 @@ from langgraph.types import Command, interrupt
 from app.db.models import (
     Approval,
     ApprovalDecision,
+    AuditLog,
     Finding,
     FindingStatus,
     Run,
@@ -30,6 +32,7 @@ from app.db.models import (
 )
 from app.services.gate1 import pending_approvals
 from app.services.run_events import record_event
+from app.tools.send_package import send_package
 
 GATE1 = 1
 GATE2 = 2
@@ -184,7 +187,9 @@ def build_agent_graph(session_factory: Any, *, checkpointer: Any = None) -> Any:
         run_id = _uuid(state["run_id"])
         async with session_factory() as session:
             run = await session.get(Run, run_id)
-            if run is not None and run.status == RunStatus.RUNNING:
+            # Cek apakah sudah ada otorisasi Gerbang 2
+            already_authorized = await _gate2_authorized(run_id)
+            if run is not None and run.status == RunStatus.RUNNING and not already_authorized:
                 run.status = RunStatus.AWAITING_GATE2
                 await record_event(
                     session,
@@ -205,6 +210,88 @@ def build_agent_graph(session_factory: Any, *, checkpointer: Any = None) -> Any:
             interrupt({"gate": GATE2, "run_id": state["run_id"]})
         return {}
 
+    async def package_and_send(state: GateGraphState) -> GateGraphState:
+        """Kirim paket final setelah otorisasi Gerbang 2 sah.
+
+        Paket hanya dibangun dan dikirim bila baris ``approvals`` Gerbang 2
+        ``authorize`` ada. Kegagalan kirim dicatat sebagai event ``error`` dan
+        run ditandai ``failed`` agar pengiriman ulang memakai ``POST /send``.
+        """
+        run_id = _uuid(state["run_id"])
+        if not await _gate2_authorized(run_id):
+            return {}
+
+        async with session_factory() as session:
+            run = await session.get(Run, run_id)
+            if run is None:
+                raise LookupError("Run tidak ditemukan.")
+            await record_event(
+                session,
+                run,
+                "tool_call",
+                tool_name="send_package",
+                message="Mengirim paket final ke kotak uji tim.",
+                payload={"status": "running"},
+            )
+            await session.commit()
+
+        result = await send_package(session_factory, run_id=run_id)
+
+        async with session_factory() as session:
+            run = await session.get(Run, run_id)
+            if run is None:
+                raise LookupError("Run tidak ditemukan.")
+            if result["ok"]:
+                data = result["data"]
+                await record_event(
+                    session,
+                    run,
+                    "tool_result",
+                    tool_name="send_package",
+                    message="Paket final terkirim ke kotak uji tim.",
+                    payload={
+                        "status": "done",
+                        "artifact_id": data["artifact_id"],
+                        "artifact_kind": data["artifact_kind"],
+                        "package_sha256": data["package_sha256"],
+                    },
+                )
+                session.add(
+                    AuditLog(
+                        project_id=run.project_id,
+                        run_id=run.id,
+                        actor_id=None,
+                        action="package.sent",
+                        target_type="artifact",
+                        target_id=UUID(data["artifact_id"]),
+                        metadata_={"package_sha256": data["package_sha256"]},
+                        created_at=datetime.now(UTC),
+                    )
+                )
+            else:
+                error = result.get("error") or {}
+                code = error.get("code", "INTERNAL")
+                await record_event(
+                    session,
+                    run,
+                    "tool_result",
+                    tool_name="send_package",
+                    message="Pengiriman paket gagal.",
+                    payload={"status": "error"},
+                )
+                await record_event(
+                    session,
+                    run,
+                    "error",
+                    message="Pengiriman paket gagal; paket dapat dikirim ulang.",
+                    payload={"code": code},
+                )
+                run.status = RunStatus.FAILED
+                run.error_code = code
+                run.error_message = "Pengiriman paket final gagal."
+            await session.commit()
+        return {}
+
     def route_after_load(state: GateGraphState) -> str:
         if state.get("status") == RunStatus.AWAITING_GATE1.value and not state.get(
             "approvals_complete"
@@ -217,6 +304,7 @@ def build_agent_graph(session_factory: Any, *, checkpointer: Any = None) -> Any:
     graph.add_node("gate1_review", gate1_review)
     graph.add_node("execute_revisions", execute_revisions)
     graph.add_node("gate2_authorize", gate2_authorize)
+    graph.add_node("package_and_send", package_and_send)
     graph.add_edge(START, "load_context")
     graph.add_conditional_edges(
         "load_context",
@@ -225,7 +313,8 @@ def build_agent_graph(session_factory: Any, *, checkpointer: Any = None) -> Any:
     )
     graph.add_edge("gate1_review", "execute_revisions")
     graph.add_edge("execute_revisions", "gate2_authorize")
-    graph.add_edge("gate2_authorize", END)
+    graph.add_edge("gate2_authorize", "package_and_send")
+    graph.add_edge("package_and_send", END)
     return graph.compile(checkpointer=checkpointer or InMemorySaver())
 
 
@@ -256,10 +345,35 @@ async def resume_gate1(
     return None
 
 
+async def resume_gate2(
+    graph: Any,
+    run_id: str | UUID,
+    *,
+    run_status: str | None = None,
+    authorized: bool,
+) -> dict[str, Any] | None:
+    """Lanjutkan graf setelah keputusan Gerbang 2.
+
+    Hanya dipanggil bila keputusan ``authorize`` (``authorized=True``).
+    Bila ``reject``, graf tidak dilanjutkan; run status sudah ``rejected``.
+    """
+    if not authorized:
+        return None
+    config = graph_config(run_id)
+    snapshot = await graph.aget_state(config)
+    pending = tuple(snapshot.next) if snapshot is not None else ()
+    if "gate2_authorize" in pending:
+        return await graph.ainvoke(Command(resume={"run_id": str(run_id)}), config)
+    if run_status is None or run_status == RunStatus.RUNNING.value:
+        return await graph.ainvoke({"run_id": str(run_id)}, config)
+    return None
+
+
 __all__ = [
     "ApprovalRequiredError",
     "GateGraphState",
     "build_agent_graph",
     "graph_config",
     "resume_gate1",
+    "resume_gate2",
 ]

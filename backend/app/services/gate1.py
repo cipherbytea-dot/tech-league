@@ -32,6 +32,7 @@ from app.db.models import (
     Severity,
     User,
 )
+from app.services.gate2 import pending_gate2
 from app.services.revision_payload import InvalidEditPayload, validate_edit_payload
 from app.services.run_events import EventView, lock_run, record_event
 
@@ -156,15 +157,7 @@ async def pending_approvals(session: AsyncSession, run: Run) -> dict[str, Any]:
     """Bentuk respons ``GET /runs/{run_id}/approvals``."""
     findings = await _load_findings(session, run.id)
     gate1 = [item for item in findings if item.status in OPEN_STATUSES]
-    gate2_rows = list(
-        await session.scalars(
-            sa.select(Approval).where(
-                Approval.run_id == run.id,
-                Approval.gate == GATE2,
-                Approval.decision == ApprovalDecision.AUTHORIZE,
-            )
-        )
-    )
+    gate2_data = await pending_gate2(session, run)
 
     if run.status == RunStatus.AWAITING_GATE1:
         pending: int | None = GATE1
@@ -180,8 +173,9 @@ async def pending_approvals(session: AsyncSession, run: Run) -> dict[str, Any]:
         "revisions_preview": [
             preview for item in gate1 if (preview := _preview_view(item)) is not None
         ],
-        "gate2": {
-            "authorized": bool(gate2_rows),
+        "gate2": gate2_data
+        or {
+            "authorized": False,
             "required_role": "peninjau",
             "package": None,
         },

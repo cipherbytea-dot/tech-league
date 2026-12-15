@@ -16,6 +16,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import Settings
 from app.db.base import Base
 from app.db.models import (
+    Document,
+    DocumentKind,
     Project,
     ProjectStatus,
     Role,
@@ -80,6 +82,7 @@ class Dataset:
         project: Project,
         run: Run,
         terminal_run: Run,
+        draft_doc: Document,
     ) -> None:
         self.owner = owner
         self.reviewer = reviewer
@@ -87,6 +90,7 @@ class Dataset:
         self.project = project
         self.run = run
         self.terminal_run = terminal_run
+        self.draft_doc = draft_doc
 
 
 def test_settings(database_url: str) -> Settings:
@@ -237,8 +241,24 @@ async def seed_dataset(session: AsyncSession) -> Dataset:
             ),
         ]
     )
+    # Tambah dokumen draf untuk uji
+    draft_doc = Document(
+        id=uuid.uuid4(),
+        project_id=project.id,
+        kind=DocumentKind.DRAFT,
+        version_label="v1",
+        original_filename="proposal_v1.docx",
+        mime_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        size_bytes=1024,
+        sha256="a" * 64,
+        storage_key=f"projects/{project.id}/draft/proposal_v1.docx",
+        page_count=10,
+        uploaded_by=owner.id,
+        created_at=now,
+    )
+    session.add(draft_doc)
     await session.commit()
-    return Dataset(owner, reviewer, outsider, project, run, terminal_run)
+    return Dataset(owner, reviewer, outsider, project, run, terminal_run, draft_doc)
 
 
 @pytest.fixture
