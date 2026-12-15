@@ -13,6 +13,7 @@ from sqlalchemy import update
 
 from app.agent.state import AgentState, FindingDraft
 from app.db.models import Run
+from app.services.version_memory import mark_fixed_findings
 
 READINESS_WEIGHT_PENGGUGUR = 20
 READINESS_WEIGHT_CATATAN = 5
@@ -36,8 +37,9 @@ async def _persist_scores(
     penggugur_open: int,
     catatan_open: int,
     readiness_score: int,
+    current_codes: set[str],
 ) -> None:
-    """Simpan skor ke tabel runs."""
+    """Simpan skor ke tabel runs dan rekam temuan yang hilang antarversi."""
     async with session_factory() as session:
         await session.execute(
             update(Run)
@@ -48,6 +50,7 @@ async def _persist_scores(
                 readiness_score=readiness_score,
             )
         )
+        await mark_fixed_findings(session, run_id, current_codes)
         await session.commit()
 
 
@@ -97,5 +100,12 @@ async def persist_triage_scores(
     )
     readiness_score = max(0, min(100, raw))
 
-    await _persist_scores(session_factory, run_id, penggugur_open, catatan_open, readiness_score)
+    await _persist_scores(
+        session_factory,
+        run_id,
+        penggugur_open,
+        catatan_open,
+        readiness_score,
+        {finding.code for finding in findings},
+    )
     return penggugur_open, catatan_open, readiness_score
