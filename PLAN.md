@@ -268,6 +268,7 @@ Diperbarui agent setiap kali push menyentuh sebuah fase. Prosedur push dan check
 | Fase 3 (triase skor, 3.4) | `feat/triase-skor-3-4` (PR #23) | `3c38810` | 14 Des 2026 | 🔄 tersinkron, menunggu tinjauan APIP | — |
 | Fase 4 (perbaikan + deployment) | — | — | — | ⬜ | — |
 | Fase 4 (Gerbang 1, 4.2) | `feat/gerbang-1-4-2` (PR #24) | `8680451` | 15 Des 2026 | 🔄 tersinkron, menunggu tinjauan APIP | APIP: tinjauan gerbang dan migrasi `0004_gerbang1`; TEGUH: pakai 8 temuan demo (`make seed-demo`) di layar 3.6; saver PostgreSQL menunggu DSN Supabase pada 4.6 |
+| Fase 4 (Gerbang 2, 4.3) | `feat/gerbang-2-pengiriman-4-3` (PR #26) | `e9cb6d6` | 15 Des 2026 | 🔄 tersinkron, menunggu tinjauan APIP | APIP: tinjauan gerbang dan migrasi `0005_gerbang2`; TEGUH: layar gerbang 2 belum memakai endpoint `POST /runs/{id}/send` (hanya kirim ulang) |
 
 ---
 
