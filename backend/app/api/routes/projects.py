@@ -14,7 +14,14 @@ from app.api.deps import CurrentUser, SessionDep, ensure_project_access
 from app.api.errors import ApiError
 from app.db.models import Project, ProjectStatus, Role, Run
 from app.services.reference_store import counts_by_project
-from app.services.run_view import build_project_payload, project_summary
+from app.services.run_view import (
+    build_project_payload,
+    days_remaining_wib,
+    deadline_label,
+    deadline_state,
+    project_summary,
+    to_iso_z,
+)
 from app.services.version_memory import build_timeline
 
 router = APIRouter(prefix="/projects", tags=["projects"])
@@ -120,6 +127,56 @@ async def get_project(
         raise ApiError(404, "NOT_FOUND", "Proyek tidak ditemukan.")
     ensure_project_access(project, user)
     return await build_project_payload(session, project, now=datetime.now(UTC))
+
+
+@router.get("/{project_id}/readiness")
+async def get_readiness(
+    project_id: uuid.UUID,
+    session: SessionDep,
+    user: CurrentUser,
+) -> dict[str, Any]:
+    """Kesiapan pengajuan: hitung mundur tenggat WIB dan jumlah penggugur terbuka."""
+    project = await session.get(Project, project_id)
+    if project is None:
+        raise ApiError(404, "NOT_FOUND", "Proyek tidak ditemukan.")
+    ensure_project_access(project, user)
+
+    latest_run = await session.scalar(
+        sa.select(Run)
+        .where(Run.project_id == project_id)
+        .order_by(Run.created_at.desc(), Run.id.desc())
+        .limit(1)
+    )
+
+    now = datetime.now(UTC)
+    days = days_remaining_wib(project.deadline_at, now)
+
+    if latest_run is None:
+        return {
+            "project_id": str(project.id),
+            "latest_run_id": None,
+            "penggugur_open": 0,
+            "catatan_open": 0,
+            "readiness_score": None,
+            "deadline_at": to_iso_z(project.deadline_at),
+            "deadline_label": deadline_label(project.deadline_at),
+            "days_remaining_wib": days,
+            "deadline_state": deadline_state(days),
+            "status": ProjectStatus.DRAFT.value,
+        }
+
+    return {
+        "project_id": str(project.id),
+        "latest_run_id": str(latest_run.id),
+        "penggugur_open": latest_run.penggugur_open,
+        "catatan_open": latest_run.catatan_open,
+        "readiness_score": latest_run.readiness_score,
+        "deadline_at": to_iso_z(project.deadline_at),
+        "deadline_label": deadline_label(project.deadline_at),
+        "days_remaining_wib": days,
+        "deadline_state": deadline_state(days),
+        "status": project.status.value,
+    }
 
 
 @router.get("/{project_id}/runs")

@@ -138,6 +138,7 @@ def project_summary(
 ) -> dict[str, Any]:
     """Ringkasan proyek untuk satu baris daftar Beranda."""
     current = now or datetime.now(UTC)
+    days = days_remaining_wib(project.deadline_at, current)
     return {
         "id": str(project.id),
         "title": project.title,
@@ -147,7 +148,8 @@ def project_summary(
         "status": project.status.value,
         "deadline_at": to_iso_z(project.deadline_at),
         "deadline_label": deadline_label(project.deadline_at),
-        "days_remaining_wib": days_remaining_wib(project.deadline_at, current),
+        "days_remaining_wib": days,
+        "deadline_state": deadline_state(days),
         "penggugur_open": run.penggugur_open if run else 0,
         "catatan_open": run.catatan_open if run else 0,
         "readiness_score": run.readiness_score if run else None,
@@ -156,6 +158,20 @@ def project_summary(
         "reference_summary": summary_payload(counts),
         "retracted_count": counts.problem if counts else 0,
     }
+
+
+def deadline_state(days_remaining_wib: int) -> str:
+    """Status tenggat berdasarkan sisa hari WIB.
+
+    - on_track: > 7 hari
+    - close: 1-7 hari
+    - overdue: <= 0 hari
+    """
+    if days_remaining_wib > 7:
+        return "on_track"
+    if days_remaining_wib >= 1:
+        return "close"
+    return "overdue"
 
 
 def readiness_score(penggugur_open: int, catatan_open: int) -> int:
