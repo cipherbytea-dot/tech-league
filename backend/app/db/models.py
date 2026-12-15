@@ -79,9 +79,36 @@ class CheckMethod(StrEnum):
     MODEL = "model"
 
 
+class Confidence(StrEnum):
+    PASTI = "pasti"
+    PERKIRAAN = "perkiraan"
+    MODEL = "model"
+
+
 class Severity(StrEnum):
     PENGGUGUR = "penggugur"
     CATATAN = "catatan"
+
+
+class FindingStatus(StrEnum):
+    OPEN = "open"
+    ACCEPTED = "accepted"
+    REJECTED = "rejected"
+    EDITED = "edited"
+    FIXED = "fixed"
+
+
+class ApprovalDecision(StrEnum):
+    ACCEPT = "accept"
+    REJECT = "reject"
+    EDIT = "edit"
+    AUTHORIZE = "authorize"
+
+
+class ApprovalTarget(StrEnum):
+    FINDING = "finding"
+    REVISION = "revision"
+    PACKAGE = "package"
 
 
 class ReferenceStatus(StrEnum):
@@ -451,6 +478,158 @@ class Reference(Base):
         ),
         sa.Index("ix_references_project_status", "project_id", "status"),
         sa.Index("ix_references_doi", "doi"),
+    )
+
+
+class Finding(Base):
+    __tablename__ = "findings"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        sa.Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    run_id: Mapped[uuid.UUID] = mapped_column(
+        sa.Uuid(as_uuid=True),
+        sa.ForeignKey("runs.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    rule_id: Mapped[uuid.UUID | None] = mapped_column(
+        sa.Uuid(as_uuid=True), sa.ForeignKey("rules.id"), nullable=True
+    )
+    code: Mapped[str] = mapped_column(sa.String(64), nullable=False)
+    title: Mapped[str] = mapped_column(sa.String(200), nullable=False)
+    description: Mapped[str] = mapped_column(sa.Text, nullable=False)
+    severity: Mapped[Severity] = mapped_column(_enum(Severity, "severity"), nullable=False)
+    confidence: Mapped[Confidence] = mapped_column(_enum(Confidence, "confidence"), nullable=False)
+    evidence: Mapped[dict[str, Any]] = mapped_column(_json(), nullable=False)
+    status: Mapped[FindingStatus] = mapped_column(
+        _enum(FindingStatus, "finding_status"),
+        nullable=False,
+        default=FindingStatus.OPEN,
+    )
+    proposal: Mapped[dict[str, Any] | None] = mapped_column(_json(), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        sa.DateTime(timezone=True), nullable=False, default=utcnow
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        sa.DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow
+    )
+
+    __table_args__ = (
+        sa.Index("ix_findings_run_severity_status", "run_id", "severity", "status"),
+        sa.Index("ix_findings_run_code", "run_id", "code"),
+    )
+
+
+class Approval(Base):
+    __tablename__ = "approvals"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        sa.Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        sa.Uuid(as_uuid=True),
+        sa.ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    run_id: Mapped[uuid.UUID] = mapped_column(
+        sa.Uuid(as_uuid=True),
+        sa.ForeignKey("runs.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    gate: Mapped[int] = mapped_column(sa.SmallInteger, nullable=False)
+    actor_id: Mapped[uuid.UUID] = mapped_column(
+        sa.Uuid(as_uuid=True), sa.ForeignKey("users.id"), nullable=False
+    )
+    actor_role: Mapped[Role] = mapped_column(_enum(Role, "role"), nullable=False)
+    target_type: Mapped[ApprovalTarget] = mapped_column(
+        _enum(ApprovalTarget, "approval_target"), nullable=False
+    )
+    target_id: Mapped[uuid.UUID | None] = mapped_column(sa.Uuid(as_uuid=True), nullable=True)
+    decision: Mapped[ApprovalDecision] = mapped_column(
+        _enum(ApprovalDecision, "approval_decision"), nullable=False
+    )
+    note: Mapped[str | None] = mapped_column(sa.String(1000), nullable=True)
+    edited_payload: Mapped[dict[str, Any] | None] = mapped_column(_json(), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        sa.DateTime(timezone=True), nullable=False, default=utcnow
+    )
+
+    __table_args__ = (
+        sa.Index("ix_approvals_run_gate", "run_id", "gate"),
+        # Satu keputusan per temuan per gerbang.
+        sa.Index(
+            "uq_approvals_gate_target",
+            "run_id",
+            "gate",
+            "target_type",
+            "target_id",
+            unique=True,
+            postgresql_where=sa.text("target_id IS NOT NULL"),
+            sqlite_where=sa.text("target_id IS NOT NULL"),
+        ),
+        # Satu otorisasi Gerbang 2 per run.
+        sa.Index(
+            "uq_approvals_gate2",
+            "run_id",
+            "gate",
+            unique=True,
+            postgresql_where=sa.text("gate = 2"),
+            sqlite_where=sa.text("gate = 2"),
+        ),
+    )
+
+
+class AuditLog(Base):
+    __tablename__ = "audit_log"
+
+    id: Mapped[int] = mapped_column(
+        sa.BigInteger().with_variant(sa.Integer, "sqlite"),
+        primary_key=True,
+        autoincrement=True,
+    )
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        sa.Uuid(as_uuid=True),
+        sa.ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    run_id: Mapped[uuid.UUID | None] = mapped_column(
+        sa.Uuid(as_uuid=True),
+        sa.ForeignKey("runs.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    actor_id: Mapped[uuid.UUID | None] = mapped_column(
+        sa.Uuid(as_uuid=True), sa.ForeignKey("users.id"), nullable=True
+    )
+    action: Mapped[str] = mapped_column(sa.String(60), nullable=False)
+    target_type: Mapped[str | None] = mapped_column(sa.String(30), nullable=True)
+    target_id: Mapped[uuid.UUID | None] = mapped_column(sa.Uuid(as_uuid=True), nullable=True)
+    # ``metadata`` bentrok dengan atribut deklaratif SQLAlchemy; kolom tetap bernama metadata.
+    metadata_: Mapped[dict[str, Any]] = mapped_column(
+        "metadata", _json(), nullable=False, default=dict
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        sa.DateTime(timezone=True), nullable=False, default=utcnow
+    )
+
+    __table_args__ = (sa.Index("ix_audit_log_project_created", "project_id", "created_at"),)
+
+
+class IdempotencyKey(Base):
+    """Kunci idempotensi endpoint permanen (kontrak §1.6).
+
+    Tabel internal; tidak disebut sebagai entitas produk di kontrak. Menyimpan
+    hash isi permintaan supaya kunci sama dengan isi berbeda ditolak.
+    """
+
+    __tablename__ = "idempotency_keys"
+
+    key: Mapped[str] = mapped_column(sa.String(128), primary_key=True)
+    scope: Mapped[str] = mapped_column(sa.String(40), nullable=False)
+    request_hash: Mapped[str] = mapped_column(sa.String(64), nullable=False)
+    response_status: Mapped[int] = mapped_column(sa.Integer, nullable=False)
+    response_body: Mapped[dict[str, Any]] = mapped_column(_json(), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        sa.DateTime(timezone=True), nullable=False, default=utcnow
     )
 
 

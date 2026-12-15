@@ -1,0 +1,236 @@
+"""Graf agen LangGraph dengan jeda Gerbang 1.
+
+Graf ini mengendalikan dua gerbang persetujuan. Node ``gate1_review`` memanggil
+``interrupt()`` LangGraph sehingga graf berhenti sebelum node tulis permanen
+mana pun berjalan. Node ``execute_revisions`` menjaga invarian: menolak lanjut
+bila ada temuan yang menuntut revisi tanpa baris ``approvals`` yang sah.
+
+State sengaja hanya berisi nilai yang aman diserialisasi (string, list, bool).
+Sumber kebenaran domain tetap tabel ``runs``, ``findings``, dan ``approvals``;
+API tidak bergantung pada tabel internal checkpointer (kontrak §7.5).
+"""
+
+from __future__ import annotations
+
+from typing import Any, TypedDict
+from uuid import UUID
+
+import sqlalchemy as sa
+from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.graph import END, START, StateGraph
+from langgraph.types import Command, interrupt
+
+from app.db.models import (
+    Approval,
+    ApprovalDecision,
+    Finding,
+    FindingStatus,
+    Run,
+    RunStatus,
+)
+from app.services.gate1 import pending_approvals
+from app.services.run_events import record_event
+
+GATE1 = 1
+GATE2 = 2
+REVISION_STATUSES = (FindingStatus.ACCEPTED, FindingStatus.EDITED)
+
+
+class ApprovalRequiredError(RuntimeError):
+    """Revisi diminta tanpa baris persetujuan Gerbang 1 yang sah."""
+
+
+class GateGraphState(TypedDict, total=False):
+    """State minimal graf gerbang."""
+
+    run_id: str
+    project_id: str
+    status: str
+    pending: list[dict[str, Any]]
+    approvals_complete: bool
+    revision_allowed: bool
+
+
+def _uuid(value: str | UUID) -> UUID:
+    return value if isinstance(value, UUID) else UUID(str(value))
+
+
+async def _finding_payloads(session: Any, run_id: UUID) -> list[dict[str, Any]]:
+    rows = list(
+        await session.scalars(
+            sa.select(Finding).where(
+                Finding.run_id == run_id,
+                Finding.status == FindingStatus.OPEN,
+            )
+        )
+    )
+    return [
+        {
+            "finding_id": str(row.id),
+            "title": row.title,
+            "severity": row.severity.value,
+        }
+        for row in rows
+    ]
+
+
+async def _has_complete_decisions(session: Any, run_id: UUID) -> bool:
+    open_count = await session.scalar(
+        sa.select(sa.func.count())
+        .select_from(Finding)
+        .where(Finding.run_id == run_id, Finding.status == FindingStatus.OPEN)
+    )
+    return int(open_count or 0) == 0
+
+
+async def _verify_revision_approvals(session: Any, run_id: UUID) -> bool:
+    """Pastikan setiap temuan revisi punya keputusan accept/edit yang sah."""
+    findings = list(
+        await session.scalars(
+            sa.select(Finding).where(
+                Finding.run_id == run_id,
+                Finding.status.in_(REVISION_STATUSES),
+            )
+        )
+    )
+    if not findings:
+        return True
+    approvals = list(
+        await session.scalars(
+            sa.select(Approval).where(
+                Approval.run_id == run_id,
+                Approval.gate == GATE1,
+            )
+        )
+    )
+    by_target = {item.target_id: item for item in approvals if item.target_id is not None}
+    for finding in findings:
+        approval = by_target.get(finding.id)
+        if approval is None:
+            return False
+        if finding.status == FindingStatus.EDITED and approval.edited_payload is None:
+            return False
+        if finding.status == FindingStatus.ACCEPTED and approval.decision not in (
+            ApprovalDecision.ACCEPT,
+            ApprovalDecision.EDIT,
+        ):
+            return False
+    return True
+
+
+def build_agent_graph(session_factory: Any, *, checkpointer: Any = None) -> Any:
+    """Rakit dan kompilasi graf gerbang dengan checkpointer.
+
+    ``session_factory`` adalah ``async_sessionmaker`` aplikasi. Checkpointer
+    bawaan ``InMemorySaver`` menyimpan jeda di proses; keputusan tetap tersimpan
+    di tabel ``approvals``, jadi proses baru dapat melanjutkan dari basis data.
+    """
+
+    async def load_context(state: GateGraphState) -> GateGraphState:
+        async with session_factory() as session:
+            run = await session.get(Run, _uuid(state["run_id"]))
+            if run is None:
+                raise LookupError("Run tidak ditemukan.")
+            pending = await pending_approvals(session, run)
+            complete = await _has_complete_decisions(session, run.id)
+            return {
+                "project_id": str(run.project_id),
+                "status": run.status.value,
+                "pending": pending["findings"],
+                "approvals_complete": complete,
+            }
+
+    async def gate1_review(state: GateGraphState) -> GateGraphState:
+        """Jeda LangGraph: berhenti sampai semua temuan diputuskan."""
+        async with session_factory() as session:
+            run_id = _uuid(state["run_id"])
+            if await _has_complete_decisions(session, run_id):
+                return {"approvals_complete": True}
+            payload = await _finding_payloads(session, run_id)
+
+        while True:
+            interrupt({"gate": GATE1, "run_id": state["run_id"], "findings": payload})
+            async with session_factory() as session:
+                if await _has_complete_decisions(session, _uuid(state["run_id"])):
+                    return {"approvals_complete": True}
+                payload = await _finding_payloads(session, _uuid(state["run_id"]))
+
+    async def execute_revisions(state: GateGraphState) -> GateGraphState:
+        """Jaga invarian: tidak ada penulisan permanen tanpa persetujuan."""
+        async with session_factory() as session:
+            allowed = await _verify_revision_approvals(session, _uuid(state["run_id"]))
+        if not allowed:
+            raise ApprovalRequiredError(
+                "Revisi tidak boleh ditulis sebelum seluruh keputusan Gerbang 1 sah."
+            )
+        return {"revision_allowed": True}
+
+    async def gate2_authorize(state: GateGraphState) -> GateGraphState:
+        """Jeda LangGraph Gerbang 2; endpoint 4.3 yang melanjutkan."""
+        async with session_factory() as session:
+            run = await session.get(Run, _uuid(state["run_id"]))
+            if run is not None and run.status == RunStatus.RUNNING:
+                run.status = RunStatus.AWAITING_GATE2
+                await record_event(
+                    session,
+                    run,
+                    "gate",
+                    message="Menunggu otorisasi peninjau di Gerbang 2.",
+                    payload={"gate": GATE2},
+                )
+                await record_event(
+                    session,
+                    run,
+                    "status",
+                    message="Revisi siap; menunggu otorisasi peninjau.",
+                    payload={"status": RunStatus.AWAITING_GATE2.value},
+                )
+                await session.commit()
+        interrupt({"gate": GATE2, "run_id": state["run_id"]})
+        return {}
+
+    def route_after_load(state: GateGraphState) -> str:
+        if state.get("status") == RunStatus.AWAITING_GATE1.value and not state.get(
+            "approvals_complete"
+        ):
+            return "gate1_review"
+        return "execute_revisions"
+
+    graph = StateGraph(GateGraphState)
+    graph.add_node("load_context", load_context)
+    graph.add_node("gate1_review", gate1_review)
+    graph.add_node("execute_revisions", execute_revisions)
+    graph.add_node("gate2_authorize", gate2_authorize)
+    graph.add_edge(START, "load_context")
+    graph.add_conditional_edges(
+        "load_context",
+        route_after_load,
+        {"gate1_review": "gate1_review", "execute_revisions": "execute_revisions"},
+    )
+    graph.add_edge("gate1_review", "execute_revisions")
+    graph.add_edge("execute_revisions", "gate2_authorize")
+    graph.add_edge("gate2_authorize", END)
+    return graph.compile(checkpointer=checkpointer or InMemorySaver())
+
+
+def graph_config(run_id: str | UUID) -> dict[str, Any]:
+    """Konfigurasi thread LangGraph; ``thread_id`` = ``run_id``."""
+    return {"configurable": {"thread_id": str(run_id)}}
+
+
+async def resume_gate1(graph: Any, run_id: str | UUID) -> dict[str, Any]:
+    """Lanjutkan graf setelah keputusan tersimpan; mulai baru bila belum ada jeda."""
+    config = graph_config(run_id)
+    snapshot = await graph.aget_state(config)
+    if snapshot is not None and snapshot.next:
+        return await graph.ainvoke(Command(resume={"run_id": str(run_id)}), config)
+    return await graph.ainvoke({"run_id": str(run_id)}, config)
+
+
+__all__ = [
+    "ApprovalRequiredError",
+    "GateGraphState",
+    "build_agent_graph",
+    "graph_config",
+    "resume_gate1",
+]
