@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import asyncio
 import os
 import uuid
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 from typing import Any
 
@@ -15,13 +16,24 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.agent.graph import build_agent_graph
 from app.api.errors import install_error_handlers
-from app.api.routes import approvals, auth, gate2, meta, projects, references, rulesets, runs
+from app.api.routes import (
+    approvals,
+    auth,
+    gate2,
+    meta,
+    monitoring,
+    projects,
+    references,
+    rulesets,
+    runs,
+)
 from app.config import Settings, load_settings
 from app.db.session import (
     build_engine,
     build_session_factory,
     enable_sqlite_foreign_keys,
 )
+from app.services.monitoring import build_crossref_client, monitoring_loop
 from app.services.rate_limit import SlidingWindowLimiter
 from app.services.run_events import RunEventBroker
 
@@ -53,6 +65,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     enable_sqlite_foreign_keys(engine)
     session_factory = build_session_factory(engine)
     broker = RunEventBroker()
+    crossref = build_crossref_client(resolved)
     login_limiter = SlidingWindowLimiter(
         resolved.login_rate_limit_per_minute,
         RATE_LIMIT_WINDOW_SECONDS,
@@ -60,7 +73,22 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        scheduler: asyncio.Task[None] | None = None
+        if resolved.monitoring_enabled:
+            scheduler = asyncio.create_task(
+                monitoring_loop(
+                    session_factory,
+                    crossref,
+                    poll_seconds=resolved.monitoring_poll_seconds,
+                    interval_hours=resolved.monitoring_interval_hours,
+                )
+            )
         yield
+        if scheduler is not None:
+            scheduler.cancel()
+            with suppress(asyncio.CancelledError):
+                await scheduler
+        await crossref.aclose()
         await engine.dispose()
 
     app = FastAPI(title="Telisik API", version="0.1.0", lifespan=lifespan)
@@ -68,6 +96,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.engine = engine
     app.state.session_factory = session_factory
     app.state.broker = broker
+    app.state.crossref = crossref
     app.state.login_limiter = login_limiter
     app.state.agent_graph = build_agent_graph(session_factory)
 
@@ -111,6 +140,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         auth.router,
         projects.router,
         references.router,
+        monitoring.router,
         runs.router,
         rulesets.router,
         meta.router,

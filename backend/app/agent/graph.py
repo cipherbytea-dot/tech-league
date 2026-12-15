@@ -27,10 +27,13 @@ from app.db.models import (
     AuditLog,
     Finding,
     FindingStatus,
+    Project,
+    ProjectStatus,
     Run,
     RunStatus,
 )
 from app.services.gate1 import pending_approvals
+from app.services.monitoring import schedule_monitoring
 from app.services.run_events import record_event
 from app.tools.send_package import send_package
 
@@ -268,6 +271,13 @@ def build_agent_graph(session_factory: Any, *, checkpointer: Any = None) -> Any:
                         created_at=datetime.now(UTC),
                     )
                 )
+                # Kontrak §5.14: paket terkirim memindahkan proyek ke submitted.
+                project = await session.get(Project, run.project_id)
+                if project is not None:
+                    project.status = ProjectStatus.SUBMITTED
+                    project.updated_at = datetime.now(UTC)
+                    # Subfase 4.5: jadwalkan pemantauan referensi terverifikasi.
+                    await schedule_monitoring(session, project=project)
             else:
                 error = result.get("error") or {}
                 code = error.get("code", "INTERNAL")

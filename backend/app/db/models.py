@@ -135,6 +135,12 @@ class VerifiedVia(StrEnum):
     DOAJ = "doaj"
 
 
+class MonitoringAlertKind(StrEnum):
+    RETRACTION = "retraction"
+    METADATA_CHANGED = "metadata_changed"
+    SOURCE_UNAVAILABLE = "source_unavailable"
+
+
 ACTIVE_RUN_STATUSES = (
     RunStatus.QUEUED,
     RunStatus.RUNNING,
@@ -733,3 +739,86 @@ class VerificationAttempt(Base):
     )
 
     __table_args__ = (sa.Index("ix_verification_attempts_reference", "reference_id", "created_at"),)
+
+
+class MonitoringJob(Base):
+    """Jadwal pemantauan pascapengajuan per referensi (kontrak §4.3)."""
+
+    __tablename__ = "monitoring_jobs"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        sa.Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        sa.Uuid(as_uuid=True),
+        sa.ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    reference_id: Mapped[uuid.UUID] = mapped_column(
+        sa.Uuid(as_uuid=True),
+        sa.ForeignKey("references.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    next_run_at: Mapped[datetime] = mapped_column(sa.DateTime(timezone=True), nullable=False)
+    last_run_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True), nullable=True)
+    last_status: Mapped[ReferenceStatus | None] = mapped_column(
+        _enum(ReferenceStatus, "reference_status"), nullable=True
+    )
+    is_active: Mapped[bool] = mapped_column(
+        sa.Boolean, nullable=False, default=True, server_default=sa.true()
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        sa.DateTime(timezone=True), nullable=False, default=utcnow
+    )
+
+    __table_args__ = (
+        sa.UniqueConstraint(
+            "project_id",
+            "reference_id",
+            name="uq_monitoring_jobs_project_reference",
+        ),
+        sa.Index(
+            "ix_monitoring_jobs_due",
+            "next_run_at",
+            postgresql_where=sa.text("is_active = true"),
+            sqlite_where=sa.text("is_active = true"),
+        ),
+    )
+
+
+class MonitoringAlert(Base):
+    """Peringatan pemantauan: penarikan, metadata berubah, sumber gagal."""
+
+    __tablename__ = "monitoring_alerts"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        sa.Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        sa.Uuid(as_uuid=True),
+        sa.ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    reference_id: Mapped[uuid.UUID] = mapped_column(
+        sa.Uuid(as_uuid=True),
+        sa.ForeignKey("references.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    kind: Mapped[MonitoringAlertKind] = mapped_column(
+        _enum(MonitoringAlertKind, "monitoring_alert_kind"), nullable=False
+    )
+    message: Mapped[str] = mapped_column(sa.String(500), nullable=False)
+    acknowledged_at: Mapped[datetime | None] = mapped_column(
+        sa.DateTime(timezone=True), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        sa.DateTime(timezone=True), nullable=False, default=utcnow
+    )
+
+    __table_args__ = (
+        sa.Index(
+            "ix_monitoring_alerts_project_ack",
+            "project_id",
+            "acknowledged_at",
+        ),
+    )
