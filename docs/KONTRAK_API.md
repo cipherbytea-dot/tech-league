@@ -4,11 +4,11 @@ Kontrak teknis antara backend, agen, dan frontend: skema basis data, kontrak ant
 
 | Atribut | Nilai |
 |---|---|
-| Versi kontrak | 1.0.12 |
+| Versi kontrak | 1.0.13 |
 | Tanggal | 15 Desember 2026 |
-| Subfase PLAN | 1.2–1.3, 2.1–2.5, 2.7–2.8, 3.1, 4.4 (Fase 1–4) |
+| Subfase PLAN | 1.2–1.3, 2.1–2.5, 2.7–2.8, 3.1, 4.4–4.5 (Fase 1–4) |
 | Pemilik | APIP (backend/agen) + TEGUH (frontend), sesuai `PLAN.md` §2 |
-| Status | ✅ Disetujui APIP dan TEGUH (1.0.0); 1.0.1–1.0.5 berisi perbaikan non-breaking. 1.0.6–1.0.12 menambah rincian pustaka aturan 2.3, pemeriksaan sitasi/angka 2.4–2.5, medan daftar proyek 2.7, rantai verifikasi referensi 3.1, medan pembuatan proyek 2.8, serta linimasa dan memori antarversi 4.4; 1.0.11 disetujui frontend dan menunggu tinjauan APIP |
+| Status | ✅ Disetujui APIP dan TEGUH (1.0.0); 1.0.1–1.0.5 berisi perbaikan non-breaking. 1.0.6–1.0.12 menambah rincian pustaka aturan 2.3, pemeriksaan sitasi/angka 2.4–2.5, medan daftar proyek 2.7, rantai verifikasi referensi 3.1, medan pembuatan proyek 2.8, serta linimasa dan memori antarversi 4.4, dan pemantauan pascapengajuan 4.5; 1.0.11 disetujui frontend dan menunggu tinjauan APIP |
 | Sumber aturan | `AGENTS.md`, `PLAN.md`, `PONDASI_PROYEK.md`, `DESIGN.md` |
 
 **Sifat dokumen.** Dokumen ini normatif untuk penamaan, enum, bentuk payload, dan semantik. Detail implementasi internal (struktur kelas, ORM, antrean) tidak mengikat. Selama `docs/KONTRAK_API.md` belum berubah, frontend dan backend wajib mengikuti dokumen ini.
@@ -1049,11 +1049,15 @@ Filter: `status`, `q`. Urut `created_at`.
 
 Skor `authors` membandingkan nama keluarga kandidat dengan kata pada penulis yang ditulis; format `Keluarga, Inisial` memakai bagian sebelum koma sebagai nama keluarga.
 
-`POST /references/{reference_id}/reverify` belum tersedia pada 3.1 karena butuh job runner; keputusan penundaan tercatat di `PLAN.md` §4 dan endpoint dijadwalkan bersama pemantauan 4.5. Frontend belum boleh mengandalkannya.
+`POST /references/{reference_id}/reverify` hidup sejak 4.5 memakai antrean `monitoring_jobs` yang sama dengan pemantauan pascapengajuan. Permintaan tidak menunggu jaringan: job referensi dibuat atau diperbarui dengan `next_run_at` sekarang, lalu penjadwal memanggil `query_crossref` dengan `force_refresh=true`. Referensi berstatus apa pun boleh diverifikasi ulang oleh pemilik proyek.
 
 #### `POST /references/{reference_id}/reverify`
 
 Pemilik proyek. Menjadwalkan verifikasi ulang satu referensi. Respons `202` `{ "reference_id": "…", "job_status": "queued" }`.
+
+- Baris `monitoring_jobs` untuk referensi itu dibuat bila belum ada, atau diaktifkan ulang dengan `next_run_at` sekarang.
+- Endpoint menulis jejak audit `reference.reverified` tanpa isi proposal.
+- Galat: `403 FORBIDDEN` (bukan pemilik), `404 NOT_FOUND`.
 
 #### `GET /references/{reference_id}/attempts`
 
@@ -1246,6 +1250,8 @@ Pemilik. Menjalankan pemeriksaan pemantauan segera (untuk demo). Respons `202`.
 #### `POST /monitoring-alerts/{alert_id}/acknowledge`
 
 Pemilik. Respons `204`.
+
+**Catatan implementasi 4.5.** Penjadwal `schedule_monitoring` (§6.13) membuat job saat paket final berhasil dikirim dan proyek berpindah ke `submitted`. `GET /projects/{id}/monitoring` mengembalikan setiap job dengan medan aditif `reference_id`, `next_run_at`, `last_run_at`, `last_status`, dan `is_active`; setiap alert memuat `reference_id`, `kind`, `message`, `acknowledged_at`, dan `created_at`. `POST /monitoring/run-now` hanya untuk pemilik proyek `submitted`; tanpa status itu respons `409 APPROVAL_REQUIRED`. Pemeriksaan berjalan sinkron di proses yang sama, sehingga respons `202` memuat angka sebenarnya `checked` dan `alerts_created`, bukan `queued` yang belum diproses. Job nonaktif ketika referensi berhenti `verified` (misalnya ditarik) atau tidak punya DOI. Alert `retraction` dan `source_unavailable` dibuat sekali per referensi selama alert sejenis belum diakui; tidak ada alert duplikat.
 
 ### 5.12 Tautan baca-saja
 
@@ -1939,6 +1945,8 @@ Nama internal: `schedule_monitoring`. Bukan alat kanonik dan tidak dihitung dala
 
 Job berjalan setiap 6 jam, memanggil `query_crossref` dengan `force_refresh=true` untuk referensi berstatus `verified`, dan membuat `monitoring_alerts` bila menemukan penarikan. Pemantauan bersifat baca-saja; tidak memerlukan gerbang baru. Proyek `submitted` tetap menyimpan data selama jendela retensi 7 hari dan pemantauan berjalan di dalam jendela itu; setelah proyek dihapus, job berhenti dan data pemantauan ikut terhapus.
 
+**Catatan implementasi 4.5.** Job dijadwalkan otomatis pada node `package_and_send` setelah audit `package.sent`, hanya untuk referensi `verified` milik proyek; proyek ikut berpindah ke `submitted` sesuai §5.14. Setiap job menyimpan `next_run_at = last_run + interval`. Putaran mengambil job yang `next_run_at <= sekarang`; endpoint `run-now` menjalankan seluruh job aktif satu proyek tanpa menunggu jadwal. Hasil Crossref diterapkan: penarikan menjadi `status=problem` + `retraction_note` dan alert `retraction`, kecocokan metadata penuh mempertahankan/memulihkan `verified`, sumber yang gagal membuat alert `source_unavailable` sekali dan tidak mengubah status referensi, dan referensi tanpa DOI atau di luar jendela retensi menonaktifkan job. Putaran latar hanya hidup bila `MONITORING_ENABLED=true`; tanpa itu demo memakai `run-now`.
+
 ---
 
 ## 7. State Agen dan Graf LangGraph
@@ -2198,6 +2206,7 @@ GET  /revisions/{id}/diff              → changes
 | 1.0.10 | 14 Des 2026 | Rantai verifikasi referensi 3.1: kolom `raw_hash` dan kunci dedupe, urutan Crossref → OpenAlex → DOAJ, aturan berhenti/ lanjut, skor `authors`, kueri DOAJ, status `problem` untuk artikel ditarik, penyimpanan percobaan, ringkasan referensi terisi pada daftar proyek; `POST /references/{id}/reverify` ditunda ke 4.5 | APIP (draf agent, menunggu tinjauan) |
 | 1.0.11 | 14 Des 2026 | Buat Proyek 2.8: enum `citation_style` dan kolom `projects.citation_style`, medan `citation_style` pada `POST`/`PATCH /projects`; kolom `rulesets.deadline_at` serta medan `deadline_at`/`deadline_label` pada `GET /rulesets`; panduan opsional pada `POST /runs` bila ruleset aktif cocok; alur satu tombol dan pemakaian ulang proyek saat unggahan gagal | TEGUH (draf agent, disetujui frontend; menunggu tinjauan APIP) |
 | 1.0.12 | 15 Des 2026 | Memori antarversi 4.4: `GET /projects/{id}/runs` dengan medan aditif `finding_codes` dan `fixed_codes`, urutan terbaru lebih dulu, paginasi; pencatatan temuan `fixed` saat triase run baru menghitung skor; penjelasan memori oleh `findings.code` | APIP (draf agent) |
+| 1.0.13 | 15 Des 2026 | Pemantauan pascapengajuan 4.5: tabel `monitoring_jobs`/`monitoring_alerts`, penjadwal `schedule_monitoring`, medan aditif payload `GET /projects/{id}/monitoring`, `run-now` sinkron dengan angka sebenarnya, `POST /references/{id}/reverify` kini tersedia lewat antrean yang sama, proyek berpindah `submitted` setelah paket terkirim, alert `retraction`/`source_unavailable` tidak berulang | APIP (draf agent) |
 
 | Peran | Nama | Status | Tanggal |
 |---|---|---|---|

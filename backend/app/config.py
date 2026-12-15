@@ -20,6 +20,8 @@ DEFAULT_EVENT_BATCH_LIMIT = 200
 DEFAULT_LOGIN_RATE_LIMIT = 10
 DEFAULT_PAYLOAD_MAX_BYTES = 4096
 DEFAULT_EVENT_MESSAGE_MAX = 300
+DEFAULT_MONITORING_INTERVAL_HOURS = 6.0
+DEFAULT_MONITORING_POLL_SECONDS = 60.0
 DEV_JWT_SECRET = "dev-only-change-me-minimal-32-karakter"
 
 
@@ -43,6 +45,11 @@ class Settings:
     sse_poll_seconds: float = DEFAULT_EVENT_POLL_SECONDS
     event_batch_limit: int = DEFAULT_EVENT_BATCH_LIMIT
     login_rate_limit_per_minute: int = DEFAULT_LOGIN_RATE_LIMIT
+    crossref_mailto: str = ""
+    metadata_cache_dir: str = ""
+    monitoring_enabled: bool = False
+    monitoring_interval_hours: float = DEFAULT_MONITORING_INTERVAL_HOURS
+    monitoring_poll_seconds: float = DEFAULT_MONITORING_POLL_SECONDS
 
     @property
     def is_production(self) -> bool:
@@ -91,4 +98,18 @@ def load_settings(environ: dict[str, str] | None = None) -> Settings:
         login_rate_limit_per_minute=int(
             source.get("LOGIN_RATE_LIMIT_PER_MINUTE", DEFAULT_LOGIN_RATE_LIMIT)
         ),
+        crossref_mailto=source.get("CROSSREF_MAILTO", ""),
+        metadata_cache_dir=source.get("METADATA_CACHE_DIR", ""),
+        monitoring_enabled=_env_bool(source.get("MONITORING_ENABLED", "false")),
+        monitoring_interval_hours=float(
+            source.get("MONITORING_INTERVAL_HOURS", DEFAULT_MONITORING_INTERVAL_HOURS)
+        ),
+        monitoring_poll_seconds=float(
+            source.get("MONITORING_POLL_SECONDS", DEFAULT_MONITORING_POLL_SECONDS)
+        ),
     )
+
+
+def _env_bool(raw: str) -> bool:
+    """Terima ``1``/``true``/``ya`` sebagai benar; sisanya salah."""
+    return raw.strip().lower() in {"1", "true", "ya", "yes", "on"}

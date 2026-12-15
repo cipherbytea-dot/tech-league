@@ -1,12 +1,14 @@
 """Endpoint referensi: daftar, ringkasan status, dan rantai percobaan.
 
-``POST /references/{id}/reverify`` sengaja belum ada karena butuh job runner;
-pencatatan keputusannya ada di ``PLAN.md`` §4 (subfase 4.5).
+``POST /references/{id}/reverify`` hidup bersama pemantauan pascapengajuan
+(subfase 4.5): permintaan menandai job ``monitoring_jobs`` agar referensi
+diperiksa ulang oleh penjadwal yang sama.
 """
 
 from __future__ import annotations
 
 import uuid
+from datetime import UTC, datetime
 from typing import Any
 
 import sqlalchemy as sa
@@ -15,11 +17,13 @@ from fastapi import APIRouter, Query
 from app.api.deps import CurrentUser, SessionDep, ensure_project_access
 from app.api.errors import ApiError
 from app.db.models import (
+    AuditLog,
     Project,
     Reference,
     ReferenceStatus,
     VerificationAttempt,
 )
+from app.services.monitoring import request_reverification
 from app.services.reference_store import (
     attempt_payload,
     counts_for_project,
@@ -126,6 +130,40 @@ async def list_attempts(
         "limit": limit,
         "offset": offset,
     }
+
+
+@router.post("/references/{reference_id}/reverify", status_code=202)
+async def reverify_reference(
+    reference_id: uuid.UUID,
+    session: SessionDep,
+    user: CurrentUser,
+) -> dict[str, Any]:
+    """Jadwalkan verifikasi ulang satu referensi lewat antrean pemantauan."""
+    reference = await session.get(Reference, reference_id)
+    if reference is None:
+        raise ApiError(404, "NOT_FOUND", "Referensi tidak ditemukan.")
+    project = await session.get(Project, reference.project_id)
+    if project is None:
+        raise ApiError(404, "NOT_FOUND", "Proyek tidak ditemukan.")
+    if project.owner_id != user.id:
+        raise ApiError(403, "FORBIDDEN", "Hanya pemilik proyek yang boleh memverifikasi ulang.")
+
+    moment = datetime.now(UTC)
+    await request_reverification(session, project=project, reference=reference, now=moment)
+    session.add(
+        AuditLog(
+            project_id=project.id,
+            run_id=None,
+            actor_id=user.id,
+            action="reference.reverified",
+            target_type="reference",
+            target_id=reference.id,
+            metadata_={"scheduled": True},
+            created_at=moment,
+        )
+    )
+    await session.commit()
+    return {"reference_id": str(reference.id), "job_status": "queued"}
 
 
 async def _load_project(
