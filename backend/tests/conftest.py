@@ -93,7 +93,12 @@ class Dataset:
         self.draft_doc = draft_doc
 
 
-def test_settings(database_url: str) -> Settings:
+def test_settings(
+    database_url: str,
+    *,
+    storage_root: str = "",
+    data_retention_days: int = 7,
+) -> Settings:
     """Konfigurasi uji tanpa membaca .env dan tanpa rahasia nyata."""
     return Settings(
         database_url=database_url,
@@ -108,6 +113,8 @@ def test_settings(database_url: str) -> Settings:
         sse_poll_seconds=0.02,
         event_batch_limit=200,
         login_rate_limit_per_minute=10,
+        data_retention_days=data_retention_days,
+        storage_root=storage_root,
     )
 
 
@@ -271,7 +278,7 @@ def database_url(tmp_path: Path) -> str:
 async def app(tmp_path: Path, database_url: str) -> AsyncIterator[Any]:
     """Aplikasi dengan basis data SQLite sementara dan data uji."""
     database_url = f"sqlite+aiosqlite:///{tmp_path / 'test.db'}"
-    application = create_app(test_settings(database_url))
+    application = create_app(test_settings(database_url, storage_root=str(tmp_path / "documents")))
     async with application.state.engine.begin() as connection:
         await connection.run_sync(Base.metadata.create_all)
     async with application.state.session_factory() as session:

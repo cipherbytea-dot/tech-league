@@ -1,19 +1,46 @@
-"""Endpoint daftar dan detail proyek untuk Beranda dan panel pelacakan."""
+"""Endpoint proyek: daftar, detail, buat, persetujuan data, dan mulai run."""
 
 from __future__ import annotations
 
+import re
 import uuid
+from datetime import datetime, timedelta
 from typing import Any
 
 import sqlalchemy as sa
 from fastapi import APIRouter, Query
+from pydantic import BaseModel, Field
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import CurrentUser, NowDep, SessionDep, ensure_project_access
+from app.api.deps import (
+    BrokerDep,
+    CurrentUser,
+    NowDep,
+    SessionDep,
+    SettingsDep,
+    ensure_project_access,
+)
 from app.api.errors import ApiError
-from app.db.models import Project, ProjectStatus, Role, Run
+from app.db.models import (
+    ACTIVE_RUN_STATUSES,
+    CitationStyle,
+    Document,
+    DocumentKind,
+    Project,
+    ProjectStatus,
+    Role,
+    Ruleset,
+    RulesetStatus,
+    Run,
+    RunStatus,
+    User,
+)
 from app.services.reference_store import counts_by_project
+from app.services.run_events import record_event
 from app.services.run_view import (
+    WIB,
+    as_utc,
     build_project_payload,
     days_remaining_wib,
     deadline_label,
@@ -28,6 +55,333 @@ router = APIRouter(prefix="/projects", tags=["projects"])
 
 DEFAULT_LIMIT = 20
 MAX_LIMIT = 100
+VERSION_PATTERN = re.compile(r"^v(\d+)$")
+RULESET_MISSING_MESSAGE = "Pustaka aturan belum tersedia; unggah panduan untuk membangunnya."
+
+
+class CreateProjectRequest(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+    scheme_code: str = Field(min_length=1, max_length=50)
+    scheme_name: str = Field(min_length=1, max_length=200)
+    institution: str = Field(min_length=1, max_length=160)
+    deadline_at: datetime
+    citation_style: CitationStyle = CitationStyle.AUTO
+    reviewer_email: str | None = Field(default=None, max_length=320)
+
+
+class ConsentRequest(BaseModel):
+    accepted: bool
+
+
+class StartRunRequest(BaseModel):
+    goal: str = Field(min_length=1, max_length=1000)
+    ruleset_id: uuid.UUID | None = None
+    guide_document_id: uuid.UUID | None = None
+    draft_document_id: uuid.UUID | None = None
+
+
+def _clean_text(value: str, field: str, maximum: int) -> str:
+    cleaned = value.strip()
+    if not cleaned:
+        raise ApiError(400, "VALIDATION_ERROR", f"Medan {field} wajib diisi.")
+    if len(cleaned) > maximum:
+        raise ApiError(400, "VALIDATION_ERROR", f"Medan {field} maksimum {maximum} karakter.")
+    return cleaned
+
+
+def _require_owner(project: Project, user: User) -> None:
+    if project.owner_id != user.id:
+        raise ApiError(403, "FORBIDDEN", "Hanya pemilik proyek yang boleh mengakses aksi ini.")
+
+
+async def _load_project(session: AsyncSession, project_id: uuid.UUID) -> Project:
+    project = await session.get(Project, project_id)
+    if project is None:
+        raise ApiError(404, "NOT_FOUND", "Proyek tidak ditemukan.")
+    return project
+
+
+async def _resolve_reviewer(session: AsyncSession, email: str | None) -> User | None:
+    normalized = (email or "").strip().lower()
+    if not normalized:
+        return None
+    reviewer = await session.scalar(
+        sa.select(User).where(User.email == normalized, User.role == Role.PENINJAU)
+    )
+    if reviewer is None:
+        raise ApiError(404, "REVIEWER_NOT_FOUND", "Surel peninjau tidak terdaftar.")
+    return reviewer
+
+
+async def _ruleset_warnings(
+    session: AsyncSession,
+    *,
+    scheme_code: str,
+    institution: str,
+) -> list[dict[str, str]]:
+    available = await session.scalar(
+        sa.select(Ruleset.id)
+        .where(
+            Ruleset.status == RulesetStatus.ACTIVE,
+            Ruleset.scheme_code == scheme_code,
+            Ruleset.institution == institution,
+        )
+        .limit(1)
+    )
+    if available is not None:
+        return []
+    return [{"code": "RULESET_MISSING", "message": RULESET_MISSING_MESSAGE}]
+
+
+@router.post("", status_code=201)
+async def create_project(
+    body: CreateProjectRequest,
+    session: SessionDep,
+    user: CurrentUser,
+    now: NowDep,
+) -> dict[str, Any]:
+    """Buat proyek draft milik pengusul, dengan peringatan ruleset bila belum ada."""
+    if user.role != Role.PENGUSUL:
+        raise ApiError(403, "FORBIDDEN", "Hanya pengusul yang dapat membuat proyek.")
+    title = _clean_text(body.title, "title", 200)
+    scheme_code = _clean_text(body.scheme_code, "scheme_code", 50)
+    scheme_name = _clean_text(body.scheme_name, "scheme_name", 200)
+    institution = _clean_text(body.institution, "institution", 160)
+    reviewer = await _resolve_reviewer(session, body.reviewer_email)
+    warnings = await _ruleset_warnings(
+        session,
+        scheme_code=scheme_code,
+        institution=institution,
+    )
+    project = Project(
+        id=uuid.uuid4(),
+        owner_id=user.id,
+        reviewer_id=reviewer.id if reviewer else None,
+        title=title,
+        scheme_code=scheme_code,
+        scheme_name=scheme_name,
+        institution=institution,
+        deadline_at=as_utc(body.deadline_at),
+        citation_style=body.citation_style,
+        status=ProjectStatus.DRAFT,
+        created_at=now,
+        updated_at=now,
+    )
+    session.add(project)
+    await session.commit()
+    payload = await build_project_payload(session, project, now=now)
+    payload["warnings"] = warnings
+    return payload
+
+
+@router.post("/{project_id}/consent")
+async def give_consent(
+    project_id: uuid.UUID,
+    body: ConsentRequest,
+    session: SessionDep,
+    user: CurrentUser,
+    now: NowDep,
+    settings: SettingsDep,
+) -> dict[str, Any]:
+    """Catat persetujuan pemrosesan data eksplisit dan masa simpan retensi."""
+    project = await _load_project(session, project_id)
+    _require_owner(project, user)
+    if not body.accepted:
+        raise ApiError(400, "CONSENT_DECLINED", "Persetujuan pemrosesan data ditolak.")
+    consent_at = as_utc(now)
+    retention = consent_at + timedelta(days=settings.data_retention_days)
+    project.data_consent_at = consent_at
+    project.retention_expires_at = retention
+    project.updated_at = consent_at
+    await session.commit()
+    return {
+        "data_consent_at": to_iso_z(consent_at),
+        "retention_expires_at": to_iso_z(retention),
+    }
+
+
+def _version_number(label: str | None) -> int:
+    match = VERSION_PATTERN.fullmatch(label or "")
+    return int(match.group(1)) if match else 0
+
+
+async def _latest_draft(session: AsyncSession, project_id: uuid.UUID) -> Document | None:
+    drafts = list(
+        await session.scalars(
+            sa.select(Document).where(
+                Document.project_id == project_id,
+                Document.kind == DocumentKind.DRAFT,
+            )
+        )
+    )
+    if not drafts:
+        return None
+    return max(
+        drafts,
+        key=lambda item: (
+            _version_number(item.version_label),
+            to_iso_z(item.created_at) or "",
+            str(item.id),
+        ),
+    )
+
+
+async def _latest_guide(session: AsyncSession, project_id: uuid.UUID) -> Document | None:
+    return await session.scalar(
+        sa.select(Document)
+        .where(
+            Document.project_id == project_id,
+            Document.kind == DocumentKind.GUIDE,
+        )
+        .order_by(Document.created_at.desc(), Document.id.desc())
+        .limit(1)
+    )
+
+
+async def _explicit_document(
+    session: AsyncSession,
+    project_id: uuid.UUID,
+    document_id: uuid.UUID,
+    kind: DocumentKind,
+) -> Document:
+    document = await session.get(Document, document_id)
+    if document is None or document.project_id != project_id or document.kind != kind:
+        raise ApiError(400, "VALIDATION_ERROR", "Dokumen yang dipilih tidak sesuai jenis proyek.")
+    return document
+
+
+def _project_year(project: Project) -> int:
+    return as_utc(project.deadline_at).astimezone(WIB).year
+
+
+async def _ruleset_active_match(
+    session: AsyncSession,
+    project: Project,
+    ruleset_id: uuid.UUID | None,
+) -> bool:
+    statement = sa.select(Ruleset.id).where(
+        Ruleset.status == RulesetStatus.ACTIVE,
+        Ruleset.scheme_code == project.scheme_code,
+        Ruleset.institution == project.institution,
+        Ruleset.year == _project_year(project),
+    )
+    if ruleset_id is not None:
+        statement = statement.where(Ruleset.id == ruleset_id)
+    return await session.scalar(statement.limit(1)) is not None
+
+
+async def _resolve_run_documents(
+    session: AsyncSession,
+    project: Project,
+    body: StartRunRequest,
+) -> tuple[Document | None, Document | None]:
+    draft = (
+        await _explicit_document(session, project.id, body.draft_document_id, DocumentKind.DRAFT)
+        if body.draft_document_id is not None
+        else await _latest_draft(session, project.id)
+    )
+    guide = (
+        await _explicit_document(session, project.id, body.guide_document_id, DocumentKind.GUIDE)
+        if body.guide_document_id is not None
+        else await _latest_guide(session, project.id)
+    )
+    missing: list[str] = []
+    if draft is None:
+        missing.append("draft")
+    if guide is None and not await _ruleset_active_match(session, project, body.ruleset_id):
+        missing.append("guide")
+    if missing:
+        raise ApiError(
+            409,
+            "MISSING_DOCUMENTS",
+            "Dokumen panduan atau draf belum lengkap.",
+            details={"missing": missing},
+        )
+    return draft, guide
+
+
+async def _validate_selected_ruleset(
+    session: AsyncSession,
+    ruleset_id: uuid.UUID | None,
+) -> None:
+    if ruleset_id is None:
+        return
+    ruleset = await session.get(Ruleset, ruleset_id)
+    if ruleset is None:
+        raise ApiError(400, "VALIDATION_ERROR", "ruleset_id tidak ditemukan.")
+
+
+@router.post("/{project_id}/runs", status_code=202)
+async def start_project_run(
+    project_id: uuid.UUID,
+    body: StartRunRequest,
+    session: SessionDep,
+    user: CurrentUser,
+    now: NowDep,
+    broker: BrokerDep,
+    settings: SettingsDep,
+) -> dict[str, Any]:
+    """Mulai pemeriksaan baru berstatus queued dan pindahkan proyek ke checking."""
+    project = await _load_project(session, project_id)
+    _require_owner(project, user)
+    if project.data_consent_at is None:
+        raise ApiError(409, "CONSENT_REQUIRED", "Persetujuan pemrosesan data belum diberikan.")
+    active = await session.scalar(
+        sa.select(Run.id)
+        .where(
+            Run.project_id == project.id,
+            Run.status.in_(ACTIVE_RUN_STATUSES),
+        )
+        .limit(1)
+    )
+    if active is not None:
+        raise ApiError(409, "RUN_IN_PROGRESS", "Sudah ada pemeriksaan aktif untuk proyek ini.")
+    if project.status not in (ProjectStatus.DRAFT, ProjectStatus.NEEDS_REVISION):
+        raise ApiError(409, "PROJECT_LOCKED", "Proyek sudah terkunci untuk pemeriksaan baru.")
+
+    goal = _clean_text(body.goal, "goal", 1000)
+    await _validate_selected_ruleset(session, body.ruleset_id)
+    await _resolve_run_documents(session, project, body)
+
+    started_at = as_utc(now)
+    run = Run(
+        id=uuid.uuid4(),
+        project_id=project.id,
+        ruleset_id=body.ruleset_id,
+        goal=goal,
+        status=RunStatus.QUEUED,
+        created_by=user.id,
+        created_at=started_at,
+    )
+    project.status = ProjectStatus.CHECKING
+    project.goal = goal
+    project.retention_expires_at = started_at + timedelta(days=settings.data_retention_days)
+    project.updated_at = started_at
+    session.add(run)
+    await session.flush()
+    view = await record_event(
+        session,
+        run,
+        "status",
+        message="Pemeriksaan masuk antrean.",
+        payload={"status": RunStatus.QUEUED.value},
+        now=started_at,
+    )
+    try:
+        await session.commit()
+    except IntegrityError as error:
+        await session.rollback()
+        raise ApiError(
+            409,
+            "RUN_IN_PROGRESS",
+            "Sudah ada pemeriksaan aktif untuk proyek ini.",
+        ) from error
+    broker.publish(run.id, view)
+    return {
+        "run_id": str(run.id),
+        "status": RunStatus.QUEUED.value,
+        "created_at": to_iso_z(run.created_at),
+    }
 
 
 @router.get("")

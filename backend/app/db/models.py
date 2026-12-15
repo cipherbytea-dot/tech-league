@@ -23,6 +23,12 @@ class Role(StrEnum):
     PENINJAU = "peninjau"
 
 
+class CitationStyle(StrEnum):
+    APA = "apa"
+    IEEE = "ieee"
+    AUTO = "auto"
+
+
 class ProjectStatus(StrEnum):
     DRAFT = "draft"
     CHECKING = "checking"
@@ -209,6 +215,12 @@ class Project(Base):
     scheme_name: Mapped[str] = mapped_column(sa.String(200), nullable=False)
     institution: Mapped[str] = mapped_column(sa.String(160), nullable=False)
     deadline_at: Mapped[datetime] = mapped_column(sa.DateTime(timezone=True), nullable=False)
+    citation_style: Mapped[CitationStyle] = mapped_column(
+        _enum(CitationStyle, "citation_style"),
+        nullable=False,
+        default=CitationStyle.AUTO,
+        server_default=CitationStyle.AUTO.value,
+    )
     status: Mapped[ProjectStatus] = mapped_column(
         _enum(ProjectStatus, "project_status"),
         nullable=False,
@@ -286,6 +298,7 @@ class Ruleset(Base):
     year: Mapped[int] = mapped_column(sa.Integer, nullable=False)
     version: Mapped[int] = mapped_column(sa.Integer, nullable=False, default=1)
     name: Mapped[str] = mapped_column(sa.String(200), nullable=False)
+    deadline_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True), nullable=True)
     source_document_id: Mapped[uuid.UUID | None] = mapped_column(
         sa.Uuid(as_uuid=True),
         sa.ForeignKey("documents.id", ondelete="SET NULL"),

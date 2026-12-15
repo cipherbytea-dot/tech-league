@@ -53,7 +53,9 @@ async def test_detail_proyek_untuk_panel(app: Any, client: AsyncClient) -> None:
     assert body["latest_run_id"] == str(dataset.run.id)
     assert body["penggugur_open"] == 3
     assert body["readiness_score"] == 15
-    assert body["documents"] == []
+    assert len(body["documents"]) == 1
+    assert body["documents"][0]["version_label"] == "v1"
+    assert body["documents"][0]["kind"] == "draft"
     assert body["deadline_label"].endswith("WIB")
 
 

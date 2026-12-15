@@ -22,6 +22,9 @@ DEFAULT_PAYLOAD_MAX_BYTES = 4096
 DEFAULT_EVENT_MESSAGE_MAX = 300
 DEFAULT_MONITORING_INTERVAL_HOURS = 6.0
 DEFAULT_MONITORING_POLL_SECONDS = 60.0
+DEFAULT_MAX_UPLOAD_MB = 10
+DEFAULT_DATA_RETENTION_DAYS = 7
+DEFAULT_LLM_DATA_POLICY = "no_training"
 DEV_JWT_SECRET = "dev-only-change-me-minimal-32-karakter"
 
 
@@ -50,6 +53,10 @@ class Settings:
     monitoring_enabled: bool = False
     monitoring_interval_hours: float = DEFAULT_MONITORING_INTERVAL_HOURS
     monitoring_poll_seconds: float = DEFAULT_MONITORING_POLL_SECONDS
+    max_upload_mb: int = DEFAULT_MAX_UPLOAD_MB
+    data_retention_days: int = DEFAULT_DATA_RETENTION_DAYS
+    llm_data_policy: str = DEFAULT_LLM_DATA_POLICY
+    storage_root: str = ""
 
     @property
     def is_production(self) -> bool:
@@ -107,6 +114,10 @@ def load_settings(environ: dict[str, str] | None = None) -> Settings:
         monitoring_poll_seconds=float(
             source.get("MONITORING_POLL_SECONDS", DEFAULT_MONITORING_POLL_SECONDS)
         ),
+        max_upload_mb=int(source.get("MAX_UPLOAD_MB", DEFAULT_MAX_UPLOAD_MB)),
+        data_retention_days=int(source.get("DATA_RETENTION_DAYS", DEFAULT_DATA_RETENTION_DAYS)),
+        llm_data_policy=source.get("LLM_DATA_POLICY", DEFAULT_LLM_DATA_POLICY).strip().lower(),
+        storage_root=source.get("STORAGE_ROOT", ""),
     )
 
 
