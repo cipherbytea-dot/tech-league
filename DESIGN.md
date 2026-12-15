@@ -236,7 +236,9 @@ spacing:
   page-margin: 24px
 ```
 
-Pola grid yang terverifikasi pada layar: kartu autentikasi dua panel 12-kolom (`lg:grid-cols-12`, panel kanan navy dengan `clip-path` diagonal); beranda dan ruang kerja memakai rail navigasi atas dengan lebar konten maksimum 1280px; gerbang persetujuan memakai dua kolom (perbandingan berkas di kiri, ringkasan di kanan) yang runtuh ke satu kolom pada 390px.
+Pola grid yang terverifikasi pada layar: kartu autentikasi dua panel 12-kolom (`lg:grid-cols-12`, panel kanan navy dengan `clip-path` diagonal); beranda dan ruang kerja memakai **rail navigasi vertikal kiri** dengan lebar konten maksimum 1280px; gerbang persetujuan memakai dua kolom (perbandingan berkas di kiri, ringkasan di kanan) yang runtuh ke satu kolom pada 390px.
+
+**Rail navigasi vertikal.** Navigasi utama duduk di kiri sebagai rail arsip setinggi layar, bukan top bar. Dua keadaan: terbuka `272px` (logo, label, badge angka) dan susut `72px` (ikon saja, label menjadi nama aksesibel dan tooltip). Tombol chevron di tepi kanan rail mengganti keadaan; pilihan disimpan di `localStorage` (`telisik.sidebar.collapsed`) dan transisi memakai `200ms` `cubic-bezier(0.2, 0, 0, 1)`. Butir aktif memakai tint `surface-container`, teks `primary`, dan garis penanda `2px` di tepi kiri. Di bawah `1024px`, rail menjadi drawer off-canvas `280px` dengan scrim polos tanpa blur; tombol menu ada di header tipis, `Escape`, scrim, dan pemilihan tautan menutupnya. Identitas pengusul dan tombol keluar tinggal di kaki rail.
 
 ## Elevation & Depth
 
