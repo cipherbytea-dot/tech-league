@@ -58,6 +58,29 @@ paket setelah pemasangan; tidak ada lisensi yang ditebak.
 | `greenlet` | 3.5.6 | MIT AND PSF-2.0 | Dependensi async SQLAlchemy (transitif) |
 | `alembic` | 1.20.1 | MIT | Migrasi skema |
 | `aiosqlite` | 0.22.1 | MIT | Driver SQLite async untuk dev dan uji |
+| `langgraph` | 0.6.11 | MIT | Graf agen dan jeda gerbang (`interrupt`) |
+| `langgraph-checkpoint` | 3.0.1 | MIT | Penyimpan state jeda graf (transitif) |
+| `langgraph-prebuilt` | 0.6.5 | MIT | Utilitas graf siap pakai (transitif) |
+| `langgraph-sdk` | 0.2.15 | MIT | Klien runtime graf (transitif) |
+| `langchain-core` | 1.9.5 | MIT | Tipe pesan dan abstraksi model (transitif) |
+| `langchain-protocol` | 0.0.22 | MIT | Protokol internal `langchain-core` (transitif) |
+| `langsmith` | 0.16.12 | MIT | Klien jejak; pelacakan dimatikan paksa di `app/main.py` (transitif) |
+| `orjson` | 3.13.0 | MPL-2.0 AND (Apache-2.0 OR MIT) | Serialisasi JSON cepat (transitif) |
+| `ormsgpack` | 1.13.1 | Apache-2.0 OR MIT | Serialisasi msgpack (transitif) |
+| `jsonpatch` | 1.49 | BSD-3-Clause | Patch state graf (transitif) |
+| `jsonpointer` | 3.12 | BSD-3-Clause | Rujukan JSON (transitif) |
+| `xxhash` | 4.1.0 | BSD-2-Clause | Hash cepat untuk idempotensi internal (transitif) |
+| `uuid-utils` | 0.20.0 | BSD-3-Clause | UUID cepat (transitif) |
+| `httpx2` | 2.18.1 | BSD-3-Clause | Klien HTTP `langsmith` (transitif) |
+| `tenacity` | 9.2.1 | Apache-2.0 | Coba ulang (transitif) |
+| `websockets` | 17.4 | BSD-3-Clause | Koneksi `langgraph-sdk` (transitif) |
+| `zstandard` | 0.26.0 | BSD-3-Clause | Kompresi payload `langsmith` (transitif) |
+| `requests` | 2.34.2 | Apache-2.0 | Dependensi `langsmith` (transitif) |
+| `requests-toolbelt` | 1.0.0 | Apache-2.0 | Dependensi `langsmith` (transitif) |
+| `distro` | 1.9.0 | Apache-2.0 | Deteksi distribusi (transitif) |
+| `sniffio` | 1.3.1 | MIT OR Apache-2.0 | Deteksi pustaka async (transitif) |
+| `certifi` | 2026.11.20 | MPL-2.0 | Sertifikat CA `requests`/`langsmith` (transitif) |
+| `meteorjson` | 3.13.0 | MPL-2.0 AND (Apache-2.0 OR MIT) | Serialisasi `langsmith` (transitif) |
 | `asyncpg` | 0.32.0 | Apache-2.0 | Driver PostgreSQL Supabase |
 | `pyjwt` | 2.15.1 | MIT | Token Bearer JWT HS256 |
 | `python-dotenv` | 1.2.4 | BSD-3-Clause | Membaca `backend/.env` |
@@ -70,6 +93,13 @@ paket setelah pemasangan; tidak ada lisensi yang ditebak.
 Lisensi `aiosqlite` dibaca dari berkas `LICENSE` paket karena medan metadata
 tidak mencantumkannya. Kata sandi memakai `hashlib.scrypt` dari pustaka standar,
 jadi tidak ada dependensi hashing tambahan. Tidak ada lisensi AGPL.
+
+`langgraph` (MIT) ditambahkan pada subfase 4.2 sebagai mesin jeda gerbang.
+Pohon dependensinya menarik `langchain-core`, `langsmith`, `orjson`, `certifi`,
+dan `meteorjson` yang memakai MPL-2.0. MPL-2.0 adalah lisensi copyleft lemah
+per berkas: pustaka tetap dipakai sebagai dependensi tanpa mengubah berkas
+sumbernya, sehingga tidak menular ke kode Telisik. `LANGSMITH_TRACING` dimatikan
+paksa pada `app/main.py` agar state graf tidak pernah dikirim ke layanan jejak.
 
 `python-docx` dipilih sesuai `PONDASI_PROYEK.md` §Batasan Teknis karena margin
 dan spasi DOCX berada di pengaturan bagian, bukan paragraf. `pdfplumber` dipilih

@@ -104,6 +104,8 @@ Aksi yang menimbulkan efek permanen atau eksternal wajib menerima header `Idempo
 
 Kunci yang sama dengan isi permintaan yang sama mengembalikan respons pertama tanpa efek ganda. Kunci yang sama dengan isi berbeda menghasilkan `409 IDEMPOTENCY_CONFLICT`. Kunci disimpan minimal 24 jam.
 
+Implementasi backend menyimpan kunci pada tabel internal `idempotency_keys` (`key` PK, `scope`, `request_hash`, `response_status`, `response_body`, `created_at`). Tabel ini bukan entitas produk dan tidak dihitung pada 17 tabel §4.3. Isi permintaan di-hash kanonik (JSON terurut); baris kedaluwarsa setelah 24 jam boleh dibersihkan kapan saja tanpa mengubah respons tersimpan yang masih berlaku.
+
 ### 1.7 Unggah dan unduh berkas
 
 | Atribut | Nilai |
@@ -1125,6 +1127,8 @@ Pemilik. Wajib `Idempotency-Key`. Semua temuan berstatus `open` harus diputuskan
 
 `INCOMPLETE_GATE1` berarti masih ada temuan `status=open` pada run itu. `ALREADY_DECIDED` berarti ada temuan yang statusnya bukan `open` dan keputusan dikirim ulang dengan nilai berbeda. Keputusan hanya dicatat sekali; mengirim keputusan identik dua kali mengembalikan `202` yang sama (idempoten), keputusan berbeda mengembalikan `409 ALREADY_DECIDED`.
 
+**Catatan implementasi 4.2.** `edited_payload` dinormalkan sebelum disimpan: hanya `action` dan `params` menurut §6.11, nilai numerik diubah ke bentuk bakunya, medan asing dibuang. Payload yang tidak lolos skema menghasilkan `422 POLICY_VIOLATION` dan tidak ada baris `approvals` yang ditulis. Bila graf gagal dilanjutkan setelah commit, keputusan tetap tersimpan, status run tetap seperti yang tertulis, kegagalan dicatat di log aplikasi tanpa isi proposal, dan kiriman ulang dengan `Idempotency-Key` yang sama mengembalikan respons pertama.
+
 #### `POST /runs/{run_id}/gate2`
 
 Hanya peninjau yang ditugaskan (`reviewer_id`). Wajib `Idempotency-Key`.
@@ -2013,6 +2017,8 @@ flowchart TD
 - Checkpointer: PostgreSQL (`langgraph-checkpoint-postgres`) untuk dev/produksi; SQLite/InMemory untuk uji.
 - State domain tetap ditulis ke tabel `runs`, `findings`, `references`, `approvals` agar API tidak bergantung pada tabel internal checkpointer.
 - Resume dilakukan setelah endpoint gerbang menyimpan keputusan dan mengubah status run.
+
+Status implementasi 4.2: graf gerbang memakai `InMemorySaver` dalam proses. Keputusan manusia dan status run tetap di tabel domain, jadi proses baru dapat melanjutkan dari basis data. Saver PostgreSQL wajib dipasang sebelum demo (subfase 4.6) agar jeda bertahan lintas proses deployment; keputusan itu tercatat di `PLAN.md` §4.
 
 ---
 
