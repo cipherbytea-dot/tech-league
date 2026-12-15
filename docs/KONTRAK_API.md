@@ -1021,6 +1021,8 @@ Filter: `severity`, `status`, `confidence`. Urut severity (`penggugur` dulu) lal
 
 Objek temuan tunggal. Hanya pemilik/peninjau proyek terkait.
 
+> Catatan konsumsi frontend Ruang Kerja 2.9 (15 Des 2026, aditif, belum ditinjau APIP): frontend membaca daftar temuan dari `GET /runs/{run_id}/findings` dan memetakan `severity`, `confidence`, `evidence.guide_page`/`draft_page`/`excerpt`, serta `proposal.action` ke kartu bukti dan label keyakinan tanpa medan wajib baru. Bila endpoint temuan belum tersedia di backend, frontend sementara memakai ringkasan `findings` dari `GET /runs/{run_id}/approvals` beserta pemberitahuan bahwa halaman bukti dan label keyakinan belum tersedia; kontrak ini tidak berubah. Tanda revisi pada modal 2.9 hanya state peramban: tidak menulis ke server, tidak mengubah berkas asli, dan tidak menembus gerbang persetujuan.
+
 ### 5.8 Referensi
 
 #### `GET /projects/{project_id}/references`
@@ -1079,6 +1081,8 @@ Rantai verifikasi per referensi untuk layar audit (`referensi-ui/15` dan `17`). 
 ```
 
 Bila sumber tidak terjangkau, entri memuat `error_code` (`UPSTREAM_TIMEOUT`, `UPSTREAM_UNAVAILABLE`) dan frontend menampilkan tombol coba ulang.
+
+> Catatan 2.9 (aditif): frontend menampilkan panel gangguan layanan pustaka bila percobaan terakhir ketiga sumber (Crossref, OpenAlex, DOAJ) semuanya gagal dengan penanda gangguan (`error_code`, status 5xx, atau tanpa respons) tanpa satu pun menemukan artikel; kegagalan sebagian tetap tampil per chip sumber. Tombol “Coba Cek Ulang Pustaka” memanggil `POST /references/{reference_id}/reverify` dan menampilkan status antrean dari respons `202`.
 
 #### `GET /projects/{project_id}/references/summary`
 
@@ -2212,6 +2216,7 @@ GET  /revisions/{id}/diff              → changes
 | 1.0.12 | 15 Des 2026 | Memori antarversi 4.4: `GET /projects/{id}/runs` dengan medan aditif `finding_codes` dan `fixed_codes`, urutan terbaru lebih dulu, paginasi; pencatatan temuan `fixed` saat triase run baru menghitung skor; penjelasan memori oleh `findings.code` | APIP (draf agent) |
 | 1.0.13 | 15 Des 2026 | Pemantauan pascapengajuan 4.5: tabel `monitoring_jobs`/`monitoring_alerts`, penjadwal `schedule_monitoring`, medan aditif payload `GET /projects/{id}/monitoring`, `run-now` sinkron dengan angka sebenarnya, `POST /references/{id}/reverify` kini tersedia lewat antrean yang sama, proyek berpindah `submitted` setelah paket terkirim, alert `retraction`/`source_unavailable` tidak berulang | APIP (draf agent) |
 | 1.0.14 | 15 Des 2026 | Pelacak tenggat 3.5: `GET /projects/{id}/readiness` mengembalikan hitung mundur WIB (`days_remaining_wib`, `deadline_label`, `deadline_state`) dan jumlah penggugur/catatan terbuka; medan aditif `deadline_state` disertakan pada objek proyek dan baris `GET /projects` | APIP (draf agent, menunggu tinjauan TEGUH) |
+| 1.0.15 | 15 Des 2026 | Catatan konsumsi frontend Ruang Kerja 2.9 tanpa medan wajib baru: pemetaan temuan §5.7 (bukti, keyakinan, proposal), fallback sementara ke ringkasan `findings` dari `GET /runs/{id}/approvals` selama endpoint temuan belum tersedia di backend, panel gangguan dari percobaan ketiga sumber §5.8, `POST /references/{id}/reverify` 202 antrean, dan tanda revisi hanya state peramban tanpa menulis permanen/menembus gerbang | TEGUH (draf agent, menunggu tinjauan TEGUH/APIP) |
 
 | Peran | Nama | Status | Tanggal |
 |---|---|---|---|

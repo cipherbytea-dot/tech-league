@@ -255,3 +255,126 @@ export interface StartRunResponse {
   status: RunStatus;
   created_at: string;
 }
+
+export type Severity = "penggugur" | "catatan";
+
+export type Confidence = "pasti" | "perkiraan" | "model";
+
+export type FindingStatus =
+  | "open"
+  | "accepted"
+  | "edited"
+  | "rejected"
+  | "fixed";
+
+export interface DraftLocator {
+  section: number;
+  paragraph: number;
+  char: number;
+}
+
+export interface FindingEvidence {
+  guide_page: number | null;
+  draft_page: number | null;
+  draft_locator: DraftLocator | null;
+  excerpt?: string | null;
+}
+
+export interface FindingProposal {
+  action: string;
+  params: Record<string, unknown>;
+}
+
+export interface Finding {
+  id: string;
+  code: string;
+  title: string;
+  description: string;
+  severity: Severity;
+  confidence: Confidence;
+  evidence: FindingEvidence;
+  status: FindingStatus;
+  proposal: FindingProposal | null;
+}
+
+export type ReferenceStatus = "verified" | "review" | "problem";
+
+export type VerificationSource = "crossref" | "openalex" | "doaj";
+
+export interface MetadataMatch {
+  title: number;
+  authors: number;
+  journal: number;
+  year_match: boolean;
+}
+
+export interface Reference {
+  id: string;
+  raw_text: string;
+  doi: string | null;
+  title: string | null;
+  authors: string | null;
+  year: number | null;
+  journal: string | null;
+  status: ReferenceStatus;
+  verified_via: VerificationSource | null;
+  metadata_match: MetadataMatch | null;
+  retraction_note: string | null;
+  checked_at: string | null;
+}
+
+export interface ReferenceCounts {
+  verified: number;
+  review: number;
+  problem: number;
+  total: number;
+}
+
+export interface VerificationAttempt {
+  source: VerificationSource;
+  query: string | null;
+  found: boolean;
+  http_status: number | null;
+  latency_ms: number | null;
+  error_code: string | null;
+  created_at: string;
+}
+
+export interface ReverifyReferenceResponse {
+  reference_id: string;
+  job_status: string;
+}
+
+export interface ApprovalFinding {
+  finding_id: string;
+  title: string;
+  severity: Severity;
+  suggested_action: string;
+}
+
+export interface RevisionPreview {
+  finding_id: string;
+  element: string;
+  before: string | null;
+  after: string | null;
+}
+
+export interface Gate2Package {
+  filename: string;
+  size_bytes: number;
+  sha256: string;
+}
+
+export interface Gate2ApprovalState {
+  authorized: boolean;
+  required_role: string;
+  package: Gate2Package | null;
+}
+
+export interface RunApprovals {
+  run_id: string;
+  pending_gate: 1 | 2 | null;
+  findings: ApprovalFinding[];
+  revisions_preview: RevisionPreview[];
+  gate2: Gate2ApprovalState | null;
+}
