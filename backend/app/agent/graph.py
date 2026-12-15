@@ -162,10 +162,28 @@ def build_agent_graph(session_factory: Any, *, checkpointer: Any = None) -> Any:
             )
         return {"revision_allowed": True}
 
-    async def gate2_authorize(state: GateGraphState) -> GateGraphState:
-        """Jeda LangGraph Gerbang 2; endpoint 4.3 yang melanjutkan."""
+    async def _gate2_authorized(run_id: UUID) -> bool:
         async with session_factory() as session:
-            run = await session.get(Run, _uuid(state["run_id"]))
+            count = await session.scalar(
+                sa.select(sa.func.count())
+                .select_from(Approval)
+                .where(
+                    Approval.run_id == run_id,
+                    Approval.gate == GATE2,
+                    Approval.decision == ApprovalDecision.AUTHORIZE,
+                )
+            )
+        return int(count or 0) > 0
+
+    async def gate2_authorize(state: GateGraphState) -> GateGraphState:
+        """Jeda LangGraph Gerbang 2; endpoint 4.3 yang melanjutkan.
+
+        Resume tanpa baris ``authorize`` memunculkan jeda lagi, sehingga
+        pengiriman ulang Gerbang 1 tidak dapat melewati Gerbang 2.
+        """
+        run_id = _uuid(state["run_id"])
+        async with session_factory() as session:
+            run = await session.get(Run, run_id)
             if run is not None and run.status == RunStatus.RUNNING:
                 run.status = RunStatus.AWAITING_GATE2
                 await record_event(
@@ -183,7 +201,8 @@ def build_agent_graph(session_factory: Any, *, checkpointer: Any = None) -> Any:
                     payload={"status": RunStatus.AWAITING_GATE2.value},
                 )
                 await session.commit()
-        interrupt({"gate": GATE2, "run_id": state["run_id"]})
+        while not await _gate2_authorized(run_id):
+            interrupt({"gate": GATE2, "run_id": state["run_id"]})
         return {}
 
     def route_after_load(state: GateGraphState) -> str:
@@ -215,13 +234,26 @@ def graph_config(run_id: str | UUID) -> dict[str, Any]:
     return {"configurable": {"thread_id": str(run_id)}}
 
 
-async def resume_gate1(graph: Any, run_id: str | UUID) -> dict[str, Any]:
-    """Lanjutkan graf setelah keputusan tersimpan; mulai baru bila belum ada jeda."""
+async def resume_gate1(
+    graph: Any,
+    run_id: str | UUID,
+    *,
+    run_status: str | None = None,
+) -> dict[str, Any] | None:
+    """Lanjutkan graf sesuai keadaan: jeda Gerbang 1 atau mulai baru.
+
+    Endpoint Gerbang 1 tidak boleh melanjutkan jeda Gerbang 2. Bila run sudah
+    ``awaiting_gate2`` dan tidak ada jeda ``gate1_review``, graf dibiarkan
+    menunggu otorisasi peninjau (subfase 4.3).
+    """
     config = graph_config(run_id)
     snapshot = await graph.aget_state(config)
-    if snapshot is not None and snapshot.next:
+    pending = tuple(snapshot.next) if snapshot is not None else ()
+    if "gate1_review" in pending:
         return await graph.ainvoke(Command(resume={"run_id": str(run_id)}), config)
-    return await graph.ainvoke({"run_id": str(run_id)}, config)
+    if run_status is None or run_status == RunStatus.RUNNING.value:
+        return await graph.ainvoke({"run_id": str(run_id)}, config)
+    return None
 
 
 __all__ = [

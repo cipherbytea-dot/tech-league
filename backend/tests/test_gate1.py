@@ -579,3 +579,47 @@ async def test_kunci_kedaluwarsa_boleh_dipakai_lagi(app: Any) -> None:
         replay = await recall(session, "kunci-kedaluwarsa-01", "gate1:baru", "hash-baru")
 
     assert replay == {"status": 202, "body": {"run_id": "baru", "status": "running"}}
+
+
+@pytest.mark.asyncio
+async def test_kiriman_ulang_gerbang_1_tidak_melewati_gerbang_2(
+    app: Any, client: AsyncClient
+) -> None:
+    ids = await prepare_gate1(app)
+    decisions = decisions_for(ids)
+
+    first = await post_gate1(client, app, ids["run_id"], decisions, key="kunci-pertama-001")
+    second = await post_gate1(client, app, ids["run_id"], decisions, key="kunci-kedua-0002")
+
+    assert first.json()["status"] == "awaiting_gate2"
+    assert second.status_code == 202
+    snapshot = await app.state.agent_graph.aget_state(graph_config(ids["run_id"]))
+    assert snapshot.next
+    async with app.state.session_factory() as session:
+        gate2 = int(
+            await session.scalar(
+                sa.select(sa.func.count())
+                .select_from(Approval)
+                .where(Approval.run_id == ids["run_id"], Approval.gate == 2)
+            )
+            or 0
+        )
+    assert gate2 == 0
+
+
+@pytest.mark.asyncio
+async def test_keputusan_melanjutkan_graf_dari_jeda_gerbang_1(
+    app: Any, client: AsyncClient
+) -> None:
+    ids = await prepare_gate1(app)
+    graph = build_agent_graph(app.state.session_factory)
+    app.state.agent_graph = graph
+    await graph.ainvoke({"run_id": str(ids["run_id"])}, graph_config(ids["run_id"]))
+    paused = await graph.aget_state(graph_config(ids["run_id"]))
+    assert "gate1_review" in paused.next
+
+    response = await post_gate1(client, app, ids["run_id"], decisions_for(ids))
+
+    assert response.json()["status"] == "awaiting_gate2"
+    resumed = await graph.aget_state(graph_config(ids["run_id"]))
+    assert resumed.next == ("gate2_authorize",)

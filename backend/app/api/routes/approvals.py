@@ -106,14 +106,14 @@ async def submit_gate1(
     for event in result.events:
         broker.publish(run_id, event)
 
-    status = await _resume_agent(request, run_id)
+    status = await _resume_agent(request, run_id, result.status)
     response_body = {"run_id": str(run_id), "status": status}
     remember(session, key, scope, fingerprint, 202, response_body)
     await session.commit()
     return JSONResponse(status_code=202, content=response_body)
 
 
-async def _resume_agent(request: Request, run_id: uuid.UUID) -> str:
+async def _resume_agent(request: Request, run_id: uuid.UUID, decided_status: str) -> str:
     """Lanjutkan graf setelah commit dan kembalikan status run yang sebenarnya.
 
     Keputusan manusia sudah tersimpan permanen. Bila graf gagal dilanjutkan,
@@ -124,7 +124,7 @@ async def _resume_agent(request: Request, run_id: uuid.UUID) -> str:
     graph = getattr(request.app.state, "agent_graph", None)
     if graph is not None:
         try:
-            await resume_gate1(graph, run_id)
+            await resume_gate1(graph, run_id, run_status=decided_status)
         except Exception:  # noqa: BLE001 - kegagalan agen tidak boleh membatalkan gerbang
             logger.exception("resume graf Gerbang 1 gagal untuk run %s", run_id)
             await _hold_gate(request, run_id)
