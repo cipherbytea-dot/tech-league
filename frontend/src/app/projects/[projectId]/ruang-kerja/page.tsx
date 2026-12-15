@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { WorkspaceView } from "@/components/workspace/WorkspaceView";
+import { parseWorkspaceParams } from "@/lib/workspace/params";
 
 export const metadata: Metadata = {
   title: "Ruang Kerja",
@@ -8,7 +9,12 @@ export const metadata: Metadata = {
 
 interface WorkspacePageProps {
   params: Promise<{ projectId: string }>;
-  searchParams: Promise<{ run?: string }>;
+  searchParams: Promise<{
+    run?: string;
+    tab?: string | string[];
+    skenario?: string | string[];
+    demo?: string | string[];
+  }>;
 }
 
 export default async function WorkspacePage({
@@ -16,8 +22,17 @@ export default async function WorkspacePage({
   searchParams,
 }: WorkspacePageProps) {
   const { projectId } = await params;
-  const { run } = await searchParams;
+  const { run, ...query } = await searchParams;
   const demo = process.env.NEXT_PUBLIC_TRACKING_DEMO === "1";
+  const { scenario, tab } = parseWorkspaceParams(query);
 
-  return <WorkspaceView demo={demo} projectId={projectId} runId={run ?? null} />;
+  return (
+    <WorkspaceView
+      demo={demo}
+      initialTab={tab}
+      projectId={projectId}
+      runId={typeof run === "string" ? run : null}
+      scenario={scenario}
+    />
+  );
 }
