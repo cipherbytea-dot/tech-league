@@ -278,6 +278,7 @@ Diperbarui agent setiap kali push menyentuh sebuah fase. Prosedur push dan check
 | Fase 4 (Gerbang 2, 4.3) | `feat/gerbang-2-pengiriman-4-3` (PR #26) | `e9cb6d6` (merge `5b552dd`) | 15 Des 2026 | ✅ tersinkron (PR #26 merge) | APIP: tinjauan migrasi `0005_gerbang2`; TEGUH: layar gerbang 2 belum memakai endpoint `POST /runs/{id}/send` (hanya kirim ulang) |
 | Fase 4 (memori antarversi, 4.4) | `feat/memori-antarversi-4-4` (PR #27) | `c989993` | 15 Des 2026 | 🔄 tersinkron, menunggu tinjauan APIP | TEGUH: kontrak 1.0.12 aditif — `GET /projects/{id}/runs` kini memuat `finding_codes` dan `fixed_codes` untuk layar Riwayat 3.7 |
 | Fase 4 (pemantauan pascapengajuan, 4.5) | `feat/pemantauan-pascapengajuan-4-5` (PR #28) | `fefaf3e` | 15 Des 2026 | 🔄 tersinkron, menunggu tinjauan APIP | APIP: tinjauan migrasi `0006_monitoring` dan penjadwal; TEGUH: kontrak 1.0.13 aditif — endpoint `GET /projects/{id}/monitoring`, `run-now`, `acknowledge`, `POST /references/{id}/reverify`, dan proyek berpindah `submitted` setelah kirim |
+| Fase 3 (pelacak tenggat, 3.5) | `feat/pelacak-tenggat-3-5` | `17be66d` | 15 Des 2026 | 🔄 tersinkron, menunggu tinjauan TEGUH | TEGUH: kontrak 1.0.14 aditif (`deadline_state` pada proyek dan daftar; endpoint `GET /projects/{id}/readiness`); beri tahu frontend pada hari yang sama |
 
 ---
 
