@@ -19,6 +19,7 @@ from app.api.errors import install_error_handlers
 from app.api.routes import (
     approvals,
     auth,
+    documents,
     gate2,
     meta,
     monitoring,
@@ -139,6 +140,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         approvals.router,
         auth.router,
         projects.router,
+        documents.router,
         references.router,
         monitoring.router,
         runs.router,

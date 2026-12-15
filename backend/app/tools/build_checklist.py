@@ -31,6 +31,7 @@ from app.services.rulesets import (
     ruleset_payload,
     store_ruleset,
 )
+from app.services.storage import resolve_storage_path
 from app.tools.envelope import (
     DOCUMENT_NOT_FOUND,
     INTERNAL,
@@ -46,8 +47,8 @@ DocumentResolver = Callable[[Document], Path]
 
 
 def _default_resolver(document: Document) -> Path:
-    """Sementara penyimpanan 2.8 belum ada, ``storage_key`` adalah jalur lokal."""
-    return Path(document.storage_key)
+    """Petakan ``storage_key`` relatif ke penyimpanan lokal; jalur absolut dipakai apa adanya."""
+    return resolve_storage_path(document.storage_key)
 
 
 def _required_text(payload: dict[str, Any], key: str, maximum: int) -> str:

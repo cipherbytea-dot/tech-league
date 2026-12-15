@@ -13,7 +13,7 @@ from typing import Any
 import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import Project, Run, User
+from app.db.models import Document, Project, Run, User
 from app.services.reference_store import ReferenceCounts, counts_for_project, summary_payload
 
 WIB = timezone(timedelta(hours=7), name="WIB")
@@ -98,13 +98,41 @@ async def latest_run(session: AsyncSession, project_id: Any) -> Run | None:
     )
 
 
+def document_summary(document: Document) -> dict[str, Any]:
+    """Ringkasan dokumen untuk ``GET /projects/{id}`` dan daftar dokumen."""
+    return {
+        "id": str(document.id),
+        "kind": document.kind.value,
+        "version_label": document.version_label,
+        "original_filename": document.original_filename,
+        "size_bytes": document.size_bytes,
+        "page_count": document.page_count,
+        "note": document.note,
+        "created_at": to_iso_z(document.created_at),
+    }
+
+
+async def list_project_documents(
+    session: AsyncSession,
+    project_id: Any,
+) -> list[Document]:
+    """Semua dokumen proyek, terbaru lebih dulu."""
+    return list(
+        await session.scalars(
+            sa.select(Document)
+            .where(Document.project_id == project_id)
+            .order_by(Document.created_at.desc(), Document.id.desc())
+        )
+    )
+
+
 async def build_project_payload(
     session: AsyncSession,
     project: Project,
     *,
     now: datetime | None = None,
 ) -> dict[str, Any]:
-    """Bentuk ``ProjectDetail``; daftar dokumen menyusul di subfase unggah."""
+    """Bentuk ``ProjectDetail`` termasuk ringkasan dokumen proyek."""
     current = now or datetime.now(UTC)
     run = await latest_run(session, project.id)
 
@@ -118,12 +146,13 @@ async def build_project_payload(
     counts = await counts_for_project(session, project.id)
     payload["reference_summary"] = summary_payload(counts)
     payload["retracted_count"] = counts.problem
+    documents = await list_project_documents(session, project.id)
     payload.update(
         {
             "reviewer": reviewer,
             "data_consent_at": to_iso_z(project.data_consent_at),
             "retention_expires_at": to_iso_z(project.retention_expires_at),
-            "documents": [],
+            "documents": [document_summary(item) for item in documents],
         }
     )
     return payload

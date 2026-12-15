@@ -1,7 +1,7 @@
 # LISENSI_DEPENDENSI.md — Telisik
 
-Inventaris lisensi dependensi langsung. Diperbarui 13 Des 2026 untuk subfase 2.1,
-2.4, 2.5, dan 2.6. Semua lisensi dicek dari medan `license`/`License-Expression`
+Inventaris lisensi dependensi langsung. Diperbarui 15 Des 2026 untuk subfase 2.1,
+2.4, 2.5, 2.6, dan 2.8. Semua lisensi dicek dari medan `license`/`License-Expression`
 paket setelah pemasangan; tidak ada lisensi yang ditebak.
 
 ## Frontend
@@ -86,6 +86,7 @@ paket setelah pemasangan; tidak ada lisensi yang ditebak.
 | `python-dotenv` | 1.2.4 | BSD-3-Clause | Membaca `backend/.env` |
 | `pydantic` | 2.14.4 | MIT | Validasi payload API |
 | `pydantic-core` | 2.50.5 | MIT | Inti validasi pydantic (transitif) |
+| `python-multipart` | 0.0.34 | Apache-2.0 | Parser multipart unggah dokumen |
 | `mako` | 1.4.3 | MIT | Templat migrasi Alembic (transitif) |
 | `markupsafe` | 3.0.4 | BSD-3-Clause | Dependensi Mako (transitif) |
 | `click` | 8.5.1 | BSD-3-Clause | Antarmuka perintah Alembic/uvicorn (transitif) |

@@ -9,6 +9,7 @@ from fastapi import APIRouter, Query
 
 from app.api.deps import CurrentUser, SessionDep
 from app.db.models import Rule, Ruleset, RulesetStatus
+from app.services.run_view import deadline_label, to_iso_z
 
 router = APIRouter(prefix="/rulesets", tags=["rulesets"])
 
@@ -66,6 +67,10 @@ async def list_rulesets(
                 "year": ruleset.year,
                 "version": ruleset.version,
                 "rule_count": int(count or 0),
+                "deadline_at": to_iso_z(ruleset.deadline_at),
+                "deadline_label": (
+                    deadline_label(ruleset.deadline_at) if ruleset.deadline_at else None
+                ),
             }
             for ruleset, count in rows
         ],
