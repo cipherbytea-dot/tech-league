@@ -71,7 +71,7 @@ Distribusi: **24 subfase dikerjakan AI agent · 3 campuran (1.1, 4.6, 4.7) · 8 
 | 1.4 | Setup repositori GitHub | L | Remote terpasang, push pertama `main` oleh pengguna, riwayat publik tanpa rahasia; proteksi cabang `main` bersifat opsional-disarankan (`AGENTS.md` §6 butir 5) | Pengguna + APIP | Manusia | ✅ |
 | 1.5 | Data dummy minimal | B | `fixtures/` berisi 1 panduan fiktif, 1 draf DOCX fiktif, rekaman respons Crossref/OpenAlex/DOAJ; `make seed` berjalan | APIP | AI agent | ✅ |
 | 1.6 | Uji coba sumber metadata | B | Panggilan Crossref dan OpenAlex berhasil diuji; batas laju dan medan penarikan `updated-by`/`update-to` terdokumentasi | APIP | AI agent | ✅ |
-| 1.7 | Wawancara & persetujuan responden | L | Persetujuan responden terdokumentasi; identitas dianonimkan; responden boleh berhenti kapan saja | TEGUH | Manusia | ⬜ |
+| 1.7 | Wawancara & persetujuan responden | L | Persetujuan responden terdokumentasi; identitas dianonimkan; responden boleh berhenti kapan saja | TEGUH | Manusia | ✅ |
 
 ### Fase 2 — Mesin Pemeriksaan + Tiga Layar Awal (Minggu 2, 14–20 Des 2026) · Status: 🔄
 
