@@ -15,6 +15,7 @@ from app.api.errors import ApiError
 from app.db.models import Project, ProjectStatus, Role, Run
 from app.services.reference_store import counts_by_project
 from app.services.run_view import build_project_payload, project_summary
+from app.services.version_memory import build_timeline
 
 router = APIRouter(prefix="/projects", tags=["projects"])
 
@@ -119,3 +120,24 @@ async def get_project(
         raise ApiError(404, "NOT_FOUND", "Proyek tidak ditemukan.")
     ensure_project_access(project, user)
     return await build_project_payload(session, project, now=datetime.now(UTC))
+
+
+@router.get("/{project_id}/runs")
+async def list_project_runs(
+    project_id: uuid.UUID,
+    session: SessionDep,
+    user: CurrentUser,
+    limit: int = Query(DEFAULT_LIMIT, ge=1, le=MAX_LIMIT),
+    offset: int = Query(0, ge=0),
+) -> dict[str, Any]:
+    """Linimasa versi proyek beserta kode temuan yang sudah hilang.
+
+    Progres dihitung dari ``findings.code``: kode yang sama dianggap isu yang
+    sama (kontrak §5.11). Urutan ``created_at`` menurun, versi terbaru dulu.
+    """
+    project = await session.get(Project, project_id)
+    if project is None:
+        raise ApiError(404, "NOT_FOUND", "Proyek tidak ditemukan.")
+    ensure_project_access(project, user)
+    items, total = await build_timeline(session, project.id, limit=limit, offset=offset)
+    return {"items": items, "total": total, "limit": limit, "offset": offset}

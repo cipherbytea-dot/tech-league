@@ -4,11 +4,11 @@ Kontrak teknis antara backend, agen, dan frontend: skema basis data, kontrak ant
 
 | Atribut | Nilai |
 |---|---|
-| Versi kontrak | 1.0.11 |
-| Tanggal | 14 Desember 2026 |
-| Subfase PLAN | 1.2–1.3, 2.1–2.5, 2.7–2.8, 3.1 (Fase 1–3) |
+| Versi kontrak | 1.0.12 |
+| Tanggal | 15 Desember 2026 |
+| Subfase PLAN | 1.2–1.3, 2.1–2.5, 2.7–2.8, 3.1, 4.4 (Fase 1–4) |
 | Pemilik | APIP (backend/agen) + TEGUH (frontend), sesuai `PLAN.md` §2 |
-| Status | ✅ Disetujui APIP dan TEGUH (1.0.0); 1.0.1–1.0.5 berisi perbaikan non-breaking. 1.0.6–1.0.11 menambah rincian pustaka aturan 2.3, pemeriksaan sitasi/angka 2.4–2.5, medan daftar proyek 2.7, rantai verifikasi referensi 3.1, serta medan pembuatan proyek 2.8; 1.0.11 disetujui frontend dan menunggu tinjauan APIP |
+| Status | ✅ Disetujui APIP dan TEGUH (1.0.0); 1.0.1–1.0.5 berisi perbaikan non-breaking. 1.0.6–1.0.12 menambah rincian pustaka aturan 2.3, pemeriksaan sitasi/angka 2.4–2.5, medan daftar proyek 2.7, rantai verifikasi referensi 3.1, medan pembuatan proyek 2.8, serta linimasa dan memori antarversi 4.4; 1.0.11 disetujui frontend dan menunggu tinjauan APIP |
 | Sumber aturan | `AGENTS.md`, `PLAN.md`, `PONDASI_PROYEK.md`, `DESIGN.md` |
 
 **Sifat dokumen.** Dokumen ini normatif untuk penamaan, enum, bentuk payload, dan semantik. Detail implementasi internal (struktur kelas, ORM, antrean) tidak mengikat. Selama `docs/KONTRAK_API.md` belum berubah, frontend dan backend wajib mengikuti dokumen ini.
@@ -1192,18 +1192,27 @@ Status revisi: `draft` saat ditulis, `approved` setelah Gerbang 2 `authorize`, `
 
 #### `GET /projects/{project_id}/runs`
 
-Daftar run untuk linimasa versi.
+Daftar run untuk linimasa versi. Pemilik proyek atau peninjau yang ditugaskan. Urut `created_at` menurun: versi terbaru lebih dulu. Paginasi `limit` dan `offset` seperti §1.5.
 
 ```json
 {
   "items": [
-    { "id": "…", "status": "completed", "created_at": "…", "penggugur_open": 1, "catatan_open": 2, "readiness_score": 70, "revision_id": "…" }
+    { "id": "…", "status": "completed", "created_at": "…", "penggugur_open": 1, "catatan_open": 2, "readiness_score": 70, "revision_id": "…", "finding_codes": ["MARGIN_KIRI_MIN"], "fixed_codes": ["SPASI_BARIS", "SITASI_TANPA_RUJUKAN"] }
   ],
   "total": 1, "limit": 20, "offset": 0
 }
 ```
 
 Progres antarversi dihitung dari `findings.code`: kode yang sama dianggap isu yang sama. Frontend menampilkan jumlah temuan per run dan kode yang sudah hilang.
+
+Medan aditif (versi 1.0.12, tidak memutus konsumen lama):
+
+| Medan | Tipe | Arti |
+|---|---|---|
+| `finding_codes` | array string | Kode temuan yang muncul pada run itu, terurut. |
+| `fixed_codes` | array string | Kode dari run sebelumnya yang tidak muncul lagi di run ini; "kode yang sudah hilang". Run pertama selalu kosong. |
+
+**Pencatatan memori antarversi.** Saat triase run baru menyimpan skor kesiapan (subfase 3.4), temuan run sebelumnya yang kodenya tidak muncul lagi di run baru diubah statusnya menjadi `fixed` dalam transaksi yang sama (kontrak §5.9). Dengan begitu `GET /runs/{id}/findings?status=fixed` dan `fixed_codes` pada linimasa membaca fakta yang sama. Pemanggilan ulang bersifat idempoten: temuan yang sudah `fixed` tidak diubah lagi.
 
 #### `GET /projects/{project_id}/artifacts`
 
@@ -2188,6 +2197,7 @@ GET  /revisions/{id}/diff              → changes
 | 1.0.9 | 14 Des 2026 | Daftar proyek 2.7: medan aditif opsional `document_badge`, `finding_summary`, `reference_summary`, `retracted_count`; frontend memakai nilai fallback "Belum diperiksa" bila kosong | APIP (draf agent, menunggu tinjauan) |
 | 1.0.10 | 14 Des 2026 | Rantai verifikasi referensi 3.1: kolom `raw_hash` dan kunci dedupe, urutan Crossref → OpenAlex → DOAJ, aturan berhenti/ lanjut, skor `authors`, kueri DOAJ, status `problem` untuk artikel ditarik, penyimpanan percobaan, ringkasan referensi terisi pada daftar proyek; `POST /references/{id}/reverify` ditunda ke 4.5 | APIP (draf agent, menunggu tinjauan) |
 | 1.0.11 | 14 Des 2026 | Buat Proyek 2.8: enum `citation_style` dan kolom `projects.citation_style`, medan `citation_style` pada `POST`/`PATCH /projects`; kolom `rulesets.deadline_at` serta medan `deadline_at`/`deadline_label` pada `GET /rulesets`; panduan opsional pada `POST /runs` bila ruleset aktif cocok; alur satu tombol dan pemakaian ulang proyek saat unggahan gagal | TEGUH (draf agent, disetujui frontend; menunggu tinjauan APIP) |
+| 1.0.12 | 15 Des 2026 | Memori antarversi 4.4: `GET /projects/{id}/runs` dengan medan aditif `finding_codes` dan `fixed_codes`, urutan terbaru lebih dulu, paginasi; pencatatan temuan `fixed` saat triase run baru menghitung skor; penjelasan memori oleh `findings.code` | APIP (draf agent) |
 
 | Peran | Nama | Status | Tanggal |
 |---|---|---|---|
