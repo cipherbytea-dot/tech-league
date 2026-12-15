@@ -1131,6 +1131,8 @@ Pemilik. Wajib `Idempotency-Key`. Semua temuan berstatus `open` harus diputuskan
 
 `revisions_preview[].element` memakai nama unsur yang sama dengan `write_revision` (`margin_kiri`, `margin_kanan`, `margin_atas`, `margin_bawah`, `jenis_huruf`, `ukuran_huruf`, `spasi_baris`, `gaya_sitasi`). `before` diisi potongan bukti sampai 300 karakter (dipotong 120 karakter untuk tampilan) karena nilai terukur tersimpan pada `revisions.diff` setelah subfase 4.1. `gate2.package` tetap `null` sampai subfase 4.3 membangun paket dan mengikat hash-nya.
 
+Endpoint Gerbang 1 tidak pernah melanjutkan jeda Gerbang 2: kiriman ulang keputusan saat run sudah `awaiting_gate2` hanya mengembalikan `202` dengan status yang sama. Node `gate2_authorize` memunculkan jeda lagi bila dilanjutkan tanpa baris `approvals` berisi `authorize`, sehingga tidak ada jalur yang melewati Gerbang 2 tanpa otorisasi peninjau.
+
 #### `POST /runs/{run_id}/gate2`
 
 Hanya peninjau yang ditugaskan (`reviewer_id`). Wajib `Idempotency-Key`.
