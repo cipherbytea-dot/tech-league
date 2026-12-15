@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -12,8 +13,9 @@ import sqlalchemy as sa
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.agent.graph import build_agent_graph
 from app.api.errors import install_error_handlers
-from app.api.routes import auth, meta, projects, references, rulesets, runs
+from app.api.routes import approvals, auth, meta, projects, references, rulesets, runs
 from app.config import Settings, load_settings
 from app.db.session import (
     build_engine,
@@ -25,6 +27,10 @@ from app.services.run_events import RunEventBroker
 
 API_PREFIX = "/api/v1"
 RATE_LIMIT_WINDOW_SECONDS = 60.0
+
+# Jejak LangSmith dimatikan paksa: state graf memuat judul temuan dan tidak boleh
+# keluar ke layanan pihak ketiga (AGENTS.md §5).
+os.environ["LANGSMITH_TRACING"] = "false"
 
 
 def _prepare_sqlite_directory(database_url: str) -> None:
@@ -63,13 +69,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.session_factory = session_factory
     app.state.broker = broker
     app.state.login_limiter = login_limiter
+    app.state.agent_graph = build_agent_graph(session_factory)
 
     app.add_middleware(
         CORSMiddleware,
         allow_origins=list(resolved.cors_origins),
         allow_credentials=False,
         allow_methods=["*"],
-        allow_headers=["Authorization", "Content-Type", "Last-Event-ID", "X-Request-ID"],
+        allow_headers=[
+            "Authorization",
+            "Content-Type",
+            "Idempotency-Key",
+            "Last-Event-ID",
+            "X-Request-ID",
+        ],
         expose_headers=["X-Request-ID"],
     )
 
@@ -93,6 +106,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         }
 
     for router in (
+        approvals.router,
         auth.router,
         projects.router,
         references.router,

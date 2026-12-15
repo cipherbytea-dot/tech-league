@@ -116,13 +116,15 @@ Distribusi: **24 subfase dikerjakan AI agent · 3 campuran (1.1, 4.6, 4.7) · 8 
 | No | Subfase | Jalur | Kriteria selesai | Pemilik | Pengerja | Status |
 |---|---|---|---|---|---|---|
 | 4.1 | Perbaikan tereksekusi & tampilan diff | B+F | `write_revision` menulis berkas versi baru tanpa menimpa asli (APIP); komponen diff v(n)→v(n+1) di layar (TEGUH, terhubung layar 3.6) | APIP + TEGUH | AI agent | ⬜ |
-| 4.2 | Gerbang 1 | B | Pengusul menerima/menolak/menyunting per temuan; node dilarang menulis permanen sebelum `approvals` terisi (jeda LangGraph) | APIP | AI agent | ⬜ |
+| 4.2 | Gerbang 1 | B | Pengusul menerima/menolak/menyunting per temuan; node dilarang menulis permanen sebelum `approvals` terisi (jeda LangGraph) | APIP | AI agent | ✅ |
 | 4.3 | Gerbang 2 & pengiriman | B | Peninjau mengotorisasi; `send_package` mengirim ke kotak uji milik tim hanya setelah otorisasi | APIP | AI agent | ⬜ |
 | 4.4 | Memori antarversi | B | Unggah v1→v3: jumlah temuan menurun dan tercatat (terhubung subfase 3.4) | APIP | AI agent | ⬜ |
 | 4.5 | Pemantauan pascapengajuan | B | Penjadwal memanggil ulang `query_crossref`; peringatan tampil bila artikel kemudian ditarik | APIP | AI agent | ⬜ |
 | 4.6 | Deployment | L | Vercel (frontend) + Railway (backend) hidup; rute pratinjau baca-saja tanpa login untuk QR poster | TEGUH | AI + manusia | ⬜ |
 | 4.7 | Pengujian menyeluruh | L | `make check` hijau; uji asap manual dari perangkat dan jaringan lain; perilaku gerbang tanpa persetujuan tertutup uji | Semua | AI + manusia | ⬜ |
 | 4.8 | Proposal, poster, video | L | Video 90 d–3 mnt 720p satu take dengan alur wajib Bagian 12; proposal dan poster final | Anggota 3 & 4 | Manusia | ⬜ |
+
+> 4.2: `GET /runs/{id}/approvals` dan `POST /runs/{id}/gate1` hidup dengan jeda LangGraph (`interrupt` di node `gate1_review`). Uji `backend/tests/test_gate1.py` (27 uji) membuktikan graf berhenti tanpa satu baris `approvals` pun, node `execute_revisions` menolak revisi tanpa keputusan sah, keputusan melanjutkan graf dari jeda, jalur tanpa temuan melewati gerbang dengan audit `gate1_skipped_no_findings`, kegagalan resume mengembalikan status ke `awaiting_gate1`, kiriman ulang tidak melewati Gerbang 2, dan seluruh keputusan `open` wajib lengkap sebelum status berubah. `make seed-demo` kini mengisi 8 temuan demo (3 penggugur, 5 catatan) agar layar 3.6 punya data nyata. `execute_revisions` masih berupa penjaga invarian; penulisan berkas versi baru adalah isi subfase 4.1. Tidak ada perubahan bentuk respons kontrak; yang dicatat hanya perilaku implementasi di `docs/KONTRAK_API.md` §5.9 dan §7.5.
 
 ### Fase 5 — Finalisasi (Minggu 5, 4–6 Jan 2027) · Status: ⬜
 
@@ -196,6 +198,8 @@ Tingkat prioritas (sumber: `PONDASI_PROYEK.md` §Rencana Pengerjaan):
 | 14 Des 2026 | Frontend 2.8 selesai dan diuji tanpa jaringan: `/projects/new` mengikuti render 12/28, satu tombol menjalankan `POST /projects` → consent → unggah panduan (opsional) → draf `v1` → `POST /runs`; proyek yang sudah dibuat dipakai ulang bila unggahan gagal; kontrak 1.0.11 (aditif) menambah `citation_style`, `rulesets.deadline_at`/`deadline_label`, dan panduan opsional saat ruleset aktif | Kriteria selesai 2.8 pada sisi frontend. Backend `POST /projects`, `/consent`, `/documents`, `/runs` belum ada, jadi status 🔄 dan proyek tidak dibuat ganda saat percobaan ulang. Tenggat tidak dikarang: tanpa `rulesets.deadline_at` tombol diblokir dan pengguna diarahkan melengkapi pustaka aturan. Klaim "tidak dipakai melatih model AI" tidak diulang pada formulir karena hanya benar pada `LLM_DATA_POLICY=no_training` (penyedia saat ini `synthetic_only`); footer bersama tidak diubah pada subfase ini |
 | 14 Des 2026 | Fase 3.3 selesai: deteksi penarikan `updated-by` dan `update-to` Crossref, `is_retracted` OpenAlex; label "Ditarik oleh penerbit" merah; retraction_note dari penerbit; uji Crossref update-to, OpenAlex retraction, 23 kasus referensi (20 benchmark + 2 penarikan + 1 mismatch DOAJ) | Kriteria selesai 3.3. Parser Crossref sudah baca kedua medan; rantai propagasi `problem` status + note; frontend label pakai `STATUS_LABELS.PROBLEM` = "Ditarik oleh penerbit"; fixture tambahan `ref-22` (update-to) dan `ref-23` (OpenAlex retraction); `make check` hijau. |
 | 14 Des 2026 | Fase 3.4 selesai: node `triage_and_score` memisahkan penggugur/catatan, hitung readiness_score (100 - 20*penggugur - 5*catatan), update `runs` table; state types `AgentState`, `FindingDraft`; uji deterministik 7 test (count, clamp, persist via API) | Kriteria selesai 3.4. Rumus §9.1 terimplementasi; node update `plan` step status; `persist_triage_scores` update DB via session_factory; `make check` hijau. |
+| 15 Des 2026 | Fase 4.2 selesai: tabel `findings`, `approvals`, `audit_log`, dan `idempotency_keys` (migrasi `0004_gerbang1`); graf LangGraph `gate1_review` memakai `interrupt()` dan node `execute_revisions` menolak revisi tanpa keputusan sah; validasi `edited_payload` per §6.11; endpoint `GET /runs/{id}/approvals` dan `POST /runs/{id}/gate1`; 21 uji deterministik | Kriteria selesai 4.2. Keputusan manusia ditulis dalam satu transaksi bersama status run, sedangkan graf hanya membaca status domain sehingga proses baru tetap dapat melanjutkan. `edited_payload` dinormalkan agar `write_revision` menerima bentuk baku. `idempotency_keys` adalah tabel internal di luar 17 tabel kontrak |
+| 15 Des 2026 | Checkpointer graf untuk 4.2 memakai `InMemorySaver` dalam proses; `langgraph-checkpoint-postgres` dipasang pada subfase 4.6 sebelum demo | Keputusan manusia dan status run tersimpan di tabel domain, jadi jeda tetap dapat dilanjutkan setelah proses mati tanpa bergantung pada tabel internal checkpointer. Saver PostgreSQL menuntut DSN Supabase nyata yang belum tersedia di mesin pengembangan; memasangnya sekarang berarti memberi kredensial lebih awal |
 
 ### 4.1 Ketentuan Data Penyedia Model AI (Fase 1.3)
 
@@ -258,6 +262,7 @@ Diperbarui agent setiap kali push menyentuh sebuah fase. Prosedur push dan check
 | Fase 3 (status penarikan, 3.3) | `feat/status-penarikan-3-3` (PR #21) | `bf04675` | 14 Des 2026 | 🔄 tersinkron, menunggu tinjauan APIP | — |
 | Fase 3 (triase skor, 3.4) | `feat/triase-skor-3-4` (PR #23) | `3c38810` | 14 Des 2026 | 🔄 tersinkron, menunggu tinjauan APIP | — |
 | Fase 4 (perbaikan + deployment) | — | — | — | ⬜ | — |
+| Fase 4 (Gerbang 1, 4.2) | `feat/gerbang-1-4-2` (PR #24) | `8680451` | 15 Des 2026 | 🔄 tersinkron, menunggu tinjauan APIP | APIP: tinjauan gerbang dan migrasi `0004_gerbang1`; TEGUH: pakai 8 temuan demo (`make seed-demo`) di layar 3.6; saver PostgreSQL menunggu DSN Supabase pada 4.6 |
 
 ---
 
