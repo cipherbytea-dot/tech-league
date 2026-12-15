@@ -111,6 +111,18 @@ class ApprovalTarget(StrEnum):
     PACKAGE = "package"
 
 
+class RevisionStatus(StrEnum):
+    DRAFT = "draft"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+
+
+class ArtifactKind(StrEnum):
+    REVISION_DOCX = "revision_docx"
+    REPORT_PDF = "report_pdf"
+    PACKAGE_ZIP = "package_zip"
+
+
 class ReferenceStatus(StrEnum):
     VERIFIED = "verified"
     REVIEW = "review"
@@ -579,6 +591,44 @@ class Approval(Base):
     )
 
 
+class Revision(Base):
+    __tablename__ = "revisions"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        sa.Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        sa.Uuid(as_uuid=True),
+        sa.ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    run_id: Mapped[uuid.UUID] = mapped_column(
+        sa.Uuid(as_uuid=True),
+        sa.ForeignKey("runs.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    base_document_id: Mapped[uuid.UUID] = mapped_column(
+        sa.Uuid(as_uuid=True),
+        sa.ForeignKey("documents.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    output_document_id: Mapped[uuid.UUID] = mapped_column(
+        sa.Uuid(as_uuid=True),
+        sa.ForeignKey("documents.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    status: Mapped[RevisionStatus] = mapped_column(
+        _enum(RevisionStatus, "revision_status"),
+        nullable=False,
+        default=RevisionStatus.DRAFT,
+    )
+    diff: Mapped[list[dict[str, Any]]] = mapped_column(_json(), nullable=False, default=list)
+    approved_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        sa.DateTime(timezone=True), nullable=False, default=utcnow
+    )
+
+
 class AuditLog(Base):
     __tablename__ = "audit_log"
 
@@ -612,6 +662,31 @@ class AuditLog(Base):
     )
 
     __table_args__ = (sa.Index("ix_audit_log_project_created", "project_id", "created_at"),)
+
+
+class Artifact(Base):
+    __tablename__ = "artifacts"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        sa.Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        sa.Uuid(as_uuid=True),
+        sa.ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    run_id: Mapped[uuid.UUID | None] = mapped_column(
+        sa.Uuid(as_uuid=True),
+        sa.ForeignKey("runs.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    kind: Mapped[ArtifactKind] = mapped_column(_enum(ArtifactKind, "artifact_kind"), nullable=False)
+    storage_key: Mapped[str] = mapped_column(sa.String(512), nullable=False)
+    sha256: Mapped[str] = mapped_column(sa.String(64), nullable=False)
+    size_bytes: Mapped[int] = mapped_column(sa.BigInteger, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        sa.DateTime(timezone=True), nullable=False, default=utcnow
+    )
 
 
 class IdempotencyKey(Base):

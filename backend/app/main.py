@@ -15,7 +15,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.agent.graph import build_agent_graph
 from app.api.errors import install_error_handlers
-from app.api.routes import approvals, auth, meta, projects, references, rulesets, runs
+from app.api.routes import approvals, auth, gate2, meta, projects, references, rulesets, runs
 from app.config import Settings, load_settings
 from app.db.session import (
     build_engine,
@@ -106,6 +106,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         }
 
     for router in (
+        gate2.router,
         approvals.router,
         auth.router,
         projects.router,

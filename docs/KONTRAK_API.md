@@ -1142,14 +1142,16 @@ Hanya peninjau yang ditugaskan (`reviewer_id`). Wajib `Idempotency-Key`.
 ```
 
 - `decision`: `authorize` atau `reject`.
-- Respons `202` `{ "run_id": "…", "status": "running" }`; pengiriman berjalan sebagai langkah agen.
+- Respons `202` `{ "run_id": "…", "status": "running" | "completed" | "failed" }`; `running` dipakai bila pengiriman masih berjalan, `completed` bila paket sudah terkirim dalam permintaan yang sama.
 - `authorize` memicu pembuatan paket dan pemanggilan `send_package`.
 - `reject` menghentikan pengiriman; run menjadi `rejected`, revisi menjadi `rejected`, proyek tetap `needs_revision`, alasan tercatat di audit.
 - Galat: `403 FORBIDDEN` (bukan peninjau/peninjau lain), `409 REVIEWER_UNASSIGNED`, `409 GATE_NOT_PENDING`, `409 ALREADY_DECIDED`.
 
+**Catatan implementasi 4.3.** Setelah otorisasi tersimpan, endpoint melanjutkan graf di proses yang sama. Node `package_and_send` membangun paket, memanggil `send_package`, mencatat event `tool_call` dan `tool_result`, serta audit `package.sent`. Karena tidak ada worker terpisah, respons `202` biasanya sudah memuat `completed`. Bila pengiriman gagal (misalnya revisi tidak ada), run menjadi `failed`, `error_code` diisi kode galat alat, dan pengiriman ulang memakai `POST /runs/{run_id}/send`.
+
 #### `POST /runs/{run_id}/send`
 
-Tidak dipakai frontend normal; hanya untuk mengulang pengiriman paket yang gagal setelah Gerbang 2 sah. Memerlukan `Idempotency-Key` dan otorisasi Gerbang 2 yang sudah ada. Galat: `409 APPROVAL_REQUIRED`.
+Tidak dipakai frontend normal; hanya untuk mengulang pengiriman paket yang gagal setelah Gerbang 2 sah. Memerlukan `Idempotency-Key` dan otorisasi Gerbang 2 yang sudah ada. Run harus berstatus `failed`; pengiriman ulang pada run yang sudah `completed` ditolak agar paket tidak terkirim ganda. Galat: `409 APPROVAL_REQUIRED`, `409 GATE_NOT_PENDING`.
 
 ### 5.10 Revisi dan diff
 
@@ -1894,8 +1896,7 @@ Aksi yang diizinkan:
 | Atribut | Nilai |
 |---|---|
 | Tujuan | Mengirim paket final ke kotak uji tim |
-| Input | `{ "run_id": "uuid", "recipient": "test" }` — `recipient` adalah penanda simbolis, bukan alamat surel; server memetakan ke allowlist. |
-| Sifat | Jaringan + efek eksternal |
+| Input | `{ "run_id": "uuid", "recipient": "test" }` — `recipient` adalah penanda simbolis, bukan alamat surel; server memetakan ke allowlist. || Sifat | Jaringan + efek eksternal |
 | Batas waktu | 15 detik |
 | Coba ulang | 2 kali hanya untuk galat sementara; idempotensi wajib |
 | Prasyarat | Otorisasi Gerbang 2 oleh peninjau; hash paket tidak berubah setelah otorisasi |
@@ -1911,7 +1912,7 @@ Keluaran:
 }
 ```
 
-- Penerima dibatasi allowlist `EMAIL_TEST_RECIPIENTS`; nilai lain ditolak `POLICY_VIOLATION`.
+- Penerima dibatasi allowlist `EMAIL_TEST_RECIPIENTS`; nilai lain ditolak `POLICY_VIOLATION`. Penanda `"test"` dipetakan ke alamat pertama allowlist.
 - Paket memuat: proposal versi baru, diff ringkas, laporan kepatuhan ber-tanggal, dan penafian.
 - Tanpa otorisasi Gerbang 2, kembalikan `APPROVAL_REQUIRED`.
 - Bila hash paket berubah setelah otorisasi, tolak dan minta otorisasi ulang.

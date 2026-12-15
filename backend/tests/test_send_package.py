@@ -1,0 +1,263 @@
+"""Uji tool send_package (subfase 4.3).
+
+Deterministik, tanpa jaringan (mode test email), tanpa model AI.
+"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import UTC, datetime
+from typing import Any
+
+import pytest
+import sqlalchemy as sa
+
+from app.db.models import (
+    Approval,
+    ApprovalDecision,
+    ApprovalTarget,
+    Artifact,
+    ArtifactKind,
+    Project,
+    Revision,
+    RevisionStatus,
+    Run,
+    RunStatus,
+)
+from app.tools.send_package import send_package
+
+
+@pytest.mark.asyncio
+async def test_send_package_tanpa_otorisasi_ditolak(app: Any) -> None:
+    """Tanpa approval gate2 authorize, tool menolak."""
+    async with app.state.session_factory() as session:
+        run = await session.get(Run, app.state.dataset.run.id)
+        run.status = RunStatus.RUNNING
+        project = await session.get(Project, run.project_id)
+        revision = Revision(
+            id=uuid.uuid4(),
+            project_id=project.id,
+            run_id=run.id,
+            base_document_id=app.state.dataset.draft_doc.id,
+            output_document_id=app.state.dataset.draft_doc.id,
+            status=RevisionStatus.DRAFT,
+            diff=[],
+        )
+        session.add(revision)
+        await session.commit()
+        run_id = run.id
+
+    result = await send_package(
+        app.state.session_factory,
+        run_id=run_id,
+        recipient="kotak-uji@telisik.example",
+    )
+
+    assert not result["ok"]
+    assert result["error"]["code"] == "APPROVAL_REQUIRED"
+
+
+@pytest.mark.asyncio
+async def test_send_package_dengan_otorisasi_berhasil(app: Any) -> None:
+    """Dengan approval gate2 authorize, tool berhasil kirim (mode test)."""
+    async with app.state.session_factory() as session:
+        run = await session.get(Run, app.state.dataset.run.id)
+        run.status = RunStatus.RUNNING
+        project = await session.get(Project, run.project_id)
+        revision = Revision(
+            id=uuid.uuid4(),
+            project_id=project.id,
+            run_id=run.id,
+            base_document_id=app.state.dataset.draft_doc.id,
+            output_document_id=app.state.dataset.draft_doc.id,
+            status=RevisionStatus.DRAFT,
+            diff=[
+                {
+                    "finding_id": "dummy",
+                    "element": "margin_kiri",
+                    "before": "2,54 cm",
+                    "after": "3,00 cm",
+                }
+            ],
+        )
+        session.add(revision)
+        # Approval gate2 authorize
+        session.add(
+            Approval(
+                project_id=project.id,
+                run_id=run.id,
+                gate=2,
+                actor_id=app.state.dataset.reviewer.id,
+                actor_role=app.state.dataset.reviewer.role,
+                target_type=ApprovalTarget.PACKAGE,
+                target_id=None,
+                decision=ApprovalDecision.AUTHORIZE,
+                note="OK",
+                edited_payload=None,
+                created_at=datetime.now(UTC),
+            )
+        )
+        await session.commit()
+        run_id = run.id
+
+    result = await send_package(
+        app.state.session_factory,
+        run_id=run_id,
+        recipient="kotak-uji@telisik.example",
+    )
+
+    assert result["ok"]
+    assert result["data"]["artifact_kind"] == "package_zip"
+    assert "artifact_id" in result["data"]
+    assert "package_sha256" in result["data"]
+    assert len(result["data"]["package_sha256"]) == 64
+    assert result["data"]["email"]["provider"] == "test"
+    assert result["data"]["email"]["to"] == "kotak-uji@telisik.example"
+
+    # Verifikasi artifact tersimpan
+    async with app.state.session_factory() as session:
+        artifact = await session.scalar(
+            sa.select(Artifact).where(Artifact.kind == ArtifactKind.PACKAGE_ZIP)
+        )
+        run = await session.get(Run, run_id)
+    assert artifact is not None
+    assert artifact.sha256 == result["data"]["package_sha256"]
+    assert run.status == RunStatus.COMPLETED
+
+
+@pytest.mark.asyncio
+async def test_send_package_penerima_tidak_diizinkan_ditolak(app: Any) -> None:
+    """Recipient di luar allowlist ditolak."""
+    async with app.state.session_factory() as session:
+        run = await session.get(Run, app.state.dataset.run.id)
+        run.status = RunStatus.RUNNING
+        project = await session.get(Project, run.project_id)
+        revision = Revision(
+            id=uuid.uuid4(),
+            project_id=project.id,
+            run_id=run.id,
+            base_document_id=app.state.dataset.draft_doc.id,
+            output_document_id=app.state.dataset.draft_doc.id,
+            status=RevisionStatus.DRAFT,
+            diff=[],
+        )
+        session.add(revision)
+        session.add(
+            Approval(
+                project_id=project.id,
+                run_id=run.id,
+                gate=2,
+                actor_id=app.state.dataset.reviewer.id,
+                actor_role=app.state.dataset.reviewer.role,
+                target_type=ApprovalTarget.PACKAGE,
+                target_id=None,
+                decision=ApprovalDecision.AUTHORIZE,
+                note="OK",
+                edited_payload=None,
+                created_at=datetime.now(UTC),
+            )
+        )
+        await session.commit()
+        run_id = run.id
+
+    result = await send_package(
+        app.state.session_factory,
+        run_id=run_id,
+        recipient="hacker@evil.com",
+    )
+
+    assert not result["ok"]
+    assert result["error"]["code"] == "POLICY_VIOLATION"
+
+
+@pytest.mark.asyncio
+async def test_send_package_tanpa_revisi_ditolak(app: Any) -> None:
+    """Tanpa revisi untuk run, tool menolak."""
+    async with app.state.session_factory() as session:
+        run = await session.get(Run, app.state.dataset.run.id)
+        run.status = RunStatus.RUNNING
+        project = await session.get(Project, run.project_id)
+        session.add(
+            Approval(
+                project_id=project.id,
+                run_id=run.id,
+                gate=2,
+                actor_id=app.state.dataset.reviewer.id,
+                actor_role=app.state.dataset.reviewer.role,
+                target_type=ApprovalTarget.PACKAGE,
+                target_id=None,
+                decision=ApprovalDecision.AUTHORIZE,
+                note="OK",
+                edited_payload=None,
+                created_at=datetime.now(UTC),
+            )
+        )
+        await session.commit()
+        run_id = run.id
+
+    result = await send_package(
+        app.state.session_factory,
+        run_id=run_id,
+        recipient="kotak-uji@telisik.example",
+    )
+
+    assert not result["ok"]
+    assert result["error"]["code"] == "REVISION_NOT_FOUND"
+
+
+@pytest.mark.asyncio
+async def test_send_package_run_tidak_ditemukan_ditolak(app: Any) -> None:
+    """Run ID tidak ada ditolak."""
+    result = await send_package(
+        app.state.session_factory,
+        run_id=uuid.uuid4(),
+        recipient="kotak-uji@telisik.example",
+    )
+
+    assert not result["ok"]
+    assert result["error"]["code"] == "RUN_NOT_FOUND"
+
+
+@pytest.mark.asyncio
+async def test_send_package_penanda_test_memakai_allowlist(
+    app: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Penanda ``test`` dipetakan ke alamat allowlist, bukan ditolak."""
+    monkeypatch.setenv("EMAIL_TEST_RECIPIENTS", "kotak-uji@telisik.example")
+    async with app.state.session_factory() as session:
+        run = await session.get(Run, app.state.dataset.run.id)
+        run.status = RunStatus.RUNNING
+        project = await session.get(Project, run.project_id)
+        session.add(
+            Revision(
+                id=uuid.uuid4(),
+                project_id=project.id,
+                run_id=run.id,
+                base_document_id=app.state.dataset.draft_doc.id,
+                output_document_id=app.state.dataset.draft_doc.id,
+                status=RevisionStatus.DRAFT,
+                diff=[],
+            )
+        )
+        session.add(
+            Approval(
+                project_id=project.id,
+                run_id=run.id,
+                gate=2,
+                actor_id=app.state.dataset.reviewer.id,
+                actor_role=app.state.dataset.reviewer.role,
+                target_type=ApprovalTarget.PACKAGE,
+                target_id=None,
+                decision=ApprovalDecision.AUTHORIZE,
+                note="OK",
+                edited_payload=None,
+                created_at=datetime.now(UTC),
+            )
+        )
+        await session.commit()
+        run_id = run.id
+
+    result = await send_package(app.state.session_factory, run_id=run_id)
+
+    assert result["ok"]
+    assert result["data"]["email"]["to"] == "kotak-uji@telisik.example"
