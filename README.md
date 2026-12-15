@@ -33,8 +33,8 @@ Dibangun untuk **Tech League 2026 — Software Development Competition** (GDG on
 Prasyarat: Python 3.11, Node.js 20 LTS, `uv`, npm, PostgreSQL 15 (atau Supabase), Git.
 
 ```bash
-git clone <url-repositori>
-cd telisik
+git clone https://github.com/cipherbytea-dot/tech-league.git
+cd tech-league
 cp backend/.env.example backend/.env && cp frontend/.env.example frontend/.env   # isi nilai
 make setup      # uv sync (backend) + npm ci (frontend)
 make migrate    # alembic upgrade head
