@@ -4,11 +4,11 @@ Kontrak teknis antara backend, agen, dan frontend: skema basis data, kontrak ant
 
 | Atribut | Nilai |
 |---|---|
-| Versi kontrak | 1.0.13 |
+| Versi kontrak | 1.0.14 |
 | Tanggal | 15 Desember 2026 |
-| Subfase PLAN | 1.2–1.3, 2.1–2.5, 2.7–2.8, 3.1, 4.4–4.5 (Fase 1–4) |
+| Subfase PLAN | 1.2–1.3, 2.1–2.5, 2.7–2.8, 3.1, 3.5, 4.4–4.5 (Fase 1–4) |
 | Pemilik | APIP (backend/agen) + TEGUH (frontend), sesuai `PLAN.md` §2 |
-| Status | ✅ Disetujui APIP dan TEGUH (1.0.0); 1.0.1–1.0.5 berisi perbaikan non-breaking. 1.0.6–1.0.12 menambah rincian pustaka aturan 2.3, pemeriksaan sitasi/angka 2.4–2.5, medan daftar proyek 2.7, rantai verifikasi referensi 3.1, medan pembuatan proyek 2.8, serta linimasa dan memori antarversi 4.4, dan pemantauan pascapengajuan 4.5; 1.0.11 disetujui frontend dan menunggu tinjauan APIP |
+| Status | ✅ Disetujui APIP dan TEGUH (1.0.0); 1.0.1–1.0.5 berisi perbaikan non-breaking. 1.0.6–1.0.12 menambah rincian pustaka aturan 2.3, pemeriksaan sitasi/angka 2.4–2.5, medan daftar proyek 2.7, rantai verifikasi referensi 3.1, medan pembuatan proyek 2.8, serta linimasa dan memori antarversi 4.4, pemantauan pascapengajuan 4.5, dan pelacak tenggat 3.5; 1.0.11 disetujui frontend dan menunggu tinjauan APIP |
 | Sumber aturan | `AGENTS.md`, `PLAN.md`, `PONDASI_PROYEK.md`, `DESIGN.md` |
 
 **Sifat dokumen.** Dokumen ini normatif untuk penamaan, enum, bentuk payload, dan semantik. Detail implementasi internal (struktur kelas, ORM, antrean) tidak mengikat. Selama `docs/KONTRAK_API.md` belum berubah, frontend dan backend wajib mengikuti dokumen ini.
@@ -719,6 +719,7 @@ Objek proyek (dipakai di daftar, detail, dan respons tulis):
   "deadline_at": "2026-12-31T16:59:00Z",
   "deadline_label": "31 Des 2026, 23.59 WIB",
   "days_remaining_wib": 19,
+  "deadline_state": "on_track",
   "penggugur_open": 0,
   "catatan_open": 0,
   "readiness_score": null,
@@ -731,6 +732,8 @@ Objek proyek (dipakai di daftar, detail, dan respons tulis):
 ```
 
 `reviewer` berisi `{ "id", "full_name" }` atau `null`. `readiness_score` bernilai `null` sampai run pertama selesai triase.
+
+Medan aditif 1.0.14: `deadline_state` (`on_track` > 7 hari, `close` 1–7 hari, `overdue` ≤ 0) disertakan pada objek proyek dan setiap baris `GET /projects`, sehingga Beranda menampilkan status tenggat tanpa menghitung ulang di klien. Rumus dan label WIB tetap mengikuti §1.8 dan §9.2.
 
 #### `GET /projects`
 
@@ -749,6 +752,7 @@ Peran-scoped: pengusul melihat proyek miliknya; peninjau melihat proyek yang dit
       "deadline_at": "2026-12-31T16:59:00Z",
       "deadline_label": "31 Des 2026, 23.59 WIB",
       "days_remaining_wib": 19,
+      "deadline_state": "on_track",
       "penggugur_open": 3,
       "catatan_open": 5,
       "readiness_score": 15,
@@ -2207,6 +2211,7 @@ GET  /revisions/{id}/diff              → changes
 | 1.0.11 | 14 Des 2026 | Buat Proyek 2.8: enum `citation_style` dan kolom `projects.citation_style`, medan `citation_style` pada `POST`/`PATCH /projects`; kolom `rulesets.deadline_at` serta medan `deadline_at`/`deadline_label` pada `GET /rulesets`; panduan opsional pada `POST /runs` bila ruleset aktif cocok; alur satu tombol dan pemakaian ulang proyek saat unggahan gagal | TEGUH (draf agent, disetujui frontend; menunggu tinjauan APIP) |
 | 1.0.12 | 15 Des 2026 | Memori antarversi 4.4: `GET /projects/{id}/runs` dengan medan aditif `finding_codes` dan `fixed_codes`, urutan terbaru lebih dulu, paginasi; pencatatan temuan `fixed` saat triase run baru menghitung skor; penjelasan memori oleh `findings.code` | APIP (draf agent) |
 | 1.0.13 | 15 Des 2026 | Pemantauan pascapengajuan 4.5: tabel `monitoring_jobs`/`monitoring_alerts`, penjadwal `schedule_monitoring`, medan aditif payload `GET /projects/{id}/monitoring`, `run-now` sinkron dengan angka sebenarnya, `POST /references/{id}/reverify` kini tersedia lewat antrean yang sama, proyek berpindah `submitted` setelah paket terkirim, alert `retraction`/`source_unavailable` tidak berulang | APIP (draf agent) |
+| 1.0.14 | 15 Des 2026 | Pelacak tenggat 3.5: `GET /projects/{id}/readiness` mengembalikan hitung mundur WIB (`days_remaining_wib`, `deadline_label`, `deadline_state`) dan jumlah penggugur/catatan terbuka; medan aditif `deadline_state` disertakan pada objek proyek dan baris `GET /projects` | APIP (draf agent, menunggu tinjauan TEGUH) |
 
 | Peran | Nama | Status | Tanggal |
 |---|---|---|---|

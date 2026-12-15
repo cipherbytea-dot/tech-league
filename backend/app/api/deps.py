@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import AsyncIterator
+from datetime import UTC, datetime
 from typing import Annotated
 
 import jwt
@@ -36,6 +37,11 @@ def get_login_limiter(request: Request) -> SlidingWindowLimiter:
     return request.app.state.login_limiter
 
 
+def get_now() -> datetime:
+    """Waktu sekarang UTC; dapat ditimpa uji agar hitung mundur deterministik."""
+    return datetime.now(UTC)
+
+
 async def get_session(request: Request) -> AsyncIterator[AsyncSession]:
     """Satu sesi per permintaan; selalu ditutup setelah respons."""
     async with request.app.state.session_factory() as session:
@@ -46,6 +52,7 @@ SessionDep = Annotated[AsyncSession, Depends(get_session)]
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 BrokerDep = Annotated[RunEventBroker, Depends(get_broker)]
 LoginLimiterDep = Annotated[SlidingWindowLimiter, Depends(get_login_limiter)]
+NowDep = Annotated[datetime, Depends(get_now)]
 
 
 async def get_current_user(
