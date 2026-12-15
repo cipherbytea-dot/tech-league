@@ -254,7 +254,7 @@ DEMO_FINDINGS: tuple[dict[str, object], ...] = (
     {
         "code": "BAGIAN_METODE_RINGKAS",
         "title": "Bagian metode belum menjelaskan rancangan analisis data",
-        "description": "Panduan meminta langkah analisis; bagian metode berhenti pada pengumpulan data.",
+        "description": "Panduan meminta langkah analisis; metode berhenti pada pengumpulan data.",
         "severity": "catatan",
         "confidence": "model",
         "evidence": {
