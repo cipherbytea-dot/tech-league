@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from app.db.models import Artifact, ArtifactKind, Document, Project, Revision, Run
+from app.services.storage import resolve_storage_path
 
 DISCLAIMER = "Hasil ini alat bantu pemeriksaan awal, bukan keputusan resmi lembaga pemberi hibah."
 # ``backend/.local`` relatif terhadap akar backend, bukan direktori kerja proses.
@@ -29,6 +30,7 @@ async def build_package(
     project: Project,
     revision: Revision,
     diff: list[dict[str, Any]],
+    storage_root: str | Path | None = None,
 ) -> tuple[str, str]:
     """Bangun berkas ZIP paket dan kembalikan ``(path, sha256)``.
 
@@ -37,7 +39,9 @@ async def build_package(
     belum menulis berkas), dipakai isi penanda yang jelas agar paket tetap
     terbentuk dan bisa diuji tanpa menebak isi proposal.
     """
-    base_version, output_version, proposal_bytes = await _resolve_proposal(session, revision)
+    base_version, output_version, proposal_bytes = await _resolve_proposal(
+        session, revision, storage_root
+    )
 
     with tempfile.TemporaryDirectory() as tmpdir:
         tmp_path = Path(tmpdir)
@@ -81,7 +85,11 @@ async def build_package(
         return str(final_path), sha256
 
 
-async def _resolve_proposal(session: Any, revision: Revision) -> tuple[str, str, bytes]:
+async def _resolve_proposal(
+    session: Any,
+    revision: Revision,
+    storage_root: str | Path | None,
+) -> tuple[str, str, bytes]:
     """Ambil label versi dan isi berkas proposal keluaran revisi."""
     output_document = await session.get(Document, revision.output_document_id)
     if output_document is None:
@@ -91,7 +99,7 @@ async def _resolve_proposal(session: Any, revision: Revision) -> tuple[str, str,
     base_version = (base_document.version_label if base_document else None) or "N/A"
     output_version = output_document.version_label or "N/A"
 
-    storage_path = Path(output_document.storage_key)
+    storage_path = resolve_storage_path(output_document.storage_key, storage_root)
     if storage_path.exists() and storage_path.is_file():
         return base_version, output_version, storage_path.read_bytes()
     return base_version, output_version, PROPOSAL_FALLBACK

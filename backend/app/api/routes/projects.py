@@ -341,13 +341,14 @@ async def start_project_run(
 
     goal = _clean_text(body.goal, "goal", 1000)
     await _validate_selected_ruleset(session, body.ruleset_id)
-    await _resolve_run_documents(session, project, body)
+    draft_document, _guide_document = await _resolve_run_documents(session, project, body)
 
     started_at = as_utc(now)
     run = Run(
         id=uuid.uuid4(),
         project_id=project.id,
         ruleset_id=body.ruleset_id,
+        base_document_id=draft_document.id if draft_document is not None else None,
         goal=goal,
         status=RunStatus.QUEUED,
         created_by=user.id,

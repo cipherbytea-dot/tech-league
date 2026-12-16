@@ -383,6 +383,9 @@ class Run(Base):
         nullable=False,
     )
     ruleset_id: Mapped[uuid.UUID | None] = mapped_column(sa.Uuid(as_uuid=True), nullable=True)
+    base_document_id: Mapped[uuid.UUID | None] = mapped_column(
+        sa.Uuid(as_uuid=True), sa.ForeignKey("documents.id", ondelete="SET NULL"), nullable=True
+    )
     goal: Mapped[str] = mapped_column(sa.Text, nullable=False)
     status: Mapped[RunStatus] = mapped_column(
         _enum(RunStatus, "run_status"),
@@ -642,6 +645,12 @@ class Revision(Base):
         default=RevisionStatus.DRAFT,
     )
     diff: Mapped[list[dict[str, Any]]] = mapped_column(_json(), nullable=False, default=list)
+    skipped_count: Mapped[int] = mapped_column(
+        sa.Integer, nullable=False, default=0, server_default="0"
+    )
+    warnings_count: Mapped[int] = mapped_column(
+        sa.Integer, nullable=False, default=0, server_default="0"
+    )
     approved_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         sa.DateTime(timezone=True), nullable=False, default=utcnow

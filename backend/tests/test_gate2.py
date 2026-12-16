@@ -71,24 +71,6 @@ async def prepare_gate2(app: Any) -> dict[str, Any]:
             {"step": 3, "action": "execute_revisions", "label": "Tulis revisi", "status": "done"},
             {"step": 4, "action": "gate2_authorize", "label": "Gerbang 2", "status": "running"},
         ]
-        # Tambah revisi dummy
-        revision = Revision(
-            id=uuid.uuid4(),
-            project_id=run.project_id,
-            run_id=run.id,
-            base_document_id=app.state.dataset.draft_doc.id,
-            output_document_id=app.state.dataset.draft_doc.id,  # sama untuk test
-            status=RevisionStatus.DRAFT,
-            diff=[
-                {
-                    "finding_id": "dummy",
-                    "element": "margin_kiri",
-                    "before": "2,54 cm",
-                    "after": "3,00 cm",
-                }
-            ],
-        )
-        session.add(revision)
         # Temuan sudah diputuskan di Gate 1
         margin = _finding(run.id, "MARGIN_KIRI", Severity.PENGGUGUR, MARGIN_PROPOSAL)
         margin.status = FindingStatus.ACCEPTED
@@ -130,14 +112,15 @@ async def prepare_gate2(app: Any) -> dict[str, Any]:
         run_id = run.id
         margin_id = margin.id
         manual_id = manual.id
-        revision_id = revision.id
 
     # Invoke graph to reach gate2_authorize checkpoint
-    graph = build_agent_graph(app.state.session_factory)
+    graph = build_agent_graph(
+        app.state.session_factory, storage_root=app.state.settings.storage_root or None
+    )
     app.state.agent_graph = graph
     await graph.ainvoke({"run_id": str(run_id)}, graph_config(run_id))
 
-    return {"run_id": run_id, "margin": margin_id, "manual": manual_id, "revision": revision_id}
+    return {"run_id": run_id, "margin": margin_id, "manual": manual_id}
 
 
 async def post_gate2(
@@ -277,7 +260,11 @@ async def test_peninjau_boleh_authorize(app: Any, client: AsyncClient) -> None:
     assert gate2 is not None
     assert gate2.decision == ApprovalDecision.AUTHORIZE
     assert gate2.target_type == ApprovalTarget.PACKAGE
-    assert [item.action for item in audit] == ["gate2.authorized", "package.sent"]
+    assert [item.action for item in audit] == [
+        "revision.written",
+        "gate2.authorized",
+        "package.sent",
+    ]
     assert artifact is not None
     assert artifact.kind == ArtifactKind.PACKAGE_ZIP
     assert len(artifact.sha256) == 64
@@ -306,7 +293,7 @@ async def test_peninjau_boleh_reject(app: Any, client: AsyncClient) -> None:
     assert run.status == RunStatus.REJECTED
     assert gate2.decision == ApprovalDecision.REJECT
     assert revision.status == RevisionStatus.REJECTED
-    assert [item.action for item in audit] == ["gate2.rejected"]
+    assert [item.action for item in audit] == ["revision.written", "gate2.rejected"]
 
 
 @pytest.mark.asyncio
@@ -620,6 +607,9 @@ async def test_authorize_tanpa_revisi_membuat_run_gagal(app: Any, client: AsyncC
     async with app.state.session_factory() as session:
         revision = await session.scalar(sa.select(Revision).where(Revision.run_id == ids["run_id"]))
         await session.delete(revision)
+        artifact = await session.scalar(sa.select(Artifact).where(Artifact.run_id == ids["run_id"]))
+        if artifact is not None:
+            await session.delete(artifact)
         await session.commit()
 
     response = await post_gate2(client, app, ids["run_id"], "authorize")
