@@ -4,9 +4,9 @@ Kontrak teknis antara backend, agen, dan frontend: skema basis data, kontrak ant
 
 | Atribut | Nilai |
 |---|---|
-| Versi kontrak | 1.0.14 |
-| Tanggal | 15 Desember 2026 |
-| Subfase PLAN | 1.2–1.3, 2.1–2.5, 2.7–2.8, 3.1, 3.5, 4.4–4.5 (Fase 1–4) |
+| Versi kontrak | 1.0.16 |
+| Tanggal | 16 Desember 2026 |
+| Subfase PLAN | 1.2–1.3, 2.1–2.5, 2.7–2.9, 3.1, 3.5–3.6, 4.4–4.5 (Fase 1–4) |
 | Pemilik | APIP (backend/agen) + TEGUH (frontend), sesuai `PLAN.md` §2 |
 | Status | ✅ Disetujui APIP dan TEGUH (1.0.0); 1.0.1–1.0.5 berisi perbaikan non-breaking. 1.0.6–1.0.12 menambah rincian pustaka aturan 2.3, pemeriksaan sitasi/angka 2.4–2.5, medan daftar proyek 2.7, rantai verifikasi referensi 3.1, medan pembuatan proyek 2.8, serta linimasa dan memori antarversi 4.4, pemantauan pascapengajuan 4.5, dan pelacak tenggat 3.5; 1.0.11 disetujui frontend dan menunggu tinjauan APIP |
 | Sumber aturan | `AGENTS.md`, `PLAN.md`, `PONDASI_PROYEK.md`, `DESIGN.md` |
@@ -1165,6 +1165,8 @@ Hanya peninjau yang ditugaskan (`reviewer_id`). Wajib `Idempotency-Key`.
 
 Tidak dipakai frontend normal; hanya untuk mengulang pengiriman paket yang gagal setelah Gerbang 2 sah. Memerlukan `Idempotency-Key` dan otorisasi Gerbang 2 yang sudah ada. Run harus berstatus `failed`; pengiriman ulang pada run yang sudah `completed` ditolak agar paket tidak terkirim ganda. Galat: `409 APPROVAL_REQUIRED`, `409 GATE_NOT_PENDING`.
 
+> Catatan konsumsi frontend Gerbang Persetujuan 3.6 (16 Des 2026, aditif, belum ditinjau APIP): layar `/projects/[projectId]/persetujuan` membaca `findings` dan `revisions_preview` dari `GET /runs/{run_id}/approvals` untuk perbandingan lama/baru per temuan tanpa medan wajib baru. Pengusul menyimpan keputusan lewat `POST /runs/{run_id}/gate1` dengan `Idempotency-Key` dan `edited_payload` §6.11; peninjau yang ditugaskan mengirim `POST /runs/{run_id}/gate2` (`authorize` atau `reject`) dengan `Idempotency-Key`. Peran dibaca dari `GET /auth/me` dan dicocokkan dengan `reviewer.id` proyek, sedangkan backend tetap penentu akhir izin. Halaman pengesahan diunggah Pengusul ke `POST /projects/{project_id}/documents` dengan `kind=endorsement` (PDF, maks. 10 MB); catatan pengusul dipertahankan di state peramban karena respons unggah tidak mengembalikannya. Saat `pending_gate=2`, server dapat tidak menyertakan daftar temuan; layar menampilkan pemberitahuan jujur dan tidak mengarang diff. Tidak ada tombol yang menulis permanen atau mengirim sebelum persetujuan tercatat, dan `GET /revisions/{revision_id}/diff` belum dipakai selama tampilan diff memakai `revisions_preview`.
+
 ### 5.10 Revisi dan diff
 
 #### `GET /projects/{project_id}/revisions`
@@ -2217,6 +2219,7 @@ GET  /revisions/{id}/diff              → changes
 | 1.0.13 | 15 Des 2026 | Pemantauan pascapengajuan 4.5: tabel `monitoring_jobs`/`monitoring_alerts`, penjadwal `schedule_monitoring`, medan aditif payload `GET /projects/{id}/monitoring`, `run-now` sinkron dengan angka sebenarnya, `POST /references/{id}/reverify` kini tersedia lewat antrean yang sama, proyek berpindah `submitted` setelah paket terkirim, alert `retraction`/`source_unavailable` tidak berulang | APIP (draf agent) |
 | 1.0.14 | 15 Des 2026 | Pelacak tenggat 3.5: `GET /projects/{id}/readiness` mengembalikan hitung mundur WIB (`days_remaining_wib`, `deadline_label`, `deadline_state`) dan jumlah penggugur/catatan terbuka; medan aditif `deadline_state` disertakan pada objek proyek dan baris `GET /projects` | APIP (draf agent, menunggu tinjauan TEGUH) |
 | 1.0.15 | 15 Des 2026 | Catatan konsumsi frontend Ruang Kerja 2.9 tanpa medan wajib baru: pemetaan temuan §5.7 (bukti, keyakinan, proposal), fallback sementara ke ringkasan `findings` dari `GET /runs/{id}/approvals` selama endpoint temuan belum tersedia di backend, panel gangguan dari percobaan ketiga sumber §5.8, `POST /references/{id}/reverify` 202 antrean, dan tanda revisi hanya state peramban tanpa menulis permanen/menembus gerbang | TEGUH (draf agent, menunggu tinjauan TEGUH/APIP) |
+| 1.0.16 | 16 Des 2026 | Catatan konsumsi frontend Gerbang Persetujuan 3.6 tanpa medan wajib baru: perbandingan dari `findings` + `revisions_preview`, `POST /runs/{id}/gate1` dan `/gate2` ber-`Idempotency-Key` dengan `edited_payload` §6.11, peran dari `GET /auth/me` + `reviewer.id`, unggah pengesahan PDF lewat `POST /projects/{id}/documents`, catatan lokal saat respons unggah tidak mengembalikannya, dan penanganan jujur saat daftar temuan tidak dikirim pada Gerbang 2 | TEGUH (draf agent, menunggu tinjauan TEGUH/APIP) |
 
 | Peran | Nama | Status | Tanggal |
 |---|---|---|---|
