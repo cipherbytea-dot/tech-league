@@ -292,7 +292,7 @@ Diperbarui agent setiap kali push menyentuh sebuah fase. Prosedur push dan check
 | Fase 3 (pelacak tenggat, 3.5) | `feat/pelacak-tenggat-3-5` | `17be66d` | 15 Des 2026 | 🔄 tersinkron, menunggu tinjauan TEGUH | TEGUH: kontrak 1.0.14 aditif (`deadline_state` pada proyek dan daftar; endpoint `GET /projects/{id}/readiness`); beri tahu frontend pada hari yang sama |
 | Penghapusan subfase wawancara responden | `docs/centang-wawancara-responden-1-7` (PR #31) | `5643f4d` | 15 Des 2026 | 🔄 tersinkron, menunggu merge | — |
 | Fase 2 (Ruang Kerja, 2.9) | `feat/ruang-kerja-2-9` (PR #33) | `a9cf35c` | 15 Des 2026 | 🔄 tersinkron (kode; dokumen menyusul di cabang yang sama), menunggu tinjauan TEGUH dan merge | TEGUH: tinjauan visual render 14–17 dan 29; APIP: endpoint `GET /runs/{run_id}/findings` dan `GET /findings/{finding_id}` §5.7 belum tersedia (live sementara fallback ringkasan persetujuan); kontrak 1.0.15 aditif telah dicatat dan diberitahukan |
-| Fase 3 (Gerbang Persetujuan, 3.6) | `feat/gerbang-persetujuan-3-6` | `34c3771` | 16 Des 2026 | 🔄 tersinkron, menunggu tinjauan TEGUH/APIP dan merge | TEGUH: tinjauan visual render 18–21 dan 30; APIP: tinjauan catatan kontrak 1.0.16 aditif serta endpoint temuan/diff §5.7/§5.10 yang belum dipakai layar |
+| Fase 3 (Gerbang Persetujuan, 3.6) | `feat/gerbang-persetujuan-3-6` (PR #35) | `34c3771` | 16 Des 2026 | 🔄 tersinkron, menunggu tinjauan TEGUH/APIP dan merge | TEGUH: tinjauan visual render 18–21 dan 30; APIP: tinjauan catatan kontrak 1.0.16 aditif serta endpoint temuan/diff §5.7/§5.10 yang belum dipakai layar |
 
 ---
 
