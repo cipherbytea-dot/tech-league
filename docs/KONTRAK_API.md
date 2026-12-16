@@ -1202,6 +1202,8 @@ Mengunduh berkas revisi (DOCX baru). Berkas asli tidak pernah berubah.
 
 Status revisi: `draft` saat ditulis, `approved` setelah Gerbang 2 `authorize`, `rejected` bila Gerbang 2 `reject`. Versi keluaran selalu nomor draf berikutnya (v2 → v3) dan tidak pernah menimpa berkas asli.
 
+Ketiga endpoint hanya dapat dibaca pemilik proyek dan peninjau yang ditugaskan; pihak lain mendapat `403 FORBIDDEN`. Daftar revisi mendukung `limit` (1–100, bawaan 20) dan `offset`. `GET /revisions/{id}/diff` mengembalikan setiap perubahan per bagian dokumen (`locator.section`, indeks mulai 0) dengan `before`/`after` berformat tampilan dan `confidence` asli temuan. `GET /revisions/{id}/file` mengembalikan `404 NOT_FOUND` bila dokumen hilang dan `410 GONE` bila berkas sudah dibersihkan masa simpan.
+
 ### 5.11 Riwayat, audit, pemantauan
 
 #### `GET /projects/{project_id}/runs`
@@ -1916,6 +1918,8 @@ Aksi yang diizinkan:
 - Bila `dry_run: true`, tidak menulis berkas; hanya mengembalikan `diff`.
 - `write_revision` tidak boleh dipanggil sebelum Gerbang 1 selesai.
 
+**Catatan implementasi 4.1.** Urutan sumber dokumen: `document_id` masukan, lalu `runs.base_document_id` yang direkam saat run dimulai, lalu draf terbaru proyek. Berkas dasar wajib DOCX; PDF ditolak `UNSUPPORTED_FORMAT` dengan arahan memperbaiki DOCX lalu mengunggah ulang. Empat aksi format (`set_margin`, `set_font_family`, `set_font_size`, `set_line_spacing`) diterapkan ke dokumen baru. `normalize_citation_style` belum dijalankan otomatis dan dicatat sebagai peringatan manual; temuan tanpa proposal otomatis juga menjadi peringatan. Satu revisi per run bersifat idempoten: panggilan ulang mengembalikan revisi yang sama tanpa menulis berkas baru. `dry_run: true` mengembalikan `revision_id`, `output_document_id`, dan `output_filename` bernilai `null` tanpa menulis berkas atau baris basis data. Respons memuat medan aditif `skipped_count`, `warnings_count`, `base_document_id`, dan `version_label`. SHA-256 berkas asli diperiksa sebelum dan sesudah penulisan; berkas keluaran memakai kunci penyimpanan baru dan nama `proposal_v{n}.docx`. Audit `revision.written` dan event alat hanya memuat ID, angka, dan status, tanpa teks proposal.
+
 ### 6.12 `send_package`
 
 | Atribut | Nilai |
@@ -1941,6 +1945,8 @@ Keluaran:
 - Paket memuat: proposal versi baru, diff ringkas, laporan kepatuhan ber-tanggal, dan penafian.
 - Tanpa otorisasi Gerbang 2, kembalikan `APPROVAL_REQUIRED`.
 - Bila hash paket berubah setelah otorisasi, tolak dan minta otorisasi ulang.
+
+**Catatan implementasi 4.1.** Paket ZIP dibangun segera setelah revisi ditulis, sebelum Gerbang 2 menunggu, sehingga `GET /runs/{id}/approvals` memuat `gate2.package` (`filename`, `size_bytes`, `sha256`) sebagai dasar otorisasi. Baris `approvals` Gerbang 2 `authorize` mengikat `target_id` ke `artifacts.id` paket tersebut. `send_package` memeriksa ulang SHA-256 berkas gegenangan otorisasi; bila berubah atau hilang, pengiriman ditolak `POLICY_VIOLATION`. Tanpa berkas paket terikat (jalur lama), paket dibangun dari revisi terbaru lalu dicatat sebagai artifact.
 
 ### 6.13 Penjadwal pemantauan (di luar 12 kanonik)
 
@@ -2220,6 +2226,7 @@ GET  /revisions/{id}/diff              → changes
 | 1.0.14 | 15 Des 2026 | Pelacak tenggat 3.5: `GET /projects/{id}/readiness` mengembalikan hitung mundur WIB (`days_remaining_wib`, `deadline_label`, `deadline_state`) dan jumlah penggugur/catatan terbuka; medan aditif `deadline_state` disertakan pada objek proyek dan baris `GET /projects` | APIP (draf agent, menunggu tinjauan TEGUH) |
 | 1.0.15 | 15 Des 2026 | Catatan konsumsi frontend Ruang Kerja 2.9 tanpa medan wajib baru: pemetaan temuan §5.7 (bukti, keyakinan, proposal), fallback sementara ke ringkasan `findings` dari `GET /runs/{id}/approvals` selama endpoint temuan belum tersedia di backend, panel gangguan dari percobaan ketiga sumber §5.8, `POST /references/{id}/reverify` 202 antrean, dan tanda revisi hanya state peramban tanpa menulis permanen/menembus gerbang | TEGUH (draf agent, menunggu tinjauan TEGUH/APIP) |
 | 1.0.16 | 16 Des 2026 | Catatan konsumsi frontend Gerbang Persetujuan 3.6 tanpa medan wajib baru: perbandingan dari `findings` + `revisions_preview`, `POST /runs/{id}/gate1` dan `/gate2` ber-`Idempotency-Key` dengan `edited_payload` §6.11, peran dari `GET /auth/me` + `reviewer.id`, unggah pengesahan PDF lewat `POST /projects/{id}/documents`, catatan lokal saat respons unggah tidak mengembalikannya, dan penanganan jujur saat daftar temuan tidak dikirim pada Gerbang 2 | TEGUH (draf agent, menunggu tinjauan TEGUH/APIP) |
+| 1.0.17 | 16 Des 2026 | Eksekusi revisi 4.1: catatan implementasi `write_revision` (aksi format diterapkan, `normalize_citation_style` manual, idempotensi per run, `dry_run`, medan aditif `skipped_count`/`warnings_count`/`base_document_id`/`version_label`, penolakan PDF), rincian endpoint revisi/diff/berkas §5.10, serta pengikatan paket dan hash pada otorisasi Gerbang 2 §6.12 | APIP (draf agent, menunggu tinjauan APIP) |
 
 | Peran | Nama | Status | Tanggal |
 |---|---|---|---|

@@ -25,6 +25,7 @@ from app.api.routes import (
     monitoring,
     projects,
     references,
+    revisions,
     rulesets,
     runs,
 )
@@ -99,7 +100,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.broker = broker
     app.state.crossref = crossref
     app.state.login_limiter = login_limiter
-    app.state.agent_graph = build_agent_graph(session_factory)
+    app.state.agent_graph = build_agent_graph(
+        session_factory, storage_root=resolved.storage_root or None
+    )
 
     app.add_middleware(
         CORSMiddleware,
@@ -141,6 +144,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         auth.router,
         projects.router,
         documents.router,
+        revisions.router,
         references.router,
         monitoring.router,
         runs.router,

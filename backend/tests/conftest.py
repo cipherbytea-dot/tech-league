@@ -263,6 +263,7 @@ async def seed_dataset(session: AsyncSession) -> Dataset:
         uploaded_by=owner.id,
         created_at=now,
     )
+    run.base_document_id = draft_doc.id
     session.add(draft_doc)
     await session.commit()
     return Dataset(owner, reviewer, outsider, project, run, terminal_run, draft_doc)
@@ -283,6 +284,10 @@ async def app(tmp_path: Path, database_url: str) -> AsyncIterator[Any]:
         await connection.run_sync(Base.metadata.create_all)
     async with application.state.session_factory() as session:
         application.state.dataset = await seed_dataset(session)
+    dataset = application.state.dataset
+    draft_path = Path(application.state.settings.storage_root) / dataset.draft_doc.storage_key
+    draft_path.parent.mkdir(parents=True, exist_ok=True)
+    draft_path.write_bytes((FIXTURES / "drafts" / "proposal_fiktif_v1.docx").read_bytes())
     yield application
     await application.state.engine.dispose()
 

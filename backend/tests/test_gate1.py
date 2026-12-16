@@ -165,7 +165,9 @@ def test_sidik_jari_bergantung_isi_dan_cakupan() -> None:
 @pytest.mark.asyncio
 async def test_graf_berhenti_di_gerbang_tanpa_menulis_apa_pun(app: Any) -> None:
     ids = await prepare_gate1(app)
-    graph = build_agent_graph(app.state.session_factory)
+    graph = build_agent_graph(
+        app.state.session_factory, storage_root=app.state.settings.storage_root or None
+    )
 
     result = await graph.ainvoke({"run_id": str(ids["run_id"])}, graph_config(ids["run_id"]))
 
@@ -198,7 +200,9 @@ async def test_graf_menolak_revisi_tanpa_persetujuan(app: Any) -> None:
         finding.status = FindingStatus.ACCEPTED
         await session.commit()
 
-    graph = build_agent_graph(app.state.session_factory)
+    graph = build_agent_graph(
+        app.state.session_factory, storage_root=app.state.settings.storage_root or None
+    )
 
     with pytest.raises(ApprovalRequiredError):
         await graph.ainvoke({"run_id": str(ids["run_id"])}, graph_config(ids["run_id"]))
@@ -308,7 +312,7 @@ async def test_accept_dan_reject_tersimpan_lalu_agen_lanjut(app: Any, client: As
         ApprovalDecision.REJECT,
     }
     assert all(item.target_type == ApprovalTarget.FINDING for item in approvals)
-    assert [item.action for item in audit] == ["gate1.decided"]
+    assert [item.action for item in audit] == ["gate1.decided", "revision.written"]
 
 
 @pytest.mark.asyncio
@@ -612,7 +616,9 @@ async def test_keputusan_melanjutkan_graf_dari_jeda_gerbang_1(
     app: Any, client: AsyncClient
 ) -> None:
     ids = await prepare_gate1(app)
-    graph = build_agent_graph(app.state.session_factory)
+    graph = build_agent_graph(
+        app.state.session_factory, storage_root=app.state.settings.storage_root or None
+    )
     app.state.agent_graph = graph
     await graph.ainvoke({"run_id": str(ids["run_id"])}, graph_config(ids["run_id"]))
     paused = await graph.aget_state(graph_config(ids["run_id"]))

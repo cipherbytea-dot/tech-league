@@ -12,6 +12,7 @@ API tidak bergantung pada tabel internal checkpointer (kontrak §7.5).
 
 from __future__ import annotations
 
+import os
 from datetime import UTC, datetime
 from typing import Any, TypedDict
 from uuid import UUID
@@ -24,18 +25,23 @@ from langgraph.types import Command, interrupt
 from app.db.models import (
     Approval,
     ApprovalDecision,
+    Artifact,
+    ArtifactKind,
     AuditLog,
     Finding,
     FindingStatus,
     Project,
     ProjectStatus,
+    Revision,
     Run,
     RunStatus,
 )
 from app.services.gate1 import pending_approvals
 from app.services.monitoring import schedule_monitoring
+from app.services.package import build_package, save_package_artifact
 from app.services.run_events import record_event
 from app.tools.send_package import send_package
+from app.tools.write_revision import write_revision
 
 GATE1 = 1
 GATE2 = 2
@@ -55,6 +61,7 @@ class GateGraphState(TypedDict, total=False):
     pending: list[dict[str, Any]]
     approvals_complete: bool
     revision_allowed: bool
+    revision_id: str
 
 
 def _uuid(value: str | UUID) -> UUID:
@@ -116,7 +123,12 @@ async def _verify_revision_approvals(session: Any, run_id: UUID) -> bool:
     return True
 
 
-def build_agent_graph(session_factory: Any, *, checkpointer: Any = None) -> Any:
+def build_agent_graph(
+    session_factory: Any,
+    *,
+    checkpointer: Any = None,
+    storage_root: str | None = None,
+) -> Any:
     """Rakit dan kompilasi graf gerbang dengan checkpointer.
 
     ``session_factory`` adalah ``async_sessionmaker`` aplikasi. Checkpointer
@@ -159,14 +171,121 @@ def build_agent_graph(session_factory: Any, *, checkpointer: Any = None) -> Any:
                 payload = await _gate1_payload(session, run)
 
     async def execute_revisions(state: GateGraphState) -> GateGraphState:
-        """Jaga invarian: tidak ada penulisan permanen tanpa persetujuan."""
+        """Tulis berkas revisi baru setelah keputusan Gerbang 1 sah."""
+        run_id = _uuid(state["run_id"])
         async with session_factory() as session:
-            allowed = await _verify_revision_approvals(session, _uuid(state["run_id"]))
-        if not allowed:
-            raise ApprovalRequiredError(
-                "Revisi tidak boleh ditulis sebelum seluruh keputusan Gerbang 1 sah."
+            allowed = await _verify_revision_approvals(session, run_id)
+            if not allowed:
+                raise ApprovalRequiredError(
+                    "Revisi tidak boleh ditulis sebelum seluruh keputusan Gerbang 1 sah."
+                )
+            run = await session.get(Run, run_id)
+            if run is None:
+                raise LookupError("Run tidak ditemukan.")
+            existing = await session.scalar(
+                sa.select(Revision).where(Revision.run_id == run_id).limit(1)
             )
-        return {"revision_allowed": True}
+            if existing is None:
+                await record_event(
+                    session,
+                    run,
+                    "tool_call",
+                    tool_name="write_revision",
+                    message="Menulis berkas revisi baru.",
+                    payload={"status": "running"},
+                )
+                await session.commit()
+
+        result = await write_revision(
+            session_factory,
+            run_id=run_id,
+            storage_root=storage_root,
+        )
+
+        async with session_factory() as session:
+            run = await session.get(Run, run_id)
+            if run is None:
+                raise LookupError("Run tidak ditemukan.")
+            if not result["ok"]:
+                error = result.get("error") or {}
+                code = error.get("code", "INTERNAL")
+                await record_event(
+                    session,
+                    run,
+                    "tool_result",
+                    tool_name="write_revision",
+                    message="Revisi gagal ditulis.",
+                    payload={"status": "error", "code": code},
+                )
+                run.status = RunStatus.FAILED
+                run.error_code = code
+                run.error_message = "Revisi berkas gagal ditulis."
+                await session.commit()
+                raise RuntimeError(f"write_revision gagal: {code}")
+
+            data = result["data"]
+            revision = await session.get(Revision, _uuid(data["revision_id"]))
+            if revision is None:
+                raise LookupError("Revisi yang baru ditulis tidak ditemukan.")
+            diff = revision.diff or []
+            await record_event(
+                session,
+                run,
+                "tool_result",
+                tool_name="write_revision",
+                message="Berkas revisi baru siap.",
+                payload={
+                    "status": "done",
+                    "revision_id": data["revision_id"],
+                    "output_document_id": data["output_document_id"],
+                    "changed": len(diff),
+                    "skipped": revision.skipped_count,
+                    "warnings": revision.warnings_count,
+                },
+            )
+            session.add(
+                AuditLog(
+                    project_id=run.project_id,
+                    run_id=run.id,
+                    actor_id=None,
+                    action="revision.written",
+                    target_type="revision",
+                    target_id=revision.id,
+                    metadata_={
+                        "revision_id": str(revision.id),
+                        "output_document_id": str(revision.output_document_id),
+                        "changed": len(diff),
+                        "skipped": revision.skipped_count,
+                        "warnings": revision.warnings_count,
+                        "original_untouched": True,
+                    },
+                    created_at=datetime.now(UTC),
+                )
+            )
+            artifact = await session.scalar(
+                sa.select(Artifact).where(
+                    Artifact.run_id == run.id,
+                    Artifact.kind == ArtifactKind.PACKAGE_ZIP,
+                )
+            )
+            if artifact is None:
+                project = await session.get(Project, run.project_id)
+                if project is None:
+                    raise LookupError("Proyek tidak ditemukan.")
+                package_path, package_sha256 = await build_package(
+                    session,
+                    run,
+                    project,
+                    revision,
+                    diff,
+                    storage_root=storage_root,
+                )
+                package_size = os.path.getsize(package_path) if os.path.exists(package_path) else 0
+                await save_package_artifact(
+                    session, project, run, package_path, package_sha256, package_size
+                )
+            await session.commit()
+            return {"revision_allowed": True, "revision_id": str(revision.id)}
 
     async def _gate2_authorized(run_id: UUID) -> bool:
         async with session_factory() as session:

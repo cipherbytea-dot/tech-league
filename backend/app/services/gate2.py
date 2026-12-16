@@ -23,6 +23,8 @@ from app.db.models import (
     Approval,
     ApprovalDecision,
     ApprovalTarget,
+    Artifact,
+    ArtifactKind,
     AuditLog,
     Project,
     Revision,
@@ -57,16 +59,37 @@ async def _load_gate2_approval(session: AsyncSession, run_id: UUID) -> Approval 
     return await session.scalar(statement)
 
 
-async def pending_gate2(session: AsyncSession, run: Run) -> dict[str, Any] | None:
-    """Bentuk data paket untuk pratinjau Gerbang 2 (dipakai ``pending_approvals``)."""
-    approval = await _load_gate2_approval(session, run.id)
-    if approval is None:
+async def latest_package_artifact(session: AsyncSession, run_id: UUID) -> Artifact | None:
+    """Ambil artifact paket ZIP terbaru milik run."""
+    return await session.scalar(
+        sa.select(Artifact)
+        .where(Artifact.run_id == run_id, Artifact.kind == ArtifactKind.PACKAGE_ZIP)
+        .order_by(Artifact.created_at.desc(), Artifact.id.desc())
+        .limit(1)
+    )
+
+
+def _package_view(artifact: Artifact | None) -> dict[str, Any] | None:
+    if artifact is None:
         return None
-    # Paket sudah dibuat di subfase 4.1/4.3; di sini hanya kembalikan tanda otorisasi.
+    filename = artifact.storage_key.replace("\\", "/").split("/")[-1]
     return {
-        "authorized": True,
+        "filename": filename or f"paket_{artifact.run_id}.zip",
+        "size_bytes": artifact.size_bytes,
+        "sha256": artifact.sha256,
+    }
+
+
+async def pending_gate2(session: AsyncSession, run: Run) -> dict[str, Any] | None:
+    """Bentuk data Gerbang 2: status otorisasi dan metadata paket terbaru."""
+    approval = await _load_gate2_approval(session, run.id)
+    artifact = await latest_package_artifact(session, run.id)
+    if approval is None and artifact is None:
+        return None
+    return {
+        "authorized": approval is not None,
         "required_role": "peninjau",
-        "package": None,  # diisi setelah 4.1 menulis revisi dan 4.3 membangun paket
+        "package": _package_view(artifact),
     }
 
 
@@ -150,6 +173,7 @@ async def decide_gate2(
     now = datetime.now(UTC)
 
     if decided == ApprovalDecision.AUTHORIZE:
+        artifact = await latest_package_artifact(session, run.id)
         if existing is None:
             session.add(
                 Approval(
@@ -159,13 +183,21 @@ async def decide_gate2(
                     actor_id=actor.id,
                     actor_role=actor.role,
                     target_type=ApprovalTarget.PACKAGE,
-                    target_id=None,
+                    target_id=artifact.id if artifact is not None else None,
                     decision=ApprovalDecision.AUTHORIZE,
                     note=note,
                     edited_payload=None,
                     created_at=now,
                 )
             )
+        revision = await session.scalar(
+            sa.select(Revision)
+            .where(Revision.run_id == run.id)
+            .order_by(Revision.created_at.desc())
+        )
+        if revision is not None:
+            revision.status = RevisionStatus.APPROVED
+            revision.approved_at = now
         run.status = RunStatus.RUNNING
         events = await _record_status(
             session, run, RunStatus.RUNNING, "Otorisasi Gerbang 2 diterima; menyiapkan pengiriman."
