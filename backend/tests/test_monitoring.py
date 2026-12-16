@@ -299,6 +299,30 @@ async def test_run_due_jobs_tanpa_doi_menonaktifkan_job(app: Any) -> None:
 
 
 @pytest.mark.asyncio
+async def test_run_due_jobs_di_luar_retensi_menonaktifkan_job(app: Any) -> None:
+    reference = await _seed_reference(app)
+    await _add_job(app, reference.id)
+    async with app.state.session_factory() as session:
+        project = await session.get(Project, app.state.dataset.project.id)
+        project.retention_expires_at = NOW - timedelta(hours=1)
+        await session.commit()
+
+    result = await run_due_jobs(
+        app.state.session_factory,
+        _client(RETRACTION_TAPE),
+        now=NOW,
+    )
+
+    async with app.state.session_factory() as session:
+        job = await session.scalar(
+            sa.select(MonitoringJob).where(MonitoringJob.reference_id == reference.id)
+        )
+    assert result.checked == 1
+    assert result.alerts_created == 0
+    assert job.is_active is False
+
+
+@pytest.mark.asyncio
 async def test_run_due_jobs_hanya_memproses_proyek_diminta(app: Any) -> None:
     reference = await _seed_reference(app)
     await _add_job(app, reference.id, next_run_at=NOW + timedelta(hours=5))
@@ -483,6 +507,27 @@ async def test_reverify_endpoint_membuat_job(app: Any, client: Any) -> None:
     assert response.status_code == 202
     assert response.json() == {"reference_id": str(reference.id), "job_status": "queued"}
     assert await _count(app, MonitoringJob, MonitoringJob.reference_id == reference.id) == 1
+
+
+@pytest.mark.asyncio
+async def test_reverify_endpoint_mencatat_audit(app: Any, client: Any) -> None:
+    reference = await _seed_reference(app, status=ReferenceStatus.REVIEW)
+
+    response = await client.post(
+        f"/api/v1/references/{reference.id}/reverify",
+        headers=auth_headers(app, app.state.dataset.owner),
+    )
+
+    assert response.status_code == 202
+    async with app.state.session_factory() as session:
+        audit = await session.scalar(
+            sa.select(AuditLog).where(AuditLog.action == "reference.reverified")
+        )
+    assert audit is not None
+    assert audit.project_id == app.state.dataset.project.id
+    assert audit.actor_id == app.state.dataset.owner.id
+    assert audit.target_id == reference.id
+    assert audit.metadata_ == {"scheduled": True}
 
 
 @pytest.mark.asyncio
