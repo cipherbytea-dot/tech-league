@@ -4,11 +4,11 @@ Kontrak teknis antara backend, agen, dan frontend: skema basis data, kontrak ant
 
 | Atribut | Nilai |
 |---|---|
-| Versi kontrak | 1.0.16 |
+| Versi kontrak | 1.0.18 |
 | Tanggal | 16 Desember 2026 |
-| Subfase PLAN | 1.2–1.3, 2.1–2.5, 2.7–2.9, 3.1, 3.5–3.6, 4.4–4.5 (Fase 1–4) |
+| Subfase PLAN | 1.2–1.3, 2.1–2.5, 2.7–2.9, 3.1, 3.5–3.6, 4.1–4.5 (Fase 1–4) |
 | Pemilik | APIP (backend/agen) + TEGUH (frontend), sesuai `PLAN.md` §2 |
-| Status | ✅ Disetujui APIP dan TEGUH (1.0.0); 1.0.1–1.0.5 berisi perbaikan non-breaking. 1.0.6–1.0.12 menambah rincian pustaka aturan 2.3, pemeriksaan sitasi/angka 2.4–2.5, medan daftar proyek 2.7, rantai verifikasi referensi 3.1, medan pembuatan proyek 2.8, serta linimasa dan memori antarversi 4.4, pemantauan pascapengajuan 4.5, dan pelacak tenggat 3.5; 1.0.11 disetujui frontend dan menunggu tinjauan APIP |
+| Status | ✅ Disetujui APIP dan TEGUH (1.0.0); 1.0.1–1.0.5 berisi perbaikan non-breaking. 1.0.6–1.0.12 menambah rincian pustaka aturan 2.3, pemeriksaan sitasi/angka 2.4–2.5, medan daftar proyek 2.7, rantai verifikasi referensi 3.1, medan pembuatan proyek 2.8, serta linimasa dan memori antarversi 4.4, pemantauan pascapengajuan 4.5, dan pelacak tenggat 3.5. 1.0.13–1.0.18 memperjelas pemantauan, Gerbang Persetujuan 3.6, eksekusi revisi 4.1, dan pengetatan Gerbang 2; perubahan terbaru menunggu tinjauan APIP/TEGUH |
 | Sumber aturan | `AGENTS.md`, `PLAN.md`, `PONDASI_PROYEK.md`, `DESIGN.md` |
 
 **Sifat dokumen.** Dokumen ini normatif untuk penamaan, enum, bentuk payload, dan semantik. Detail implementasi internal (struktur kelas, ORM, antrean) tidak mengikat. Selama `docs/KONTRAK_API.md` belum berubah, frontend dan backend wajib mengikuti dokumen ini.
@@ -1154,12 +1154,17 @@ Hanya peninjau yang ditugaskan (`reviewer_id`). Wajib `Idempotency-Key`.
 ```
 
 - `decision`: `authorize` atau `reject`.
+- Run harus berstatus `awaiting_gate2`; Gerbang 1 harus sudah lengkap atau dilewati melalui jalur tanpa temuan.
+- Proyek harus memiliki minimal satu dokumen `kind=endorsement`. Tanpa pengesahan, backend menolak keputusan sebelum menulis `approvals`.
+- `note` wajib berisi alasan non-kosong untuk `reject`. Catatan `authorize` opsional dan maksimal 1.000 karakter.
 - Respons `202` `{ "run_id": "…", "status": "running" | "completed" | "failed" }`; `running` dipakai bila pengiriman masih berjalan, `completed` bila paket sudah terkirim dalam permintaan yang sama.
 - `authorize` memicu pembuatan paket dan pemanggilan `send_package`.
 - `reject` menghentikan pengiriman; run menjadi `rejected`, revisi menjadi `rejected`, proyek tetap `needs_revision`, alasan tercatat di audit.
-- Galat: `403 FORBIDDEN` (bukan peninjau/peninjau lain), `409 REVIEWER_UNASSIGNED`, `409 GATE_NOT_PENDING`, `409 ALREADY_DECIDED`.
+- Galat: `400 REJECTION_REASON_REQUIRED`, `403 FORBIDDEN` (bukan peninjau/peninjau lain), `409 REVIEWER_UNASSIGNED`, `409 ENDORSEMENT_REQUIRED`, `409 GATE_NOT_PENDING`, `409 ALREADY_DECIDED`.
 
 **Catatan implementasi 4.3.** Setelah otorisasi tersimpan, endpoint melanjutkan graf di proses yang sama. Node `package_and_send` membangun paket, memanggil `send_package`, mencatat event `tool_call` dan `tool_result`, serta audit `package.sent`. Karena tidak ada worker terpisah, respons `202` biasanya sudah memuat `completed`. Bila pengiriman gagal (misalnya revisi tidak ada), run menjadi `failed`, `error_code` diisi kode galat alat, dan pengiriman ulang memakai `POST /runs/{run_id}/send`.
+
+**Catatan implementasi 3.6/4.3.** Backend memeriksa keberadaan pengesahan dan alasan penolakan, bukan hanya validasi frontend. Pemeriksaan dilakukan sebelum transaksi keputusan sehingga penolakan tidak menulis `approvals`, audit, atau perubahan status run.
 
 #### `POST /runs/{run_id}/send`
 
@@ -1316,6 +1321,7 @@ Hanya pemilik proyek terkait. Respons `204`; `403 FORBIDDEN` bila bukan pemilik.
 | HTTP | Kode | Arti |
 |---|---|---|
 | 400 | `VALIDATION_ERROR` | Medan tidak valid |
+| 400 | `REJECTION_REASON_REQUIRED` | Alasan penolakan Gerbang 2 kosong |
 | 400 | `CONSENT_DECLINED` | Persetujuan data ditolak |
 | 400 | `INVALID_RESET_TOKEN` | Token pemulihan tidak valid |
 | 401 | `UNAUTHENTICATED` | Token tidak ada/kedaluwarsa |
@@ -1336,6 +1342,7 @@ Hanya pemilik proyek terkait. Respons `204`; `403 FORBIDDEN` bila bukan pemilik.
 | 409 | `ALREADY_DECIDED` | Keputusan sudah ada |
 | 409 | `GATE_NOT_PENDING` | Gerbang tidak sedang menunggu |
 | 409 | `REVIEWER_UNASSIGNED` | Peninjau belum ditugaskan |
+| 409 | `ENDORSEMENT_REQUIRED` | Halaman pengesahan belum diunggah |
 | 409 | `APPROVAL_REQUIRED` | Aksi permanen tanpa persetujuan |
 | 409 | `IDEMPOTENCY_CONFLICT` | Kunci idempotensi dipakai isi berbeda |
 | 410 | `GONE` | Data sudah dihapus/kedaluwarsa |
@@ -2071,6 +2078,7 @@ Status implementasi 4.2: graf gerbang memakai `InMemorySaver` dalam proses. Kepu
 5. Agen tidak pernah membuat baris `approvals`; hanya endpoint manusia.
 6. Setiap keputusan menulis `audit_log` dalam transaksi yang sama.
 7. Keputusan bersifat final; perubahan memerlukan run baru.
+8. Gerbang 2 hanya menerima keputusan setelah pengesahan terunggah; penolakan wajib menyertakan alasan.
 
 ### 8.2 Gerbang 1
 
@@ -2085,7 +2093,10 @@ Status implementasi 4.2: graf gerbang memakai `InMemorySaver` dalam proses. Kepu
 
 - Payload interrupt memuat diff versi, ringkasan temuan, dan berkas paket (nama, ukuran, sha256).
 - Hanya peninjau yang ditugaskan boleh `authorize` atau `reject`.
-- `authorize` memicu paket dan `send_package`; `reject` menghentikan pengiriman dan mencatat alasan.
+- Backend mensyaratkan minimal satu dokumen pengesahan pada proyek sebelum menerima keputusan.
+- `authorize` memicu paket dan `send_package`; `reject` menghentikan pengiriman dan mencatat alasan non-kosong.
+- Penolakan tanpa alasan ditolak `400 REJECTION_REASON_REQUIRED` tanpa menulis keputusan.
+- Tanpa pengesahan, endpoint menolak `409 ENDORSEMENT_REQUIRED` tanpa menulis keputusan.
 - Bila `reviewer_id` kosong, endpoint menolak `409 REVIEWER_UNASSIGNED`.
 - Otorisasi mengikat hash paket; perubahan isi membatalkan otorisasi.
 
@@ -2227,6 +2238,7 @@ GET  /revisions/{id}/diff              → changes
 | 1.0.15 | 15 Des 2026 | Catatan konsumsi frontend Ruang Kerja 2.9 tanpa medan wajib baru: pemetaan temuan §5.7 (bukti, keyakinan, proposal), fallback sementara ke ringkasan `findings` dari `GET /runs/{id}/approvals` selama endpoint temuan belum tersedia di backend, panel gangguan dari percobaan ketiga sumber §5.8, `POST /references/{id}/reverify` 202 antrean, dan tanda revisi hanya state peramban tanpa menulis permanen/menembus gerbang | TEGUH (draf agent, menunggu tinjauan TEGUH/APIP) |
 | 1.0.16 | 16 Des 2026 | Catatan konsumsi frontend Gerbang Persetujuan 3.6 tanpa medan wajib baru: perbandingan dari `findings` + `revisions_preview`, `POST /runs/{id}/gate1` dan `/gate2` ber-`Idempotency-Key` dengan `edited_payload` §6.11, peran dari `GET /auth/me` + `reviewer.id`, unggah pengesahan PDF lewat `POST /projects/{id}/documents`, catatan lokal saat respons unggah tidak mengembalikannya, dan penanganan jujur saat daftar temuan tidak dikirim pada Gerbang 2 | TEGUH (draf agent, menunggu tinjauan TEGUH/APIP) |
 | 1.0.17 | 16 Des 2026 | Eksekusi revisi 4.1: catatan implementasi `write_revision` (aksi format diterapkan, `normalize_citation_style` manual, idempotensi per run, `dry_run`, medan aditif `skipped_count`/`warnings_count`/`base_document_id`/`version_label`, penolakan PDF), rincian endpoint revisi/diff/berkas §5.10, serta pengikatan paket dan hash pada otorisasi Gerbang 2 §6.12 | APIP (draf agent, menunggu tinjauan APIP) |
+| 1.0.18 | 16 Des 2026 | Pengetatan Gerbang 2 3.6/4.3: backend mewajibkan dokumen pengesahan sebelum keputusan dan alasan non-kosong untuk penolakan; kode galat aditif `ENDORSEMENT_REQUIRED` dan `REJECTION_REASON_REQUIRED` | APIP/TEGUH (draf agent, menunggu tinjauan) |
 
 | Peran | Nama | Status | Tanggal |
 |---|---|---|---|
