@@ -14,14 +14,22 @@ import { ApprovalNotices } from "./ApprovalNotices";
 import { Gate1Card } from "./Gate1Card";
 import { Gate2Card } from "./Gate2Card";
 import { ReadinessCard } from "./ReadinessCard";
+import { RevisionDiffPanel } from "./RevisionDiffPanel";
 import { StageCards } from "./StageCards";
 
 interface ApprovalScreenProps {
   data: ApprovalGateData;
   controller: ApprovalGateController;
+  demo: boolean;
+  runId: string | null;
 }
 
-export function ApprovalScreen({ data, controller }: ApprovalScreenProps) {
+export function ApprovalScreen({
+  controller,
+  data,
+  demo,
+  runId,
+}: ApprovalScreenProps) {
   const [editFindingId, setEditFindingId] = useState<string | null>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
   const [authorizeOpen, setAuthorizeOpen] = useState(false);
@@ -42,12 +50,20 @@ export function ApprovalScreen({ data, controller }: ApprovalScreenProps) {
       />
 
       <div className="mt-gutter-lg grid gap-gutter-lg lg:grid-cols-[minmax(0,1fr)_380px]">
-        <ApprovalComparisonSection
-          controller={controller}
-          data={data}
-          onOpenEdit={setEditFindingId}
-          onOpenUpload={() => setUploadOpen(true)}
-        />
+        <div className="min-w-0 space-y-gutter-lg">
+          <RevisionDiffPanel
+            enabled={!demo}
+            projectId={data.projectId}
+            refreshToken={`${data.gate1Submitted}-${data.gate2Authorized}`}
+            runId={runId}
+          />
+          <ApprovalComparisonSection
+            controller={controller}
+            data={data}
+            onOpenEdit={setEditFindingId}
+            onOpenUpload={() => setUploadOpen(true)}
+          />
+        </div>
 
         <aside className="space-y-gutter-md">
           <ReadinessCard data={data} />

@@ -39,5 +39,12 @@ export function ApprovalView({
     );
   }
 
-  return <ApprovalScreen controller={controller} data={controller.data} />;
+  return (
+    <ApprovalScreen
+      controller={controller}
+      data={controller.data}
+      demo={demo}
+      runId={runId}
+    />
+  );
 }
