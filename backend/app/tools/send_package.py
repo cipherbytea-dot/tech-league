@@ -8,9 +8,11 @@ dengan ``APPROVAL_REQUIRED``; penerima selalu dipetakan ke allowlist
 
 from __future__ import annotations
 
+import hashlib
 import os
 import time
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 from uuid import UUID
 
@@ -20,6 +22,8 @@ from app.config import load_settings
 from app.db.models import (
     Approval,
     ApprovalDecision,
+    Artifact,
+    ArtifactKind,
     Project,
     Revision,
     Run,
@@ -130,15 +134,60 @@ async def send_package(
                 started,
             )
 
-        diff = revision.diff or []
-        package_path, package_sha256 = await build_package(session, run, project, revision, diff)
-        package_size = os.path.getsize(package_path) if os.path.exists(package_path) else 0
-
-        artifact = await save_package_artifact(
-            session, project, run, package_path, package_sha256, package_size
-        )
-
         settings = load_settings()
+        artifact = None
+        if gate2_auth.target_id is not None:
+            artifact = await session.get(Artifact, gate2_auth.target_id)
+            if (
+                artifact is None
+                or artifact.kind != ArtifactKind.PACKAGE_ZIP
+                or artifact.run_id != run_id
+            ):
+                return failure(
+                    "send_package",
+                    ToolError("POLICY_VIOLATION", "Paket terotorisasi tidak ditemukan."),
+                    started,
+                )
+            package_path = str(artifact.storage_key)
+            package_sha256 = artifact.sha256
+        else:
+            artifact = await session.scalar(
+                sa.select(Artifact)
+                .where(Artifact.run_id == run_id, Artifact.kind == ArtifactKind.PACKAGE_ZIP)
+                .order_by(Artifact.created_at.desc())
+                .limit(1)
+            )
+            package_path = str(artifact.storage_key) if artifact is not None else ""
+            package_sha256 = artifact.sha256 if artifact is not None else ""
+
+        if artifact is not None and package_path and Path(package_path).is_file():
+            digest = hashlib.sha256(Path(package_path).read_bytes()).hexdigest()
+            if digest != package_sha256:
+                return failure(
+                    "send_package",
+                    ToolError("POLICY_VIOLATION", "Hash paket berubah setelah otorisasi."),
+                    started,
+                )
+        elif artifact is not None and gate2_auth.target_id is not None:
+            return failure(
+                "send_package",
+                ToolError("POLICY_VIOLATION", "Berkas paket terotorisasi tidak tersedia."),
+                started,
+            )
+        else:
+            diff = revision.diff or []
+            package_path, package_sha256 = await build_package(
+                session,
+                run,
+                project,
+                revision,
+                diff,
+                storage_root=settings.storage_root or None,
+            )
+            package_size = os.path.getsize(package_path) if os.path.exists(package_path) else 0
+            artifact = await save_package_artifact(
+                session, project, run, package_path, package_sha256, package_size
+            )
         email_result = await send_package_email(
             settings,
             to=to_address,

@@ -45,7 +45,7 @@ export function getAuthorizationHeaders(): HeadersInit {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
-async function toApiError(response: Response): Promise<ApiError> {
+export async function toApiError(response: Response): Promise<ApiError> {
   let body: ErrorEnvelope | null = null;
   try {
     body = (await response.json()) as ErrorEnvelope;
@@ -109,4 +109,32 @@ export async function apiFetch<T>(
   }
 
   return (await response.json()) as T;
+}
+
+/** Ambil respons mentah ber-autentikasi untuk unduhan berkas (blob). */
+export async function apiFetchBlob(
+  path: string,
+  init: RequestInit = {},
+): Promise<Response> {
+  const baseUrl = getApiBaseUrl();
+  if (!baseUrl) {
+    throw new ApiError(
+      0,
+      "API_NOT_CONFIGURED",
+      "NEXT_PUBLIC_API_URL belum diisi. Panel pelacakan membutuhkan alamat backend.",
+    );
+  }
+  const headers = new Headers(init.headers);
+  for (const [name, value] of Object.entries(getAuthorizationHeaders())) {
+    headers.set(name, value);
+  }
+  const response = await fetch(`${baseUrl}/api/v1${path}`, {
+    ...init,
+    cache: "no-store",
+    headers,
+  });
+  if (!response.ok) {
+    throw await toApiError(response);
+  }
+  return response;
 }

@@ -401,6 +401,51 @@ export type RevisionActionPayload =
 
 export type Gate1DecisionValue = "accept" | "edit" | "reject";
 
+export type RevisionStatus = "draft" | "approved" | "rejected";
+
+export interface RevisionSummary {
+  id: string;
+  run_id: string;
+  status: RevisionStatus;
+  base_document_id: string;
+  output_document_id: string;
+  created_at: string;
+}
+
+export interface RevisionDocumentRef {
+  document_id: string;
+  version_label: string | null;
+  filename: string;
+}
+
+export interface RevisionChange {
+  finding_id: string;
+  element: string;
+  locator: Record<string, unknown> | null;
+  before: string;
+  after: string;
+  confidence: Confidence;
+}
+
+export interface RevisionDiffSummary {
+  changed: number;
+  skipped: number;
+  warnings: number;
+}
+
+export interface RevisionDiff {
+  revision_id: string;
+  base: RevisionDocumentRef;
+  output: RevisionDocumentRef;
+  changes: RevisionChange[];
+  summary: RevisionDiffSummary;
+}
+
+export interface RevisionFile {
+  blob: Blob;
+  filename: string;
+}
+
 export interface Gate1DecisionRequest {
   finding_id: string;
   decision: Gate1DecisionValue;

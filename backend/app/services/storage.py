@@ -25,7 +25,9 @@ def write_storage_file(storage_key: str, data: bytes, root: str | Path | None = 
     """Tulis berkas baru tanpa menimpa berkas yang sudah ada."""
     target = resolve_storage_path(storage_key, root)
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_bytes(data)
+    # Mode "xb" gagal bila target sudah ada, menjaga berkas lama tetap utuh.
+    with target.open("xb") as handle:
+        handle.write(data)
     return target
 
 
