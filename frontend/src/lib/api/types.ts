@@ -378,3 +378,47 @@ export interface RunApprovals {
   revisions_preview: RevisionPreview[];
   gate2: Gate2ApprovalState | null;
 }
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  full_name: string;
+  role: Role;
+  institution: string;
+}
+
+export type MarginSide = "top" | "right" | "bottom" | "left";
+
+export type RevisionActionPayload =
+  | { action: "set_margin"; params: { side: MarginSide; cm: number } }
+  | { action: "set_font_family"; params: { family: string } }
+  | { action: "set_font_size"; params: { pt: number } }
+  | { action: "set_line_spacing"; params: { value: number } }
+  | {
+      action: "normalize_citation_style";
+      params: { style: "apa" | "ieee" };
+    };
+
+export type Gate1DecisionValue = "accept" | "edit" | "reject";
+
+export interface Gate1DecisionRequest {
+  finding_id: string;
+  decision: Gate1DecisionValue;
+  edited_payload?: RevisionActionPayload;
+  note: string | null;
+}
+
+export interface Gate1Response {
+  run_id: string;
+  status: RunStatus;
+}
+
+export interface Gate2Request {
+  decision: "authorize" | "reject";
+  note: string | null;
+}
+
+export interface Gate2Response {
+  run_id: string;
+  status: RunStatus;
+}
