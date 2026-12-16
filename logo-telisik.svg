@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" fill="none">
+  <defs>
+    <clipPath id="folderClip">
+      <rect x="0" y="0" width="512" height="512" rx="84" />
+    </clipPath>
+    <clipPath id="lensClip">
+      <circle cx="236" cy="246" r="118" />
+    </clipPath>
+  </defs>
+  <g clip-path="url(#folderClip)">
+    <!-- Map Navy Prusia Full-Bleed -->
+    <rect x="0" y="0" width="512" height="512" rx="84" fill="#002045" />
+    
+    <!-- Lembar Dokumen Belakang & Utama -->
+    <rect x="114" y="64" width="318" height="414" fill="#DDE2F3" />
+    <rect x="92" y="54" width="322" height="424" fill="#FFFFFF" />
+    
+    <!-- Garis Teks Proposal (Layer Belakang) -->
+    <g fill="#C4C6CF">
+      <rect x="128" y="88" width="248" height="10" rx="2" />
+      <rect x="128" y="114" width="248" height="10" rx="2" />
+      <rect x="128" y="140" width="190" height="10" rx="2" />
+      <rect x="128" y="180" width="248" height="10" rx="2" />
+      <rect x="128" y="206" width="248" height="10" rx="2" />
+      <rect x="128" y="232" width="248" height="10" rx="2" />
+      <rect x="128" y="258" width="248" height="10" rx="2" />
+      <rect x="128" y="284" width="248" height="10" rx="2" />
+      <rect x="128" y="324" width="248" height="10" rx="2" />
+      <rect x="128" y="350" width="210" height="10" rx="2" />
+      <rect x="128" y="390" width="160" height="10" rx="2" />
+    </g>
+
+    <!-- Dasar Kaca Lensa Putih -->
+    <circle cx="236" cy="246" r="122" fill="#FFFFFF" />
+
+    <!-- Isi di Dalam Lensa (Terpotong Rapi oleh lensClip) -->
+    <g clip-path="url(#lensClip)">
+      <!-- Garis Teks Terpembesar di Dalam Lensa -->
+      <g fill="#B0BAC9">
+        <rect x="148" y="176" width="176" height="11" rx="2" />
+        <rect x="136" y="204" width="46" height="11" rx="2" />
+        <rect x="290" y="204" width="46" height="11" rx="2" />
+        <rect x="132" y="232" width="54" height="11" rx="2" />
+        <rect x="286" y="232" width="54" height="11" rx="2" />
+        <rect x="136" y="260" width="50" height="11" rx="2" />
+        <rect x="286" y="260" width="50" height="11" rx="2" />
+        <rect x="148" y="288" width="46" height="11" rx="2" />
+        <rect x="278" y="288" width="86" height="11" rx="2" />
+        <rect x="166" y="316" width="140" height="11" rx="2" />
+      </g>
+
+      <!-- Huruf T Serif di Tengah Lensa -->
+      <path d="M180 184 H292 V222 H276 L272 202 H247 V290 L264 294 V308 H208 V294 L225 290 V202 H200 L196 222 H180 Z" fill="#002045" />
+
+      <!-- Kilau Halus Kaca Lensa -->
+      <path d="M148 190 A106 106 0 0 1 244 142" stroke="#D6E3FF" stroke-width="10" stroke-linecap="round" />
+    </g>
+
+    <!-- Bingkai Logam Kaca Pembesar (Layer Teratas di Atas Garis) -->
+    <circle cx="236" cy="246" r="133" fill="none" stroke="#9AA5B8" stroke-width="16" />
+    <circle cx="236" cy="246" r="144" fill="none" stroke="#002045" stroke-width="9" />
+    <circle cx="236" cy="246" r="122" fill="none" stroke="#002045" stroke-width="8" />
+
+    <!-- Gagang Lensa Rapi di Dalam Batas Map -->
+    <g transform="rotate(45 338 348)">
+      <rect x="330" y="334" width="26" height="32" fill="#9AA5B8" stroke="#002045" stroke-width="8" />
+      <rect x="354" y="326" width="136" height="48" rx="14" fill="#273141" stroke="#002045" stroke-width="8" />
+      <rect x="366" y="336" width="110" height="12" rx="6" fill="#434D5E" />
+    </g>
+  </g>
+</svg>
