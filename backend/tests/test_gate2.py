@@ -366,8 +366,13 @@ async def test_peninjau_boleh_reject(app: Any, client: AsyncClient) -> None:
         revision = await session.scalar(sa.select(Revision).where(Revision.run_id == ids["run_id"]))
     assert run.status == RunStatus.REJECTED
     assert gate2.decision == ApprovalDecision.REJECT
+    assert gate2.note == "Belum siap"
     assert revision.status == RevisionStatus.REJECTED
     assert [item.action for item in audit] == ["revision.written", "gate2.rejected"]
+    assert audit[-1].metadata_ == {
+        "decision": "reject",
+        "note_length": len("Belum siap"),
+    }
 
 
 @pytest.mark.asyncio
