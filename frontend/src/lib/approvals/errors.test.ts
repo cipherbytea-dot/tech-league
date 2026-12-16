@@ -27,6 +27,17 @@ test("approvalErrorMessage_memeta_kode_galat_gerbang_yang_dikenal", () => {
     /Peninjau belum ditugaskan/,
   );
   assert.match(
+    approvalErrorMessage(new ApiError(409, "ENDORSEMENT_REQUIRED", "x"), "fallback"),
+    /pengesahan/,
+  );
+  assert.match(
+    approvalErrorMessage(
+      new ApiError(400, "REJECTION_REASON_REQUIRED", "x"),
+      "fallback",
+    ),
+    /alasan penolakan/,
+  );
+  assert.match(
     approvalErrorMessage(new ApiError(422, "POLICY_VIOLATION", "x"), "fallback"),
     /tidak memenuhi aksi revisi/,
   );

@@ -4,6 +4,8 @@ const CODE_MESSAGES: Record<string, string> = {
   ALREADY_DECIDED:
     "Keputusan untuk gerbang ini sudah tercatat dengan nilai berbeda. Muat ulang keadaan terbaru.",
   DUPLICATE_DOCUMENT: "Berkas yang sama sudah pernah diunggah.",
+  ENDORSEMENT_REQUIRED:
+    "Halaman pengesahan belum diunggah. Minta Pengusul melengkapinya sebelum Peninjau memutuskan.",
   FILE_TOO_LARGE: "Berkas melebihi batas ukuran unggahan.",
   FILE_UNREADABLE: "Berkas PDF pengesahan tidak dapat dibaca.",
   FORBIDDEN: "Tindakan ini hanya dapat dilakukan oleh peran yang berwenang.",
@@ -15,6 +17,7 @@ const CODE_MESSAGES: Record<string, string> = {
   POLICY_VIOLATION:
     "Suntingan tidak memenuhi aksi revisi yang diizinkan. Periksa nilai dan batasnya.",
   REVIEWER_UNASSIGNED: "Peninjau belum ditugaskan untuk proyek ini.",
+  REJECTION_REASON_REQUIRED: "Tuliskan alasan penolakan pengiriman.",
   UNAUTHENTICATED:
     "Sesi Anda belum masuk atau sudah berakhir. Silakan masuk kembali.",
   UNSUPPORTED_MEDIA_TYPE: "Format berkas tidak didukung. Gunakan PDF.",

@@ -22,6 +22,8 @@ from app.db.models import (
     Artifact,
     ArtifactKind,
     AuditLog,
+    Document,
+    DocumentKind,
     Finding,
     FindingStatus,
     Project,
@@ -60,7 +62,7 @@ def _finding(run_id: uuid.UUID, code: str, severity: Severity, proposal: dict | 
     )
 
 
-async def prepare_gate2(app: Any) -> dict[str, Any]:
+async def prepare_gate2(app: Any, *, with_endorsement: bool = True) -> dict[str, Any]:
     """Ubah run uji menjadi ``awaiting_gate2`` dengan revisi siap."""
     async with app.state.session_factory() as session:
         run = await session.get(Run, app.state.dataset.run.id)
@@ -108,6 +110,23 @@ async def prepare_gate2(app: Any) -> dict[str, Any]:
                 ),
             ]
         )
+        if with_endorsement:
+            session.add(
+                Document(
+                    id=uuid.uuid4(),
+                    project_id=run.project_id,
+                    kind=DocumentKind.ENDORSEMENT,
+                    version_label=None,
+                    original_filename="pengesahan.pdf",
+                    mime_type="application/pdf",
+                    size_bytes=4,
+                    sha256="e" * 64,
+                    storage_key=f"projects/{run.project_id}/endorsement/pengesahan.pdf",
+                    note="Pengesahan sintetis.",
+                    uploaded_by=app.state.dataset.owner.id,
+                    created_at=datetime.now(UTC),
+                )
+            )
         await session.commit()
         run_id = run.id
         margin_id = margin.id
@@ -229,6 +248,61 @@ async def test_pending_gate2_kembalikan_otorisasi_sudah_ada(app: Any) -> None:
 
 
 # --- Endpoint -----------------------------------------------------------------
+
+
+@pytest.mark.parametrize("decision", ["authorize", "reject"])
+@pytest.mark.asyncio
+async def test_gate2_tanpa_pengesahan_ditolak(
+    app: Any,
+    client: AsyncClient,
+    decision: str,
+) -> None:
+    ids = await prepare_gate2(app, with_endorsement=False)
+
+    response = await post_gate2(
+        client,
+        app,
+        ids["run_id"],
+        decision,
+        note="Alasan penolakan" if decision == "reject" else None,
+    )
+
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "ENDORSEMENT_REQUIRED"
+    async with app.state.session_factory() as session:
+        run = await session.get(Run, ids["run_id"])
+        gate2_count = int(
+            await session.scalar(
+                sa.select(sa.func.count())
+                .select_from(Approval)
+                .where(Approval.run_id == ids["run_id"], Approval.gate == 2)
+            )
+            or 0
+        )
+    assert run.status == RunStatus.AWAITING_GATE2
+    assert gate2_count == 0
+
+
+@pytest.mark.asyncio
+async def test_reject_tanpa_alasan_ditolak(app: Any, client: AsyncClient) -> None:
+    ids = await prepare_gate2(app)
+
+    response = await post_gate2(client, app, ids["run_id"], "reject", note="   ")
+
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "REJECTION_REASON_REQUIRED"
+    async with app.state.session_factory() as session:
+        run = await session.get(Run, ids["run_id"])
+        gate2_count = int(
+            await session.scalar(
+                sa.select(sa.func.count())
+                .select_from(Approval)
+                .where(Approval.run_id == ids["run_id"], Approval.gate == 2)
+            )
+            or 0
+        )
+    assert run.status == RunStatus.AWAITING_GATE2
+    assert gate2_count == 0
 
 
 @pytest.mark.asyncio

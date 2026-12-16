@@ -26,6 +26,8 @@ from app.db.models import (
     Artifact,
     ArtifactKind,
     AuditLog,
+    Document,
+    DocumentKind,
     Project,
     Revision,
     RevisionStatus,
@@ -104,6 +106,31 @@ def _validate_gate2_decision(decision: str) -> ApprovalDecision:
     return ApprovalDecision(decision)
 
 
+def _normalize_gate2_note(decision: ApprovalDecision, note: str | None) -> str | None:
+    """Normalisasi catatan dan mewajibkan alasan saat penolakan."""
+    normalized = (note or "").strip() or None
+    if decision == ApprovalDecision.REJECT and normalized is None:
+        raise ApiError(
+            400,
+            "REJECTION_REASON_REQUIRED",
+            "Alasan penolakan wajib diisi.",
+        )
+    return normalized
+
+
+async def _has_endorsement(session: AsyncSession, project_id: UUID) -> bool:
+    """Periksa apakah proyek sudah memiliki halaman pengesahan."""
+    document_id = await session.scalar(
+        sa.select(Document.id)
+        .where(
+            Document.project_id == project_id,
+            Document.kind == DocumentKind.ENDORSEMENT,
+        )
+        .limit(1)
+    )
+    return document_id is not None
+
+
 def _audit_gate2(
     session: AsyncSession,
     run: Run,
@@ -170,6 +197,14 @@ async def decide_gate2(
             )
         return Gate2DecisionResult(str(run.id), run.status.value, True, ())
 
+    normalized_note = _normalize_gate2_note(decided, note)
+    if not await _has_endorsement(session, project.id):
+        raise ApiError(
+            409,
+            "ENDORSEMENT_REQUIRED",
+            "Halaman pengesahan belum diunggah.",
+        )
+
     now = datetime.now(UTC)
 
     if decided == ApprovalDecision.AUTHORIZE:
@@ -185,7 +220,7 @@ async def decide_gate2(
                     target_type=ApprovalTarget.PACKAGE,
                     target_id=artifact.id if artifact is not None else None,
                     decision=ApprovalDecision.AUTHORIZE,
-                    note=note,
+                    note=normalized_note,
                     edited_payload=None,
                     created_at=now,
                 )
@@ -219,7 +254,7 @@ async def decide_gate2(
                 target_type=ApprovalTarget.PACKAGE,
                 target_id=None,
                 decision=ApprovalDecision.REJECT,
-                note=note,
+                note=normalized_note,
                 edited_payload=None,
                 created_at=now,
             )
@@ -238,7 +273,7 @@ async def decide_gate2(
         )
         authorized = False
 
-    _audit_gate2(session, run, project, actor, decided, note)
+    _audit_gate2(session, run, project, actor, decided, normalized_note)
     run.plan = _mark_gate2_done(run.plan)
     return Gate2DecisionResult(str(run.id), run.status.value, authorized, tuple(events))
 
