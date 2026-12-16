@@ -1157,9 +1157,10 @@ Hanya peninjau yang ditugaskan (`reviewer_id`). Wajib `Idempotency-Key`.
 - Run harus berstatus `awaiting_gate2`; Gerbang 1 harus sudah lengkap atau dilewati melalui jalur tanpa temuan.
 - Proyek harus memiliki minimal satu dokumen `kind=endorsement`. Tanpa pengesahan, backend menolak keputusan sebelum menulis `approvals`.
 - `note` wajib berisi alasan non-kosong untuk `reject`. Catatan `authorize` opsional dan maksimal 1.000 karakter.
-- Respons `202` `{ "run_id": "…", "status": "running" | "completed" | "failed" }`; `running` dipakai bila pengiriman masih berjalan, `completed` bila paket sudah terkirim dalam permintaan yang sama.
-- `authorize` memicu pembuatan paket dan pemanggilan `send_package`.
-- `reject` menghentikan pengiriman; run menjadi `rejected`, revisi menjadi `rejected`, proyek tetap `needs_revision`, alasan tercatat di audit.
+- Respons `202` `{ "run_id": "…", "status": "running" | "completed" | "failed" | "rejected" }`.
+- `authorize` mengembalikan `running` bila pengiriman masih berjalan, `completed` bila paket sudah terkirim dalam permintaan yang sama, atau `failed` bila pengiriman gagal.
+- `reject` menghentikan pengiriman dan mengembalikan `rejected`; revisi menjadi `rejected`, proyek tetap `needs_revision`, dan alasan tersimpan pada `approvals.note`.
+- Metadata audit Gerbang 2 hanya memuat `decision` dan `note_length`; teks alasan tidak disalin ke `audit_log.metadata_`.
 - Galat: `400 REJECTION_REASON_REQUIRED`, `403 FORBIDDEN` (bukan peninjau/peninjau lain), `409 REVIEWER_UNASSIGNED`, `409 ENDORSEMENT_REQUIRED`, `409 GATE_NOT_PENDING`, `409 ALREADY_DECIDED`.
 
 **Catatan implementasi 4.3.** Setelah otorisasi tersimpan, endpoint melanjutkan graf di proses yang sama. Node `package_and_send` membangun paket, memanggil `send_package`, mencatat event `tool_call` dan `tool_result`, serta audit `package.sent`. Karena tidak ada worker terpisah, respons `202` biasanya sudah memuat `completed`. Bila pengiriman gagal (misalnya revisi tidak ada), run menjadi `failed`, `error_code` diisi kode galat alat, dan pengiriman ulang memakai `POST /runs/{run_id}/send`.
@@ -1170,7 +1171,7 @@ Hanya peninjau yang ditugaskan (`reviewer_id`). Wajib `Idempotency-Key`.
 
 Tidak dipakai frontend normal; hanya untuk mengulang pengiriman paket yang gagal setelah Gerbang 2 sah. Memerlukan `Idempotency-Key` dan otorisasi Gerbang 2 yang sudah ada. Run harus berstatus `failed`; pengiriman ulang pada run yang sudah `completed` ditolak agar paket tidak terkirim ganda. Galat: `409 APPROVAL_REQUIRED`, `409 GATE_NOT_PENDING`.
 
-> Catatan konsumsi frontend Gerbang Persetujuan 3.6 (16 Des 2026, aditif, belum ditinjau APIP): layar `/projects/[projectId]/persetujuan` membaca `findings` dan `revisions_preview` dari `GET /runs/{run_id}/approvals` untuk perbandingan lama/baru per temuan tanpa medan wajib baru. Pengusul menyimpan keputusan lewat `POST /runs/{run_id}/gate1` dengan `Idempotency-Key` dan `edited_payload` §6.11; peninjau yang ditugaskan mengirim `POST /runs/{run_id}/gate2` (`authorize` atau `reject`) dengan `Idempotency-Key`. Peran dibaca dari `GET /auth/me` dan dicocokkan dengan `reviewer.id` proyek, sedangkan backend tetap penentu akhir izin. Halaman pengesahan diunggah Pengusul ke `POST /projects/{project_id}/documents` dengan `kind=endorsement` (PDF, maks. 10 MB); catatan pengusul dipertahankan di state peramban karena respons unggah tidak mengembalikannya. Saat `pending_gate=2`, server dapat tidak menyertakan daftar temuan; layar menampilkan pemberitahuan jujur dan tidak mengarang diff. Tidak ada tombol yang menulis permanen atau mengirim sebelum persetujuan tercatat, dan `GET /revisions/{revision_id}/diff` belum dipakai selama tampilan diff memakai `revisions_preview`.
+> Catatan konsumsi frontend Gerbang Persetujuan 3.6 dan integrasi diff 4.1 (16 Des 2026, belum ditinjau APIP/TEGUH): layar `/projects/[projectId]/persetujuan` membaca `findings` dan `revisions_preview` dari `GET /runs/{run_id}/approvals`, lalu memakai `GET /projects/{project_id}/revisions` dan `GET /revisions/{revision_id}/diff` untuk diff revisi nyata. Pengusul menyimpan keputusan lewat `POST /runs/{run_id}/gate1` dengan `Idempotency-Key` dan `edited_payload` §6.11; peninjau yang ditugaskan mengirim `POST /runs/{run_id}/gate2` (`authorize` atau `reject`) dengan `Idempotency-Key`. Peran dibaca dari `GET /auth/me` dan dicocokkan dengan `reviewer.id` proyek, sedangkan backend tetap penentu akhir izin. Halaman pengesahan diunggah Pengusul ke `POST /projects/{project_id}/documents` dengan `kind=endorsement` (PDF, maks. 10 MB); catatan pengusul dipertahankan di state peramban karena respons unggah tidak mengembalikannya. Saat `pending_gate=2`, server dapat tidak menyertakan daftar temuan; layar menampilkan pemberitahuan jujur dan memperoleh diff dari endpoint revisi tanpa mengarang perubahan. Tidak ada tombol yang menulis permanen atau mengirim sebelum persetujuan tercatat.
 
 ### 5.10 Revisi dan diff
 
@@ -2114,7 +2115,7 @@ Status implementasi 4.2: graf gerbang memakai `InMemorySaver` dalam proses. Kepu
 
 `project.deleted` dan `project.purged` ditulis ke log aplikasi, bukan `audit_log`, karena seluruh baris audit ikut terhapus bersama proyek. Keduanya hanya memuat hash proyek tanpa isi.
 
-`metadata` hanya berisi angka, status, dan ID; tidak pernah teks proposal.
+`metadata` hanya berisi angka, status, dan ID; tidak pernah teks proposal. Audit Gerbang 2 memakai `decision` dan `note_length`, sementara teks alasan hanya berada pada `approvals.note`.
 
 ---
 
@@ -2238,7 +2239,7 @@ GET  /revisions/{id}/diff              → changes
 | 1.0.15 | 15 Des 2026 | Catatan konsumsi frontend Ruang Kerja 2.9 tanpa medan wajib baru: pemetaan temuan §5.7 (bukti, keyakinan, proposal), fallback sementara ke ringkasan `findings` dari `GET /runs/{id}/approvals` selama endpoint temuan belum tersedia di backend, panel gangguan dari percobaan ketiga sumber §5.8, `POST /references/{id}/reverify` 202 antrean, dan tanda revisi hanya state peramban tanpa menulis permanen/menembus gerbang | TEGUH (draf agent, menunggu tinjauan TEGUH/APIP) |
 | 1.0.16 | 16 Des 2026 | Catatan konsumsi frontend Gerbang Persetujuan 3.6 tanpa medan wajib baru: perbandingan dari `findings` + `revisions_preview`, `POST /runs/{id}/gate1` dan `/gate2` ber-`Idempotency-Key` dengan `edited_payload` §6.11, peran dari `GET /auth/me` + `reviewer.id`, unggah pengesahan PDF lewat `POST /projects/{id}/documents`, catatan lokal saat respons unggah tidak mengembalikannya, dan penanganan jujur saat daftar temuan tidak dikirim pada Gerbang 2 | TEGUH (draf agent, menunggu tinjauan TEGUH/APIP) |
 | 1.0.17 | 16 Des 2026 | Eksekusi revisi 4.1: catatan implementasi `write_revision` (aksi format diterapkan, `normalize_citation_style` manual, idempotensi per run, `dry_run`, medan aditif `skipped_count`/`warnings_count`/`base_document_id`/`version_label`, penolakan PDF), rincian endpoint revisi/diff/berkas §5.10, serta pengikatan paket dan hash pada otorisasi Gerbang 2 §6.12 | APIP (draf agent, menunggu tinjauan APIP) |
-| 1.0.18 | 16 Des 2026 | Pengetatan Gerbang 2 3.6/4.3: backend mewajibkan dokumen pengesahan sebelum keputusan dan alasan non-kosong untuk penolakan; kode galat aditif `ENDORSEMENT_REQUIRED` dan `REJECTION_REASON_REQUIRED` | APIP/TEGUH (disetujui 17 Des 2026) |
+| 1.0.18 | 16 Des 2026 | Pengetatan Gerbang 2 3.6/4.3: backend mewajibkan dokumen pengesahan sebelum keputusan dan alasan non-kosong untuk penolakan; kode galat aditif `ENDORSEMENT_REQUIRED` dan `REJECTION_REASON_REQUIRED`; alasan tetap pada `approvals.note` dan audit hanya memuat panjang catatan | APIP/TEGUH (disetujui 17 Des 2026) |
 
 | Peran | Nama | Status | Tanggal |
 |---|---|---|---|

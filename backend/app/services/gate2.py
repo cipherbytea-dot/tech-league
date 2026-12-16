@@ -153,7 +153,7 @@ def _audit_gate2(
             target_id=run.id,
             metadata_={
                 "decision": decision.value,
-                "note": note,
+                "note_length": len(note or ""),
             },
             created_at=datetime.now(UTC),
         )
