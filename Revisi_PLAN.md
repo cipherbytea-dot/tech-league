@@ -1,0 +1,145 @@
+# Revisi_PLAN.md — Rencana Pelaksanaan Perluasan 3 Jenis Proposal
+
+**Versi**: 0.1  
+**Tanggal**: 17 Desember 2026  
+**Berbasis**: `PONDASI_PROYEK.md` rev 0.4, `REVISI/ALASAN_TIDAK_SEMUA_JENIS_PROPOSAL.md`
+
+---
+
+## 1. Ringkasan Perubahan
+
+- Hapus kata "hibah" di seluruh kode, UI, dan dokumen
+- Tambah 2 ruleset baru: **PKM** (Pengabdian Masyarakat), **Pendidikan**
+- Alat 100% reusable untuk PKM, 70% untuk Pendidikan (sitasi opsional)
+- Enum `ProposalType`: `penelitian` | `pengabdian` | `pendidikan`
+
+---
+
+## 2. Subfase Tambahan (Minggu 2-3)
+
+| Subfase | Tanggal | Tanggung Jawab | Keluaran | Status |
+|---|---|---|---|---|
+| **2.1** Ruleset PKM | 14-16 Des | APIP | Migrasi DB `proposal_type` selesai; tabel aturan PKM contoh belum | ◐ |
+| **2.2** Ruleset Pendidikan | 17-19 Des | APIP | Tabel aturan Pendidikan, aturan non-sitasi (format, angka, struktur) | ☐ |
+| **2.3** UI Pemilih Jenis | 14-16 Des | TEGUH | Dropdown "Jenis Proposal" di Buat Proyek, validasi bersyarat | ☑ |
+| **2.4** Integrasi Ruleset Engine | 17-19 Des | APIP | `build_checklist` terima `proposal_type`, pilih ruleset sesuai | ◐ |
+| **2.5** Uji 3 Jenis | 20-22 Des | ALL | Uji enum & isolasi ruleset lulus; 3 draf uji per jenis belum | ◐ |
+| **2.6** Update Kontrak API | 14-15 Des | APIP | `docs/KONTRAK_API.md` v1.0.20 tambah `proposal_type` di proyek, ruleset, alat, state | ☑ |
+
+---
+
+## 3. Perubahan Kode (File Terpengaruh)
+
+### Backend
+
+| File | Jenis Perubahan | Detail |
+|---|---|---|
+| `backend/app/db/models.py` | **Tambah** enum `ProposalType`, kolom `project.proposal_type`, index | Migrasi Alembic baru |
+| `backend/app/services/rulesets.py` | **Edit** `find_cached_ruleset`, `load_rules` terima `proposal_type` | Filter ruleset per jenis |
+| `backend/app/tools/build_checklist.py` | **Edit** payload terima `proposal_type`, validasi wajib | Pilih ruleset sesuai jenis |
+| `backend/app/agent/nodes/*.py` | **Edit** pass `proposal_type` ke alat | Triage, compliance, citations, numbers |
+| `backend/app/api/routes/projects.py` | **Edit** CREATE project terima `proposal_type` | Validasi enum, default `penelitian` |
+| `backend/app/services/numbers.py` | **Edit** `limits_from_rules` aware `proposal_type` | Angka plafon per jenis |
+| `backend/app/services/citations.py` | **Edit** `crosscheck_blocks` skip untuk Pendidikan | Flag `citation_required` per jenis |
+
+### Frontend
+
+| File | Jenis Perubahan | Detail |
+|---|---|---|
+| `frontend/src/components/new-project/CreateProjectView.tsx` | **Edit** tambah dropdown Jenis Proposal | Pilih: Penelitian / Pengabdian / Pendidikan |
+| `frontend/src/components/new-project/ProjectInfoSection.tsx` | **Edit** field `proposal_type` wajib | Validasi client-side |
+| `frontend/src/lib/api.ts` | **Edit** type `CreateProjectRequest` tambah `proposal_type` | Sync dengan kontrak API |
+| `frontend/src/app/projects/new/page.tsx` | **Edit** handle submit dengan `proposal_type` | Pass ke backend |
+| `frontend/src/components/workspace/FindingList.tsx` | **Edit** sembunyikan sitasi untuk Pendidikan | Conditional rendering |
+| `frontend/src/components/approvals/*` | **Edit** label/opsional per jenis | UX konsisten |
+
+### Dokumen & Kontrak
+
+| File | Jenis Perubahan |
+|---|---|
+| `docs/KONTRAK_API.md` | **Edit** §5 Project, §6 Tools, §9 State: tambah `proposal_type` |
+| `PONDASI_PROYEK.md` | **Done** (rev 0.4) |
+| `REVISI/ALASAN_TIDAK_SEMUA_JENIS_PROPOSAL.md` | **Done** (referensi) |
+
+---
+
+## 4. Tolok Ukur Tambahan
+
+| Ukuran | Target | Cara Verifikasi |
+|---|---|---|
+| Akurasi ruleset PKM | 10/10 aturan lolos uji | `pytest tests/test_ruleset_pkm.py` |
+| Akurasi ruleset Pendidikan | 8/10 aturan (non-sitasi) lolos uji | `pytest tests/test_ruleset_pendidikan.py` |
+| Waktu pilih jenis → ruleset load | < 500ms | Log `build_checklist` duration |
+| UI dropdown responsif | < 100ms render | Lighthouse / manual |
+| `make check` hijau 3 jenis | 0 error, 0 warning | CI pipeline |
+| Test coverage 3 jenis | ≥ 80% per modul baru | `pytest --cov` |
+
+---
+
+## 5. Risiko & Mitigasi
+
+| Risiko | Probabilitas | Dampak | Mitigasi |
+|---|---|---|---|
+| Aturan Pendidikan kompleks (RPS, CPMK, asesmen) | Sedang | Tinggi | Batasi v1 ke: format, angka, struktur wajib; sitasi opsional. Ruleset detail di Roadmap Fase 1. |
+| UI bingung 3 jenis | Rendah | Sedang | Copy microcopy dari panduan LPPM resmi. Tooltip per jenis. |
+| Deadline 6 Jan terancam | Rendah | Kritis | Timebox ruleset 2 hari masing-masing, paralel UI. Daily standup 15 menit. |
+| Migrasi DB `proposal_type` gagal | Rendah | Tinggi | Test migrasi di staging dulu. Rollback plan: `alembic downgrade -1`. |
+| Crossref/OpenAlex rate limit saat uji 3 jenis | Sedang | Sedang | Pakai fixture `tests/fixtures/crossref_*.json`, mock di test. |
+
+---
+
+## 6. Keputusan Tertunda (Perlu Diskusisi Lanjut)
+
+- [ ] Nama enum di DB: `PROPOSAL_TYPE` vs `SCHEME_CATEGORY` (saat ini: `ProposalType`)
+- [ ] Apakah Pendidikan butuh verifikasi referensi minimal (DOAJ saja) untuk proposal yang *pakai* sitasi?
+- [ ] Fallback ruleset generic jika skema tidak dikenal (misal `default` per jenis)
+- [ ] Penamaan skema di UI: `scheme_code` vs `scheme_name` vs `skema_hibah` (sekarang: `scheme_code` + `scheme_name`)
+
+---
+
+## 7. Checklist Selesai per Subfase
+
+### Subfase 2.1-2.2 (Ruleset)
+- [ ] Migrasi `proposal_type` diterapkan (`alembic upgrade head`)
+- [ ] Ruleset PKM minimal 15 aturan (format, struktur, sitasi, angka, administrasi)
+- [ ] Ruleset Pendidikan minimal 10 aturan (format, struktur, angka, CPMK, asesmen, modul)
+- [x] `build_checklist` load ruleset benar per `proposal_type`
+
+### Subfase 2.3 (UI)
+- [x] Dropdown muncul di Buat Proyek
+- [x] Validasi: `proposal_type` wajib, enum valid
+- [x] Default `penelitian` (backward compat)
+
+### Subfase 2.4 (Engine)
+- [x] `build_checklist` filter ruleset by `proposal_type`
+- [ ] `crosscheck_citations` skip untuk Pendidikan (belum ada titik pemanggilan alat)
+- [ ] `check_numbers` pakai limits per jenis (belum ada titik pemanggilan alat)
+- [ ] Triage & scoring aware `proposal_type`
+
+### Subfase 2.5 (Uji)
+- [ ] 3 draf uji per jenis di `tests/fixtures/`
+- [x] `make test` lolos (backend + frontend)
+- [x] `make check` hijau
+
+---
+
+## 8. Sinkronisasi GitHub (Wajib Setiap Sesi)
+
+| Cabang | Commit Terakhir | Didorong | PR | Aksi Manual |
+|---|---|---|---|---|
+| `feat/proposal-type-3jenis` | - | - | - | Buat cabang, commit PONDASI_PROYEK.md, Revisi_PLAN.md |
+
+> **Catatan**: Setiap sesi coding wajib berakhir dengan push ke GitHub. Commit lokal saja = pekerjaan belum selesai.
+
+---
+
+## 9. Referensi Cepat
+
+| Dokumen | Lokasi |
+|---|---|
+| Blueprint utama | `PONDASI_PROYEK.md` (rev 0.4) |
+| Alasan 3 vs 10 jenis | `REVISI/ALASAN_TIDAK_SEMUA_JENIS_PROPOSAL.md` |
+| File hukum referensi | `REVISI/BAHAN ATURAN TENTANG PROPOSAL.md` |
+| Daftar 10 jenis | `REVISI/INOVASI, JENIS PROPOSAL.md` |
+| Kontrak API (akan diupdate) | `docs/KONTRAK_API.md` |
+| AI Usage Declaration | `docs/AI_USAGE.md` |

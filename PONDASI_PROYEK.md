@@ -1,8 +1,8 @@
 # Telisik
 
-Asisten Kepatuhan dan Keaslian Proposal Hibah berbasis AI Agent.
+Asisten Kepatuhan dan Keaslian Proposal berbasis AI Agent.
 
-Telisik membantu peneliti pemula memeriksa proposal hibah mereka terhadap panduan resmi. Sistem membaca panduan, membangun daftar periksa, mengukur format langsung dari berkas, memindai konsistensi isi, memverifikasi setiap daftar pustaka ke beberapa sumber terbuka, mengecek apakah ada referensi yang sudah ditarik oleh penerbit, lalu memperbaiki berkas dan menampilkan perbedaannya. Sistem berhenti dan meminta persetujuan manusia sebelum menyimpan versi final atau mengirimkannya.
+Telisik membantu peneliti pemula dan dosen muda memeriksa proposal mereka terhadap panduan resmi. Sistem membaca panduan, membangun daftar periksa, mengukur format langsung dari berkas, memindai konsistensi isi, memverifikasi setiap daftar pustaka ke beberapa sumber terbuka, mengecek apakah ada referensi yang sudah ditarik oleh penerbit, lalu memperbaiki berkas dan menampilkan perbedaannya. Sistem berhenti dan meminta persetujuan manusia sebelum menyimpan versi final atau mengirimkannya.
 
 Telisik bukan chatbot. Ia bekerja melalui alat, bertindak berdasarkan data, dan tidak pernah mengambil keputusan kritis tanpa izin manusia.
 
@@ -12,10 +12,10 @@ Telisik bukan chatbot. Ia bekerja melalui alat, bertindak berdasarkan data, dan 
 
 | Atribut | Nilai |
 |---|---|
-| Versi dokumen | 0.3 |
-| Tanggal revisi | 11 Desember 2026 |
+| Versi dokumen | 0.4 |
+| Tanggal revisi | 17 Desember 2026 |
 | Sifat dokumen | Rancangan dasar (blueprint), bukan laporan produk jadi |
-| Tahap proyek | Minggu 1 periode pengerjaan |
+| Tahap proyek | Minggu 2 periode pengerjaan |
 
 Dokumen ini adalah pondasi dasar pengembangan. Seluruh uraian fitur, alur, dan antarmuka menjelaskan rancangan yang akan dibangun, bukan fungsi yang sudah berjalan.
 
@@ -52,6 +52,7 @@ Bagian yang belum lengkap dan akan dilengkapi pada revisi berikutnya:
 17. Rencana Pengerjaan dan Pembagian Peran
 18. Lisensi dan Acknowledgments
 19. Glosarium
+20. Dasar Hukum Proposal Fiktif (Referensi)
 
 ### Pemetaan Komponen Wajib README
 
@@ -81,7 +82,7 @@ Guidebook Bagian 11.1 mewajibkan sembilan komponen dalam README.
 | Bentuk Produk | Aplikasi web |
 | Periode Pengerjaan | 7 Desember 2026 sampai 6 Januari 2027 |
 | Tenggat Pengumpulan | 6 Januari 2027 pukul 23.59 WIB |
-| Pelanggan Utama | Peneliti pemula, yaitu dosen muda atau mahasiswa pascasarjana yang menyiapkan satu proposal hibah penelitian pemula |
+| Pelanggan Utama | Peneliti pemula dan dosen muda yang menyiapkan proposal penelitian, pengabdian masyarakat, atau pendidikan |
 
 ---
 
@@ -131,11 +132,11 @@ Telisik memenuhi ketiganya. Seluruh data demo sintetis atau data terbuka. Riwaya
 
 ### Masalah Utama
 
-Proposal hibah riset sering gugur di seleksi administrasi bukan karena substansi lemah, melainkan karena hal yang sebenarnya bisa diperiksa mesin:
+Proposal akademik (penelitian, pengabdian masyarakat, pendidikan) sering gugur di seleksi administrasi bukan karena substansi lemah, melainkan karena hal yang sebenarnya bisa diperiksa mesin:
 
 1. **Ketidakpatuhan format.** Panduan menetapkan maksimal 20 halaman, draf penulis 22 halaman. Margin, jenis huruf, dan spasi menyimpang tanpa disadari.
-2. **Bagian wajib terlewat.** Panduan mewajibkan Rencana Luaran atau lembar pengesahan, draf tidak memuatnya.
-3. **Kutipan dan daftar pustaka tidak sinkron.** Ada kutipan di badan teks tanpa entri pustaka, atau entri pustaka yang tidak pernah dikutip.
+2. **Bagian wajib terlewat.** Panduan mewajibkan Rencana Luaran, lembar pengesahan, atau indikator dampak, draf tidak memuatnya.
+3. **Kutipan dan daftar pustaka tidak sinkron.** Ada kutipan di badan teks tanpa entri pustaka, atau entri pustaka yang tidak pernah dikutip (hanya untuk proposal dengan sitasi).
 4. **Angka tidak konsisten.** Total anggaran melebihi plafon, jadwal melebihi durasi skema, jumlah anggota melanggar syarat, judul berbeda antara sampul dan abstrak.
 5. **Daftar pustaka fiktif.** AI generatif mengarang judul jurnal, atau memakai nomor identitas digital asli yang ternyata milik artikel lain.
 6. **Daftar pustaka sudah ditarik.** Artikel ditarik penerbit setelah terbit, tetapi masih beredar dan terlihat resmi.
@@ -143,24 +144,32 @@ Proposal hibah riset sering gugur di seleksi administrasi bukan karena substansi
 
 Masalah nomor lima dan enam paling berbahaya karena merusak kredibilitas. Masalah nomor tujuh paling sering membuat peneliti Indonesia kehilangan waktu memeriksa ulang sesuatu yang sebenarnya benar.
 
+### Masalah Khusus per Jenis Proposal
+
+| Jenis | Masalah Khusus |
+|---|---|
+| **Penelitian** | Metode tidak sesuai panduan, etik penelitian tidak terlampir, luaran tidak terukur |
+| **Pengabdian Masyarakat** | Indikator dampak tidak terukur, sasaran masyarakat tidak jelas, rencana kelanjutan tidak ada |
+| **Pendidikan** | Capaian pembelajaran tidak sinkron dengan asesmen, RPS tidak lengkap, modul tidak terstruktur |
+
 ### Bukti Pendukung
 
 Sesuai guidebook Bagian 9.1 A yang mewajibkan bukti pendukung:
 
 | Jenis Bukti | Sumber |
 |---|---|
-| Panduan hibah resmi beserta syarat administrasi | Dokumen publik lembaga pemberi hibah, dikutip dengan atribusi |
-| Wawancara singkat peneliti pemula | 5 sampai 10 orang, dengan persetujuan responden, identitas dianonimkan |
-| Uji coba manual | 10 draf dummy, hitung pelanggaran yang terlewat pemeriksaan manual |
+| Panduan resmi beserta syarat administrasi | Dokumen publik lembaga pemberi dana (LPPM, Kemenristek, dll), dikutip dengan atribusi |
+| Wawancara singkat peneliti pemula & dosen muda | 5 sampai 10 orang, dengan persetujuan responden, identitas dianonimkan |
+| Uji coba manual | 10 draf dummy per jenis, hitung pelanggaran yang terlewat pemeriksaan manual |
 | Uji referensi lokal | 20 referensi, bandingkan hasil satu sumber dengan rantai tiga sumber |
 | Data penarikan artikel | Crossref dan Retraction Watch, data terbuka dengan atribusi |
 
 ### Batasan Ruang Lingkup
 
-- Hanya satu skema hibah per proyek
+- Hanya **3 jenis proposal akademik formal**: Penelitian, Pengabdian Masyarakat, Pendidikan
 - Hanya bahasa Indonesia
-- Hanya satu gaya sitasi per pemeriksaan
-- Tidak menilai kelayakan ilmiah substansi penelitian
+- Hanya satu gaya sitasi per pemeriksaan (Pendidikan: sitasi opsional)
+- Tidak menilai kelayakan ilmiah/substansi penelitian
 - Tidak memutuskan plagiat atau pemalsuan
 - Tidak mendukung PDF hasil pindai berupa gambar murni
 - Pengukuran format pasti hanya untuk berkas DOCX. Pada PDF, pengukuran bersifat perkiraan dan ditandai demikian
@@ -173,7 +182,7 @@ Lima fitur utama, sesuai batas 3 sampai 5 pada guidebook Bagian 9.1 B. Setiap fi
 
 ### Fitur 1: Pustaka Aturan dan Pengukuran Berkas Asli
 
-Panduan hibah dibaca sekali, diubah menjadi aturan terstruktur, lalu disimpan sebagai pustaka aturan per skema, tahun, dan lembaga. Pemeriksaan berikutnya memakai pustaka yang sama tanpa membaca ulang, sehingga hemat waktu dan mengurangi risiko model mengarang aturan.
+Panduan dibaca sekali, diubah menjadi aturan terstruktur, lalu disimpan sebagai pustaka aturan per **jenis proposal**, skema, tahun, dan lembaga. Pemeriksaan berikutnya memakai pustaka yang sama tanpa membaca ulang, sehingga hemat waktu dan mengurangi risiko model mengarang aturan.
 
 Format draf diukur langsung dari berkas, bukan diperkirakan dari teks:
 
@@ -193,7 +202,7 @@ Tiga pemeriksaan berjalan berdampingan:
 
 **Kepatuhan aturan.** Setiap aturan dari pustaka diuji terhadap draf.
 
-**Lintas-cek sitasi dua arah.** Setiap kutipan di badan teks harus punya entri pustaka, dan setiap entri pustaka harus pernah dikutip. Hasilnya dua daftar: kutipan tanpa pustaka, dan pustaka tanpa kutipan. Pemeriksaan ini deterministik.
+**Lintas-cek sitasi dua arah.** Setiap kutipan di badan teks harus punya entri pustaka, dan setiap entri pustaka harus pernah dikutip. Hasilnya dua daftar: kutipan tanpa pustaka, dan pustaka tanpa kutipan. Pemeriksaan ini deterministik. *Hanya untuk Penelitian & Pengabdian (Pendidikan opsional).*
 
 **Konsistensi angka dan data.** Total anggaran dibandingkan plafon, jadwal dibandingkan durasi skema, jumlah anggota dibandingkan syarat, serta judul dan nama dibandingkan antara sampul, abstrak, dan lampiran.
 
@@ -233,6 +242,8 @@ Tiga status dipertahankan:
 
 Tidak ditemukan bukan berarti palsu. Sistem tidak memvonis. Hanya manusia yang memutuskan.
 
+*Hanya untuk Penelitian & Pengabdian. Pendidikan: status referensi tidak diterapkan (sitasi opsional).*
+
 ### Fitur 4: Perbaikan Tereksekusi dan Persetujuan Dua Peran
 
 Sistem tidak berhenti pada saran. Untuk temuan format yang dapat diperbaiki secara pasti, sistem benar-benar mengubah berkas: margin, jenis dan ukuran huruf, spasi, serta penyeragaman gaya sitasi.
@@ -255,6 +266,8 @@ Untuk rujukan pengganti, sistem hanya menampilkan artikel yang sudah diverifikas
 **Pelacak tenggat.** Hitung mundur per skema beserta jumlah penggugur yang belum beres.
 
 **Pemantauan pascapengajuan.** Daftar pustaka yang sudah dikirim disimpan, lalu diperiksa ulang secara berkala. Jika sebuah artikel kemudian ditarik oleh penerbit, pengguna mendapat peringatan. Ini nilai yang tidak bisa diberikan satu percakapan AI biasa.
+
+*Hanya untuk Penelitian & Pengabdian (referensi terverifikasi).*
 
 ### Keunggulan Dibanding Solusi Eksisting
 
@@ -285,22 +298,22 @@ Guidebook menyebut empat kategori: memanggil API internal atau eksternal, kueri 
 
 Dua belas alat Telisik mencakup keempatnya:
 
-| Alat | Fungsi | Kategori Guidebook |
-|---|---|---|
-| Pembaca dokumen | Mengambil teks dan struktur dari DOCX dan PDF | Membaca berkas |
-| Pengukur format | Membaca margin, huruf, spasi, dan halaman dari berkas | Membaca berkas dan fungsi internal |
-| Penyusun daftar periksa | Mengubah panduan menjadi aturan, memakai pustaka aturan bila sudah ada | Fungsi internal dan kueri basis data |
-| Pemeriksa kepatuhan | Menguji draf terhadap setiap aturan | Fungsi internal |
-| Lintas-cek sitasi | Membandingkan kutipan badan teks dengan entri pustaka dua arah | Fungsi internal |
-| Pemeriksa konsistensi angka | Menghitung anggaran, durasi, jumlah anggota, dan kecocokan judul | Fungsi internal |
-| Penanya Crossref | Verifikasi metadata dan status penarikan | Memanggil API eksternal |
-| Penanya OpenAlex | Sumber kedua bila Crossref tidak menemukan | Memanggil API eksternal |
-| Penanya DOAJ | Sumber ketiga, memperkuat cakupan jurnal Indonesia | Memanggil API eksternal |
-| Pencari pengganti terverifikasi | Mencari artikel setara yang sudah dipastikan ada | Memanggil API eksternal |
-| Penulis perbaikan dan penyimpan versi | Menulis berkas baru dan mencatat temuan tanpa menimpa berkas asli | Menulis berkas dan kueri basis data |
-| Pengirim paket | Mengirim surel berisi berkas final melalui layanan pihak ketiga | Memicu webhook layanan pihak ketiga |
+| Alat | Fungsi | Kategori Guidebook | Cakupan Jenis |
+|---|---|---|---|
+| Pembaca dokumen | Mengambil teks dan struktur dari DOCX dan PDF | Membaca berkas | Semua |
+| Pengukur format | Membaca margin, huruf, spasi, dan halaman dari berkas | Membaca berkas dan fungsi internal | Semua |
+| Penyusun daftar periksa | Mengubah panduan menjadi aturan, memakai pustaka aturan bila sudah ada | Fungsi internal dan kueri basis data | Semua |
+| Pemeriksa kepatuhan | Menguji draf terhadap setiap aturan | Fungsi internal | Semua |
+| Lintas-cek sitasi | Membandingkan kutipan badan teks dengan entri pustaka dua arah | Fungsi internal | Penelitian, Pengabdian |
+| Pemeriksa konsistensi angka | Menghitung anggaran, durasi, jumlah anggota, dan kecocokan judul | Fungsi internal | Semua |
+| Penanya Crossref | Verifikasi metadata dan status penarikan | Memanggil API eksternal | Penelitian, Pengabdian |
+| Penanya OpenAlex | Sumber kedua bila Crossref tidak menemukan | Memanggil API eksternal | Penelitian, Pengabdian |
+| Penanya DOAJ | Sumber ketiga, memperkuat jurnal Indonesia | Memanggil API eksternal | Penelitian, Pengabdian |
+| Pencari pengganti terverifikasi | Mencari artikel setara yang sudah dipastikan ada | Memanggil API eksternal | Penelitian, Pengabdian |
+| Penulis perbaikan dan penyimpan versi | Menulis berkas baru dan mencatat temuan tanpa menimpa berkas asli | Menulis berkas dan kueri basis data | Semua |
+| Pengirim paket | Mengirim surel berisi berkas final melalui layanan pihak ketiga | Memicu webhook layanan pihak ketiga | Semua |
 
-Satu penjadwal bertugas memanggil ulang Penanya Crossref untuk pemantauan pascapengajuan.
+Satu penjadwal bertugas memanggil ulang Penanya Crossref untuk pemantauan pascapengajuan (Penelitian & Pengabdian).
 
 ### Kriteria 3: Reasoning dan Task Decomposition (Bagian 3.3)
 
@@ -314,6 +327,7 @@ Pengguna cukup menulis satu kalimat tujuan. Agen menyusun rencana kerja dan mena
 | Berkas berformat DOCX | Ambil jalur pengukuran pasti. Jika PDF, ambil jalur perkiraan dan tandai keyakinan rendah |
 | Referensi tidak ditemukan di Crossref | Lanjut ke OpenAlex, lalu DOAJ, baru tandai Perlu Ditinjau bila semuanya gagal |
 | Tidak ada temuan berkelas penggugur | Lewati pencarian rujukan pengganti, langsung susun laporan dan ajukan persetujuan |
+| Jenis proposal Pendidikan | Lewati verifikasi referensi & lintas-cek sitasi, fokus format & angka |
 
 Rencana kerja tidak selalu sama untuk setiap proyek. Inilah yang membedakan agen dari alur tetap.
 
@@ -370,7 +384,7 @@ Bagian ini adalah persyaratan kerja tim, bukan pilihan fitur. Ditujukan untuk me
 - [ ] Pernyataan di antarmuka: proposal Anda tidak dipakai untuk melatih model AI — hanya benar pada jalur penyedia berbayar (`LLM_DATA_POLICY=no_training`); jalur gratis `synthetic_only` hanya untuk data dummy
 - [x] Ketentuan penyimpanan data pada penyedia model AI sudah dibaca dan dicatat (12 Des 2026, `PLAN.md` §4.1)
 - [ ] Proposal pengguna tidak dimasukkan ke basis data pembanding kemiripan
-- [ ] Panduan hibah tidak disalin utuh ke repositori publik, cukup tautan dan ringkasan aturan dengan atribusi
+- [ ] Panduan tidak disalin utuh ke repositori publik, cukup tautan dan ringkasan aturan dengan atribusi
 - [ ] Usulan teks berupa kerangka atau saran, bukan salinan karya pihak lain
 
 **Batas klaim**
@@ -378,7 +392,7 @@ Bagian ini adalah persyaratan kerja tim, bukan pilihan fitur. Ditujukan untuk me
 - [ ] Semua temuan memakai bahasa indikasi, bukan vonis
 - [ ] Referensi tidak ditemukan ditulis "Perlu Ditinjau", bukan "palsu"
 - [ ] Artikel ditarik ditulis "ditarik oleh penerbit", tanpa menuduh penulis
-- [ ] Penafian tampil di setiap laporan: "Hasil ini alat bantu pemeriksaan awal, bukan keputusan resmi lembaga pemberi hibah atau kampus"
+- [ ] Penafian tampil di setiap laporan: "Hasil ini alat bantu pemeriksaan awal, bukan keputusan resmi lembaga pemberi dana atau kampus"
 - [ ] Tidak ada janji "dijamin lolos", "bebas plagiat", atau "pengganti pemeriksa resmi"
 
 **Keamanan operasional**
@@ -419,14 +433,14 @@ Versi spesifik setiap dependency akan dicantumkan setelah struktur repositori fi
 
 ### Layanan Pihak Ketiga
 
-| Layanan | Kegunaan | Catatan |
-|---|---|---|
-| Crossref REST API | Verifikasi metadata dan status penarikan | Terbuka tanpa kunci. Sertakan surel kontak agar masuk jalur dengan batas lebih longgar. Hormati batas laju, terapkan cache dan antrean |
-| OpenAlex | Sumber metadata kedua | API terbuka. Ketentuan akses terbaru perlu dikonfirmasi tim |
-| DOAJ | Sumber ketiga, memperkuat jurnal Indonesia | API terbuka. Batas laju perlu dikonfirmasi tim |
-| Retraction Watch via Crossref | Data penarikan artikel | Wajib atribusi sesuai ketentuan |
-| Layanan surel transaksional | Pengiriman paket setelah otorisasi | Gunakan mode pengujian dengan penerima fiktif atau kotak uji milik tim |
-| Penyedia model AI | Penalaran agen | Periksa ketentuan penyimpanan dan pelatihan data |
+| Layanan | Kegunaan | Catatan | Cakupan |
+|---|---|---|---|
+| Crossref REST API | Verifikasi metadata dan status penarikan | Terbuka tanpa kunci. Sertakan surel kontak agar masuk jalur dengan batas lebih longgar. Hormati batas laju, terapkan cache dan antrean | Penelitian, Pengabdian |
+| OpenAlex | Sumber metadata kedua | API terbuka. Ketentuan akses terbaru perlu dikonfirmasi tim | Penelitian, Pengabdian |
+| DOAJ | Sumber ketiga, memperkuat jurnal Indonesia | API terbuka. Batas laju perlu dikonfirmasi tim | Penelitian, Pengabdian |
+| Retraction Watch via Crossref | Data penarikan artikel | Wajib atribusi sesuai ketentuan | Penelitian, Pengabdian |
+| Layanan surel transaksional | Pengiriman paket setelah otorisasi | Gunakan mode pengujian dengan penerima fiktif atau kotak uji milik tim | Semua |
+| Penyedia model AI | Penalaran agen | Periksa ketentuan penyimpanan dan pelatihan data | Semua |
 
 Garuda tidak dipakai karena tidak menyediakan API resmi, dan pengikisan data berpotensi melanggar ketentuan situs.
 
@@ -503,9 +517,9 @@ npm run dev
 ## Usage Example
 
 1. Pengguna masuk memakai akun demo pada layar Beranda.
-2. Pengguna klik Buat Proyek, memilih skema hibah, dan memberi nama proyek.
+2. Pengguna klik Buat Proyek, memilih **jenis proposal** (Penelitian / Pengabdian Masyarakat / Pendidikan), skema, dan memberi nama proyek.
 3. Pengguna menyetujui kotak persetujuan pemrosesan data setelah membaca Kebijakan Privasi.
-4. Pengguna mengunggah dua berkas: panduan hibah dan draf proposal.
+4. Pengguna mengunggah dua berkas: panduan dan draf proposal.
 5. Pengguna menulis tujuan dengan bahasa biasa:
 
 ```
@@ -513,8 +527,8 @@ Periksa proposal saya terhadap panduan ini. Pastikan semua pustaka saya nyata da
 ```
 
 6. Layar Ruang Kerja menampilkan rencana kerja agen. Jika pustaka aturan skema itu sudah ada, agen melewatkan ekstraksi dan langsung memakai aturan tersimpan.
-7. Agen mengukur format, memeriksa kepatuhan, melakukan lintas-cek sitasi, dan menghitung konsistensi angka. Setiap temuan menunjuk halaman aturan dan halaman pelanggaran.
-8. Agen memverifikasi referensi. Panel alat memperlihatkan rantai fallback, misalnya Crossref gagal, OpenAlex gagal, DOAJ berhasil. Satu referensi ditandai merah karena sudah ditarik, satu kuning karena metadata tidak cocok.
+7. Agen mengukur format, memeriksa kepatuhan, melakukan lintas-cek sitasi (Penelitian & Pengabdian), dan menghitung konsistensi angka. Setiap temuan menunjuk halaman aturan dan halaman pelanggaran.
+8. Agen memverifikasi referensi (Penelitian & Pengabdian). Panel alat memperlihatkan rantai fallback, misalnya Crossref gagal, OpenAlex gagal, DOAJ berhasil. Satu referensi ditandai merah karena sudah ditarik, satu kuning karena metadata tidak cocok.
 9. Skor kesiapan muncul, misalnya "3 penggugur, 5 catatan", bersama pelacak tenggat.
 10. Pengusul meninjau usulan perbaikan satu per satu pada layar Gerbang Persetujuan, lalu melihat perbedaan berkas versi lama dan versi baru.
 11. Peninjau mengotorisasi pengiriman. Sistem menyimpan versi baru sebagai berkas terpisah dan mengirim paket ke alamat uji.
@@ -545,23 +559,23 @@ Alur sesuai saran guidebook Bagian 22.2.
 
 ```
 Pengguna menyetujui pemrosesan data dan memberikan tujuan
-        |
-Agen memecah pekerjaan menjadi sub-tugas
-        |
+         |
+Agen memecah pekerjaan menjadi sub-tugas (termasuk pilih ruleset per jenis proposal)
+         |
 Agen memanggil alat, API, dan basis data
-        |
+         |
 Jika sumber gagal, agen mencoba sumber berikutnya
-        |
+         |
 Sistem mengolah hasil dan menyusun temuan berkelas
-        |
+         |
 Agen mengajukan perbaikan untuk validasi pengusul
-        |
+         |
 Pengusul menerima atau menolak satu per satu
-        |
+         |
 Peninjau mengotorisasi pembuatan paket dan pengiriman
-        |
+         |
 Sistem hanya melanjutkan tindakan yang disetujui
-        |
+         |
 Jejak audit dicatat tanpa memuat isi proposal
 ```
 
@@ -579,14 +593,15 @@ Sesuai guidebook Bagian 9.1 E yang mewajibkan tolok ukur dan manfaat terukur.
 
 | Tolok Ukur | Cara Mengukur | Target |
 |---|---|---|
-| Akurasi pengukuran format DOCX | Bandingkan hasil sistem dengan nilai yang tertulis di berkas, pada 10 draf uji | Cocok seluruhnya |
-| Ketepatan lintas-cek sitasi | 20 entri uji dengan kasus kutipan tanpa pustaka dan sebaliknya | Terdeteksi seluruhnya |
-| Ketepatan pemeriksaan angka | 5 draf uji dengan anggaran melebihi plafon dan durasi menyimpang | Terdeteksi seluruhnya |
+| Akurasi pengukuran format DOCX | Bandingkan hasil sistem dengan nilai yang tertulis di berkas, pada 10 draf uji per jenis | Cocok seluruhnya |
+| Ketepatan lintas-cek sitasi | 20 entri uji dengan kasus kutipan tanpa pustaka dan sebaliknya (Penelitian & Pengabdian) | Terdeteksi seluruhnya |
+| Ketepatan pemeriksaan angka | 5 draf uji per jenis dengan anggaran melebihi plafon dan durasi menyimpang | Terdeteksi seluruhnya |
 | Deteksi ketidakcocokan metadata | 3 referensi uji yang memakai identitas asli milik artikel lain | Ketiganya tertandai |
 | Penurunan kuning palsu untuk referensi lokal | Bandingkan hasil Crossref saja dengan rantai tiga sumber pada 20 referensi | Penurunan minimal 30 persen |
 | Waktu pemeriksaan | Draf 25 halaman, bandingkan dengan waktu pemeriksaan manual | Di bawah 3 menit |
 | Progres antarversi | Unggah v1, v2, v3 dengan perbaikan bertahap | Jumlah temuan menurun dan tercatat |
 | Kepatuhan kendali manusia | Telusuri jejak audit | Nol aksi permanen tanpa persetujuan |
+| Ruleset load time | Pilih jenis proposal → ruleset termuat | < 500ms |
 
 ---
 
@@ -603,6 +618,7 @@ Sesuai guidebook Bagian 9.1 F.
 | Perbaikan otomatis terbatas pada format | Sistem tidak menulis ulang isi penelitian | Perluasan terbatas pada penataan bagian, tetap dengan persetujuan per butir |
 | Batas laju layanan pihak ketiga | Permintaan berlebihan dapat ditolak | Antrean, cache pustaka aturan, dan jeda adaptif |
 | Masa simpan data terbatas | Konsekuensi kebijakan privasi, memori versi hanya tersedia selama masa simpan | Beri tahu pengguna sebelum berkas kedaluwarsa, dan sediakan unduh mandiri |
+| Pendidikan: sitasi opsional | Tidak semua proposal pendidikan butuh daftar pustaka | UI menonaktifkan verifikasi referensi & lintas-cek sitasi otomatis untuk jenis ini |
 
 ---
 
@@ -612,8 +628,8 @@ Sesuai guidebook Bagian 9.1 E tentang rencana pengembangan setelah kompetisi.
 
 | Fase | Rencana | Nilai |
 |---|---|---|
-| 1 | Perluasan gaya sitasi dan skema hibah lain | Menjangkau lebih banyak lembaga |
-| 2 | Mode institusi untuk Lembaga Penelitian dan Pengabdian Masyarakat, memeriksa banyak proposal dengan satu panduan dan menghasilkan ringkasan kesiapan | Skalabilitas dan dampak institusional |
+| 1 | Perluasan gaya sitasi dan skema lain untuk 3 jenis proposal | Menjangkau lebih banyak lembaga |
+| 2 | Mode institusi untuk LPPM, memeriksa banyak proposal dengan satu panduan dan menghasilkan ringkasan kesiapan | Skalabilitas dan dampak institusional |
 | 3 | Peran ketiga, pereviu internal institusi, dan integrasi repositori kampus | Alur persetujuan yang lebih nyata |
 | 4 | Matriks keterlacakan tujuan, metode, luaran, dan anggaran | Pemeriksaan struktur yang lebih dalam, tetap tanpa menilai substansi |
 | 5 | Pengenalan karakter optik dan dukungan bahasa tambahan | Memperluas jenis berkas yang dapat diperiksa |
@@ -630,9 +646,9 @@ Sesuai guidebook Bagian 9.1 D.
 | Minggu | Tanggal | Fokus |
 |---|---|---|
 | 1 | 7 sampai 13 Desember 2026 | Kontrak API, skema basis data, keputusan model AI, data dummy minimal, uji coba Crossref dan OpenAlex, persetujuan responden wawancara |
-| 2 | 14 sampai 20 Desember 2026 | Pengukuran DOCX dan PDF, pustaka aturan, lintas-cek sitasi, pemeriksaan angka. Frontend layar Beranda, Buat Proyek, dan Ruang Kerja |
-| 3 | 21 sampai 27 Desember 2026 | Rantai verifikasi tiga sumber, kecocokan metadata, status penarikan, triase dan skor kesiapan. Frontend Gerbang Persetujuan dan Riwayat |
-| 4 | 28 Desember 2026 sampai 3 Januari 2027 | Perbaikan tereksekusi dan tampilan perbedaan, dua peran persetujuan, memori versi, pemantauan pascapengajuan. Pengujian menyeluruh, deployment, proposal, poster, video |
+| 2 | 14 sampai 20 Desember 2026 | Pengukuran DOCX dan PDF, pustaka aturan, lintas-cek sitasi, pemeriksaan angka. Frontend layar Beranda, Buat Proyek (dropdown jenis proposal), dan Ruang Kerja |
+| 3 | 21 sampai 27 Desember 2026 | Rantai verifikasi tiga sumber, kecocokan metadata, status penarikan, triase dan skor kesiapan. Ruleset PKM & Pendidikan. Frontend Gerbang Persetujuan dan Riwayat |
+| 4 | 28 Desember 2026 sampai 3 Januari 2027 | Perbaikan tereksekusi dan tampilan perbedaan, dua peran persetujuan, memori versi, pemantauan pascapengajuan. Pengujian menyeluruh 3 jenis, deployment, proposal, poster, video |
 | 5 | 4 sampai 6 Januari 2027 | Verifikasi tautan dan berkas, daftar periksa privasi dan keamanan, surat orisinalitas, pengumpulan sebelum 6 Januari pukul 23.59 WIB |
 
 Prioritas pengerjaan mengikuti tiga tingkat:
@@ -640,7 +656,7 @@ Prioritas pengerjaan mengikuti tiga tingkat:
 | Tingkat | Isi | Perlakuan |
 |---|---|---|
 | Inti | Pengukuran berkas, pustaka aturan, lintas-cek sitasi, pemeriksaan angka, verifikasi Crossref dan OpenAlex, kecocokan metadata, triase, perbaikan tereksekusi, dua gerbang persetujuan, memori versi | Wajib selesai |
-| Pendukung | DOAJ sebagai sumber ketiga, pelacak tenggat, pemantauan pascapengajuan, ekspor laporan ber-tanggal | Dikerjakan setelah inti stabil |
+| Pendukung | DOAJ sebagai sumber ketiga, pelacak tenggat, pemantauan pascapengajuan, ekspor laporan ber-tanggal, ruleset PKM & Pendidikan | Dikerjakan setelah inti stabil |
 | Roadmap | Mode institusi, matriks keterlacakan, peran ketiga, pengenalan karakter optik | Tidak dibangun, cukup rancangan |
 
 Catatan pembekuan: target pembekuan fitur 30 Desember 2026 adalah target internal tim untuk menyisakan waktu pengujian. Pembekuan resmi menurut Bagian 5.1 dan 14.1 berlaku pada 6 Januari 2027 pukul 23.59 WIB.
@@ -650,8 +666,8 @@ Catatan pembekuan: target pembekuan fitur 30 Desember 2026 adalah target interna
 | Anggota | Peran | Tanggung jawab utama |
 |---|---|---|
 | Anggota 1 (APIP) | Lead Developer dan AI Engineer | Backend dan agen AI, meliputi tool calling, penalaran, dua gerbang persetujuan, LangGraph. Pengukuran berkas, lintas-cek sitasi, pemeriksaan angka, integrasi tiga sumber metadata. Basis data. Deploy backend. README. Bagian teknis proposal. Data dummy |
-| Anggota 2 (TEGUH) | Frontend Developer dan UI/UX Designer | Lima layar Next.js, tampilan perbedaan berkas, skor kesiapan, pelacak tenggat. Integrasi backend. Deploy frontend. Poster. Penulis utama proposal. Riset dan wawancara dengan persetujuan responden |
-| Anggota 3 dan 4 (nama belum diisi) | Video Producer dan Quality Assurance | Video dan skenarionya. Pitch deck Final. Pengujian ujung ke ujung. Pemeriksaan daftar periksa privasi dan keamanan. Verifikasi deployment, akun demo dua peran, dan seluruh tautan. Surat orisinalitas |
+| Anggota 2 (TEGUH) | Frontend Developer dan UI/UX Designer | Lima layar Next.js, tampilan perbedaan berkas, skor kesiapan, pelacak tenggat, dropdown jenis proposal. Integrasi backend. Deploy frontend. Poster. Penulis utama proposal. Riset dan wawancara dengan persetujuan responden |
+| Anggota 3 dan 4 (nama belum diisi) | Video Producer dan Quality Assurance | Video dan skenarionya. Pitch deck Final. Pengujian ujung ke ujung 3 jenis. Pemeriksaan daftar periksa privasi dan keamanan. Verifikasi deployment, akun demo dua peran, dan seluruh tautan. Surat orisinalitas |
 
 Seluruh anggota yang mempresentasikan karya pada Final wajib mampu menjelaskan kode sumber, alur fitur, arsitektur, dan logika agen secara mendalam, sesuai Bagian 14.5.
 
@@ -717,7 +733,50 @@ Penggunaan alat bantu AI dalam pengembangan akan dideklarasikan pada Surat Perny
 | LPPM | Lembaga Penelitian dan Pengabdian Masyarakat di perguruan tinggi |
 | AGPL | Lisensi perangkat lunak yang dapat mewajibkan pembukaan kode sumber |
 | MIT | Lisensi perangkat lunak yang longgar |
+| Proposal Penelitian | Pengajuan rencana penelitian untuk mengkaji suatu masalah |
+| Proposal Pengabdian Masyarakat | Rencana kegiatan yang bertujuan memberikan manfaat kepada masyarakat |
+| Proposal Pendidikan | Pengajuan program atau kegiatan di bidang pendidikan |
 
 ---
 
-Dokumen ini disusun 8 Desember 2026, direvisi 11 Desember 2026 sebagai dasar pengembangan Telisik untuk Tech League 2026 Software Development Competition. Untuk keputusan final mengenai jadwal dan ketentuan teknis, periksa Dashboard Peserta dan kanal resmi panitia.
+## Dasar Hukum Proposal Fiktif (Referensi)
+
+Bagian ini bersifat **referensi hukum** untuk tim dan pengguna, **bukan** aturan yang dieksekusi agen. Telisik **tidak** memeriksa atau memutuskan apakah proposal "fiktif" menurut definisi pidana. Telisik hanya memeriksa kepatuhan administratif (format, sitasi, angka, referensi).
+
+Sumber: `REVISI/BAHAN ATURAN TENTANG PROPOSAL.md`
+
+### 1. Jika Menyangkut Keuangan Negara / Daerah (Dana Desa, Bansos, Hibah, APBN/APBD)
+
+Jika proposal fiktif diajukan untuk mencairkan dana milik pemerintah, pelaku akan dijerat dengan **Undang-Undang Tindak Pidana Korupsi (UU Tipikor)**, yaitu **UU No. 31 Tahun 1999 jo. UU No. 20 Tahun 2001**.
+
+- **Pasal 2 ayat (1):** Setiap orang yang secara melawan hukum memperkaya diri sendiri, orang lain, atau suatu korporasi yang dapat merugikan keuangan negara atau perekonomian negara. _(Ancaman pidana: penjara minimal 4 tahun dan maksimal 20 tahun, atau seumur hidup)._
+- **Pasal 3:** Setiap orang yang dengan tujuan menguntungkan diri sendiri atau orang lain atau suatu korporasi, menyalahgunakan kewenangan, kesempatan, atau sarana yang ada padanya karena jabatan atau kedudukan yang dapat merugikan keuangan negara. _(Ancaman pidana: penjara minimal 1 tahun dan maksimal 20 tahun)._
+- **Pasal 9:** Pegawai negeri atau penyelenggara negara yang sengaja memalsukan buku-buku atau daftar-daftar yang khusus untuk pemeriksaan administrasi (termasuk laporan pertanggungjawaban fiktif).
+
+### 2. Jika Menyangkut Pihak Swasta, Perusahaan, atau Perorangan
+
+Jika proposal fiktif diajukan kepada perusahaan swasta, investor, sponsor acara, atau perorangan (tidak melibatkan keuangan negara), pelaku dijerat dengan **Kitab Undang-Undang Hukum Pidana (KUHP)**—baik KUHP lama maupun **UU No. 1 Tahun 2023 (KUHP Baru)** yang berlaku mulai 2026:
+
+- **Tindak Pidana Penipuan:**
+  - **Pasal 378 KUHP Lama / Pasal 492 UU No. 1 Tahun 2023:** Menggerakkan orang lain untuk menyerahkan suatu barang atau memberi utang dengan memakai nama palsu, martabat palsu, tipu muslihat, atau rangkaian kebohongan (dalam hal ini isi proposal yang direkayasa). _(Ancaman pidana: penjara maksimal 4 tahun)._
+- **Tindak Pidana Pemalsuan Surat:**
+  - **Pasal 263 KUHP Lama / Pasal 391 UU No. 1 Tahun 2023:** Membuat surat palsu atau memalsukan surat (seperti memalsukan tanda tangan pejabat, kop surat instansi, stempel, atau kuitansi pendukung dalam proposal) yang dapat menimbulkan suatu hak atau perikatan dan dapat mendatangkan kerugian. _(Ancaman pidana: penjara maksimal 6 tahun)._
+
+### 3. Jika Proposal Dikirimkan Melalui Media Elektronik / Online
+
+Apabila proposal fiktif tersebut dibuat, disebarkan, atau diajukan secara digital (melalui email, situs web palsu, atau aplikasi) untuk mengelabui korban, pelaku juga dapat dijerat dengan **Undang-Undang Informasi dan Transaksi Elektronik (UU ITE)**, yaitu **UU No. 11 Tahun 2008 sebagaimana diubah terakhir dengan UU No. 1 Tahun 2024**:
+
+- **Pasal 35 jo. Pasal 51 ayat (1):** Setiap orang dengan sengaja dan tanpa hak atau melawan hukum melakukan manipulasi, penciptaan, perubahan, penghilangan, atau pengrusakan Informasi Elektronik dan/atau Dokumen Elektronik dengan tujuan agar dokumen tersebut dianggap seolah-olah data yang otentik. _(Ancaman pidana: penjara maksimal 12 tahun dan/atau denda maksimal Rp12 miliar)._
+- **Pasal 28 ayat (1) jo. Pasal 45A ayat (1):** Menyebarkan berita bohong dan menyesatkan yang mengakibatkan kerugian konsumen dalam transaksi elektronik.
+
+### 4. Jika Dana Hasil Proposal Fiktif Disamarkan (Pencucian Uang)
+
+Apabila dana hasil pencairan proposal fiktif tersebut dialihkan, ditransfer, dibelanjakan aset, atau disembunyikan asal-usulnya, pelaku dapat dikenakan pasal berlapis dengan **UU No. 8 Tahun 2010 tentang Pencegahan dan Pemberantasan Tindak Pidana Pencucian Uang (UU TPPU)** (Pasal 3, 4, atau 5) dengan ancaman pidana penjara hingga 20 tahun.
+
+---
+
+**Catatan Penting:** Telisik **bukan** alat deteksi kejahatan. Telisik adalah asisten kepatuhan administratif. Keputusan apakah proposal melanggar hukum pidana sepenuhnya menjadi wewenang penegak hukum dan pengadilan. Telisik hanya membantu pengguna memastikan proposal mereka memenuhi syarat administrasi sebelum pengajuan.
+
+---
+
+Dokumen ini disusun 8 Desember 2026, direvisi 11 Desember 2026, direvisi ke-2 17 Desember 2026 sebagai dasar pengembangan Telisik untuk Tech League 2026 Software Development Competition. Untuk keputusan final mengenai jadwal dan ketentuan teknis, periksa Dashboard Peserta dan kanal resmi panitia.

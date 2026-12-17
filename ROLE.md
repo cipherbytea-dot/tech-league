@@ -12,7 +12,7 @@
 **Dokumentasi Teknis:**
 - Menulis README repository dengan 9 komponen wajib
 - Menulis bagian teknis pada proposal (arsitektur, tech stack)
-- Menyiapkan data dummy: panduan hibah fiktif, 3 draf proposal, 20 entri daftar pustaka campuran (dibutuhkan untuk testing backend)
+- Menyiapkan data dummy: panduan proposal fiktif, 3 draf proposal, 20 entri daftar pustaka campuran (dibutuhkan untuk testing backend)
 
 ### Anggota 2 (TEGUH) Frontend Developer & UI/UX Designer
 
