@@ -16,7 +16,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from app.agent.graph import resume_gate2
-from app.api.deps import BrokerDep, CurrentUser, SessionDep, ensure_run_access
+from app.api.deps import BrokerDep, CurrentUser, SessionDep, SettingsDep, ensure_run_access
 from app.api.errors import ApiError
 from app.db.models import Approval, ApprovalDecision, Project, Run, RunStatus, User
 from app.services.gate2 import decide_gate2
@@ -62,6 +62,7 @@ async def submit_gate2(
     session: SessionDep,
     user: CurrentUser,
     broker: BrokerDep,
+    settings: SettingsDep,
     idempotency_key: str | None = Header(None, alias="Idempotency-Key"),
 ) -> JSONResponse:
     """Simpan keputusan Gerbang 2 lalu lanjutkan agen.
@@ -95,7 +96,15 @@ async def submit_gate2(
     if replay is not None:
         return JSONResponse(status_code=replay["status"], content=replay["body"])
 
-    result = await decide_gate2(session, run, project, user, payload["decision"], payload["note"])
+    result = await decide_gate2(
+        session,
+        run,
+        project,
+        user,
+        payload["decision"],
+        payload["note"],
+        retention_days=settings.data_retention_days,
+    )
     await session.commit()
 
     for event in result.events:

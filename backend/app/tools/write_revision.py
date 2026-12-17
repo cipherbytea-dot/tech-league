@@ -26,6 +26,8 @@ from app.db.models import (
     Approval,
     ApprovalDecision,
     ApprovalTarget,
+    Artifact,
+    ArtifactKind,
     Document,
     DocumentKind,
     Finding,
@@ -352,6 +354,34 @@ def _apply_actions(
     return changes
 
 
+async def _ensure_revision_artifact(
+    session: Any,
+    run: Run,
+    revision: Revision,
+    output_document: Document,
+) -> Artifact:
+    """Pastikan keluaran revisi dapat ditemukan sebagai artifact DOCX."""
+    artifact_id = uuid.uuid5(
+        uuid.NAMESPACE_URL,
+        f"telisik:revision:{run.id}:{revision.id}",
+    )
+    artifact = await session.get(Artifact, artifact_id)
+    if artifact is None:
+        artifact = Artifact(
+            id=artifact_id,
+            project_id=run.project_id,
+            run_id=run.id,
+            kind=ArtifactKind.REVISION_DOCX,
+            storage_key=output_document.storage_key,
+            sha256=output_document.sha256,
+            size_bytes=output_document.size_bytes,
+            created_at=output_document.created_at,
+        )
+        session.add(artifact)
+        await session.flush()
+    return artifact
+
+
 def _existing_revision_payload(revision: Revision, output_document: Document) -> dict[str, Any]:
     return {
         "revision_id": str(revision.id),
@@ -424,6 +454,8 @@ async def write_revision(
             if existing is not None:
                 output = await session.get(Document, existing.output_document_id)
                 if output is not None:
+                    await _ensure_revision_artifact(session, run, existing, output)
+                    await session.commit()
                     return success(
                         "write_revision",
                         _existing_revision_payload(existing, output),
@@ -511,6 +543,8 @@ async def write_revision(
             )
             session.add_all([output_document, revision])
             try:
+                await session.flush()
+                await _ensure_revision_artifact(session, run, revision, output_document)
                 await session.commit()
             except Exception:
                 await session.rollback()

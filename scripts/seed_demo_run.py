@@ -11,6 +11,7 @@ import asyncio
 import hashlib
 import json
 import sys
+import uuid
 from datetime import UTC, datetime, time, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -24,12 +25,25 @@ from sqlalchemy.ext.asyncio import AsyncSession  # noqa: E402
 from app.config import load_settings  # noqa: E402
 from app.db.base import Base  # noqa: E402
 from app.db.models import (  # noqa: E402
+    Approval,
+    ApprovalDecision,
+    ApprovalTarget,
+    Artifact,
+    ArtifactKind,
+    AuditLog,
+    Document,
+    DocumentKind,
     Finding,
     FindingStatus,
+    MonitoringAlert,
+    MonitoringAlertKind,
+    MonitoringJob,
     Project,
     ProjectStatus,
     Reference,
     ReferenceStatus,
+    Revision,
+    RevisionStatus,
     Role,
     Run,
     RunEvent,
@@ -44,6 +58,7 @@ from app.db.session import (  # noqa: E402
     build_session_factory,
     enable_sqlite_foreign_keys,
 )
+from app.services.audit import record_audit  # noqa: E402
 from app.services.demo_data import (  # noqa: E402
     PENGUSUL_EMAIL,
     PENINJAU_EMAIL,
@@ -56,8 +71,10 @@ from app.services.reference_verification import (  # noqa: E402
     ReferenceQuery,
     metadata_match,
 )
+from app.services.report_pdf import render_audit_report  # noqa: E402
 from app.services.run_events import validate_event  # noqa: E402
 from app.services.security import hash_password  # noqa: E402
+from app.services.storage import resolve_storage_path  # noqa: E402
 
 WIB = ZoneInfo("Asia/Jakarta")
 
@@ -399,6 +416,452 @@ async def upsert_demo_references(
     return len(cases)
 
 
+HISTORY_CODES = {
+    "v1": ("MARGIN_KIRI_MIN", "UKURAN_HURUF_BADAN", "SPASI_BARIS", "ANGGARAN_TANPA_RINCIAN"),
+    "v2": ("MARGIN_KIRI_MIN", "UKURAN_HURUF_BADAN", "SPASI_BARIS"),
+    "v3": ("MARGIN_KIRI_MIN",),
+}
+HISTORY_DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+
+HISTORY_DIFF = [
+    {
+        "finding_id": str(demo_id("history-finding:v2:UKURAN_HURUF_BADAN")),
+        "element": "ukuran_huruf",
+        "locator": {"section": 0},
+        "before": "11 pt",
+        "after": "12 pt",
+        "confidence": "pasti",
+    },
+    {
+        "finding_id": str(demo_id("history-finding:v2:SPASI_BARIS")),
+        "element": "spasi_baris",
+        "locator": {"section": 0},
+        "before": "1.00",
+        "after": "1.50",
+        "confidence": "pasti",
+    },
+]
+
+
+async def _reset_history_project(
+    session: AsyncSession,
+    owner: User,
+    reviewer: User,
+    now: datetime,
+) -> Project:
+    """Buat atau perbarui proyek demo Riwayat."""
+    project_id = demo_id("project:riwayat")
+    project = await session.get(Project, project_id)
+    if project is None:
+        project = Project(id=project_id, owner_id=owner.id)
+        session.add(project)
+    project.reviewer_id = reviewer.id
+    project.title = "Deteksi Kualitas Air Tambak Berbasis Sensor IoT Hemat Daya"
+    project.scheme_code = "PDP-2026"
+    project.scheme_name = "Penelitian Dosen Pemula 2026"
+    project.institution = "Universitas Contoh"
+    project.deadline_at = deadline_after_days(now, 6)
+    project.status = ProjectStatus.SUBMITTED
+    project.goal = "Periksa proposal dan pantau daftar pustaka setelah kirim."
+    project.data_consent_at = now - timedelta(days=2)
+    project.retention_expires_at = now + timedelta(days=5)
+    project.created_at = now - timedelta(days=3)
+    project.updated_at = now - timedelta(hours=1)
+    await session.flush()
+    return project
+
+
+async def _clear_history_children(session: AsyncSession, project_id: uuid.UUID) -> None:
+    """Hapus data turunan lama sebelum membangun riwayat demo baru."""
+    history_run_ids = select(Run.id).where(Run.project_id == project_id)
+    await session.execute(delete(Approval).where(Approval.project_id == project_id))
+    await session.execute(delete(AuditLog).where(AuditLog.project_id == project_id))
+    await session.execute(delete(MonitoringJob).where(MonitoringJob.project_id == project_id))
+    await session.execute(delete(MonitoringAlert).where(MonitoringAlert.project_id == project_id))
+    await session.execute(delete(Revision).where(Revision.project_id == project_id))
+    await session.execute(delete(Finding).where(Finding.run_id.in_(history_run_ids)))
+    await session.execute(delete(Reference).where(Reference.project_id == project_id))
+    await session.execute(delete(RunEvent).where(RunEvent.run_id.in_(history_run_ids)))
+    await session.execute(delete(Document).where(Document.project_id == project_id))
+    await session.execute(delete(Run).where(Run.project_id == project_id))
+
+
+async def _create_history_documents(
+    session: AsyncSession,
+    project: Project,
+    owner: User,
+    now: datetime,
+) -> dict[str, Document]:
+    """Buat tiga dokumen draf dengan label versi v1, v2, dan v3."""
+    fixture_docx = (ROOT / "fixtures" / "drafts" / "proposal_fiktif_v1.docx").read_bytes()
+    fixture_sha256 = hashlib.sha256(fixture_docx).hexdigest()
+    documents: dict[str, Document] = {}
+    for index, label in enumerate(("v1", "v2", "v3"), start=1):
+        document = Document(
+            id=demo_id(f"history-document:{label}"),
+            project_id=project.id,
+            kind=DocumentKind.DRAFT,
+            version_label=label,
+            original_filename=f"Proposal_PDP2026_{label}_Final.docx",
+            mime_type=HISTORY_DOCX_MIME,
+            size_bytes=len(fixture_docx),
+            sha256=fixture_sha256,
+            storage_key=f"projects/{project.id}/draft/history_{label}.docx",
+            uploaded_by=owner.id,
+            created_at=now - timedelta(days=3) + timedelta(hours=index),
+        )
+        documents[label] = document
+        session.add(document)
+    await session.flush()
+    return documents
+
+
+async def _write_history_documents(
+    documents: dict[str, Document], storage_root: str | None
+) -> None:
+    """Tulis berkas draf sintetis pada lokasi لكل dokumen."""
+    fixture_docx = (ROOT / "fixtures" / "drafts" / "proposal_fiktif_v1.docx").read_bytes()
+    for document in documents.values():
+        path = resolve_storage_path(document.storage_key, storage_root or None)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(fixture_docx)
+
+
+async def _create_history_runs(
+    session: AsyncSession,
+    project: Project,
+    owner: User,
+    now: datetime,
+    documents: dict[str, Document],
+) -> dict[str, Run]:
+    """Buat run selesai untuk setiap versi dokumen."""
+    runs: dict[str, Run] = {}
+    for index, label in enumerate(("v1", "v2", "v3"), start=1):
+        codes = HISTORY_CODES[label]
+        run = Run(
+            id=demo_id(f"history-run:{label}"),
+            project_id=project.id,
+            base_document_id=documents[label].id,
+            goal=project.goal,
+            status=RunStatus.COMPLETED,
+            plan=[],
+            penggugur_open=sum(1 for code in codes if code != "SPASI_BARIS"),
+            catatan_open=sum(1 for code in codes if code == "SPASI_BARIS"),
+            readiness_score=100 - 20 * sum(1 for code in codes if code != "SPASI_BARIS"),
+            created_by=owner.id,
+            started_at=now - timedelta(days=3) + timedelta(hours=index),
+            finished_at=now - timedelta(days=3) + timedelta(hours=index, minutes=5),
+            created_at=now - timedelta(days=3) + timedelta(hours=index),
+        )
+        runs[label] = run
+        session.add(run)
+    await session.flush()
+    return runs
+
+
+async def _create_history_findings(session: AsyncSession, runs: dict[str, Run]) -> None:
+    """Buat temuan sintetis yang menunjukkan perbaikan antarversi."""
+    for label, codes in HISTORY_CODES.items():
+        for code in codes:
+            status = FindingStatus.OPEN if label == "v3" else FindingStatus.FIXED
+            session.add(
+                Finding(
+                    id=demo_id(f"history-finding:{label}:{code}"),
+                    run_id=runs[label].id,
+                    code=code,
+                    title=f"Temuan demo {code}",
+                    description="Temuan format sintetis untuk demo Riwayat.",
+                    severity=(Severity.CATATAN if code == "SPASI_BARIS" else Severity.PENGGUGUR),
+                    confidence="pasti",
+                    evidence={"guide_page": 8, "draft_page": None},
+                    status=status,
+                    proposal=None,
+                    created_at=runs[label].created_at,
+                    updated_at=runs[label].created_at,
+                )
+            )
+
+
+async def _create_history_revision(
+    session: AsyncSession,
+    project: Project,
+    runs: dict[str, Run],
+    documents: dict[str, Document],
+    now: datetime,
+) -> Revision:
+    """Buat revisi v2 menuju v3 beserta diff format yang disetujui."""
+    revision = Revision(
+        id=demo_id("history-revision:v2-v3"),
+        project_id=project.id,
+        run_id=runs["v3"].id,
+        base_document_id=documents["v2"].id,
+        output_document_id=documents["v3"].id,
+        status=RevisionStatus.APPROVED,
+        diff=HISTORY_DIFF,
+        skipped_count=0,
+        warnings_count=1,
+        approved_at=now - timedelta(hours=2),
+        created_at=now - timedelta(hours=2),
+    )
+    session.add(revision)
+    await session.flush()
+    return revision
+
+
+def _history_approval(
+    project_id: uuid.UUID,
+    run_id: uuid.UUID,
+    *,
+    gate: int,
+    actor: User,
+    role: Role,
+    target_type: ApprovalTarget,
+    target_id: uuid.UUID | None,
+    decision: ApprovalDecision,
+    created_at: datetime,
+) -> Approval:
+    """Bentuk satu keputusan gerbang demo."""
+    return Approval(
+        id=demo_id(f"history-approval:gate{gate}"),
+        project_id=project_id,
+        run_id=run_id,
+        gate=gate,
+        actor_id=actor.id,
+        actor_role=role,
+        target_type=target_type,
+        target_id=target_id,
+        decision=decision,
+        created_at=created_at,
+    )
+
+
+async def _create_history_approvals(
+    session: AsyncSession,
+    runs: dict[str, Run],
+    owner: User,
+    reviewer: User,
+    now: datetime,
+) -> None:
+    """Buat keputusan Gerbang 1 dan Gerbang 2 untuk demo."""
+    run = runs["v3"]
+    session.add(
+        _history_approval(
+            run.project_id,
+            run.id,
+            gate=1,
+            actor=owner,
+            role=Role.PENGUSUL,
+            target_type=ApprovalTarget.FINDING,
+            target_id=demo_id("history-finding:v3:MARGIN_KIRI_MIN"),
+            decision=ApprovalDecision.ACCEPT,
+            created_at=now - timedelta(hours=3),
+        )
+    )
+    session.add(
+        _history_approval(
+            run.project_id,
+            run.id,
+            gate=2,
+            actor=reviewer,
+            role=Role.PENINJAU,
+            target_type=ApprovalTarget.PACKAGE,
+            target_id=None,
+            decision=ApprovalDecision.AUTHORIZE,
+            created_at=now - timedelta(hours=2),
+        )
+    )
+
+
+def _history_reference(
+    project: Project,
+    run: Run,
+    *,
+    key: str,
+    status: ReferenceStatus,
+    source: VerifiedVia,
+    index: int,
+    now: datetime,
+) -> Reference:
+    """Bentuk satu referensi demo dengan status kanonik."""
+    raw_text = f"Referensi demo riwayat {index}"
+    return Reference(
+        id=demo_id(f"history-reference:{key}"),
+        project_id=project.id,
+        run_id=run.id,
+        raw_text=raw_text,
+        raw_hash=hashlib.sha256(raw_text.encode("utf-8")).hexdigest(),
+        doi=None,
+        title=f"Artikel demo riwayat {index}",
+        authors="Tim Demo",
+        year=2025,
+        journal="Jurnal Demo",
+        status=status,
+        verified_via=source,
+        metadata_match=None,
+        retraction_note="Ditarik oleh penerbit." if status == ReferenceStatus.PROBLEM else None,
+        checked_at=now - timedelta(hours=1),
+        created_at=now - timedelta(days=1),
+        updated_at=now - timedelta(hours=1),
+    )
+
+
+async def _create_history_references(
+    session: AsyncSession,
+    project: Project,
+    runs: dict[str, Run],
+    now: datetime,
+) -> list[Reference]:
+    """Buat tiga status referensi untuk join dengan pemantauan."""
+    reference_rows = (
+        ("verified", ReferenceStatus.VERIFIED, VerifiedVia.DOAJ),
+        ("review", ReferenceStatus.REVIEW, VerifiedVia.CROSSREF),
+        ("problem", ReferenceStatus.PROBLEM, VerifiedVia.CROSSREF),
+    )
+    references: list[Reference] = []
+    for index, (key, status, source) in enumerate(reference_rows, start=1):
+        reference = _history_reference(
+            project,
+            runs["v3"],
+            key=key,
+            status=status,
+            source=source,
+            index=index,
+            now=now,
+        )
+        references.append(reference)
+        session.add(reference)
+    await session.flush()
+    return references
+
+
+async def _create_history_monitoring(
+    session: AsyncSession,
+    project: Project,
+    references: list[Reference],
+    now: datetime,
+) -> None:
+    """Buat job pemantauan dan satu alert penarikan."""
+    for reference in references:
+        session.add(
+            MonitoringJob(
+                id=demo_id(f"history-monitoring-job:{reference.id}"),
+                project_id=project.id,
+                reference_id=reference.id,
+                next_run_at=now + timedelta(hours=5),
+                last_run_at=now - timedelta(hours=1),
+                last_status=reference.status,
+                is_active=reference.status != ReferenceStatus.PROBLEM,
+                created_at=now - timedelta(days=1),
+            )
+        )
+    session.add(
+        MonitoringAlert(
+            id=demo_id("history-monitoring-alert:retraction"),
+            project_id=project.id,
+            reference_id=references[-1].id,
+            kind=MonitoringAlertKind.RETRACTION,
+            message="Artikel ditarik oleh penerbit.",
+            acknowledged_at=None,
+            created_at=now - timedelta(hours=1),
+        )
+    )
+
+
+async def _create_history_audit(
+    session: AsyncSession,
+    project: Project,
+    owner: User,
+    reviewer: User,
+    runs: dict[str, Run],
+    documents: dict[str, Document],
+    now: datetime,
+) -> None:
+    """Buat jejak audit lifecycle sintetis untuk proyek demo."""
+    audit_specs = (
+        ("project.created", owner.id, "project", project.id, now - timedelta(days=3)),
+        ("consent.granted", owner.id, "project", project.id, now - timedelta(days=3)),
+        ("document.uploaded", owner.id, "document", documents["v3"].id, now - timedelta(days=2)),
+        ("run.started", owner.id, "run", runs["v3"].id, now - timedelta(days=2)),
+        ("gate1.decided", owner.id, "run", runs["v3"].id, now - timedelta(hours=3)),
+        ("gate2.authorized", reviewer.id, "run", runs["v3"].id, now - timedelta(hours=2)),
+        ("run.completed", None, "run", runs["v3"].id, now - timedelta(hours=2)),
+    )
+    for action, actor_id, target_type, target_id, created_at in audit_specs:
+        record_audit(
+            session,
+            project_id=project.id,
+            action=action,
+            target_type=target_type,
+            target_id=target_id,
+            actor_id=actor_id,
+            run_id=runs["v3"].id if target_type == "run" else None,
+            now=created_at,
+        )
+    await session.flush()
+
+
+async def _upsert_history_report(
+    session: AsyncSession,
+    project: Project,
+    run: Run,
+    revision: Revision,
+    now: datetime,
+    storage_root: str | None,
+) -> None:
+    """Buat atau perbarui lampiran PDF dengan jalur stabil."""
+    artifact_id = demo_id("history-report-artifact")
+    artifact = await session.get(Artifact, artifact_id)
+    report_data = await render_audit_report(session, project, run, revision)
+    storage_key = f"projects/{project.id}/artifacts/history-report.pdf"
+    report_path = resolve_storage_path(storage_key, storage_root or None)
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    report_path.write_bytes(report_data)
+    if artifact is None:
+        session.add(
+            Artifact(
+                id=artifact_id,
+                project_id=project.id,
+                run_id=run.id,
+                kind=ArtifactKind.REPORT_PDF,
+                storage_key=storage_key,
+                sha256=hashlib.sha256(report_data).hexdigest(),
+                size_bytes=len(report_data),
+                created_at=now,
+            )
+        )
+        return
+    artifact.run_id = run.id
+    artifact.kind = ArtifactKind.REPORT_PDF
+    artifact.storage_key = storage_key
+    artifact.sha256 = hashlib.sha256(report_data).hexdigest()
+    artifact.size_bytes = len(report_data)
+    artifact.created_at = now
+
+
+async def upsert_history_project(
+    session: AsyncSession,
+    owner: User,
+    reviewer: User,
+    now: datetime,
+    storage_root: str | None,
+) -> uuid.UUID:
+    """Buat proyek demo dengan tiga versi, audit, revisi, monitoring, dan PDF."""
+    project = await _reset_history_project(session, owner, reviewer, now)
+    await _clear_history_children(session, project.id)
+    documents = await _create_history_documents(session, project, owner, now)
+    await _write_history_documents(documents, storage_root)
+    runs = await _create_history_runs(session, project, owner, now, documents)
+    await _create_history_findings(session, runs)
+    revision = await _create_history_revision(session, project, runs, documents, now)
+    await _create_history_approvals(session, runs, owner, reviewer, now)
+    references = await _create_history_references(session, project, runs, now)
+    await _create_history_monitoring(session, project, references, now)
+    await _create_history_audit(session, project, owner, reviewer, runs, documents, now)
+    await _upsert_history_report(session, project, runs["v3"], revision, now, storage_root)
+    return project.id
+
+
 async def seed() -> None:
     settings = load_settings()
     if not settings.demo_password:
@@ -499,12 +962,20 @@ async def seed() -> None:
         extra_count = await upsert_extra_projects(session, pengusul, peninjau, now)
         finding_count = await upsert_demo_findings(session, run_id, now)
         reference_count = await upsert_demo_references(session, project_id, run_id, now)
+        history_project_id = await upsert_history_project(
+            session,
+            pengusul,
+            peninjau,
+            now,
+            settings.storage_root or None,
+        )
         await session.commit()
         print(f"Proyek demo : {project_id} (+{extra_count} varian status)")
         print(f"Run demo    : {run_id}")
         print(f"Event       : {len(fixture['events'])}")
         print(f"Temuan      : {finding_count} baris Gerbang 1")
         print(f"Referensi   : {reference_count} entri demo")
+        print(f"Riwayat     : {history_project_id} (v1→v3 + PDF)")
         print(f"Login       : {PENGUSUL_EMAIL} / DEMO_PASSWORD")
 
     await engine.dispose()

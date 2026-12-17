@@ -27,7 +27,6 @@ from app.db.models import (
     ApprovalDecision,
     Artifact,
     ArtifactKind,
-    AuditLog,
     Finding,
     FindingStatus,
     Project,
@@ -36,6 +35,7 @@ from app.db.models import (
     Run,
     RunStatus,
 )
+from app.services.audit import record_audit
 from app.services.gate1 import pending_approvals
 from app.services.monitoring import schedule_monitoring
 from app.services.package import build_package, save_package_artifact
@@ -220,6 +220,17 @@ def build_agent_graph(
                 run.status = RunStatus.FAILED
                 run.error_code = code
                 run.error_message = "Revisi berkas gagal ditulis."
+                record_audit(
+                    session,
+                    project_id=run.project_id,
+                    action="run.failed",
+                    target_type="run",
+                    target_id=run.id,
+                    actor_id=None,
+                    run_id=run.id,
+                    metadata={"run_id": str(run.id), "error_code": code},
+                    now=datetime.now(UTC),
+                )
                 await session.commit()
                 raise RuntimeError(f"write_revision gagal: {code}")
 
@@ -243,24 +254,23 @@ def build_agent_graph(
                     "warnings": revision.warnings_count,
                 },
             )
-            session.add(
-                AuditLog(
-                    project_id=run.project_id,
-                    run_id=run.id,
-                    actor_id=None,
-                    action="revision.written",
-                    target_type="revision",
-                    target_id=revision.id,
-                    metadata_={
-                        "revision_id": str(revision.id),
-                        "output_document_id": str(revision.output_document_id),
-                        "changed": len(diff),
-                        "skipped": revision.skipped_count,
-                        "warnings": revision.warnings_count,
-                        "original_untouched": True,
-                    },
-                    created_at=datetime.now(UTC),
-                )
+            record_audit(
+                session,
+                project_id=run.project_id,
+                action="revision.written",
+                target_type="revision",
+                target_id=revision.id,
+                actor_id=None,
+                run_id=run.id,
+                metadata={
+                    "revision_id": str(revision.id),
+                    "output_document_id": str(revision.output_document_id),
+                    "changed": len(diff),
+                    "skipped": revision.skipped_count,
+                    "warnings": revision.warnings_count,
+                    "original_untouched": True,
+                },
+                now=datetime.now(UTC),
             )
             artifact = await session.scalar(
                 sa.select(Artifact).where(
@@ -347,6 +357,8 @@ def build_agent_graph(
             run = await session.get(Run, run_id)
             if run is None:
                 raise LookupError("Run tidak ditemukan.")
+            if run.status == RunStatus.COMPLETED:
+                return {}
             await record_event(
                 session,
                 run,
@@ -363,6 +375,8 @@ def build_agent_graph(
             run = await session.get(Run, run_id)
             if run is None:
                 raise LookupError("Run tidak ditemukan.")
+            if not result["ok"] and result["error"]["code"] == "ALREADY_SENT":
+                return {}
             if result["ok"]:
                 data = result["data"]
                 await record_event(
@@ -378,17 +392,19 @@ def build_agent_graph(
                         "package_sha256": data["package_sha256"],
                     },
                 )
-                session.add(
-                    AuditLog(
-                        project_id=run.project_id,
-                        run_id=run.id,
-                        actor_id=None,
-                        action="package.sent",
-                        target_type="artifact",
-                        target_id=UUID(data["artifact_id"]),
-                        metadata_={"package_sha256": data["package_sha256"]},
-                        created_at=datetime.now(UTC),
-                    )
+                record_audit(
+                    session,
+                    project_id=run.project_id,
+                    action="package.sent",
+                    target_type="artifact",
+                    target_id=UUID(data["artifact_id"]),
+                    actor_id=None,
+                    run_id=run.id,
+                    metadata={
+                        "artifact_id": data["artifact_id"],
+                        "package_sha256": data["package_sha256"],
+                    },
+                    now=datetime.now(UTC),
                 )
                 # Kontrak §5.14: paket terkirim memindahkan proyek ke submitted.
                 project = await session.get(Project, run.project_id)
@@ -418,6 +434,17 @@ def build_agent_graph(
                 run.status = RunStatus.FAILED
                 run.error_code = code
                 run.error_message = "Pengiriman paket final gagal."
+                record_audit(
+                    session,
+                    project_id=run.project_id,
+                    action="run.failed",
+                    target_type="run",
+                    target_id=run.id,
+                    actor_id=None,
+                    run_id=run.id,
+                    metadata={"run_id": str(run.id), "error_code": code},
+                    now=datetime.now(UTC),
+                )
             await session.commit()
         return {}
 

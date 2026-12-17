@@ -27,6 +27,7 @@ from app.db.models import (
     RunStatus,
     User,
 )
+from app.services.audit import record_audit
 from app.services.run_events import (
     EventRejected,
     event_view,
@@ -185,6 +186,17 @@ async def cancel_run(
         )
     except EventRejected as error:
         raise ApiError(500, error.code, error.message) from error
+    record_audit(
+        session,
+        project_id=project.id,
+        action="run.cancelled",
+        target_type="run",
+        target_id=locked.id,
+        actor_id=user.id,
+        run_id=locked.id,
+        metadata={"run_id": str(locked.id), "reason_code": "owner_request"},
+        now=now,
+    )
     await session.commit()
     broker.publish(run_id, view)
     return {"run_id": str(locked.id), "status": locked.status.value}

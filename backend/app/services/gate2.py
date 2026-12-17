@@ -19,13 +19,13 @@ import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.errors import ApiError
+from app.config import DEFAULT_DATA_RETENTION_DAYS
 from app.db.models import (
     Approval,
     ApprovalDecision,
     ApprovalTarget,
     Artifact,
     ArtifactKind,
-    AuditLog,
     Document,
     DocumentKind,
     Project,
@@ -35,6 +35,8 @@ from app.db.models import (
     RunStatus,
     User,
 )
+from app.services.audit import record_audit
+from app.services.retention import extend_retention
 from app.services.run_events import EventView, lock_run, record_event
 
 GATE1 = 1
@@ -143,20 +145,19 @@ def _audit_gate2(
         ApprovalDecision.AUTHORIZE: "gate2.authorized",
         ApprovalDecision.REJECT: "gate2.rejected",
     }[decision]
-    session.add(
-        AuditLog(
-            project_id=project.id,
-            run_id=run.id,
-            actor_id=actor.id,
-            action=action,
-            target_type="run",
-            target_id=run.id,
-            metadata_={
-                "decision": decision.value,
-                "note_length": len(note or ""),
-            },
-            created_at=datetime.now(UTC),
-        )
+    record_audit(
+        session,
+        project_id=project.id,
+        action=action,
+        target_type="run",
+        target_id=run.id,
+        actor_id=actor.id,
+        run_id=run.id,
+        metadata={
+            "decision": decision.value,
+            "note_length": len(note or ""),
+        },
+        now=datetime.now(UTC),
     )
 
 
@@ -167,6 +168,8 @@ async def decide_gate2(
     actor: User,
     decision: str,
     note: str | None,
+    *,
+    retention_days: int = DEFAULT_DATA_RETENTION_DAYS,
 ) -> Gate2DecisionResult:
     """Terapkan keputusan Gerbang 2 dalam satu transaksi.
 
@@ -206,6 +209,7 @@ async def decide_gate2(
         )
 
     now = datetime.now(UTC)
+    extend_retention(project, now, retention_days)
 
     if decided == ApprovalDecision.AUTHORIZE:
         artifact = await latest_package_artifact(session, run.id)
