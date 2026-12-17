@@ -8,6 +8,7 @@ dengan ``APPROVAL_REQUIRED``; penerima selalu dipetakan ke allowlist
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import os
 import time
@@ -18,7 +19,7 @@ from uuid import UUID
 
 import sqlalchemy as sa
 
-from app.config import load_settings
+from app.config import Settings, load_settings
 from app.db.models import (
     Approval,
     ApprovalDecision,
@@ -79,6 +80,7 @@ async def send_package(
     *,
     run_id: UUID,
     recipient: str = SYMBOLIC_RECIPIENT,
+    settings: Settings | None = None,
 ) -> dict:
     """Kirim paket final ke allowlist email test.
 
@@ -87,6 +89,7 @@ async def send_package(
         run_id: ID run yang paketnya dikirim.
         recipient: Penanda simbolis ``"test"`` atau alamat allowlist. Bukan
             alamat bebas; server memetakan ke ``EMAIL_TEST_RECIPIENTS``.
+        settings: Konfigurasi aplikasi; bila None memakai ``load_settings()``.
 
     Returns:
         Amplop sukses berisi ``artifact_id``, ``package_sha256``, dan detail surel.
@@ -101,6 +104,8 @@ async def send_package(
             started,
         )
 
+    resolved_settings = settings or load_settings()
+
     async with session_factory() as session:
         run = await session.get(Run, run_id)
         if run is None:
@@ -112,6 +117,12 @@ async def send_package(
             return failure(
                 "send_package",
                 ToolError("ALREADY_SENT", "Paket final sudah terkirim."),
+                started,
+            )
+        if run.status not in (RunStatus.RUNNING, RunStatus.FAILED):
+            return failure(
+                "send_package",
+                ToolError("RUN_NOT_ACTIVE", "Run tidak dalam keadaan dapat dikirim."),
                 started,
             )
 
@@ -147,123 +158,161 @@ async def send_package(
                 started,
             )
 
-        settings = load_settings()
         artifact = None
         package_created = False
-        if gate2_auth.target_id is not None:
-            artifact = await session.get(Artifact, gate2_auth.target_id)
-            if (
-                artifact is None
-                or artifact.kind != ArtifactKind.PACKAGE_ZIP
-                or artifact.run_id != run_id
-            ):
+        report_artifact: Artifact | None = None
+        report_created = False
+        package_path = ""
+        package_sha256 = ""
+
+        def cleanup_files() -> None:
+            if report_created and report_artifact is not None and report_artifact.storage_key:
+                try:
+                    remove_storage_file(
+                        report_artifact.storage_key,
+                        resolved_settings.storage_root or None,
+                    )
+                except OSError:
+                    pass
+            if package_created and package_path:
+                try:
+                    remove_storage_file(package_path, resolved_settings.storage_root or None)
+                except OSError:
+                    pass
+
+        try:
+            if gate2_auth.target_id is not None:
+                artifact = await session.get(Artifact, gate2_auth.target_id)
+                if (
+                    artifact is None
+                    or artifact.kind != ArtifactKind.PACKAGE_ZIP
+                    or artifact.run_id != run_id
+                ):
+                    return failure(
+                        "send_package",
+                        ToolError("POLICY_VIOLATION", "Paket terotorisasi tidak ditemukan."),
+                        started,
+                    )
+                package_path = str(artifact.storage_key)
+                package_sha256 = artifact.sha256
+            else:
+                artifact = await session.scalar(
+                    sa.select(Artifact)
+                    .where(Artifact.run_id == run_id, Artifact.kind == ArtifactKind.PACKAGE_ZIP)
+                    .order_by(Artifact.created_at.desc())
+                    .limit(1)
+                )
+                package_path = str(artifact.storage_key) if artifact is not None else ""
+                package_sha256 = artifact.sha256 if artifact is not None else ""
+
+            if artifact is not None and package_path and Path(package_path).is_file():
+                digest = hashlib.sha256(Path(package_path).read_bytes()).hexdigest()
+                if digest != package_sha256:
+                    return failure(
+                        "send_package",
+                        ToolError("POLICY_VIOLATION", "Hash paket berubah setelah otorisasi."),
+                        started,
+                    )
+            elif artifact is not None and gate2_auth.target_id is not None:
                 return failure(
                     "send_package",
-                    ToolError("POLICY_VIOLATION", "Paket terotorisasi tidak ditemukan."),
+                    ToolError("POLICY_VIOLATION", "Berkas paket terotorisasi tidak tersedia."),
                     started,
                 )
-            package_path = str(artifact.storage_key)
-            package_sha256 = artifact.sha256
-        else:
-            artifact = await session.scalar(
+            else:
+                diff = revision.diff or []
+                package_path, package_sha256 = await build_package(
+                    session,
+                    run,
+                    project,
+                    revision,
+                    diff,
+                    storage_root=resolved_settings.storage_root or None,
+                )
+                package_created = True
+                package_size = os.path.getsize(package_path) if os.path.exists(package_path) else 0
+                artifact = await save_package_artifact(
+                    session, project, run, package_path, package_sha256, package_size
+                )
+            moment = datetime.now(UTC)
+            run.status = RunStatus.COMPLETED
+            run.finished_at = moment
+            project.status = ProjectStatus.SUBMITTED
+            project.updated_at = moment
+            completed_audit = await session.scalar(
+                sa.select(AuditLog.id).where(
+                    AuditLog.run_id == run.id,
+                    AuditLog.action == "run.completed",
+                )
+            )
+            if completed_audit is None:
+                record_audit(
+                    session,
+                    project_id=project.id,
+                    action="run.completed",
+                    target_type="run",
+                    target_id=run.id,
+                    actor_id=None,
+                    run_id=run.id,
+                    metadata={
+                        "run_id": str(run.id),
+                        "revision_id": str(revision.id),
+                        "artifact_id": str(artifact.id),
+                        "finding_count": run.penggugur_open + run.catatan_open,
+                    },
+                    now=moment,
+                )
+            await session.flush()
+
+            report_artifact = await session.scalar(
                 sa.select(Artifact)
-                .where(Artifact.run_id == run_id, Artifact.kind == ArtifactKind.PACKAGE_ZIP)
+                .where(Artifact.run_id == run.id, Artifact.kind == ArtifactKind.REPORT_PDF)
                 .order_by(Artifact.created_at.desc())
                 .limit(1)
             )
-            package_path = str(artifact.storage_key) if artifact is not None else ""
-            package_sha256 = artifact.sha256 if artifact is not None else ""
-
-        if artifact is not None and package_path and Path(package_path).is_file():
-            digest = hashlib.sha256(Path(package_path).read_bytes()).hexdigest()
-            if digest != package_sha256:
-                return failure(
-                    "send_package",
-                    ToolError("POLICY_VIOLATION", "Hash paket berubah setelah otorisasi."),
-                    started,
+            if report_artifact is None:
+                report_created = True
+                report_data = await render_audit_report(session, project, run, revision)
+                report_artifact = await save_report_artifact(
+                    session,
+                    project,
+                    run,
+                    report_data,
+                    storage_root=resolved_settings.storage_root or None,
                 )
-        elif artifact is not None and gate2_auth.target_id is not None:
+                record_audit(
+                    session,
+                    project_id=project.id,
+                    action="artifact.report_generated",
+                    target_type="artifact",
+                    target_id=report_artifact.id,
+                    actor_id=None,
+                    run_id=run.id,
+                    metadata={"artifact_id": str(report_artifact.id)},
+                    now=moment,
+                )
+            await session.flush()
+        except asyncio.CancelledError:
+            await session.rollback()
+            cleanup_files()
+            raise
+        except Exception:
+            await session.rollback()
+            cleanup_files()
             return failure(
                 "send_package",
-                ToolError("POLICY_VIOLATION", "Berkas paket terotorisasi tidak tersedia."),
+                ToolError(
+                    "INTERNAL",
+                    "Paket final gagal disiapkan. Silakan coba lagi.",
+                    retryable=True,
+                ),
                 started,
             )
-        else:
-            diff = revision.diff or []
-            package_path, package_sha256 = await build_package(
-                session,
-                run,
-                project,
-                revision,
-                diff,
-                storage_root=settings.storage_root or None,
-            )
-            package_size = os.path.getsize(package_path) if os.path.exists(package_path) else 0
-            artifact = await save_package_artifact(
-                session, project, run, package_path, package_sha256, package_size
-            )
-            package_created = True
-        moment = datetime.now(UTC)
-        run.status = RunStatus.COMPLETED
-        run.finished_at = moment
-        project.status = ProjectStatus.SUBMITTED
-        project.updated_at = moment
-        completed_audit = await session.scalar(
-            sa.select(AuditLog.id).where(
-                AuditLog.run_id == run.id,
-                AuditLog.action == "run.completed",
-            )
-        )
-        if completed_audit is None:
-            record_audit(
-                session,
-                project_id=project.id,
-                action="run.completed",
-                target_type="run",
-                target_id=run.id,
-                actor_id=None,
-                run_id=run.id,
-                metadata={
-                    "run_id": str(run.id),
-                    "revision_id": str(revision.id),
-                    "artifact_id": str(artifact.id),
-                    "finding_count": run.penggugur_open + run.catatan_open,
-                },
-                now=moment,
-            )
-        await session.flush()
 
-        report_artifact = await session.scalar(
-            sa.select(Artifact)
-            .where(Artifact.run_id == run.id, Artifact.kind == ArtifactKind.REPORT_PDF)
-            .order_by(Artifact.created_at.desc())
-            .limit(1)
-        )
-        report_created = report_artifact is None
-        if report_artifact is None:
-            report_data = await render_audit_report(session, project, run, revision)
-            report_artifact = await save_report_artifact(
-                session,
-                project,
-                run,
-                report_data,
-                storage_root=settings.storage_root or None,
-            )
-            record_audit(
-                session,
-                project_id=project.id,
-                action="artifact.report_generated",
-                target_type="artifact",
-                target_id=report_artifact.id,
-                actor_id=None,
-                run_id=run.id,
-                metadata={"artifact_id": str(report_artifact.id)},
-                now=moment,
-            )
-
+        assert artifact is not None and report_artifact is not None
         try:
             email_result = await send_package_email(
-                settings,
+                resolved_settings,
                 to=to_address,
                 subject=f"[Telisik] Paket Final Proposal: {project.title}",
                 body=(
@@ -276,10 +325,7 @@ async def send_package(
             )
         except Exception:
             await session.rollback()
-            if report_created and report_artifact.storage_key:
-                remove_storage_file(report_artifact.storage_key, settings.storage_root or None)
-            if package_created:
-                remove_storage_file(package_path, settings.storage_root or None)
+            cleanup_files()
             return failure(
                 "send_package",
                 ToolError(
@@ -294,10 +340,7 @@ async def send_package(
             await session.commit()
         except BaseException:
             await session.rollback()
-            if report_created and report_artifact.storage_key:
-                remove_storage_file(report_artifact.storage_key, settings.storage_root or None)
-            if package_created:
-                remove_storage_file(package_path, settings.storage_root or None)
+            cleanup_files()
             raise
 
         return success(

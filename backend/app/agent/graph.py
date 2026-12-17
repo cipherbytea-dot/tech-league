@@ -22,6 +22,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 
+from app.config import Settings
 from app.db.models import (
     Approval,
     ApprovalDecision,
@@ -128,6 +129,7 @@ def build_agent_graph(
     *,
     checkpointer: Any = None,
     storage_root: str | None = None,
+    settings: Settings | None = None,
 ) -> Any:
     """Rakit dan kompilasi graf gerbang dengan checkpointer.
 
@@ -357,7 +359,11 @@ def build_agent_graph(
             run = await session.get(Run, run_id)
             if run is None:
                 raise LookupError("Run tidak ditemukan.")
-            if run.status == RunStatus.COMPLETED:
+            if run.status in (
+                RunStatus.COMPLETED,
+                RunStatus.CANCELLED,
+                RunStatus.REJECTED,
+            ):
                 return {}
             await record_event(
                 session,
@@ -369,13 +375,16 @@ def build_agent_graph(
             )
             await session.commit()
 
-        result = await send_package(session_factory, run_id=run_id)
+        result = await send_package(session_factory, run_id=run_id, settings=settings)
 
         async with session_factory() as session:
             run = await session.get(Run, run_id)
             if run is None:
                 raise LookupError("Run tidak ditemukan.")
-            if not result["ok"] and result["error"]["code"] == "ALREADY_SENT":
+            if not result["ok"] and result["error"]["code"] in (
+                "ALREADY_SENT",
+                "RUN_NOT_ACTIVE",
+            ):
                 return {}
             if result["ok"]:
                 data = result["data"]

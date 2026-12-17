@@ -59,11 +59,13 @@ export function projectActionHref(
   projectId: string,
   status: ProjectStatus,
 ): string {
-  const section =
-    status === "submitted" || status === "archived"
-      ? "riwayat"
-      : "ruang-kerja";
-  return `/projects/${projectId}/${section}`;
+  if (status === "submitted" || status === "archived") {
+    return `/projects/${projectId}/riwayat`;
+  }
+  if (status === "awaiting_review") {
+    return `/projects/${projectId}/persetujuan`;
+  }
+  return `/projects/${projectId}/ruang-kerja`;
 }
 
 export function schemeLabel(schemeName: string): string {

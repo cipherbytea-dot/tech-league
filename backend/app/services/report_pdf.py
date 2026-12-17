@@ -39,7 +39,7 @@ from app.db.models import (
     User,
 )
 from app.services.audit import ALLOWED_ACTIONS
-from app.services.storage import resolve_storage_path, write_storage_file
+from app.services.storage import resolve_storage_path
 
 DISCLAIMER = "Hasil ini alat bantu pemeriksaan awal, bukan keputusan resmi lembaga pemberi hibah."
 WIB = ZoneInfo("Asia/Jakarta")
@@ -615,6 +615,20 @@ def _wib_label(value: datetime) -> str:
     return moment.astimezone(WIB).strftime("%d %b %Y, %H:%M")
 
 
+def _write_report_file(storage_key: str, data: bytes, storage_root: str | Path | None) -> Path:
+    """Tulis PDF secara atomik agar retry setelah crash tidak gagal FileExistsError."""
+    target = resolve_storage_path(storage_key, storage_root)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    temporary = target.with_name(f".{target.name}.{uuid.uuid4().hex}.tmp")
+    try:
+        temporary.write_bytes(data)
+        temporary.replace(target)
+    except BaseException:
+        temporary.unlink(missing_ok=True)
+        raise
+    return target
+
+
 async def save_report_artifact(
     session: AsyncSession,
     project: Project,
@@ -626,7 +640,7 @@ async def save_report_artifact(
     """Simpan PDF sebagai artifact ``report_pdf``."""
     artifact_id = uuid.uuid5(uuid.NAMESPACE_URL, f"telisik:report:{run.id}")
     storage_key = f"projects/{project.id}/artifacts/{artifact_id}.pdf"
-    write_storage_file(storage_key, data, storage_root)
+    _write_report_file(storage_key, data, storage_root)
     artifact = Artifact(
         id=artifact_id,
         project_id=project.id,

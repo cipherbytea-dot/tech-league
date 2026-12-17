@@ -10,7 +10,11 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from app.db.models import Project
-from app.services.project_deletion import purge_expired_projects, sweep_pending_delete_files
+from app.services.project_deletion import (
+    purge_expired_projects,
+    recover_pending_deletions,
+    sweep_pending_delete_files,
+)
 
 logger = logging.getLogger("telisik.retention")
 WIB = ZoneInfo("Asia/Jakarta")
@@ -46,8 +50,10 @@ async def retention_loop(
     """Jalankan purge saat startup lalu setiap 02.00 WIB."""
     while True:
         try:
-            sweep_pending_delete_files(storage_root)
             async with session_factory() as session:
+                await recover_pending_deletions(session, checkpointer=checkpointer)
+                await session.commit()
+                sweep_pending_delete_files(storage_root)
                 result = await purge_expired_projects(
                     session,
                     storage_root=storage_root,

@@ -54,6 +54,7 @@ async def test_send_package_tanpa_otorisasi_ditolak(app: Any) -> None:
         app.state.session_factory,
         run_id=run_id,
         recipient="kotak-uji@telisik.example",
+        settings=app.state.settings,
     )
 
     assert not result["ok"]
@@ -107,6 +108,7 @@ async def test_send_package_dengan_otorisasi_berhasil(app: Any) -> None:
         app.state.session_factory,
         run_id=run_id,
         recipient="kotak-uji@telisik.example",
+        settings=app.state.settings,
     )
 
     assert result["ok"]
@@ -167,6 +169,7 @@ async def test_send_package_penerima_tidak_diizinkan_ditolak(app: Any) -> None:
         app.state.session_factory,
         run_id=run_id,
         recipient="hacker@evil.com",
+        settings=app.state.settings,
     )
 
     assert not result["ok"]
@@ -202,6 +205,7 @@ async def test_send_package_tanpa_revisi_ditolak(app: Any) -> None:
         app.state.session_factory,
         run_id=run_id,
         recipient="kotak-uji@telisik.example",
+        settings=app.state.settings,
     )
 
     assert not result["ok"]
@@ -215,6 +219,7 @@ async def test_send_package_run_tidak_ditemukan_ditolak(app: Any) -> None:
         app.state.session_factory,
         run_id=uuid.uuid4(),
         recipient="kotak-uji@telisik.example",
+        settings=app.state.settings,
     )
 
     assert not result["ok"]
@@ -260,7 +265,9 @@ async def test_send_package_penanda_test_memakai_allowlist(
         await session.commit()
         run_id = run.id
 
-    result = await send_package(app.state.session_factory, run_id=run_id)
+    result = await send_package(
+        app.state.session_factory, run_id=run_id, settings=app.state.settings
+    )
 
     assert result["ok"]
     assert result["data"]["email"]["to"] == "kotak-uji@telisik.example"
@@ -304,14 +311,18 @@ async def test_send_package_ulang_run_selesai_ditolak_tanpa_surel(
         await session.commit()
         run_id = run.id
 
-    first = await send_package(app.state.session_factory, run_id=run_id)
+    first = await send_package(
+        app.state.session_factory, run_id=run_id, settings=app.state.settings
+    )
     assert first["ok"]
 
     async def unexpected_email(_settings: Any, **_kwargs: Any) -> dict[str, Any]:
         raise AssertionError("Surel tidak boleh dikirim ulang.")
 
     monkeypatch.setattr("app.tools.send_package.send_package_email", unexpected_email)
-    second = await send_package(app.state.session_factory, run_id=run_id)
+    second = await send_package(
+        app.state.session_factory, run_id=run_id, settings=app.state.settings
+    )
 
     assert not second["ok"]
     assert second["error"]["code"] == "ALREADY_SENT"
@@ -371,15 +382,20 @@ async def test_kegagalan_smtp_membuang_pdf_dan_paket(
     )
     package_path = PACKAGE_STORAGE_ROOT / f"paket_{run_id}.zip"
 
+    seen: dict[str, bool] = {}
+
     async def fail_email(_settings: Any, **_kwargs: Any) -> dict[str, Any]:
-        assert report_path.exists()
-        assert package_path.exists()
+        seen["report"] = report_path.exists()
+        seen["package"] = package_path.exists()
         raise RuntimeError("SMTP gagal")
 
     monkeypatch.setattr("app.tools.send_package.send_package_email", fail_email)
 
-    result = await send_package(app.state.session_factory, run_id=run_id)
+    result = await send_package(
+        app.state.session_factory, run_id=run_id, settings=app.state.settings
+    )
 
+    assert seen == {"report": True, "package": True}
     assert not result["ok"]
     assert result["error"]["code"] == "DEPENDENCY_UNAVAILABLE"
     assert result["error"]["retryable"] is True
@@ -402,3 +418,114 @@ async def test_kegagalan_smtp_membuang_pdf_dan_paket(
     assert run.status == RunStatus.RUNNING
     assert artifact_count == 0
     assert audit_count == 0
+
+
+@pytest.mark.asyncio
+async def test_send_package_run_dibatalkan_ditolak_tanpa_surel(
+    app: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Run cancelled atau rejected tidak boleh dikirim walau otorisasi ada."""
+    async with app.state.session_factory() as session:
+        run = await session.get(Run, app.state.dataset.run.id)
+        run.status = RunStatus.CANCELLED
+        project = await session.get(Project, run.project_id)
+        session.add(
+            Revision(
+                id=uuid.uuid4(),
+                project_id=project.id,
+                run_id=run.id,
+                base_document_id=app.state.dataset.draft_doc.id,
+                output_document_id=app.state.dataset.draft_doc.id,
+                status=RevisionStatus.DRAFT,
+                diff=[],
+            )
+        )
+        session.add(
+            Approval(
+                project_id=project.id,
+                run_id=run.id,
+                gate=2,
+                actor_id=app.state.dataset.reviewer.id,
+                actor_role=app.state.dataset.reviewer.role,
+                target_type=ApprovalTarget.PACKAGE,
+                target_id=None,
+                decision=ApprovalDecision.AUTHORIZE,
+                note="OK",
+                edited_payload=None,
+                created_at=datetime.now(UTC),
+            )
+        )
+        await session.commit()
+        run_id = run.id
+
+    async def unexpected_email(_settings: Any, **_kwargs: Any) -> dict[str, Any]:
+        raise AssertionError("Surel tidak boleh dikirim untuk run cancelled.")
+
+    monkeypatch.setattr("app.tools.send_package.send_package_email", unexpected_email)
+    result = await send_package(
+        app.state.session_factory, run_id=run_id, settings=app.state.settings
+    )
+
+    assert not result["ok"]
+    assert result["error"]["code"] == "RUN_NOT_ACTIVE"
+
+
+@pytest.mark.asyncio
+async def test_kegagalan_menyiapkan_paket_membuang_berkas_baru(
+    app: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Kegagalan sebelum SMTP tidak meninggalkan ZIP atau PDF yatim."""
+    async with app.state.session_factory() as session:
+        run = await session.get(Run, app.state.dataset.run.id)
+        run.status = RunStatus.RUNNING
+        project = await session.get(Project, run.project_id)
+        session.add(
+            Revision(
+                id=uuid.uuid4(),
+                project_id=project.id,
+                run_id=run.id,
+                base_document_id=app.state.dataset.draft_doc.id,
+                output_document_id=app.state.dataset.draft_doc.id,
+                status=RevisionStatus.DRAFT,
+                diff=[],
+            )
+        )
+        session.add(
+            Approval(
+                project_id=project.id,
+                run_id=run.id,
+                gate=2,
+                actor_id=app.state.dataset.reviewer.id,
+                actor_role=app.state.dataset.reviewer.role,
+                target_type=ApprovalTarget.PACKAGE,
+                target_id=None,
+                decision=ApprovalDecision.AUTHORIZE,
+                note="OK",
+                edited_payload=None,
+                created_at=datetime.now(UTC),
+            )
+        )
+        await session.commit()
+        run_id = run.id
+
+    package_path = PACKAGE_STORAGE_ROOT / f"paket_{run_id}.zip"
+
+    async def fail_report(*_args: Any, **_kwargs: Any) -> bytes:
+        raise RuntimeError("render gagal")
+
+    monkeypatch.setattr("app.tools.send_package.render_audit_report", fail_report)
+    result = await send_package(
+        app.state.session_factory, run_id=run_id, settings=app.state.settings
+    )
+
+    assert not result["ok"]
+    assert result["error"]["code"] == "INTERNAL"
+    assert not package_path.exists()
+    async with app.state.session_factory() as session:
+        artifact_count = int(
+            await session.scalar(
+                sa.select(sa.func.count()).select_from(Artifact).where(Artifact.run_id == run_id)
+            )
+            or 0
+        )
+    assert artifact_count == 0

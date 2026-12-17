@@ -79,7 +79,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         scheduler: asyncio.Task[None] | None = None
-        checkpointer = getattr(app.state.agent_graph, "checkpointer", None)
+        checkpointer = getattr(_app.state.agent_graph, "checkpointer", None)
         retention_task = asyncio.create_task(
             retention_loop(
                 session_factory,
@@ -114,7 +114,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.crossref = crossref
     app.state.login_limiter = login_limiter
     app.state.agent_graph = build_agent_graph(
-        session_factory, storage_root=resolved.storage_root or None
+        session_factory,
+        storage_root=resolved.storage_root or None,
+        settings=resolved,
     )
 
     app.add_middleware(
