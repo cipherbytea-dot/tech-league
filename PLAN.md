@@ -84,7 +84,7 @@ Distribusi: **24 subfase dikerjakan AI agent · 3 campuran (1.1, 4.6, 4.7) · 7 
 | 2.6 | Panel pelacakan agen | F | Rencana kerja dan jejak pemanggilan alat terlihat di layar Ruang Kerja | APIP + TEGUH | AI agent | ✅ |
 | 2.7 | Frontend: Beranda | F | Layar sesuai `referensi-ui/`: daftar proyek, skor kesiapan, tenggat | TEGUH | AI agent | ✅ |
 | 2.8 | Frontend: Buat Proyek | F | Unggah dua berkas + kotak persetujuan data eksplisit (tidak tercentang otomatis) sesuai `referensi-ui/` | TEGUH | AI agent | ✅ |
-| 2.9 | Frontend: Ruang Kerja | F | Temuan dengan halaman bukti dan label keyakinan; rantai fallback terlihat; sesuai `referensi-ui/` | TEGUH | AI agent | 🔄 |
+| 2.9 | Frontend: Ruang Kerja | F | Temuan dengan halaman bukti dan label keyakinan; rantai fallback terlihat; sesuai `referensi-ui/` | TEGUH | AI agent | ✅ |
 
 > 2.6: panel frontend (Ruang Kerja, layar pelacakan, strip rencana, jejak alat, SSE + fallback polling, mode demo) sudah di `main`; sisi backend (FastAPI, tabel `runs`/`run_events`, `GET /runs/{id}`, daftar + SSE event, cancel, proyek, meta alat, seed demo) selesai dengan kontrak 1.0.5. Uji asap panel live lolos 13 Des 2026 atas pengamatan APIP: proyek, run, strip rencana, jejak alat, progres/ETA, dan banner Gerbang 1 tampil dari API sungguhan dengan `NEXT_PUBLIC_TRACKING_DEMO=0`. Status ✅ menunggu merge PR #7.
 >
@@ -300,7 +300,7 @@ Diperbarui agent setiap kali push menyentuh sebuah fase. Prosedur push dan check
 | Fase 4 (uji pemantauan 4.5) | `test/lengkapi-uji-pemantauan-4-5` (PR #34) | `6722376` | 16 Des 2026 | 🔄 tersinkron, menunggu tinjauan APIP dan merge | APIP: tinjauan uji retensi dan audit `reference.reverified`; merge oleh manusia |
 | Fase 3 (pelacak tenggat, 3.5) | `feat/pelacak-tenggat-3-5` | `17be66d` | 15 Des 2026 | 🔄 tersinkron, menunggu tinjauan TEGUH | TEGUH: kontrak 1.0.14 aditif (`deadline_state` pada proyek dan daftar; endpoint `GET /projects/{id}/readiness`); beri tahu frontend pada hari yang sama |
 | Penghapusan subfase wawancara responden | `docs/centang-wawancara-responden-1-7` (PR #31) | `5643f4d` | 15 Des 2026 | 🔄 tersinkron, menunggu merge | — |
-| Fase 2 (Ruang Kerja, 2.9) | `feat/ruang-kerja-2-9` (PR #33) | `ec4fb78` | 15 Des 2026 | ✅ tersinkron (PR #33 merge 15 Des 2026) | TEGUH: tinjauan visual render 14–17 dan 29; APIP: endpoint findings §5.7 fallback sementara; kontrak 1.0.15 aditif |
+| Fase 2 (Ruang Kerja, 2.9) | `feat/ruang-kerja-2-9` (PR #33) | `ec4fb78` | 15 Des 2026 | ✅ tersinkron (PR #33 merge 15 Des 2026) | — |
 | Fase 3 (Gerbang Persetujuan, 3.6) | `fix/gerbang-persetujuan-3-6` (PR #39) | `423380d` (merge `0779ff4`) | 17 Des 2026 | ✅ tersinkron (PR #39 merge; tinjauan TEGUH/APIP selesai 17 Des 2026) | — |
 | Fase 4 (eksekusi revisi, 4.1) | `feat/perbaikan-tereksekusi-4-1` (PR #36; dibawa PR #38) | `695c3a6` | 16 Des 2026 | 🔄 perubahan sudah merge ke `main` melalui PR #38; menunggu tinjauan formal APIP/TEGUH | APIP: tinjauan migrasi `0008_eksekusi_revisi`, `write_revision`, endpoint revisi, dan pengikatan paket Gerbang 2; TEGUH: tinjauan panel diff dan tombol unduh di layar 3.6 |
 | Fase 3 (Riwayat, 3.7) | `feat/riwayat-versi-3-7` (PR #41, #42; lanjutan PR #43) | `f65c6af` | 17 Des 2026 | 🔄 tersinkron, menunggu tinjauan APIP/TEGUH dan merge | APIP: tinjauan backend audit/artifact/lampiran PDF/hapus proyek/retensi dan idempotensi pengiriman; TEGUH: tinjauan visual render 22–25/31 dan alur frontend |
