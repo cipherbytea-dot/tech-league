@@ -127,7 +127,7 @@
 
 | Cabang | Commit Terakhir | Didorong | PR | Aksi Manual |
 |---|---|---|---|---|
-| `feat/proposal-type-3jenis` | - | - | - | Buat cabang, commit PONDASI_PROYEK.md, Revisi_PLAN.md |
+| `feat/proposal-type-3jenis` | `cfd15ae` | ya | #45 | tidak ada |
 
 > **Catatan**: Setiap sesi coding wajib berakhir dengan push ke GitHub. Commit lokal saja = pekerjaan belum selesai.
 
