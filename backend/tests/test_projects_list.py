@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
+import uuid
+from datetime import UTC, datetime
 from typing import Any
 
 import pytest
 from conftest import auth_headers
 from httpx import AsyncClient
+
+from app.db.models import Finding, FindingStatus, Severity
 
 
 @pytest.mark.asyncio
@@ -115,3 +119,42 @@ async def test_paginasi_membatasi_item_tetapi_total_tetap(
     assert len(body["items"]) == 1
     assert body["limit"] == 1
     assert body["total"] == 1
+
+
+@pytest.mark.asyncio
+async def test_daftar_proyek_memuat_badge_dokumen_dan_ringkasan_temuan(
+    app: Any,
+    client: AsyncClient,
+) -> None:
+    dataset = app.state.dataset
+    finding = Finding(
+        id=uuid.uuid4(),
+        run_id=dataset.run.id,
+        code="MARGIN_KIRI",
+        title="Margin kiri kurang dari 3 cm",
+        description="Margin kiri naskah 2,54 cm.",
+        severity=Severity.PENGGUGUR,
+        confidence="pasti",
+        evidence={"guide_page": 2, "draft_page": 3, "excerpt": "2,54 cm"},
+        status=FindingStatus.OPEN,
+        proposal=None,
+        created_at=datetime.now(UTC),
+        updated_at=datetime.now(UTC),
+    )
+    async with app.state.session_factory() as session:
+        session.add(finding)
+        await session.commit()
+
+    response = await client.get(
+        "/api/v1/projects",
+        headers=auth_headers(app, dataset.owner),
+    )
+
+    assert response.status_code == 200
+    item = response.json()["items"][0]
+    assert item["document_badge"] == {
+        "version_label": "v1",
+        "format": "docx",
+        "estimated": False,
+    }
+    assert item["finding_summary"] == "Margin kiri kurang dari 3 cm"
