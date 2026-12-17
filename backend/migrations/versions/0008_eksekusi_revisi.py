@@ -21,9 +21,15 @@ def upgrade() -> None:
             sa.Column(
                 "base_document_id",
                 sa.Uuid(as_uuid=True),
-                sa.ForeignKey("documents.id", ondelete="SET NULL"),
                 nullable=True,
             )
+        )
+        batch.create_foreign_key(
+            "fk_runs_base_document_id_documents",
+            "documents",
+            ["base_document_id"],
+            ["id"],
+            ondelete="SET NULL",
         )
     with op.batch_alter_table("revisions") as batch:
         batch.add_column(
@@ -39,4 +45,5 @@ def downgrade() -> None:
         batch.drop_column("warnings_count")
         batch.drop_column("skipped_count")
     with op.batch_alter_table("runs") as batch:
+        batch.drop_constraint("fk_runs_base_document_id_documents", type_="foreignkey")
         batch.drop_column("base_document_id")

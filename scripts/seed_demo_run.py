@@ -1,8 +1,8 @@
 """Muat akun demo, satu proyek, run, dan riwayat event sintetis.
 
 Dijalankan ``make seed-demo``. Data seluruhnya sintetis dan hanya untuk
-pengembangan/demo panel pelacakan. Tabel dibuat bila belum ada; produksi tetap
-memakai Alembic.
+pengembangan/demo panel pelacakan. Skema selalu dimigrasikan lewat Alembic
+sebelum data dimuat, sama seperti ``make migrate``.
 """
 
 from __future__ import annotations
@@ -22,8 +22,10 @@ sys.path.insert(0, str(ROOT / "backend"))
 from sqlalchemy import delete, select  # noqa: E402
 from sqlalchemy.ext.asyncio import AsyncSession  # noqa: E402
 
+from alembic import command  # noqa: E402
+from alembic.config import Config  # noqa: E402
+
 from app.config import load_settings  # noqa: E402
-from app.db.base import Base  # noqa: E402
 from app.db.models import (  # noqa: E402
     Approval,
     ApprovalDecision,
@@ -874,9 +876,6 @@ async def seed() -> None:
     engine = build_engine(settings.database_url)
     enable_sqlite_foreign_keys(engine)
 
-    async with engine.begin() as connection:
-        await connection.run_sync(Base.metadata.create_all)
-
     factory = build_session_factory(engine)
     async with factory() as session:
         pengusul = await upsert_user(
@@ -981,7 +980,14 @@ async def seed() -> None:
     await engine.dispose()
 
 
+def run_migrations() -> None:
+    config = Config(str(ROOT / "backend" / "alembic.ini"))
+    config.set_main_option("script_location", str(ROOT / "backend" / "migrations"))
+    command.upgrade(config, "head")
+
+
 def main() -> None:
+    run_migrations()
     asyncio.run(seed())
 
 

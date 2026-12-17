@@ -8,7 +8,7 @@
 
 help:
 	@echo "make setup           pasang dependensi backend dan frontend"
-	@echo "make dev             jalankan backend port 8000 dan frontend port 3000"
+	@echo "make dev             migrasi lalu jalankan backend port 8000 dan frontend port 3000"
 	@echo "make migrate         jalankan migrasi Alembic"
 	@echo "make seed            muat dan periksa data dummy dari fixtures/"
 	@echo "make seed-demo       muat akun, proyek, run, dan event demo sintetis"
@@ -25,10 +25,23 @@ setup: backend-setup frontend-setup
 backend-setup:
 	cd backend && uv sync
 
-dev:
-	@trap 'kill 0' INT TERM EXIT; \
-	(cd backend && uv run uvicorn app.main:app --reload --port 8000) & \
-	(cd frontend && npm run dev) & \
+dev: migrate
+	@if ss -ltn 2>/dev/null | grep -qE ':8000[[:space:]]'; then \
+		echo "Port 8000 sudah dipakai. Hentikan server backend lain lalu ulangi."; \
+		exit 1; \
+	fi
+	@if ss -ltn 2>/dev/null | grep -qE ':3000[[:space:]]'; then \
+		echo "Port 3000 sudah dipakai. Hentikan server frontend lain lalu ulangi."; \
+		exit 1; \
+	fi
+	@backend_pid=; frontend_pid=; \
+	cleanup() { \
+		if [ -n "$$backend_pid" ]; then kill "$$backend_pid" 2>/dev/null || true; fi; \
+		if [ -n "$$frontend_pid" ]; then kill "$$frontend_pid" 2>/dev/null || true; fi; \
+	}; \
+	trap cleanup INT TERM EXIT; \
+	(cd backend && uv run uvicorn app.main:app --reload --port 8000) & backend_pid=$$!; \
+	(cd frontend && npm run dev) & frontend_pid=$$!; \
 	wait
 
 migrate:
