@@ -4,11 +4,11 @@ Kontrak teknis antara backend, agen, dan frontend: skema basis data, kontrak ant
 
 | Atribut | Nilai |
 |---|---|
-| Versi kontrak | 1.0.18 |
-| Tanggal | 16 Desember 2026 |
-| Subfase PLAN | 1.2–1.3, 2.1–2.5, 2.7–2.9, 3.1, 3.5–3.6, 4.1–4.5 (Fase 1–4) |
+| Versi kontrak | 1.0.19 |
+| Tanggal | 17 Desember 2026 |
+| Subfase PLAN | 1.2–1.3, 2.1–2.5, 2.7–2.9, 3.1, 3.5–3.7, 4.1–4.5 (Fase 1–4) |
 | Pemilik | APIP (backend/agen) + TEGUH (frontend), sesuai `PLAN.md` §2 |
-| Status | ✅ Disetujui APIP dan TEGUH (1.0.0); 1.0.1–1.0.5 berisi perbaikan non-breaking. 1.0.6–1.0.12 menambah rincian pustaka aturan 2.3, pemeriksaan sitasi/angka 2.4–2.5, medan daftar proyek 2.7, rantai verifikasi referensi 3.1, medan pembuatan proyek 2.8, serta linimasa dan memori antarversi 4.4, pemantauan pascapengajuan 4.5, dan pelacak tenggat 3.5. 1.0.13–1.0.18 memperjelas pemantauan, Gerbang Persetujuan 3.6, eksekusi revisi 4.1, dan pengetatan Gerbang 2; perubahan terbaru 1.0.18 disetujui APIP/TEGUH pada 17 Des 2026 |
+| Status | ✅ Disetujui APIP dan TEGUH (1.0.0); 1.0.1–1.0.5 berisi perbaikan non-breaking. 1.0.6–1.0.12 menambah rincian pustaka aturan 2.3, pemeriksaan sitasi/angka 2.4–2.5, medan daftar proyek 2.7, rantai verifikasi referensi 3.1, medan pembuatan proyek 2.8, serta linimasa dan memori antarversi 4.4, pemantauan pascapengajuan 4.5, dan pelacak tenggat 3.5. 1.0.13–1.0.18 memperjelas pemantauan, Gerbang Persetujuan 3.6, eksekusi revisi 4.1, dan pengetatan Gerbang 2; 1.0.18 disetujui APIP/TEGUH pada 17 Des 2026. 1.0.19 menambah kontrak Riwayat 3.7 secara aditif dan menunggu tinjauan APIP/TEGUH |
 | Sumber aturan | `AGENTS.md`, `PLAN.md`, `PONDASI_PROYEK.md`, `DESIGN.md` |
 
 **Sifat dokumen.** Dokumen ini normatif untuk penamaan, enum, bentuk payload, dan semantik. Detail implementasi internal (struktur kelas, ORM, antrean) tidak mengikat. Selama `docs/KONTRAK_API.md` belum berubah, frontend dan backend wajib mengikuti dokumen ini.
@@ -1219,7 +1219,7 @@ Daftar run untuk linimasa versi. Pemilik proyek atau peninjau yang ditugaskan. U
 ```json
 {
   "items": [
-    { "id": "…", "status": "completed", "created_at": "…", "penggugur_open": 1, "catatan_open": 2, "readiness_score": 70, "revision_id": "…", "finding_codes": ["MARGIN_KIRI_MIN"], "fixed_codes": ["SPASI_BARIS", "SITASI_TANPA_RUJUKAN"] }
+    { "id": "…", "status": "completed", "created_at": "…", "penggugur_open": 1, "catatan_open": 2, "finding_count": 3, "readiness_score": 70, "revision_id": "…", "version_label": "v3", "document_format": "docx", "filename": "proposal_v3.docx", "base_document_id": "…", "output_document_id": "…", "is_final": true, "finding_codes": ["MARGIN_KIRI_MIN"], "fixed_codes": ["SPASI_BARIS", "SITASI_TANPA_RUJUKAN"] }
   ],
   "total": 1, "limit": 20, "offset": 0
 }
@@ -1234,6 +1234,20 @@ Medan aditif (versi 1.0.12, tidak memutus konsumen lama):
 | `finding_codes` | array string | Kode temuan yang muncul pada run itu, terurut. |
 | `fixed_codes` | array string | Kode dari run sebelumnya yang tidak muncul lagi di run ini; "kode yang sudah hilang". Run pertama selalu kosong. |
 
+Medan aditif (versi 1.0.19, tidak memutus konsumen lama):
+
+| Medan | Tipe | Arti |
+|---|---|---|
+| `finding_count` | integer | Jumlah temuan penggugur dan catatan yang masih terbuka pada run. |
+| `version_label` | string atau null | Label versi dokumen efektif; memakai dokumen keluaran revisi bila ada. |
+| `document_format` | string atau null | `docx` atau `pdf`, dibaca dari MIME dokumen efektif. |
+| `filename` | string atau null | Nama berkas dokumen efektif. |
+| `base_document_id` | string atau null | Dokumen draf yang menjadi dasar pemeriksaan. |
+| `output_document_id` | string atau null | Dokumen keluaran revisi bila run menghasilkan versi baru. |
+| `is_final` | boolean | `true` bila run selesai dan memiliki revisi keluaran. |
+
+Frontend tidak menebak versi dari urutan waktu. Label dan relasi selalu berasal dari dokumen serta revisi yang tercatat.
+
 **Pencatatan memori antarversi.** Saat triase run baru menyimpan skor kesiapan (subfase 3.4), temuan run sebelumnya yang kodenya tidak muncul lagi di run baru diubah statusnya menjadi `fixed` dalam transaksi yang sama (kontrak §5.9). Dengan begitu `GET /runs/{id}/findings?status=fixed` dan `fixed_codes` pada linimasa membaca fakta yang sama. Pemanggilan ulang bersifat idempoten: temuan yang sudah `fixed` tidak diubah lagi.
 
 #### `GET /projects/{project_id}/artifacts`
@@ -1241,16 +1255,39 @@ Medan aditif (versi 1.0.12, tidak memutus konsumen lama):
 Daftar berkas keluaran (`revision_docx`, `report_pdf`, `package_zip`). Pemilik/peninjau.
 
 ```json
-{ "items": [ { "id": "…", "kind": "report_pdf", "sha256": "…", "size_bytes": 204800, "created_at": "…" } ], "total": 1, "limit": 20, "offset": 0 }
+{ "items": [ { "id": "…", "run_id": "…", "kind": "report_pdf", "sha256": "…", "size_bytes": 204800, "created_at": "…" } ], "total": 1, "limit": 20, "offset": 0 }
 ```
+
+`run_id` bernilai `null` bila artifact tidak terikat run.
 
 #### `GET /artifacts/{artifact_id}/file`
 
-Mengunduh artifact. Berlaku aturan unduh §5.5 (header `Authorization`, bukan tautan langsung).
+Mengunduh artifact. Berlaku aturan unduh §5.5 (header `Authorization`, bukan tautan langsung). Artifact `report_pdf` dibuat server-side setelah paket final terkirim. Isinya memuat identitas proyek, ringkasan kepatuhan, perubahan format, keputusan persetujuan, waktu aktivitas, dan penafian. Isi proposal, alasan bebas, dan kutipan temuan tidak masuk PDF.
 
 #### `GET /projects/{project_id}/audit`
 
 Amplop daftar. Setiap entri: `{ "id", "action", "actor": { "id", "full_name", "role" }, "target_type", "target_id", "metadata", "created_at" }`. Tidak memuat isi proposal.
+
+```json
+{
+  "items": [
+    {
+      "id": "42",
+      "action": "gate1.decided",
+      "actor": { "id": "…", "full_name": "Rani Pengusul", "role": "pengusul" },
+      "target_type": "run",
+      "target_id": "…",
+      "metadata": { "accepted": 4, "edited": 1, "rejected": 0 },
+      "created_at": "…"
+    }
+  ],
+  "total": 1,
+  "limit": 50,
+  "offset": 0
+}
+```
+
+Aktor sistem memakai `{ "id": null, "full_name": "Sistem Telisik", "role": null }`. Metadata memakai daftar medan aman per aksi; teks proposal, excerpt, isi temuan, dan catatan bebas dibuang saat ditulis maupun dibaca. Baris dengan aksi di luar daftar kanonik §8.5 tidak ditampilkan, sehingga data audit lama yang berisiko tidak bocor ke antarmuka.
 
 #### `GET /projects/{project_id}/monitoring`
 
@@ -1270,6 +1307,8 @@ Pemilik. Menjalankan pemeriksaan pemantauan segera (untuk demo). Respons `202`.
 Pemilik. Respons `204`.
 
 **Catatan implementasi 4.5.** Penjadwal `schedule_monitoring` (§6.13) membuat job saat paket final berhasil dikirim dan proyek berpindah ke `submitted`. `GET /projects/{id}/monitoring` mengembalikan setiap job dengan medan aditif `reference_id`, `next_run_at`, `last_run_at`, `last_status`, dan `is_active`; setiap alert memuat `reference_id`, `kind`, `message`, `acknowledged_at`, dan `created_at`. `POST /monitoring/run-now` hanya untuk pemilik proyek `submitted`; tanpa status itu respons `409 APPROVAL_REQUIRED`. Pemeriksaan berjalan sinkron di proses yang sama, sehingga respons `202` memuat angka sebenarnya `checked` dan `alerts_created`, bukan `queued` yang belum diproses. Job nonaktif ketika referensi berhenti `verified` (misalnya ditarik) atau tidak punya DOI. Alert `retraction` dan `source_unavailable` dibuat sekali per referensi selama alert sejenis belum diakui; tidak ada alert duplikat.
+
+**Catatan implementasi 3.7.** Endpoint audit, artifact, hapus proyek, dan lampiran PDF hidup. Audit lifecycle `project.created`, `consent.granted`, `document.uploaded`, `run.started`, `run.completed`, `run.failed`, dan `run.cancelled` ditulis dalam transaksi yang sama dengan perubahan domain. `DELETE /projects/{id}` hanya untuk pemilik; berkas proyek dan seluruh baris anak dihapus. Pembersihan retensi idempoten berjalan saat startup lalu setiap 02.00 WIB. Artifact PDF dibuat memakai ReportLab setelah pengiriman final dan memakai font Vera untuk teks Indonesia. Jejak audit dan PDF tidak memuat isi proposal.
 
 ### 5.12 Tautan baca-saja
 
@@ -2111,7 +2150,7 @@ Status implementasi 4.2: graf gerbang memakai `InMemorySaver` dalam proses. Kepu
 
 ### 8.5 Aksi audit
 
-`project.created`, `project.updated`, `consent.granted`, `document.uploaded`, `run.started`, `run.completed`, `run.failed`, `run.cancelled`, `gate1.decided`, `gate1_skipped_no_findings`, `gate2.authorized`, `gate2.rejected`, `revision.written`, `package.sent`, `reference.reverified`, `monitoring.alert_created`, `monitoring.alert_acknowledged`, `share.created`, `share.revoked`.
+`project.created`, `project.updated`, `consent.granted`, `document.uploaded`, `run.started`, `run.completed`, `run.failed`, `run.cancelled`, `gate1.decided`, `gate1_skipped_no_findings`, `gate2.authorized`, `gate2.rejected`, `revision.written`, `package.sent`, `artifact.report_generated`, `reference.reverified`, `monitoring.alert_created`, `monitoring.alert_acknowledged`, `share.created`, `share.revoked`.
 
 `project.deleted` dan `project.purged` ditulis ke log aplikasi, bukan `audit_log`, karena seluruh baris audit ikut terhapus bersama proyek. Keduanya hanya memuat hash proyek tanpa isi.
 
@@ -2240,6 +2279,7 @@ GET  /revisions/{id}/diff              → changes
 | 1.0.16 | 16 Des 2026 | Catatan konsumsi frontend Gerbang Persetujuan 3.6 tanpa medan wajib baru: perbandingan dari `findings` + `revisions_preview`, `POST /runs/{id}/gate1` dan `/gate2` ber-`Idempotency-Key` dengan `edited_payload` §6.11, peran dari `GET /auth/me` + `reviewer.id`, unggah pengesahan PDF lewat `POST /projects/{id}/documents`, catatan lokal saat respons unggah tidak mengembalikannya, dan penanganan jujur saat daftar temuan tidak dikirim pada Gerbang 2 | TEGUH (draf agent, menunggu tinjauan TEGUH/APIP) |
 | 1.0.17 | 16 Des 2026 | Eksekusi revisi 4.1: catatan implementasi `write_revision` (aksi format diterapkan, `normalize_citation_style` manual, idempotensi per run, `dry_run`, medan aditif `skipped_count`/`warnings_count`/`base_document_id`/`version_label`, penolakan PDF), rincian endpoint revisi/diff/berkas §5.10, serta pengikatan paket dan hash pada otorisasi Gerbang 2 §6.12 | APIP (draf agent, menunggu tinjauan APIP) |
 | 1.0.18 | 16 Des 2026 | Pengetatan Gerbang 2 3.6/4.3: backend mewajibkan dokumen pengesahan sebelum keputusan dan alasan non-kosong untuk penolakan; kode galat aditif `ENDORSEMENT_REQUIRED` dan `REJECTION_REASON_REQUIRED`; alasan tetap pada `approvals.note` dan audit hanya memuat panjang catatan | APIP/TEGUH (disetujui 17 Des 2026) |
+| 1.0.19 | 17 Des 2026 | Riwayat 3.7: endpoint audit/artifact/hapus proyek; lifecycle audit aman; metadata versi otoritatif pada linimasa run; lampiran audit PDF server-side; karakterisasi aktor sistem; purge retensi idempoten | APIP/TEGUH (draf agent, menunggu tinjauan) |
 
 | Peran | Nama | Status | Tanggal |
 |---|---|---|---|

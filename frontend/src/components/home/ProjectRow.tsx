@@ -16,6 +16,7 @@ import {
   actionVariant,
   deadlineCountdown,
   deadlineDate,
+  projectActionHref,
   statusLabel,
 } from "@/lib/home/summary";
 
@@ -174,7 +175,7 @@ export function ProjectRow({ project }: { project: ProjectListItem }) {
               ? "bg-primary text-on-primary hover:bg-primary-container"
               : "border border-outline bg-surface-container-lowest text-primary hover:bg-surface-container-low",
           ].join(" ")}
-          href={`/projects/${project.id}/ruang-kerja`}
+          href={projectActionHref(project.id, project.status)}
         >
           {actionLabel(project.status)}
         </Link>

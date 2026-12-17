@@ -307,6 +307,15 @@ async def test_write_revision_idempoten(app: Any) -> None:
     assert first["data"]["revision_id"] == second["data"]["revision_id"]
     async with app.state.session_factory() as session:
         assert await session.scalar(sa.select(sa.func.count()).select_from(Revision)) == 1
+        revision_artifacts = list(
+            await session.scalars(
+                sa.select(Artifact).where(
+                    Artifact.run_id == ids["run_id"],
+                    Artifact.kind == ArtifactKind.REVISION_DOCX,
+                )
+            )
+        )
+        assert len(revision_artifacts) == 1
 
 
 @pytest.mark.asyncio
@@ -449,6 +458,11 @@ async def test_graf_tanpa_temuan_tetap_menulis_revisi_dan_paket(app: Any) -> Non
     assert resumed.get("revision_id")
     async with app.state.session_factory() as session:
         revision = await session.scalar(sa.select(Revision).where(Revision.run_id == run_id))
-        artifact = await session.scalar(sa.select(Artifact).where(Artifact.run_id == run_id))
+        artifact = await session.scalar(
+            sa.select(Artifact).where(
+                Artifact.run_id == run_id,
+                Artifact.kind == ArtifactKind.PACKAGE_ZIP,
+            )
+        )
     assert revision is not None and revision.diff == []
     assert artifact is not None and artifact.kind == ArtifactKind.PACKAGE_ZIP

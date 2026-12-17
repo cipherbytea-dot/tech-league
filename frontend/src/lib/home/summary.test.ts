@@ -8,6 +8,7 @@ import {
   deadlineCountdown,
   deadlineDate,
   filterProjects,
+  projectActionHref,
   schemeLabel,
   summarizeProjects,
 } from "@/lib/home/summary";
@@ -93,6 +94,21 @@ test("label aksi mengikuti status proyek", () => {
   assert.equal(actionLabel("needs_revision"), "Periksa");
   assert.equal(actionLabel("awaiting_review"), "Minta Persetujuan");
   assert.equal(actionLabel("submitted"), "Lihat Riwayat");
+});
+
+test("tombol lihat riwayat menuju ke layar riwayat", () => {
+  assert.equal(
+    projectActionHref("project-1", "submitted"),
+    "/projects/project-1/riwayat",
+  );
+  assert.equal(
+    projectActionHref("project-1", "archived"),
+    "/projects/project-1/riwayat",
+  );
+  assert.equal(
+    projectActionHref("project-1", "needs_revision"),
+    "/projects/project-1/ruang-kerja",
+  );
 });
 
 test("label skema membuang tahun di ujung", () => {

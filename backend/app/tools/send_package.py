@@ -24,13 +24,19 @@ from app.db.models import (
     ApprovalDecision,
     Artifact,
     ArtifactKind,
+    AuditLog,
     Project,
+    ProjectStatus,
     Revision,
     Run,
     RunStatus,
 )
+from app.services.audit import record_audit
 from app.services.email import send_package_email
 from app.services.package import build_package, save_package_artifact
+from app.services.report_pdf import render_audit_report, save_report_artifact
+from app.services.run_events import lock_run
+from app.services.storage import remove_storage_file
 from app.tools.envelope import failure, success
 
 SYMBOLIC_RECIPIENT = "test"
@@ -101,6 +107,13 @@ async def send_package(
             return failure(
                 "send_package", ToolError("RUN_NOT_FOUND", "Run tidak ditemukan."), started
             )
+        run = await lock_run(session, run.id)
+        if run.status == RunStatus.COMPLETED:
+            return failure(
+                "send_package",
+                ToolError("ALREADY_SENT", "Paket final sudah terkirim."),
+                started,
+            )
 
         project = await session.get(Project, run.project_id)
         if project is None:
@@ -136,6 +149,7 @@ async def send_package(
 
         settings = load_settings()
         artifact = None
+        package_created = False
         if gate2_auth.target_id is not None:
             artifact = await session.get(Artifact, gate2_auth.target_id)
             if (
@@ -188,22 +202,103 @@ async def send_package(
             artifact = await save_package_artifact(
                 session, project, run, package_path, package_sha256, package_size
             )
-        email_result = await send_package_email(
-            settings,
-            to=to_address,
-            subject=f"[Telisik] Paket Final Proposal: {project.title}",
-            body=(
-                f"Paket final untuk proyek {project.title} "
-                f"(Run: {run_id}) sudah siap.\n\n"
-                "Lampiran: proposal revisi, diff, laporan kepatuhan, dan penafian."
-            ),
-            attachment_path=package_path,
-            attachment_filename=f"paket_{run_id}.zip",
-        )
-
+            package_created = True
+        moment = datetime.now(UTC)
         run.status = RunStatus.COMPLETED
-        run.finished_at = datetime.now(UTC)
-        await session.commit()
+        run.finished_at = moment
+        project.status = ProjectStatus.SUBMITTED
+        project.updated_at = moment
+        completed_audit = await session.scalar(
+            sa.select(AuditLog.id).where(
+                AuditLog.run_id == run.id,
+                AuditLog.action == "run.completed",
+            )
+        )
+        if completed_audit is None:
+            record_audit(
+                session,
+                project_id=project.id,
+                action="run.completed",
+                target_type="run",
+                target_id=run.id,
+                actor_id=None,
+                run_id=run.id,
+                metadata={
+                    "run_id": str(run.id),
+                    "revision_id": str(revision.id),
+                    "artifact_id": str(artifact.id),
+                    "finding_count": run.penggugur_open + run.catatan_open,
+                },
+                now=moment,
+            )
+        await session.flush()
+
+        report_artifact = await session.scalar(
+            sa.select(Artifact)
+            .where(Artifact.run_id == run.id, Artifact.kind == ArtifactKind.REPORT_PDF)
+            .order_by(Artifact.created_at.desc())
+            .limit(1)
+        )
+        report_created = report_artifact is None
+        if report_artifact is None:
+            report_data = await render_audit_report(session, project, run, revision)
+            report_artifact = await save_report_artifact(
+                session,
+                project,
+                run,
+                report_data,
+                storage_root=settings.storage_root or None,
+            )
+            record_audit(
+                session,
+                project_id=project.id,
+                action="artifact.report_generated",
+                target_type="artifact",
+                target_id=report_artifact.id,
+                actor_id=None,
+                run_id=run.id,
+                metadata={"artifact_id": str(report_artifact.id)},
+                now=moment,
+            )
+
+        try:
+            email_result = await send_package_email(
+                settings,
+                to=to_address,
+                subject=f"[Telisik] Paket Final Proposal: {project.title}",
+                body=(
+                    f"Paket final untuk proyek {project.title} "
+                    f"(Run: {run_id}) sudah siap.\n\n"
+                    "Lampiran: proposal revisi, diff, laporan kepatuhan, dan penafian."
+                ),
+                attachment_path=package_path,
+                attachment_filename=f"paket_{run_id}.zip",
+            )
+        except Exception:
+            await session.rollback()
+            if report_created and report_artifact.storage_key:
+                remove_storage_file(report_artifact.storage_key, settings.storage_root or None)
+            if package_created:
+                remove_storage_file(package_path, settings.storage_root or None)
+            return failure(
+                "send_package",
+                ToolError(
+                    "DEPENDENCY_UNAVAILABLE",
+                    "Pengiriman paket gagal. Paket dapat dikirim ulang.",
+                    retryable=True,
+                ),
+                started,
+            )
+
+        try:
+            await session.commit()
+        except BaseException:
+            await session.rollback()
+            if report_created and report_artifact.storage_key:
+                remove_storage_file(report_artifact.storage_key, settings.storage_root or None)
+            if package_created:
+                remove_storage_file(package_path, settings.storage_root or None)
+            raise
 
         return success(
             "send_package",
@@ -211,6 +306,7 @@ async def send_package(
                 "artifact_id": str(artifact.id),
                 "artifact_kind": "package_zip",
                 "package_sha256": package_sha256,
+                "report_artifact_id": str(report_artifact.id),
                 "email": email_result,
             },
             started,

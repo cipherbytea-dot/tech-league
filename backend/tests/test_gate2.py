@@ -323,7 +323,18 @@ async def test_peninjau_boleh_authorize(app: Any, client: AsyncClient) -> None:
         audit = list(
             await session.scalars(sa.select(AuditLog).where(AuditLog.run_id == ids["run_id"]))
         )
-        artifact = await session.scalar(sa.select(Artifact).where(Artifact.run_id == ids["run_id"]))
+        artifact = await session.scalar(
+            sa.select(Artifact).where(
+                Artifact.run_id == ids["run_id"],
+                Artifact.kind == ArtifactKind.PACKAGE_ZIP,
+            )
+        )
+        report_artifact = await session.scalar(
+            sa.select(Artifact).where(
+                Artifact.run_id == ids["run_id"],
+                Artifact.kind == ArtifactKind.REPORT_PDF,
+            )
+        )
         events = list(
             await session.scalars(
                 sa.select(RunEvent).where(RunEvent.run_id == ids["run_id"]).order_by(RunEvent.seq)
@@ -334,14 +345,21 @@ async def test_peninjau_boleh_authorize(app: Any, client: AsyncClient) -> None:
     assert gate2 is not None
     assert gate2.decision == ApprovalDecision.AUTHORIZE
     assert gate2.target_type == ApprovalTarget.PACKAGE
-    assert [item.action for item in audit] == [
+    actions = [item.action for item in audit]
+    assert set(actions) == {
         "revision.written",
         "gate2.authorized",
+        "run.completed",
+        "artifact.report_generated",
         "package.sent",
-    ]
+    }
+    assert len(actions) == len(set(actions))
     assert artifact is not None
     assert artifact.kind == ArtifactKind.PACKAGE_ZIP
     assert len(artifact.sha256) == 64
+    assert report_artifact is not None
+    assert report_artifact.kind == ArtifactKind.REPORT_PDF
+    assert len(report_artifact.sha256) == 64
     tool_events = [event for event in events if event.tool_name == "send_package"]
     assert [event.type.value for event in tool_events] == ["tool_call", "tool_result"]
     assert tool_events[-1].payload["artifact_kind"] == "package_zip"
@@ -686,8 +704,10 @@ async def test_authorize_tanpa_revisi_membuat_run_gagal(app: Any, client: AsyncC
     async with app.state.session_factory() as session:
         revision = await session.scalar(sa.select(Revision).where(Revision.run_id == ids["run_id"]))
         await session.delete(revision)
-        artifact = await session.scalar(sa.select(Artifact).where(Artifact.run_id == ids["run_id"]))
-        if artifact is not None:
+        artifacts = list(
+            await session.scalars(sa.select(Artifact).where(Artifact.run_id == ids["run_id"]))
+        )
+        for artifact in artifacts:
             await session.delete(artifact)
         await session.commit()
 

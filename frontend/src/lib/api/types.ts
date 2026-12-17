@@ -467,3 +467,73 @@ export interface Gate2Response {
   run_id: string;
   status: RunStatus;
 }
+
+export interface ProjectRunItem {
+  id: string;
+  status: RunStatus;
+  created_at: string;
+  penggugur_open: number;
+  catatan_open: number;
+  finding_count: number;
+  readiness_score: number | null;
+  revision_id: string | null;
+  version_label: string | null;
+  document_format: "docx" | "pdf" | null;
+  filename: string | null;
+  base_document_id: string | null;
+  output_document_id: string | null;
+  is_final: boolean;
+  finding_codes: string[];
+  fixed_codes: string[];
+}
+
+export interface AuditActor {
+  id: string | null;
+  full_name: string;
+  role: Role | null;
+}
+
+export interface AuditLogItem {
+  id: string;
+  action: string;
+  actor: AuditActor;
+  target_type: string | null;
+  target_id: string | null;
+  metadata: Record<string, unknown>;
+  created_at: string;
+}
+
+export type ArtifactKind = "revision_docx" | "report_pdf" | "package_zip";
+
+export interface ArtifactItem {
+  id: string;
+  run_id: string | null;
+  kind: ArtifactKind;
+  sha256: string;
+  size_bytes: number;
+  created_at: string;
+}
+
+export interface MonitoringJobItem {
+  reference_id: string;
+  next_run_at: string;
+  last_run_at: string | null;
+  last_status: ReferenceStatus | null;
+  is_active: boolean;
+}
+
+export type MonitoringAlertKind = "retraction" | "source_unavailable";
+
+export interface MonitoringAlertItem {
+  id: string;
+  reference_id: string;
+  kind: MonitoringAlertKind;
+  message: string;
+  acknowledged_at: string | null;
+  created_at: string;
+}
+
+export interface ProjectMonitoring {
+  jobs: MonitoringJobItem[];
+  alerts: MonitoringAlertItem[];
+}

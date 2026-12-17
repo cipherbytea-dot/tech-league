@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import logging
 import re
 import uuid
 from datetime import datetime, timedelta
 from typing import Any
 
 import sqlalchemy as sa
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -36,6 +37,8 @@ from app.db.models import (
     RunStatus,
     User,
 )
+from app.services.audit import record_audit
+from app.services.project_deletion import delete_project_data
 from app.services.reference_store import counts_by_project
 from app.services.run_events import record_event
 from app.services.run_view import (
@@ -52,6 +55,7 @@ from app.services.run_view import (
 from app.services.version_memory import build_timeline
 
 router = APIRouter(prefix="/projects", tags=["projects"])
+logger = logging.getLogger("telisik.projects")
 
 DEFAULT_LIMIT = 20
 MAX_LIMIT = 100
@@ -168,6 +172,16 @@ async def create_project(
         updated_at=now,
     )
     session.add(project)
+    await session.flush()
+    record_audit(
+        session,
+        project_id=project.id,
+        action="project.created",
+        target_type="project",
+        target_id=project.id,
+        actor_id=user.id,
+        now=now,
+    )
     await session.commit()
     payload = await build_project_payload(session, project, now=now)
     payload["warnings"] = warnings
@@ -193,6 +207,16 @@ async def give_consent(
     project.data_consent_at = consent_at
     project.retention_expires_at = retention
     project.updated_at = consent_at
+    record_audit(
+        session,
+        project_id=project.id,
+        action="consent.granted",
+        target_type="project",
+        target_id=project.id,
+        actor_id=user.id,
+        metadata={"retention_days": settings.data_retention_days},
+        now=consent_at,
+    )
     await session.commit()
     return {
         "data_consent_at": to_iso_z(consent_at),
@@ -360,6 +384,17 @@ async def start_project_run(
     project.updated_at = started_at
     session.add(run)
     await session.flush()
+    record_audit(
+        session,
+        project_id=project.id,
+        action="run.started",
+        target_type="run",
+        target_id=run.id,
+        actor_id=user.id,
+        run_id=run.id,
+        metadata={"run_id": str(run.id), "base_document_id": str(run.base_document_id)},
+        now=started_at,
+    )
     view = await record_event(
         session,
         run,
@@ -483,6 +518,33 @@ async def get_project(
         raise ApiError(404, "NOT_FOUND", "Proyek tidak ditemukan.")
     ensure_project_access(project, user)
     return await build_project_payload(session, project, now=now)
+
+
+@router.delete("/{project_id}", status_code=204)
+async def delete_project(
+    project_id: uuid.UUID,
+    request: Request,
+    session: SessionDep,
+    user: CurrentUser,
+    settings: SettingsDep,
+) -> Response:
+    """Hapus proyek milik pemilik beserta dokumen, revisi, audit, dan artifact."""
+    project = await _load_project(session, project_id)
+    _require_owner(project, user)
+    graph = getattr(request.app.state, "agent_graph", None)
+    checkpointer = getattr(graph, "checkpointer", None)
+    result = await delete_project_data(
+        session,
+        project,
+        storage_root=settings.storage_root or None,
+        checkpointer=checkpointer,
+    )
+    logger.info(
+        "Proyek dihapus: hash=%s files=%s",
+        result.project_hash,
+        result.files_deleted,
+    )
+    return Response(status_code=204)
 
 
 @router.get("/{project_id}/readiness")

@@ -15,7 +15,7 @@ from typing import Any
 import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import Finding, FindingStatus, Revision, Run
+from app.db.models import Document, Finding, FindingStatus, Revision, Run
 from app.services.run_view import to_iso_z
 
 DEFAULT_LIMIT = 20
@@ -95,40 +95,72 @@ async def _codes_by_run(
     return codes
 
 
-async def _revision_by_run(
+async def _revisions_by_run(
     session: AsyncSession,
     project_id: uuid.UUID,
     run_ids: list[uuid.UUID],
-) -> dict[uuid.UUID, uuid.UUID]:
-    """Revisi terakhir per run untuk medan ``revision_id``."""
+) -> dict[uuid.UUID, Revision]:
+    """Revisi terakhir per run untuk metadata versi keluaran."""
     if not run_ids:
         return {}
     revisions = await session.scalars(
         sa.select(Revision)
         .where(Revision.project_id == project_id, Revision.run_id.in_(run_ids))
-        .order_by(Revision.created_at)
+        .order_by(Revision.created_at, Revision.id)
     )
-    latest: dict[uuid.UUID, uuid.UUID] = {}
+    latest: dict[uuid.UUID, Revision] = {}
     for revision in revisions:
-        latest[revision.run_id] = revision.id
+        latest[revision.run_id] = revision
     return latest
+
+
+async def _documents_by_id(
+    session: AsyncSession,
+    document_ids: set[uuid.UUID],
+) -> dict[uuid.UUID, Document]:
+    """Ambil dokumen metadata yang dibutuhkan linimasa dalam satu kueri."""
+    if not document_ids:
+        return {}
+    rows = await session.scalars(sa.select(Document).where(Document.id.in_(document_ids)))
+    return {row.id: row for row in rows}
+
+
+def _document_format(document: Document | None) -> str | None:
+    """Format berkas dari MIME dokumen; nilai lain diperlakukan sebagai DOCX."""
+    if document is None:
+        return None
+    return "pdf" if document.mime_type == "application/pdf" else "docx"
 
 
 def _timeline_item(
     run: Run,
     codes: set[str],
     fixed_codes: set[str],
-    revision_id: uuid.UUID | None,
+    revision: Revision | None,
+    base_document: Document | None,
+    output_document: Document | None,
 ) -> dict[str, Any]:
-    """Satu baris linimasa versi sesuai kontrak §5.11 plus medan aditif kode."""
+    """Satu baris linimasa versi dengan label dan relasi dokumen otoritatif."""
+    effective_document = output_document or base_document
     return {
         "id": str(run.id),
         "status": run.status.value,
         "created_at": to_iso_z(run.created_at),
         "penggugur_open": run.penggugur_open,
         "catatan_open": run.catatan_open,
+        "finding_count": run.penggugur_open + run.catatan_open,
         "readiness_score": run.readiness_score,
-        "revision_id": str(revision_id) if revision_id is not None else None,
+        "revision_id": str(revision.id) if revision is not None else None,
+        "version_label": effective_document.version_label if effective_document else None,
+        "document_format": _document_format(effective_document),
+        "filename": effective_document.original_filename if effective_document else None,
+        "base_document_id": str(run.base_document_id) if run.base_document_id else None,
+        "output_document_id": (
+            str(revision.output_document_id)
+            if revision is not None and revision.output_document_id
+            else None
+        ),
+        "is_final": bool(revision is not None and run.status.value == "completed"),
         "finding_codes": sorted(codes),
         "fixed_codes": sorted(fixed_codes),
     }
@@ -154,13 +186,32 @@ async def build_timeline(
     )
     run_ids = [run.id for run in runs]
     codes_by_run = await _codes_by_run(session, run_ids)
-    revisions = await _revision_by_run(session, project_id, run_ids)
+    revisions = await _revisions_by_run(session, project_id, run_ids)
+    document_ids = {run.base_document_id for run in runs if run.base_document_id is not None}
+    document_ids.update(revision.output_document_id for revision in revisions.values())
+    documents = await _documents_by_id(session, document_ids)
 
     ascending: list[dict[str, Any]] = []
     previous_codes: set[str] = set()
     for run in runs:
         codes = codes_by_run[run.id]
-        ascending.append(_timeline_item(run, codes, previous_codes - codes, revisions.get(run.id)))
+        revision = revisions.get(run.id)
+        base_document = documents.get(run.base_document_id) if run.base_document_id else None
+        output_document = (
+            documents.get(revision.output_document_id)
+            if revision is not None and revision.output_document_id
+            else None
+        )
+        ascending.append(
+            _timeline_item(
+                run,
+                codes,
+                previous_codes - codes,
+                revision,
+                base_document,
+                output_document,
+            )
+        )
         previous_codes = codes
 
     descending = list(reversed(ascending))

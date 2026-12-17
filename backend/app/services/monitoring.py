@@ -21,7 +21,6 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.config import Settings
 from app.db.models import (
-    AuditLog,
     MonitoringAlert,
     MonitoringAlertKind,
     MonitoringJob,
@@ -30,6 +29,7 @@ from app.db.models import (
     ReferenceStatus,
     VerifiedVia,
 )
+from app.services.audit import record_audit
 from app.services.cache import build_default_cache
 from app.services.crossref import CrossrefClient
 from app.services.http import UpstreamError
@@ -320,17 +320,15 @@ async def _ensure_alert(
             created_at=moment,
         )
     )
-    session.add(
-        AuditLog(
-            project_id=project.id,
-            run_id=None,
-            actor_id=None,
-            action="monitoring.alert_created",
-            target_type="reference",
-            target_id=reference.id,
-            metadata_={"kind": kind.value},
-            created_at=moment,
-        )
+    record_audit(
+        session,
+        project_id=project.id,
+        action="monitoring.alert_created",
+        target_type="reference",
+        target_id=reference.id,
+        actor_id=None,
+        metadata={"kind": kind.value},
+        now=moment,
     )
     await session.flush()
     return True
@@ -348,17 +346,15 @@ async def acknowledge_alert(
     if alert.acknowledged_at is not None:
         return
     alert.acknowledged_at = moment
-    session.add(
-        AuditLog(
-            project_id=alert.project_id,
-            run_id=None,
-            actor_id=actor_id,
-            action="monitoring.alert_acknowledged",
-            target_type="monitoring_alert",
-            target_id=alert.id,
-            metadata_={"kind": alert.kind.value},
-            created_at=moment,
-        )
+    record_audit(
+        session,
+        project_id=alert.project_id,
+        action="monitoring.alert_acknowledged",
+        target_type="monitoring_alert",
+        target_id=alert.id,
+        actor_id=actor_id,
+        metadata={"kind": alert.kind.value},
+        now=moment,
     )
 
 

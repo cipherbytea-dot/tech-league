@@ -18,6 +18,8 @@ from app.agent.graph import build_agent_graph
 from app.api.errors import install_error_handlers
 from app.api.routes import (
     approvals,
+    artifacts,
+    audit,
     auth,
     documents,
     gate2,
@@ -37,6 +39,7 @@ from app.db.session import (
 )
 from app.services.monitoring import build_crossref_client, monitoring_loop
 from app.services.rate_limit import SlidingWindowLimiter
+from app.services.retention import retention_loop
 from app.services.run_events import RunEventBroker
 
 API_PREFIX = "/api/v1"
@@ -76,6 +79,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         scheduler: asyncio.Task[None] | None = None
+        checkpointer = getattr(app.state.agent_graph, "checkpointer", None)
+        retention_task = asyncio.create_task(
+            retention_loop(
+                session_factory,
+                storage_root=resolved.storage_root or None,
+                checkpointer=checkpointer,
+            )
+        )
         if resolved.monitoring_enabled:
             scheduler = asyncio.create_task(
                 monitoring_loop(
@@ -86,10 +97,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 )
             )
         yield
-        if scheduler is not None:
-            scheduler.cancel()
+        for task in (scheduler, retention_task):
+            if task is None:
+                continue
+            task.cancel()
             with suppress(asyncio.CancelledError):
-                await scheduler
+                await task
         await crossref.aclose()
         await engine.dispose()
 
@@ -145,6 +158,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         projects.router,
         documents.router,
         revisions.router,
+        artifacts.router,
+        audit.router,
         references.router,
         monitoring.router,
         runs.router,

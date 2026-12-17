@@ -20,6 +20,7 @@ from app.api.deps import CurrentUser, NowDep, SessionDep, SettingsDep, ensure_pr
 from app.api.errors import ApiError
 from app.config import Settings
 from app.db.models import Document, DocumentKind, Project, User
+from app.services.audit import record_audit
 from app.services.idempotency import (
     normalize_key,
     recall,
@@ -225,6 +226,20 @@ async def upload_document(
     )
     body = _upload_response(document)
     session.add(document)
+    record_audit(
+        session,
+        project_id=project.id,
+        action="document.uploaded",
+        target_type="document",
+        target_id=document.id,
+        actor_id=user.id,
+        metadata={
+            "document_id": str(document.id),
+            "kind": kind.value,
+            "size_bytes": len(data),
+        },
+        now=now,
+    )
     remember(session, key, scope, fingerprint, 201, body)
     try:
         await session.commit()

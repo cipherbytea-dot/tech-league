@@ -17,12 +17,12 @@ from fastapi import APIRouter, Query
 from app.api.deps import CurrentUser, SessionDep, ensure_project_access
 from app.api.errors import ApiError
 from app.db.models import (
-    AuditLog,
     Project,
     Reference,
     ReferenceStatus,
     VerificationAttempt,
 )
+from app.services.audit import record_audit
 from app.services.monitoring import request_reverification
 from app.services.reference_store import (
     attempt_payload,
@@ -150,17 +150,15 @@ async def reverify_reference(
 
     moment = datetime.now(UTC)
     await request_reverification(session, project=project, reference=reference, now=moment)
-    session.add(
-        AuditLog(
-            project_id=project.id,
-            run_id=None,
-            actor_id=user.id,
-            action="reference.reverified",
-            target_type="reference",
-            target_id=reference.id,
-            metadata_={"scheduled": True},
-            created_at=moment,
-        )
+    record_audit(
+        session,
+        project_id=project.id,
+        action="reference.reverified",
+        target_type="reference",
+        target_id=reference.id,
+        actor_id=user.id,
+        metadata={"scheduled": True},
+        now=moment,
     )
     await session.commit()
     return {"reference_id": str(reference.id), "job_status": "queued"}

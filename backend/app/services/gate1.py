@@ -19,11 +19,11 @@ import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.errors import ApiError
+from app.config import DEFAULT_DATA_RETENTION_DAYS
 from app.db.models import (
     Approval,
     ApprovalDecision,
     ApprovalTarget,
-    AuditLog,
     Finding,
     FindingStatus,
     Project,
@@ -32,7 +32,9 @@ from app.db.models import (
     Severity,
     User,
 )
+from app.services.audit import record_audit
 from app.services.gate2 import pending_gate2
+from app.services.retention import extend_retention
 from app.services.revision_payload import InvalidEditPayload, validate_edit_payload
 from app.services.run_events import EventView, lock_run, record_event
 
@@ -288,21 +290,20 @@ def _audit(
     edited: int,
     rejected: int,
 ) -> None:
-    session.add(
-        AuditLog(
-            project_id=project.id,
-            run_id=run.id,
-            actor_id=actor.id,
-            action="gate1.decided",
-            target_type="run",
-            target_id=run.id,
-            metadata_={
-                "accepted": accepted,
-                "edited": edited,
-                "rejected": rejected,
-            },
-            created_at=datetime.now(UTC),
-        )
+    record_audit(
+        session,
+        project_id=project.id,
+        action="gate1.decided",
+        target_type="run",
+        target_id=run.id,
+        actor_id=actor.id,
+        run_id=run.id,
+        metadata={
+            "accepted": accepted,
+            "edited": edited,
+            "rejected": rejected,
+        },
+        now=datetime.now(UTC),
     )
 
 
@@ -312,17 +313,16 @@ def _skip_without_findings(
     project: Project,
     actor: User,
 ) -> None:
-    session.add(
-        AuditLog(
-            project_id=project.id,
-            run_id=run.id,
-            actor_id=actor.id,
-            action="gate1_skipped_no_findings",
-            target_type="run",
-            target_id=run.id,
-            metadata_={},
-            created_at=datetime.now(UTC),
-        )
+    record_audit(
+        session,
+        project_id=project.id,
+        action="gate1_skipped_no_findings",
+        target_type="run",
+        target_id=run.id,
+        actor_id=actor.id,
+        run_id=run.id,
+        metadata={"run_id": str(run.id)},
+        now=datetime.now(UTC),
     )
 
 
@@ -332,6 +332,8 @@ async def decide_gate1(
     project: Project,
     actor: User,
     decisions: list[dict[str, Any]],
+    *,
+    retention_days: int = DEFAULT_DATA_RETENTION_DAYS,
 ) -> DecisionResult:
     """Terapkan seluruh keputusan Gerbang 1 dalam satu transaksi.
 
@@ -356,6 +358,7 @@ async def decide_gate1(
         return _already_resolved(run, existing, incoming)
 
     if not findings:
+        extend_retention(project, datetime.now(UTC), retention_days)
         _skip_without_findings(session, run, project, actor)
         run.status = RunStatus.AWAITING_GATE2
         events = await _record_status(
@@ -406,6 +409,7 @@ async def decide_gate1(
             )
 
     now = datetime.now(UTC)
+    extend_retention(project, now, retention_days)
     counts = {"accept": 0, "edit": 0, "reject": 0}
     for finding_id, item in incoming.items():
         decision = str(item.get("decision", ""))

@@ -4,6 +4,7 @@ import type {
   CreateProjectInput,
   CreatedProject,
   Paginated,
+  ProjectDetail,
   ProjectList,
   ProjectStatus,
   RulesetSummary,
@@ -38,6 +39,10 @@ export function listProjects(
 }
 
 const RULESET_LIMIT = 100;
+
+export function getProject(projectId: string): Promise<ProjectDetail> {
+  return apiFetch<ProjectDetail>(`/projects/${projectId}`);
+}
 
 export function getRulesets(): Promise<Paginated<RulesetSummary>> {
   return apiFetch<Paginated<RulesetSummary>>(
