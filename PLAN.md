@@ -303,7 +303,7 @@ Diperbarui agent setiap kali push menyentuh sebuah fase. Prosedur push dan check
 | Fase 2 (Ruang Kerja, 2.9) | `feat/ruang-kerja-2-9` (PR #33) | `ec4fb78` | 15 Des 2026 | ✅ tersinkron (PR #33 merge 15 Des 2026) | TEGUH: tinjauan visual render 14–17 dan 29; APIP: endpoint findings §5.7 fallback sementara; kontrak 1.0.15 aditif |
 | Fase 3 (Gerbang Persetujuan, 3.6) | `fix/gerbang-persetujuan-3-6` (PR #39) | `423380d` (merge `0779ff4`) | 17 Des 2026 | ✅ tersinkron (PR #39 merge; tinjauan TEGUH/APIP selesai 17 Des 2026) | — |
 | Fase 4 (eksekusi revisi, 4.1) | `feat/perbaikan-tereksekusi-4-1` (PR #36; dibawa PR #38) | `695c3a6` | 16 Des 2026 | 🔄 perubahan sudah merge ke `main` melalui PR #38; menunggu tinjauan formal APIP/TEGUH | APIP: tinjauan migrasi `0008_eksekusi_revisi`, `write_revision`, endpoint revisi, dan pengikatan paket Gerbang 2; TEGUH: tinjauan panel diff dan tombol unduh di layar 3.6 |
-| Fase 3 (Riwayat, 3.7) | `feat/riwayat-versi-3-7` (PR #41; lanjutan PR #42) | `f65c6af` | 17 Des 2026 | 🔄 tersinkron, menunggu tinjauan APIP/TEGUH dan merge | APIP: tinjauan backend audit/artifact/lampiran PDF/hapus proyek/retensi dan idempotensi pengiriman; TEGUH: tinjauan visual render 22–25/31 dan alur frontend |
+| Fase 3 (Riwayat, 3.7) | `feat/riwayat-versi-3-7` (PR #41, #42; lanjutan PR #43) | `f65c6af` | 17 Des 2026 | 🔄 tersinkron, menunggu tinjauan APIP/TEGUH dan merge | APIP: tinjauan backend audit/artifact/lampiran PDF/hapus proyek/retensi dan idempotensi pengiriman; TEGUH: tinjauan visual render 22–25/31 dan alur frontend |
 
 ---
 
