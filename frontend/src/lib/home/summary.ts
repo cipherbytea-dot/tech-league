@@ -55,6 +55,17 @@ export function actionVariant(
     : "outline";
 }
 
+export function projectActionHref(
+  projectId: string,
+  status: ProjectStatus,
+): string {
+  const section =
+    status === "submitted" || status === "archived"
+      ? "riwayat"
+      : "ruang-kerja";
+  return `/projects/${projectId}/${section}`;
+}
+
 export function schemeLabel(schemeName: string): string {
   return schemeName.replace(/\s*\(?\b(19|20)\d{2}\)?$/u, "").trim();
 }
