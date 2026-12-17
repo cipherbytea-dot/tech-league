@@ -13,7 +13,16 @@ from typing import Any
 import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import Document, Project, Run, User
+from app.db.models import (
+    Document,
+    DocumentKind,
+    Finding,
+    FindingStatus,
+    Project,
+    Run,
+    Severity,
+    User,
+)
 from app.services.reference_store import ReferenceCounts, counts_for_project, summary_payload
 
 WIB = timezone(timedelta(hours=7), name="WIB")
@@ -110,6 +119,62 @@ def document_summary(document: Document) -> dict[str, Any]:
         "note": document.note,
         "created_at": to_iso_z(document.created_at),
     }
+
+
+async def latest_draft_documents(
+    session: AsyncSession,
+    project_ids: list[Any],
+) -> dict[Any, Document]:
+    """Draf terbaru tiap proyek dalam satu kueri untuk daftar Beranda."""
+    if not project_ids:
+        return {}
+    statement = (
+        sa.select(Document)
+        .where(
+            Document.project_id.in_(list(project_ids)),
+            Document.kind == DocumentKind.DRAFT,
+        )
+        .order_by(Document.project_id, Document.created_at.desc(), Document.id.desc())
+    )
+    latest: dict[Any, Document] = {}
+    for document in await session.scalars(statement):
+        latest.setdefault(document.project_id, document)
+    return latest
+
+
+def document_badge_payload(document: Document | None) -> dict[str, Any] | None:
+    """Badge versi dokumen draf; estimasi hanya untuk PDF."""
+    if document is None:
+        return None
+    filename = document.original_filename.lower()
+    is_pdf = document.mime_type == "application/pdf" or filename.endswith(".pdf")
+    return {
+        "version_label": document.version_label or "v1",
+        "format": "pdf" if is_pdf else "docx",
+        "estimated": is_pdf,
+    }
+
+
+async def finding_summaries_by_run(
+    session: AsyncSession,
+    run_ids: list[Any],
+) -> dict[Any, str]:
+    """Temuan penggugur pertama yang masih perlu diperbaiki per run."""
+    if not run_ids:
+        return {}
+    statement = (
+        sa.select(Finding.run_id, Finding.title)
+        .where(
+            Finding.run_id.in_(list(run_ids)),
+            Finding.severity == Severity.PENGGUGUR,
+            Finding.status.in_((FindingStatus.OPEN, FindingStatus.ACCEPTED, FindingStatus.EDITED)),
+        )
+        .order_by(Finding.run_id, Finding.created_at, Finding.id)
+    )
+    summaries: dict[Any, str] = {}
+    for run_id, title in await session.execute(statement):
+        summaries.setdefault(run_id, title)
+    return summaries
 
 
 async def list_project_documents(

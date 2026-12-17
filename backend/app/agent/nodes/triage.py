@@ -9,10 +9,10 @@ from __future__ import annotations
 from dataclasses import replace
 from uuid import UUID
 
-from sqlalchemy import update
+from sqlalchemy import select, update
 
 from app.agent.state import AgentState, FindingDraft
-from app.db.models import Run
+from app.db.models import Project, ProjectStatus, Run
 from app.services.version_memory import mark_fixed_findings
 
 READINESS_WEIGHT_PENGGUGUR = 20
@@ -50,6 +50,14 @@ async def _persist_scores(
                 readiness_score=readiness_score,
             )
         )
+        if penggugur_open + catatan_open > 0:
+            project_id = await session.scalar(select(Run.project_id).where(Run.id == run_id))
+            if project_id is not None:
+                await session.execute(
+                    update(Project)
+                    .where(Project.id == project_id, Project.status == ProjectStatus.CHECKING)
+                    .values(status=ProjectStatus.NEEDS_REVISION)
+                )
         await mark_fixed_findings(session, run_id, current_codes)
         await session.commit()
 

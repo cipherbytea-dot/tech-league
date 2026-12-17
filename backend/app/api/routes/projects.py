@@ -48,6 +48,9 @@ from app.services.run_view import (
     days_remaining_wib,
     deadline_label,
     deadline_state,
+    document_badge_payload,
+    finding_summaries_by_run,
+    latest_draft_documents,
     latest_run,
     project_summary,
     to_iso_z,
@@ -467,14 +470,22 @@ async def list_projects(
             .limit(limit)
         )
     )
-    runs = await _latest_runs_by_project(session, [project.id for project in projects])
-    counts = await counts_by_project(session, [project.id for project in projects])
+    project_ids = [project.id for project in projects]
+    runs = await _latest_runs_by_project(session, project_ids)
+    counts = await counts_by_project(session, project_ids)
+    documents = await latest_draft_documents(session, project_ids)
+    findings = await finding_summaries_by_run(session, [run.id for run in runs.values()])
+
+    items = []
+    for project in projects:
+        run = runs.get(project.id)
+        item = project_summary(project, run, counts=counts.get(project.id), now=now)
+        item["document_badge"] = document_badge_payload(documents.get(project.id))
+        item["finding_summary"] = findings.get(run.id) if run is not None else None
+        items.append(item)
 
     return {
-        "items": [
-            project_summary(project, runs.get(project.id), counts=counts.get(project.id), now=now)
-            for project in projects
-        ],
+        "items": items,
         "total": int(total or 0),
         "limit": limit,
         "offset": offset,

@@ -29,6 +29,7 @@ from app.db.models import (
     Document,
     DocumentKind,
     Project,
+    ProjectStatus,
     Revision,
     RevisionStatus,
     Run,
@@ -264,6 +265,7 @@ async def decide_gate2(
             )
         )
         run.status = RunStatus.REJECTED
+        project.status = ProjectStatus.NEEDS_REVISION
         # Update revision status to REJECTED
         revision = await session.scalar(
             sa.select(Revision)
