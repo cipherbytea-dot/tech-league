@@ -108,7 +108,7 @@ Distribusi: **24 subfase dikerjakan AI agent · 3 campuran (1.1, 4.6, 4.7) · 7 
 | 3.4 | Triase & skor kesiapan | B | Temuan terpisah penggugur/catatan; skor "3 penggugur · 5 catatan" tampil | APIP | AI agent | ✅ |
 | 3.5 | Pelacak tenggat | B | Hitung mundur per skema memakai zona waktu WIB, beserta jumlah penggugur yang belum beres | TEGUH | AI agent | ✅ |
 | 3.6 | Frontend: Gerbang Persetujuan | F | Menerima/menyunting/menolak per temuan satu per satu + diff versi, sesuai `referensi-ui/` | TEGUH | AI agent | ✅ |
-| 3.7 | Frontend: Riwayat | F | Jejak audit tanpa isi proposal + progres antarversi, sesuai `referensi-ui/` | TEGUH | AI agent | 🔄 |
+| 3.7 | Frontend: Riwayat | F | Jejak audit tanpa isi proposal + progres antarversi, sesuai `referensi-ui/` | TEGUH | AI agent | ✅ |
 
 > 3.2: tiga referensi uji ber-DOI yang memakai identitas artikel lain kini tertandai `review`/Perlu Ditinjau dengan skor medan tersimpan: `ref-10` (Crossref), `ref-20` (OpenAlex), dan `ref-21` (DOAJ). Rantai berhenti pada sumber pertama yang menemukan DOI tetapi gagal ambang. Benchmark 3.1 tetap dihitung atas 20 referensi lama (11 → 3). Tidak ada perubahan kontrak.
 >
@@ -229,6 +229,7 @@ Tingkat prioritas (sumber: `PONDASI_PROYEK.md` §Rencana Pengerjaan):
 | 16 Des 2026 | Fase 3.6 diketatkan pada PR #37: backend Gerbang 2 mewajibkan dokumen pengesahan dan alasan penolakan non-kosong, frontend memetakan galat baru, dan kontrak naik ke 1.0.18 | Validasi frontend bukan batas keamanan. Peninjau yang memanggil API langsung sebelumnya bisa melewati pemeriksaan pengesahan; backend harus menolak sebelum menulis approval atau audit. PR #38 terpisah membawa diff 4.1 ke `main` |
 | 17 Des 2026 | Review pascamerge PR #37 ditutup pada PR #39: metadata audit Gerbang 2 hanya memuat `decision` dan `note_length`, alasan tetap pada `approvals.note`, dan kontrak menambahkan status respons `rejected` | Teks bebas pada `audit_log.metadata_` dapat memuat isi proposal. Audit tidak boleh menyimpan proposal; cukup panjang catatan untuk jejak audit. Status respons `rejected` sebelumnya salah karena backend sudah mengembalikannya |
 | 17 Des 2026 | Fase 3.6 ditutup ✅ setelah PR #39 merge ke `main` pada commit `0779ff4` dan tinjauan TEGUH/APIP | Kriteria 3.6 terpenuhi: keputusan per temuan, diff versi, unggah pengesahan, Gerbang 1, Gerbang 2, penanganan galat, perbaikan audit PR #39, dan `make check` hijau; Fase 3 tetap 🔄 karena 3.7 belum selesai |
+| 17 Des 2026 | Fase 3.7 ditutup ✅ setelah PR #43 merge ke `main` pada commit `ec863a5` dan tinjauan TEGUH/APIP | Kriteria 3.7 terpenuhi: jejak audit tanpa isi proposal, progres antarversi, lampiran PDF landscape, hapus proyek + checkpoint, retensi, idempotensi pengiriman, dan `make check` hijau; Fase 3 ✅ selesai |
 
 ### 4.1 Ketentuan Data Penyedia Model AI (Fase 1.3)
 
@@ -303,7 +304,7 @@ Diperbarui agent setiap kali push menyentuh sebuah fase. Prosedur push dan check
 | Fase 2 (Ruang Kerja, 2.9) | `feat/ruang-kerja-2-9` (PR #33) | `ec4fb78` | 15 Des 2026 | ✅ tersinkron (PR #33 merge 15 Des 2026) | — |
 | Fase 3 (Gerbang Persetujuan, 3.6) | `fix/gerbang-persetujuan-3-6` (PR #39) | `423380d` (merge `0779ff4`) | 17 Des 2026 | ✅ tersinkron (PR #39 merge; tinjauan TEGUH/APIP selesai 17 Des 2026) | — |
 | Fase 4 (eksekusi revisi, 4.1) | `feat/perbaikan-tereksekusi-4-1` (PR #36; dibawa PR #38) | `695c3a6` | 16 Des 2026 | 🔄 perubahan sudah merge ke `main` melalui PR #38; menunggu tinjauan formal APIP/TEGUH | APIP: tinjauan migrasi `0008_eksekusi_revisi`, `write_revision`, endpoint revisi, dan pengikatan paket Gerbang 2; TEGUH: tinjauan panel diff dan tombol unduh di layar 3.6 |
-| Fase 3 (Riwayat, 3.7) | `feat/riwayat-versi-3-7` (PR #41, #42; lanjutan PR #43) | `f65c6af` | 17 Des 2026 | 🔄 tersinkron, menunggu tinjauan APIP/TEGUH dan merge | APIP: tinjauan backend audit/artifact/lampiran PDF/hapus proyek/retensi dan idempotensi pengiriman; TEGUH: tinjauan visual render 22–25/31 dan alur frontend |
+| Fase 3 (Riwayat, 3.7) | `feat/riwayat-versi-3-7` (PR #41, #42; lanjutan PR #43) | `ec863a5` | 17 Des 2026 | ✅ tersinkron (PR #43 merge 17 Des 2026) | — |
 
 ---
 
