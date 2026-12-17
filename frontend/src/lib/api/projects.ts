@@ -60,3 +60,10 @@ export function postConsent(projectId: string): Promise<ConsentResponse> {
     method: "POST",
   });
 }
+
+/** Menghapus proyek secara permanen (kontrak 5.4); backend dapat menjawab 404/405. */
+export function deleteProject(projectId: string): Promise<void> {
+  return apiFetch<void>(`/projects/${projectId}`, {
+    method: "DELETE",
+  });
+}

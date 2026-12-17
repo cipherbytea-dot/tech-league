@@ -110,3 +110,35 @@ export async function apiFetch<T>(
 
   return (await response.json()) as T;
 }
+
+/** Mengunduh berkas biner dengan header `Authorization` yang sama. */
+export async function apiFetchBlob(
+  path: string,
+  init: RequestInit = {},
+): Promise<Blob> {
+  const baseUrl = getApiBaseUrl();
+  if (!baseUrl) {
+    throw new ApiError(
+      0,
+      "API_NOT_CONFIGURED",
+      "NEXT_PUBLIC_API_URL belum diisi. Unduhan membutuhkan alamat backend.",
+    );
+  }
+
+  const headers = new Headers(init.headers);
+  for (const [name, value] of Object.entries(getAuthorizationHeaders())) {
+    headers.set(name, value);
+  }
+
+  const response = await fetch(`${baseUrl}/api/v1${path}`, {
+    ...init,
+    cache: "no-store",
+    headers,
+  });
+
+  if (!response.ok) {
+    throw await toApiError(response);
+  }
+
+  return await response.blob();
+}

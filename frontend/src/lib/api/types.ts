@@ -422,3 +422,109 @@ export interface Gate2Response {
   run_id: string;
   status: RunStatus;
 }
+
+/** Baris linimasa versi dari `GET /projects/{id}/runs` (kontrak 5.11). */
+export interface ProjectRunTimelineItem {
+  id: string;
+  status: RunStatus;
+  created_at: string;
+  penggugur_open: number;
+  catatan_open: number;
+  readiness_score: number | null;
+  revision_id: string | null;
+  finding_codes?: string[];
+  fixed_codes?: string[];
+}
+
+export interface MonitoringJob {
+  reference_id: string;
+  next_run_at: string;
+  last_run_at: string | null;
+  last_status: ReferenceStatus | null;
+  is_active: boolean;
+}
+
+export interface MonitoringAlert {
+  id: string;
+  reference_id: string;
+  kind: string;
+  message: string;
+  acknowledged_at: string | null;
+  created_at: string;
+}
+
+export interface MonitoringResponse {
+  jobs: MonitoringJob[];
+  alerts: MonitoringAlert[];
+}
+
+export interface MonitoringRunNowResponse {
+  project_id: string;
+  status: string;
+  checked: number;
+  alerts_created: number;
+}
+
+export interface AuditActor {
+  id: string;
+  full_name: string;
+  role: Role;
+}
+
+export interface AuditEntry {
+  id: string;
+  action: string;
+  actor: AuditActor | null;
+  target_type: string | null;
+  target_id: string | null;
+  metadata: Record<string, unknown> | null;
+  created_at: string;
+}
+
+export type RevisionStatus = "draft" | "approved" | "rejected";
+
+export interface RevisionSummary {
+  id: string;
+  run_id: string;
+  status: RevisionStatus;
+  base_document_id: string | null;
+  output_document_id: string | null;
+  created_at: string;
+}
+
+export interface RevisionDiffSide {
+  document_id: string;
+  version_label: string;
+  filename: string;
+}
+
+export interface RevisionDiffChange {
+  finding_id: string;
+  element: string;
+  locator: Record<string, unknown> | null;
+  before: string | null;
+  after: string | null;
+  confidence: Confidence;
+}
+
+export interface RevisionDiff {
+  revision_id: string;
+  base: RevisionDiffSide;
+  output: RevisionDiffSide;
+  changes: RevisionDiffChange[];
+  summary: {
+    changed: number;
+    skipped: number;
+    warnings: number;
+  };
+}
+
+export type ArtifactKind = "revision_docx" | "report_pdf" | "package_zip";
+
+export interface ArtifactSummary {
+  id: string;
+  kind: ArtifactKind | string;
+  sha256: string;
+  size_bytes: number;
+  created_at: string;
+}

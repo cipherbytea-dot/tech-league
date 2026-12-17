@@ -3,6 +3,7 @@ import type {
   CancelRunResponse,
   Paginated,
   ProjectDetail,
+  ProjectRunTimelineItem,
   Run,
   RunEvent,
   StartRunInput,
@@ -38,6 +39,23 @@ export function cancelRun(runId: string): Promise<CancelRunResponse> {
 
 export function getToolMeta(): Promise<Paginated<ToolMeta>> {
   return apiFetch<Paginated<ToolMeta>>("/meta/tools");
+}
+
+export function listProjectRuns(
+  projectId: string,
+  params: { limit?: number; offset?: number } = {},
+): Promise<Paginated<ProjectRunTimelineItem>> {
+  const query = new URLSearchParams();
+  if (params.limit !== undefined) {
+    query.set("limit", String(params.limit));
+  }
+  if (params.offset !== undefined) {
+    query.set("offset", String(params.offset));
+  }
+  const suffix = query.size > 0 ? `?${query}` : "";
+  return apiFetch<Paginated<ProjectRunTimelineItem>>(
+    `/projects/${projectId}/runs${suffix}`,
+  );
 }
 
 export function startRun(
