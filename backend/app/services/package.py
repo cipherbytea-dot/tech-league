@@ -18,7 +18,9 @@ from typing import Any
 from app.db.models import Artifact, ArtifactKind, Document, Project, Revision, Run
 from app.services.storage import resolve_storage_path
 
-DISCLAIMER = "Hasil ini alat bantu pemeriksaan awal, bukan keputusan resmi lembaga pemberi hibah."
+DISCLAIMER = (
+    "Hasil ini alat bantu pemeriksaan awal, bukan keputusan resmi lembaga pemberi proposal."
+)
 # ``backend/.local`` relatif terhadap akar backend, bukan direktori kerja proses.
 STORAGE_ROOT = Path(__file__).resolve().parents[2] / ".local" / "packages"
 PROPOSAL_FALLBACK = b"PLACEHOLDER_PROPOSAL_DOCX"
@@ -114,7 +116,7 @@ def _build_compliance_report(
     """Bangun laporan kepatuhan ber-tanggal."""
     tenggat = project.deadline_at.strftime("%d %b %Y %H:%M WIB") if project.deadline_at else "N/A"
     lines = [
-        "LAPORAN KEPATUHAN PROPOSAL HIBAH",
+        "LAPORAN KEPATUHAN PROPOSAL",
         "=" * 50,
         f"Proyek: {project.title}",
         f"Skema: {project.scheme_name} ({project.scheme_code})",

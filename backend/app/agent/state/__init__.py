@@ -102,6 +102,7 @@ class AgentState:
     project_id: UUID
     goal: str
     ruleset_id: UUID | None = None
+    proposal_type: str = "penelitian"
     draft_format: str = "docx"
     rules: list[Any] = field(default_factory=list)
     measurements: dict[str, Any] = field(default_factory=dict)

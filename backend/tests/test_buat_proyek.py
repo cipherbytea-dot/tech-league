@@ -30,12 +30,12 @@ from app.db.models import (
 )
 
 DRAFT_BYTES = (FIXTURES / "drafts" / "proposal_fiktif_v1.docx").read_bytes()
-GUIDE_BYTES = (FIXTURES / "guides" / "panduan_hibah_pemula_2027_fiktif.pdf").read_bytes()
+GUIDE_BYTES = (FIXTURES / "guides" / "panduan_proposal_pemula_2027_fiktif.pdf").read_bytes()
 DEADLINE = "2027-06-30T23:59:00+07:00"
 CREATE_PAYLOAD = {
-    "title": "Proposal Hibah Uji",
+    "title": "Proposal Uji",
     "scheme_code": "HIBAT-2027",
-    "scheme_name": "Hibah Penelitian Pemula 2027",
+    "scheme_name": "Penelitian Pemula 2027",
     "institution": "Universitas Contoh",
     "deadline_at": DEADLINE,
     "citation_style": "apa",
@@ -132,7 +132,7 @@ async def test_buat_proyek_mengembalikan_draft_dan_peringatan_ruleset(
     assert response.status_code == 201
     body = response.json()
     assert body["status"] == "draft"
-    assert body["title"] == "Proposal Hibah Uji"
+    assert body["title"] == "Proposal Uji"
     assert body["deadline_at"] == "2027-06-30T16:59:00Z"
     assert body["deadline_label"] == "30 Jun 2027, 23.59 WIB"
     assert body["reviewer"] is None
@@ -671,3 +671,58 @@ async def test_ruleset_tanpa_deadline_mengembalikan_null(
     item = response.json()["items"][0]
     assert item["deadline_at"] is None
     assert item["deadline_label"] is None
+
+
+@pytest.mark.asyncio
+async def test_proposal_type_default_penelitian_dan_tersimpan(
+    app: Any,
+    client: AsyncClient,
+) -> None:
+    response = await client.post(
+        "/api/v1/projects",
+        json=CREATE_PAYLOAD,
+        headers=auth_headers(app, app.state.dataset.owner),
+    )
+
+    assert response.status_code == 201
+    assert response.json()["proposal_type"] == "penelitian"
+    async with app.state.session_factory() as session:
+        project = await session.get(Project, uuid.UUID(response.json()["id"]))
+        assert project is not None
+        assert project.proposal_type.value == "penelitian"
+
+
+@pytest.mark.asyncio
+async def test_proposal_type_pengabdian_disimpan_dan_memengaruhi_peringatan_ruleset(
+    app: Any,
+    client: AsyncClient,
+) -> None:
+    await _add_ruleset(app)
+    payload = dict(CREATE_PAYLOAD)
+    payload["proposal_type"] = "pengabdian"
+    response = await client.post(
+        "/api/v1/projects",
+        json=payload,
+        headers=auth_headers(app, app.state.dataset.owner),
+    )
+
+    assert response.status_code == 201
+    body = response.json()
+    assert body["proposal_type"] == "pengabdian"
+    assert body["warnings"][0]["code"] == "RULESET_MISSING"
+
+
+@pytest.mark.asyncio
+async def test_proposal_type_tidak_dikenal_ditolak(
+    app: Any,
+    client: AsyncClient,
+) -> None:
+    payload = dict(CREATE_PAYLOAD)
+    payload["proposal_type"] = "bisnis"
+    response = await client.post(
+        "/api/v1/projects",
+        json=payload,
+        headers=auth_headers(app, app.state.dataset.owner),
+    )
+
+    assert response.status_code == 400

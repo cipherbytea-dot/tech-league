@@ -100,7 +100,7 @@ export function PrivacyDialog({ className, label }: PrivacyDialogProps) {
               </p>
               <p>
                 Hasil pemeriksaan adalah alat bantu awal, bukan keputusan resmi
-                lembaga pemberi hibah.
+                lembaga pemberi proposal.
               </p>
               <p>Data demo sepenuhnya sintetis.</p>
             </div>

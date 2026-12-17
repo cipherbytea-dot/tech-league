@@ -30,6 +30,7 @@ from app.db.models import (
     DocumentKind,
     Project,
     ProjectStatus,
+    ProposalType,
     Role,
     Ruleset,
     RulesetStatus,
@@ -71,6 +72,7 @@ class CreateProjectRequest(BaseModel):
     scheme_code: str = Field(min_length=1, max_length=50)
     scheme_name: str = Field(min_length=1, max_length=200)
     institution: str = Field(min_length=1, max_length=160)
+    proposal_type: ProposalType = ProposalType.PENELITIAN
     deadline_at: datetime
     citation_style: CitationStyle = CitationStyle.AUTO
     reviewer_email: str | None = Field(default=None, max_length=320)
@@ -125,6 +127,7 @@ async def _ruleset_warnings(
     *,
     scheme_code: str,
     institution: str,
+    proposal_type: ProposalType,
 ) -> list[dict[str, str]]:
     available = await session.scalar(
         sa.select(Ruleset.id)
@@ -132,6 +135,7 @@ async def _ruleset_warnings(
             Ruleset.status == RulesetStatus.ACTIVE,
             Ruleset.scheme_code == scheme_code,
             Ruleset.institution == institution,
+            Ruleset.proposal_type == proposal_type,
         )
         .limit(1)
     )
@@ -159,6 +163,7 @@ async def create_project(
         session,
         scheme_code=scheme_code,
         institution=institution,
+        proposal_type=body.proposal_type,
     )
     project = Project(
         id=uuid.uuid4(),
@@ -168,6 +173,7 @@ async def create_project(
         scheme_code=scheme_code,
         scheme_name=scheme_name,
         institution=institution,
+        proposal_type=body.proposal_type,
         deadline_at=as_utc(body.deadline_at),
         citation_style=body.citation_style,
         status=ProjectStatus.DRAFT,
@@ -290,6 +296,7 @@ async def _ruleset_active_match(
         Ruleset.status == RulesetStatus.ACTIVE,
         Ruleset.scheme_code == project.scheme_code,
         Ruleset.institution == project.institution,
+        Ruleset.proposal_type == project.proposal_type,
         Ruleset.year == _project_year(project),
     )
     if ruleset_id is not None:

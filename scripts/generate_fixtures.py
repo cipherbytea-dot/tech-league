@@ -16,11 +16,11 @@ from xml.sax.saxutils import escape
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURES = ROOT / "fixtures"
 
-GUIDE_PATH = FIXTURES / "guides" / "panduan_hibah_pemula_2027_fiktif.pdf"
+GUIDE_PATH = FIXTURES / "guides" / "panduan_proposal_pemula_2027_fiktif.pdf"
 DRAFT_PATH = FIXTURES / "drafts" / "proposal_fiktif_v1.docx"
 MANIFEST_PATH = FIXTURES / "manifest.json"
 
-SCHEME = "Hibah Penelitian Pemula Fiktif 2027"
+SCHEME = "Proposal Penelitian Pemula Fiktif 2027"
 
 GUIDE_RULES = {
     "paper_size": "A4",
@@ -41,7 +41,7 @@ GUIDE_RULES = {
 
 GUIDE_PAGES: list[list[tuple[str, str]]] = [
     [
-        ("h1", "Panduan Hibah Penelitian Pemula Fiktif 2027"),
+        ("h1", "Panduan Proposal Penelitian Pemula Fiktif 2027"),
         ("note", "Dokumen fiktif untuk pengujian perangkat lunak. Bukan panduan resmi."),
         ("h2", "1. Ruang Lingkup"),
         (
@@ -690,7 +690,7 @@ STANDARD_MARGINS_CM = {"top": 3.0, "right": 3.0, "bottom": 3.0, "left": 4.0}
 STANDARD_DEFAULTS = {"font": "Times New Roman", "size_pt": 12.0, "line_spacing": 1.5}
 PROSE_LONG = (
     "Pemeriksaan format membandingkan setiap nilai pada dokumen dengan ketentuan "
-    "panduan hibah, lalu melaporkan selisihnya tanpa mengubah berkas asli. "
+    "panduan proposal, lalu melaporkan selisihnya tanpa mengubah berkas asli. "
     "Kalimat ini sengaja panjang agar bobot karakter stabil."
 )
 PROSE_SHORT = "Ringkasan singkat."
@@ -1454,7 +1454,7 @@ def write_pdf_case(path: Path, spec: dict[str, object]) -> None:
 
 PDF_PROSE = (
     "Pemeriksaan format membandingkan setiap nilai pada dokumen dengan ketentuan "
-    "panduan hibah, lalu melaporkan selisihnya tanpa mengubah berkas asli. "
+    "panduan proposal, lalu melaporkan selisihnya tanpa mengubah berkas asli. "
     "Kalimat ini sengaja panjang agar bobot karakter stabil dan baris terisi "
     "penuh sampai batas margin kanan yang diuji."
 )
@@ -2113,7 +2113,7 @@ jurnal nyata di dalam berkas ini.
 
 | Berkas | Isi |
 |---|---|
-| `guides/panduan_hibah_pemula_2027_fiktif.pdf` | Panduan hibah fiktif berisi aturan format, anggaran, tim, dan rujukan |
+| `guides/panduan_proposal_pemula_2027_fiktif.pdf` | Panduan proposal fiktif berisi aturan format, anggaran, tim, dan rujukan |
 | `drafts/proposal_fiktif_v1.docx` | Draf proposal fiktif dua bagian dengan pelanggaran yang disengaja |
 | `drafts/format_cases/*.docx` | Sepuluh draf uji pengukuran format DOCX dengan nilai harapan di manifest |
 | `drafts/format_cases/*.pdf` | Enam draf uji pengukuran format PDF dengan rentang nilai harapan di manifest |

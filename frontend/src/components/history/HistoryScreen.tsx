@@ -82,7 +82,7 @@ export function HistoryScreen({
         />
       </div>
       <p className="mt-gutter-xl border-t border-outline-variant pt-4 text-body-sm text-on-surface-variant">
-        Hasil Telisik adalah alat bantu pemeriksaan awal, bukan keputusan resmi lembaga pemberi hibah.
+        Hasil Telisik adalah alat bantu pemeriksaan awal, bukan keputusan resmi lembaga pemberi proposal.
       </p>
     </div>
   );

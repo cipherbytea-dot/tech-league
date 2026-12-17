@@ -30,7 +30,7 @@ const RULESET: RulesetSummary = {
 const CREATED = {
   ...DEMO_PROJECT,
   id: "project-1",
-  title: "Proposal Hibah PDP 2026",
+  title: "Proposal PDP 2026",
   status: "draft" as const,
   latest_run_id: null,
   data_consent_at: null,
@@ -39,7 +39,7 @@ const CREATED = {
 };
 
 function makeGuideFile(): File {
-  return new File(["panduan"], "panduan_hibah.pdf", {
+  return new File(["panduan"], "panduan_proposal.pdf", {
     type: "application/pdf",
   });
 }
@@ -58,7 +58,8 @@ function makeValues(overrides: Partial<NewProjectForm> = {}): NewProjectForm {
     goal: "  Periksa proposal saya.  ",
     guideFile: makeGuideFile(),
     schemeCode: "PDP-2026",
-    title: "  Proposal Hibah PDP 2026  ",
+    proposalType: "penelitian",
+    title: "  Proposal PDP 2026  ",
     ...overrides,
   };
 }
@@ -166,7 +167,8 @@ test("project input carries trimmed title, ruleset metadata, and citation style"
     institution: "Kemendikbudristek",
     scheme_code: "PDP-2026",
     scheme_name: "Penelitian Dosen Pemula (2026)",
-    title: "Proposal Hibah PDP 2026",
+    proposal_type: "penelitian",
+    title: "Proposal PDP 2026",
   });
 });
 

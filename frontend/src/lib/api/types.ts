@@ -89,6 +89,7 @@ export interface Project {
   scheme_code: string;
   scheme_name: string;
   institution: string;
+  proposal_type?: ProposalType;
   status: ProjectStatus;
   deadline_at: string;
   deadline_label: string;
@@ -183,12 +184,14 @@ export interface CancelRunResponse {
 }
 
 export type CitationStyle = "apa" | "ieee" | "auto";
+export type ProposalType = "penelitian" | "pengabdian" | "pendidikan";
 
 export interface RulesetSummary {
   id: string;
   scheme_code: string;
   name: string;
   institution: string;
+  proposal_type?: ProposalType;
   year: number;
   version: number;
   rule_count: number;
@@ -202,6 +205,7 @@ export interface CreateProjectInput {
   scheme_code: string;
   scheme_name: string;
   institution: string;
+  proposal_type?: ProposalType;
   deadline_at: string;
   /** Aditif 1.0.11; backend lama boleh mengabaikan. */
   citation_style?: CitationStyle;

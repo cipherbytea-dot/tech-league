@@ -2,7 +2,7 @@
   "version": 1,
   "synthetic": true,
   "generated_by": "scripts/generate_fixtures.py",
-  "scheme": "Hibah Penelitian Pemula Fiktif 2027",
+  "scheme": "Proposal Penelitian Pemula Fiktif 2027",
   "rules": {
     "paper_size": "A4",
     "margin_left_cm": 4.0,
@@ -20,7 +20,7 @@
     "min_references": 15
   },
   "guide": {
-    "path": "guides/panduan_hibah_pemula_2027_fiktif.pdf",
+    "path": "guides/panduan_proposal_pemula_2027_fiktif.pdf",
     "pages": 3,
     "sha256": "8d1bc5f283e3b3531520daa8206eb9d1db50db106584c788efd62029b2a34820",
     "rule_table": {

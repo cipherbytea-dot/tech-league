@@ -46,6 +46,7 @@ function toDemoProject(input: CreateProjectInput): CreatedProject {
     institution: input.institution,
     latest_run_id: null,
     penggugur_open: 0,
+    proposal_type: input.proposal_type,
     readiness_score: null,
     retention_expires_at: null,
     reviewer: null,

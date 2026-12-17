@@ -22,6 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.models import (
     CheckMethod,
     ExtractionStrategy,
+    ProposalType,
     Rule,
     Ruleset,
     RulesetStatus,
@@ -371,8 +372,9 @@ async def find_cached_ruleset(
     scheme_code: str,
     institution: str,
     year: int,
+    proposal_type: ProposalType = ProposalType.PENELITIAN,
 ) -> Ruleset | None:
-    """Ruleset non-arsip terbaru untuk satu kombinasi skema/lembaga/tahun.
+    """Ruleset non-arsip terbaru untuk satu kombinasi skema/lembaga/jenis/tahun.
 
     Versi ``active`` selalu didahulukan dari ``draft`` agar hasil model yang
     belum ditinjau tidak menggantikan pustaka yang sudah sah.
@@ -382,6 +384,7 @@ async def find_cached_ruleset(
         .where(
             Ruleset.scheme_code == scheme_code,
             Ruleset.institution == institution,
+            Ruleset.proposal_type == proposal_type,
             Ruleset.year == year,
             Ruleset.status != RulesetStatus.ARCHIVED,
         )
@@ -409,11 +412,13 @@ async def _next_version(
     scheme_code: str,
     institution: str,
     year: int,
+    proposal_type: ProposalType = ProposalType.PENELITIAN,
 ) -> int:
     highest = await session.scalar(
         sa.select(sa.func.max(Ruleset.version)).where(
             Ruleset.scheme_code == scheme_code,
             Ruleset.institution == institution,
+            Ruleset.proposal_type == proposal_type,
             Ruleset.year == year,
         )
     )
@@ -426,6 +431,7 @@ async def archive_current(
     scheme_code: str,
     institution: str,
     year: int,
+    proposal_type: ProposalType = ProposalType.PENELITIAN,
 ) -> None:
     """Arsipkan versi lama sebelum versi baru disimpan."""
     await session.execute(
@@ -433,6 +439,7 @@ async def archive_current(
         .where(
             Ruleset.scheme_code == scheme_code,
             Ruleset.institution == institution,
+            Ruleset.proposal_type == proposal_type,
             Ruleset.year == year,
             Ruleset.status != RulesetStatus.ARCHIVED,
         )
@@ -450,6 +457,7 @@ async def store_ruleset(
     guide_document_id: Any,
     outcome: ExtractionOutcome,
     force_refresh: bool,
+    proposal_type: ProposalType = ProposalType.PENELITIAN,
 ) -> Ruleset:
     """Simpan ruleset baru; versi lama diarsipkan bila ``force_refresh``.
 
@@ -464,16 +472,19 @@ async def store_ruleset(
             scheme_code=scheme_code,
             institution=institution,
             year=year,
+            proposal_type=proposal_type,
         )
     version = await _next_version(
         session,
         scheme_code=scheme_code,
         institution=institution,
         year=year,
+        proposal_type=proposal_type,
     )
     ruleset = Ruleset(
         scheme_code=scheme_code,
         institution=institution,
+        proposal_type=proposal_type,
         year=year,
         version=version,
         name=f"Pustaka Aturan {scheme_code} {year}",
@@ -530,6 +541,7 @@ def ruleset_payload(
         "id": str(ruleset.id),
         "scheme_code": ruleset.scheme_code,
         "institution": ruleset.institution,
+        "proposal_type": ruleset.proposal_type.value,
         "year": ruleset.year,
         "version": ruleset.version,
         "status": ruleset.status.value,

@@ -30,7 +30,8 @@ function makeValues(
     goal: "Periksa proposal saya terhadap panduan ini.",
     guideFile: null,
     schemeCode: "PDP-2026",
-    title: "Proposal Hibah PDP 2026",
+    proposalType: "penelitian",
+    title: "Proposal PDP 2026",
     ...overrides,
   };
 }
@@ -70,7 +71,7 @@ test("title of exactly 200 characters is accepted", () => {
 test("empty scheme is rejected", () => {
   const result = validateNewProject(makeValues({ schemeCode: "" }), RULESET);
 
-  assert.equal(result.errors.schemeCode, "Pilih skema hibah.");
+  assert.equal(result.errors.schemeCode, "Pilih skema proposal.");
 });
 
 test("scheme without matching ruleset is rejected", () => {
@@ -139,7 +140,7 @@ test("unsupported guide file is reported on its own field", () => {
     RULESET,
   );
 
-  assert.match(result.errors.guideFile ?? "", /Panduan hibah/);
+  assert.match(result.errors.guideFile ?? "", /Panduan proposal/);
   assert.equal(result.errors.draftFile, undefined);
 });
 

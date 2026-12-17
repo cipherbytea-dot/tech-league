@@ -19,6 +19,7 @@ from app.db.models import (
     Document,
     DocumentKind,
     ExtractionStrategy,
+    ProposalType,
     Ruleset,
     RulesetStatus,
 )
@@ -90,6 +91,22 @@ def _force_refresh(payload: dict[str, Any]) -> bool:
     return value
 
 
+def _proposal_type(payload: dict[str, Any]) -> ProposalType:
+    value = payload.get("proposal_type", ProposalType.PENELITIAN.value)
+    if value is None:
+        return ProposalType.PENELITIAN
+    if not isinstance(value, str):
+        raise ToolError(INVALID_INPUT, "proposal_type wajib berupa teks.")
+    try:
+        return ProposalType(value.strip().lower())
+    except ValueError as error:
+        allowed = ", ".join(item.value for item in ProposalType)
+        raise ToolError(
+            INVALID_INPUT,
+            f"proposal_type wajib salah satu dari: {allowed}.",
+        ) from error
+
+
 def _cache_strategy(ruleset: Ruleset) -> ExtractionStrategy:
     """Ruleset tanpa sumber panduan berasal dari pustaka; lainnya dari cache."""
     if ruleset.source_document_id is None:
@@ -151,6 +168,7 @@ async def build_checklist(
         scheme_code = _required_text(payload, "scheme_code", 50)
         institution = _required_text(payload, "institution", 160)
         year = _required_year(payload)
+        proposal_type = _proposal_type(payload)
         guide_id = _guide_id(payload)
         force_refresh = _force_refresh(payload)
 
@@ -160,6 +178,7 @@ async def build_checklist(
                 scheme_code=scheme_code,
                 institution=institution,
                 year=year,
+                proposal_type=proposal_type,
             )
             if cached is not None:
                 return await _cached_result(session, cached, started)
@@ -179,6 +198,7 @@ async def build_checklist(
             scheme_code=scheme_code,
             institution=institution,
             year=year,
+            proposal_type=proposal_type,
             guide_document_id=document.id,
             outcome=outcome,
             force_refresh=force_refresh,
