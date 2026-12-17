@@ -5,6 +5,7 @@ import type {
   CreateProjectInput,
   CreatedProject,
   ProjectWarning,
+  ProposalType,
   RulesetSummary,
   StartRunInput,
   StartRunResponse,
@@ -18,6 +19,7 @@ export type SubmitStep = "project" | "consent" | "guide" | "draft" | "run";
 export interface NewProjectForm {
   title: string;
   schemeCode: string;
+  proposalType: ProposalType;
   citationStyle: CitationStyle;
   guideFile: File | null;
   draftFile: File | null;
@@ -50,7 +52,7 @@ export interface SubmitResult {
 const STEP_LABELS: Record<SubmitStep, string> = {
   project: "membuat proyek",
   consent: "menyimpan persetujuan data",
-  guide: "mengunggah panduan hibah",
+  guide: "mengunggah panduan proposal",
   draft: "mengunggah draf proposal",
   run: "memulai pemeriksaan",
 };
@@ -67,7 +69,7 @@ const CODE_MESSAGES: Record<string, string> = {
     "Berkas tidak dapat dibaca. Periksa apakah berkas Word atau PDF-nya utuh.",
   DUPLICATE_DOCUMENT: "Berkas yang sama sudah pernah diunggah pada proyek ini.",
   RULESET_MISSING:
-    "Pustaka aturan belum tersedia untuk skema ini. Unggah panduan hibah agar Telisik menyusunnya.",
+    "Pustaka aturan belum tersedia untuk skema ini. Unggah panduan proposal agar Telisik menyusunnya.",
   API_NOT_CONFIGURED:
     "Alamat backend belum diisi. Setel NEXT_PUBLIC_API_URL untuk memakai data sungguhan.",
   VALIDATION_ERROR: "Periksa kembali isian formulir.",
@@ -136,6 +138,7 @@ function buildProjectInput(
     citation_style: values.citationStyle,
     deadline_at: ruleset.deadline_at,
     institution: ruleset.institution,
+    proposal_type: values.proposalType,
     scheme_code: ruleset.scheme_code,
     scheme_name: ruleset.name,
     title: values.title.trim(),

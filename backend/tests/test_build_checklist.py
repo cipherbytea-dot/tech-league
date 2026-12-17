@@ -413,3 +413,40 @@ async def test_cached_draft_is_not_promoted_without_review(app: Any) -> None:
     assert ruleset.status == RulesetStatus.DRAFT
     assert rules[0].check_method == CheckMethod.MODEL
     assert rules[0].severity == Severity.CATATAN
+
+
+@pytest.mark.asyncio
+async def test_ruleset_key_is_isolated_by_proposal_type(app: Any) -> None:
+    document = await _add_guide(app)
+
+    async with app.state.session_factory() as session:
+        penelitian = await build_checklist(
+            session,
+            _payload(document, proposal_type="penelitian"),
+            resolve_guide=lambda _document: GUIDE_PATH,
+        )
+        pengabdian = await build_checklist(
+            session,
+            _payload(document, proposal_type="pengabdian"),
+            resolve_guide=lambda _document: GUIDE_PATH,
+        )
+        count = await session.scalar(sa.select(sa.func.count()).select_from(Ruleset))
+
+    assert penelitian["data"]["ruleset"]["proposal_type"] == "penelitian"
+    assert pengabdian["data"]["ruleset"]["proposal_type"] == "pengabdian"
+    assert pengabdian["data"]["ruleset"]["version"] == 1
+    assert pengabdian["data"]["ruleset"]["cache_hit"] is False
+    assert count == 2
+
+
+@pytest.mark.asyncio
+async def test_unknown_proposal_type_is_invalid_input(app: Any) -> None:
+    async with app.state.session_factory() as session:
+        result = await build_checklist(
+            session,
+            _payload(proposal_type="bisnis"),
+            resolve_guide=lambda _document: GUIDE_PATH,
+        )
+
+    assert result["ok"] is False
+    assert result["error"]["code"] == "INVALID_INPUT"

@@ -45,7 +45,7 @@ export function RulesetNotice({ form }: RulesetNoticeProps) {
       <div className={PANEL_CLASS}>
         <IconAlertCircle className="mt-0.5 size-5 shrink-0 text-warning" />
         <p className="text-body-md text-on-surface">
-          Aturan untuk skema ini belum tersimpan. Unggah panduan hibah agar
+          Aturan untuk skema ini belum tersimpan. Unggah panduan proposal agar
           Telisik menyusunnya.
         </p>
       </div>

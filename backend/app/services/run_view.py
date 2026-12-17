@@ -239,6 +239,7 @@ def project_summary(
         "scheme_code": project.scheme_code,
         "scheme_name": project.scheme_name,
         "institution": project.institution,
+        "proposal_type": project.proposal_type.value,
         "status": project.status.value,
         "deadline_at": to_iso_z(project.deadline_at),
         "deadline_label": deadline_label(project.deadline_at),

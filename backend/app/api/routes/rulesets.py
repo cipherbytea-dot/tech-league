@@ -8,7 +8,7 @@ import sqlalchemy as sa
 from fastapi import APIRouter, Query
 
 from app.api.deps import CurrentUser, SessionDep
-from app.db.models import Rule, Ruleset, RulesetStatus
+from app.db.models import ProposalType, Rule, Ruleset, RulesetStatus
 from app.services.run_view import deadline_label, to_iso_z
 
 router = APIRouter(prefix="/rulesets", tags=["rulesets"])
@@ -23,6 +23,7 @@ async def list_rulesets(
     _user: CurrentUser,
     scheme_code: str | None = Query(None, max_length=50),
     institution: str | None = Query(None, max_length=160),
+    proposal_type: ProposalType | None = None,
     year: int | None = Query(None, ge=2000, le=2100),
     limit: int = Query(DEFAULT_LIMIT, ge=1, le=MAX_LIMIT),
     offset: int = Query(0, ge=0),
@@ -35,6 +36,8 @@ async def list_rulesets(
         filters.append(Ruleset.institution == institution.strip())
     if year is not None:
         filters.append(Ruleset.year == year)
+    if proposal_type is not None:
+        filters.append(Ruleset.proposal_type == proposal_type)
 
     rule_count = (
         sa.select(sa.func.count(Rule.id))
@@ -64,6 +67,7 @@ async def list_rulesets(
                 "scheme_code": ruleset.scheme_code,
                 "name": ruleset.name,
                 "institution": ruleset.institution,
+                "proposal_type": ruleset.proposal_type.value,
                 "year": ruleset.year,
                 "version": ruleset.version,
                 "rule_count": int(count or 0),

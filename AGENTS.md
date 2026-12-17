@@ -1,8 +1,8 @@
 ## 1. Project Overview
 
-Telisik adalah aplikasi web yang memeriksa proposal hibah terhadap panduan resmi, lalu memverifikasi daftar pustaka ke sumber metadata terbuka. Agen bekerja memakai alat, dan setiap tindakan permanen menunggu persetujuan manusia.
+Telisik adalah aplikasi web yang memeriksa proposal terhadap panduan resmi, lalu memverifikasi daftar pustaka ke sumber metadata terbuka. Agen bekerja memakai alat, dan setiap tindakan permanen menunggu persetujuan manusia.
 
-Pelanggan utama satu: peneliti pemula yang menyiapkan satu proposal hibah penelitian pemula.
+Pelanggan utama satu: peneliti pemula yang menyiapkan satu proposal penelitian pemula.
 
 Lima fitur utama dan dua belas alat adalah angka kanonik. Menambah fitur berarti mengubah lingkup, dan itu butuh keputusan tercatat di PLAN.md.
 

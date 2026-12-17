@@ -22,7 +22,7 @@ export function CreateProjectView({ demo }: CreateProjectViewProps) {
           Buat Proyek Baru
         </h1>
         <p className="mt-gutter-sm max-w-[620px] text-body-lg text-on-surface-variant">
-          Pilih skema hibah, unggah panduan dan draf proposal Anda, lalu jelaskan
+          Pilih skema proposal, unggah panduan dan draf proposal Anda, lalu jelaskan
           apa yang ingin diperiksa.
         </p>
         {demo ? (

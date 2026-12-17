@@ -1,8 +1,8 @@
 # Telisik
 
-> Asisten Kepatuhan dan Keaslian Proposal Hibah berbasis AI Agent.
+> Asisten Kepatuhan dan Keaslian Proposal berbasis AI Agent.
 
-Telisik membantu peneliti pemula memeriksa proposal hibah terhadap panduan resmi. Sistem mengukur format langsung dari berkas, memeriksa konsistensi angka, melakukan lintas-cek sitasi dua arah, memverifikasi setiap daftar pustaka ke beberapa sumber terbuka, lalu mengeksekusi perbaikan dan menampilkan perbedaannya. Setiap tindakan permanen menunggu persetujuan manusia — Telisik bukan chatbot.
+Telisik membantu peneliti pemula memeriksa proposal terhadap panduan resmi. Sistem mengukur format langsung dari berkas, memeriksa konsistensi angka, melakukan lintas-cek sitasi dua arah, memverifikasi setiap daftar pustaka ke beberapa sumber terbuka, lalu mengeksekusi perbaikan dan menampilkan perbedaannya. Setiap tindakan permanen menunggu persetujuan manusia — Telisik bukan chatbot.
 
 Dibangun untuk **Tech League 2026 — Software Development Competition** (GDG on Campus IPB University).
 
@@ -78,7 +78,7 @@ Seluruh data demo sintetis; surel demo dikirim ke kotak uji milik tim.
 ## Alur Penggunaan
 
 1. Masuk dengan akun demo → Beranda menampilkan proyek, skor kesiapan, dan tenggat.
-2. **Buat Proyek**: pilih skema hibah, beri nama, setujui pemrosesan data, unggah panduan + draf proposal.
+2. **Buat Proyek**: pilih skema proposal, beri nama, setujui pemrosesan data, unggah panduan + draf proposal.
 3. Tulis tujuan dengan bahasa biasa, misalnya: *"Periksa proposal saya terhadap panduan ini. Pastikan semua pustaka saya nyata dan masih valid. Saya mau kirim lusa."*
 4. **Ruang Kerja**: rencana kerja agen, temuan dengan halaman bukti, rantai verifikasi referensi, skor kesiapan.
 5. **Gerbang Persetujuan**: pengusul menerima/menolak perbaikan satu per satu, melihat diff berkas, lalu peninjau mengotorisasi pengiriman.
@@ -100,4 +100,4 @@ Hak kekayaan intelektual dipegang tim sampai lisensi terbuka ditentukan setelah 
 - OpenAlex dan DOAJ — sumber metadata terbuka pelengkap, khususnya jurnal Indonesia.
 - Google Developer Group on Campus IPB University — penyelenggara Tech League 2026.
 
-> Penafian: hasil Telisik adalah alat bantu pemeriksaan awal, bukan keputusan resmi lembaga pemberi hibah atau kampus.
+> Penafian: hasil Telisik adalah alat bantu pemeriksaan awal, bukan keputusan resmi lembaga pemberi proposal atau kampus.

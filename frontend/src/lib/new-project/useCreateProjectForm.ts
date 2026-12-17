@@ -42,6 +42,7 @@ const INITIAL_VALUES: NewProjectForm = {
   draftFile: null,
   goal: "",
   guideFile: null,
+  proposalType: "penelitian",
   schemeCode: "",
   title: "",
 };
@@ -170,7 +171,7 @@ export function useCreateProjectForm(
 
   const submit = useCallback(async () => {
     if (!ruleset) {
-      setErrors({ schemeCode: "Pilih skema hibah." });
+      setErrors({ schemeCode: "Pilih skema proposal." });
       return;
     }
 

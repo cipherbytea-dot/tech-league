@@ -28,7 +28,7 @@ export function UploadSection({ form }: UploadSectionProps) {
           fileName={values.guideFile?.name ?? null}
           fileSize={values.guideFile?.size ?? null}
           id="project-guide"
-          label="Panduan Hibah"
+          label="Panduan Proposal"
           onSelect={(file) => setField("guideFile", file)}
         />
         <FileField

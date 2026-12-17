@@ -41,7 +41,9 @@ from app.db.models import (
 from app.services.audit import ALLOWED_ACTIONS
 from app.services.storage import resolve_storage_path
 
-DISCLAIMER = "Hasil ini alat bantu pemeriksaan awal, bukan keputusan resmi lembaga pemberi hibah."
+DISCLAIMER = (
+    "Hasil ini alat bantu pemeriksaan awal, bukan keputusan resmi lembaga pemberi proposal."
+)
 WIB = ZoneInfo("Asia/Jakarta")
 NUMERIC_VALUE = re.compile(r"^-?\d+(?:[.,]\d+)?(?:\s*(?:cm|pt))?$")
 ELEMENT_LABELS = {

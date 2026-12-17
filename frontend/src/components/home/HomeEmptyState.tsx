@@ -34,7 +34,7 @@ export function HomeEmptyState() {
           Belum Ada Proyek Proposal
         </h2>
         <p className="mx-auto mt-1 max-w-[560px] text-body-md text-on-surface-variant">
-          Unggah panduan hibah dan draf Word (.docx) pertama Anda untuk mulai
+          Unggah panduan proposal dan draf Word (.docx) pertama Anda untuk mulai
           memeriksa kepatuhan format, konsistensi anggaran, serta keaslian
           daftar pustaka.
         </p>

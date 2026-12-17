@@ -4,7 +4,10 @@ import {
   IconAlertCircle,
   IconChevronRight,
 } from "@/components/icons";
-import { CITATION_STYLE_OPTIONS } from "@/lib/new-project/constants";
+import {
+  CITATION_STYLE_OPTIONS,
+  PROPOSAL_TYPE_OPTIONS,
+} from "@/lib/new-project/constants";
 import type { UseCreateProjectFormResult } from "@/lib/new-project/useCreateProjectForm";
 import { NewProjectSection } from "@/components/new-project/NewProjectSection";
 import { RulesetNotice } from "@/components/new-project/RulesetNotice";
@@ -27,7 +30,7 @@ export function ProjectInfoSection({ form }: ProjectInfoSectionProps) {
 
   return (
     <NewProjectSection
-      description="Satu proyek digunakan untuk memeriksa satu skema hibah berbahasa Indonesia."
+      description="Satu proyek digunakan untuk memeriksa satu skema proposal berbahasa Indonesia."
       step={1}
       title="Info Proposal"
     >
@@ -54,10 +57,36 @@ export function ProjectInfoSection({ form }: ProjectInfoSectionProps) {
           ) : null}
         </div>
 
+        <div>
+          <label className={LABEL_CLASS} htmlFor="project-proposal-type">
+            Jenis Proposal
+          </label>
+          <div className="relative mt-1.5">
+            <select
+              className={SELECT_CLASS}
+              id="project-proposal-type"
+              onChange={(event) =>
+                setField(
+                  "proposalType",
+                  event.target.value as typeof values.proposalType,
+                )
+              }
+              value={values.proposalType}
+            >
+              {PROPOSAL_TYPE_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+            <IconChevronRight className={SELECT_ICON_CLASS} />
+          </div>
+        </div>
+
         <div className="grid gap-gutter-md sm:grid-cols-2">
           <div>
             <label className={LABEL_CLASS} htmlFor="project-scheme">
-              Skema Hibah
+              Skema Proposal
             </label>
             <div className="relative mt-1.5">
               <select

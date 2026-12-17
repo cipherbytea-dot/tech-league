@@ -187,6 +187,7 @@ Batas layanan luar (Crossref, OpenAlex, DOAJ) dikelola backend lewat antrean, ca
 | `project_status` | `draft`, `checking`, `needs_revision`, `awaiting_review`, `submitted`, `archived` | |
 | `citation_style` | `apa`, `ieee`, `auto` | Gaya penulisan pustaka proyek; `auto` mendeteksi dari draf |
 | `document_kind` | `guide`, `draft`, `endorsement` | `endorsement` = PDF pengesahan |
+| `proposal_type` | `penelitian`, `pengabdian`, `pendidikan` | Jenis proposal akademik; default `penelitian` |
 | `run_status` | `queued`, `running`, `awaiting_gate1`, `awaiting_gate2`, `completed`, `rejected`, `failed`, `cancelled` | `rejected` = Gerbang 2 ditolak |
 | `run_event_type` | `plan`, `tool_call`, `tool_result`, `finding`, `gate`, `status`, `error` | |
 | `severity` | `penggugur`, `catatan` | Dua kelas temuan |
@@ -324,6 +325,7 @@ Indeks: `(project_id, kind)`, `(project_id, created_at)`. Unik: `(project_id, ki
 | `id` | uuid | PK |
 | `scheme_code` | varchar(50) | not null |
 | `institution` | varchar(160) | not null |
+| `proposal_type` | enum `proposal_type` | default `penelitian`; bagian kunci ruleset |
 | `year` | integer | not null |
 | `version` | integer | not null, default 1 |
 | `name` | varchar(200) | not null |
@@ -334,7 +336,7 @@ Indeks: `(project_id, kind)`, `(project_id, created_at)`. Unik: `(project_id, ki
 | `warnings` | jsonb | not null, default `[]`; peringatan baris ekstraksi yang dilewati |
 | `created_at`, `updated_at` | timestamptz | not null |
 
-Unik: `(scheme_code, institution, year, version)`. Unik parsial: satu baris `active` per `(scheme_code, institution, year)`. Pencocokan `scheme_code` dan `institution` persis (peka huruf besar-kecil); pengirim wajib memakai ejaan yang sama.
+Unik: `(scheme_code, institution, proposal_type, year, version)`. Unik parsial: satu baris `active` per `(scheme_code, institution, proposal_type, year)`. Pencocokan `scheme_code` dan `institution` persis (peka huruf besar-kecil); pengirim wajib memakai ejaan yang sama.
 
 #### `rules`
 
@@ -558,7 +560,7 @@ Token asli hanya dikembalikan sekali saat pembuatan. Tidak pernah disimpan dalam
 
 - `users.email` unik (disimpan huruf kecil).
 - `documents` unik `(project_id, kind, version_label)` bila label tidak null.
-- `rulesets` parsial unik untuk versi aktif: `UNIQUE (scheme_code, institution, year) WHERE status = 'active'`; `force_refresh` mengarsipkan versi lama sebelum menyimpan versi aktif baru.
+- `rulesets` parsial unik untuk versi aktif: `UNIQUE (scheme_code, institution, proposal_type, year) WHERE status = 'active'`; `force_refresh` mengarsipkan versi lama sebelum menyimpan versi aktif baru.
 - `runs` parsial unik untuk status aktif per proyek: `UNIQUE (project_id) WHERE status IN ('queued','running','awaiting_gate1','awaiting_gate2')`.
 - `findings` dan `approvals` memakai `ON DELETE CASCADE` agar jejak ikut terhapus saat proyek dihapus.
 - `references.run_id` dan `rulesets.source_document_id` memakai `ON DELETE SET NULL`; `revisions.base_document_id`/`output_document_id` memakai `ON DELETE CASCADE` agar penghapusan proyek tidak terblokir.
@@ -687,10 +689,11 @@ Untuk panel pelacakan agen. Tanpa autentikasi, cache 1 jam.
 
 #### `GET /rulesets`
 
-Memerlukan Bearer. Query: `scheme_code`, `institution`, `year` (semua opsional), `limit` (default 20, maksimum 100), `offset`. Urutan `year` menurun, lalu `scheme_code`, lalu `version` menurun. Hanya ruleset berstatus `active` yang dikembalikan; `draft` dan `archived` disembunyikan dari semua peran.
+Memerlukan Bearer. Query: `scheme_code`, `institution`, `proposal_type`, `year` (semua opsional), `limit` (default 20, maksimum 100), `offset`. Urutan `year` menurun, lalu `scheme_code`, lalu `version` menurun. Hanya ruleset berstatus `active` yang dikembalikan; `draft` dan `archived` disembunyikan dari semua peran.
 
 ```json
-{ "items": [ { "id": "…", "scheme_code": "PDP-2026", "name": "Penelitian Dosen Pemula 2026", "institution": "Kemendikbudristek", "year": 2026, "version": 1, "rule_count": 24, "deadline_at": "2026-12-31T16:59:00Z", "deadline_label": "31 Des 2026, 23.59 WIB" } ], "total": 1, "limit": 20, "offset": 0 }
+{ "items": [ { "id": "…", "scheme_code": "PDP-2026", "name": "Penelitian Dosen Pemula 2026", "institution": "Kemendikbudristek",
+  "proposal_type": "penelitian", "year": 2026, "version": 1, "rule_count": 24, "deadline_at": "2026-12-31T16:59:00Z", "deadline_label": "31 Des 2026, 23.59 WIB" } ], "total": 1, "limit": 20, "offset": 0 }
 ```
 
 `name` adalah kolom `rulesets.name`. `rule_count` dihitung dari jumlah baris `rules` dengan `ruleset_id` tersebut (bukan kolom tersimpan).
@@ -711,10 +714,11 @@ Objek proyek (dipakai di daftar, detail, dan respons tulis):
 ```json
 {
   "id": "…",
-  "title": "Proposal Hibah PDP 2026",
+  "title": "Proposal PDP 2026",
   "scheme_code": "PDP-2026",
   "scheme_name": "Penelitian Dosen Pemula 2026",
   "institution": "Kemendikbudristek",
+  "proposal_type": "penelitian",
   "status": "draft",
   "deadline_at": "2026-12-31T16:59:00Z",
   "deadline_label": "31 Des 2026, 23.59 WIB",
@@ -744,10 +748,11 @@ Peran-scoped: pengusul melihat proyek miliknya; peninjau melihat proyek yang dit
   "items": [
     {
       "id": "…",
-      "title": "Proposal Hibah PDP 2026",
+      "title": "Proposal PDP 2026",
       "scheme_code": "PDP-2026",
       "scheme_name": "Penelitian Dosen Pemula 2026",
       "institution": "Kemendikbudristek",
+  "proposal_type": "penelitian",
       "status": "needs_revision",
       "deadline_at": "2026-12-31T16:59:00Z",
       "deadline_label": "31 Des 2026, 23.59 WIB",
@@ -788,10 +793,11 @@ Empat medan tambahan bersifat opsional dan aditif (versi 1.0.9). Frontend boleh 
 
 ```json
 {
-  "title": "Proposal Hibah PDP 2026",
+  "title": "Proposal PDP 2026",
   "scheme_code": "PDP-2026",
   "scheme_name": "Penelitian Dosen Pemula 2026",
   "institution": "Kemendikbudristek",
+  "proposal_type": "penelitian",
   "deadline_at": "2026-12-31T23:59:00+07:00",
   "citation_style": "apa",
   "reviewer_email": "peninjau@telisik.example"
@@ -801,6 +807,7 @@ Empat medan tambahan bersifat opsional dan aditif (versi 1.0.9). Frontend boleh 
 - `scheme_code` harus cocok dengan ruleset yang tersedia; bila tidak ada, proyek tetap dibuat dan respons memuat `warnings: [{ "code": "RULESET_MISSING", "message": "Pustaka aturan belum tersedia; unggah panduan untuk membangunnya." }]`.
 - `citation_style` opsional (aditif 1.0.11). Nilai `apa`, `ieee`, atau `auto`; default `auto`. Dipakai `crosscheck_citations` dan `write_revision` pada run berikutnya.
 - `reviewer_email` opsional; harus akun `peninjau` yang ada.
+- `proposal_type` opsional (aditif 1.0.20). Nilai `penelitian`, `pengabdian`, atau `pendidikan`; default `penelitian`. Menentukan ruleset yang dipakai dan alat yang dijalankan (sitasi hanya untuk penelitian & pengabdian).
 - Respons `201`: objek proyek + `warnings` (array, boleh kosong). Status awal `draft`.
 - Galat: `400 VALIDATION_ERROR`, `404 REVIEWER_NOT_FOUND`, `403 FORBIDDEN` (bukan pengusul).
 
@@ -1338,7 +1345,7 @@ Publik, tanpa autentikasi. Header `X-Robots-Tag: noindex`. Tidak ada unduhan ber
   "readiness": { "penggugur_open": 3, "catatan_open": 5, "readiness_score": 15 },
   "findings": [ { "code": "MARGIN_KIRI_MIN", "title": "…", "severity": "penggugur", "confidence": "pasti", "evidence": { "guide_page": 12, "draft_page": null }, "status": "open" } ],
   "references": [ { "title": "…", "authors": "…", "year": 2021, "status": "review", "verified_via": null } ],
-  "disclaimer": "Hasil ini alat bantu pemeriksaan awal, bukan keputusan resmi lembaga pemberi hibah."
+  "disclaimer": "Hasil ini alat bantu pemeriksaan awal, bukan keputusan resmi lembaga pemberi proposal."
 }
 ```
 
@@ -1626,7 +1633,7 @@ Aturan tambahan implementasi PDF (aditif, versi 1.0.4):
 | Atribut | Nilai |
 |---|---|
 | Tujuan | Memilih atau membangun pustaka aturan |
-| Input | `{ "scheme_code": "PDP-2026", "institution": "…", "year": 2026, "guide_document_id": "uuid|null", "force_refresh": false }` |
+| Input | `{ "scheme_code": "PDP-2026", "institution": "…", "year": 2026, "proposal_type": "penelitian", "guide_document_id": "uuid|null", "force_refresh": false }` |
 | Sifat | DB + opsional model; tanpa jaringan metadata |
 | Batas waktu | 60 detik untuk ekstraksi model |
 | Efek samping | Membuat/memperbarui `rulesets`, `rules` |
@@ -1661,7 +1668,7 @@ Urutan strategi:
 
 Aturan cache dan versi:
 
-- Pencarian cache memakai `scheme_code + institution + year`. Ruleset berstatus `archived` tidak dipakai; versi `active` didahulukan dari `draft`.
+- Pencarian cache memakai `scheme_code + institution + year + proposal_type`. Ruleset berstatus `archived` tidak dipakai; versi `active` didahulukan dari `draft`.
 - `cache_hit=true` dan `meta.cached=true` bila ruleset non-arsip ditemukan tanpa `force_refresh`. Panduan tidak dibaca ulang. `warnings` tersimpan ikut dikembalikan.
 - `force_refresh=true` mengekstraksi ulang lalu menyimpan `version` tertinggi + 1. Versi lama diarsipkan hanya bila hasil baru langsung `active`; hasil `model` yang `draft` tidak mengarsipkan pustaka aktif, sehingga pustaka lama tetap dipakai sampai pengganti ditinjau.
 - `structured` hanya menerima tabel dengan kolom `Kode`, `Ketentuan`, `Kategori`, `Metode`, `Severity`, dan `Params`. `Params` wajib objek JSON. Baris rusak atau duplikat dilewati dan dilaporkan pada `warnings`, bukan ditebak.
@@ -2022,7 +2029,8 @@ State minimal (wajib, sesuai `AGENTS.md` §3):
 |---|---|---|
 | `project_id` | UUID | Proyek aktif |
 | `goal` | string | Tujuan bahasa alami dari pengguna |
-| `ruleset_id` | UUID \| null | Pustaka aturan terpilih |
+| `ruleset_id` | UUID | null | Pustaka aturan terpilih |
+| `proposal_type` | string | `penelitian` | `pengabdian` | `pendidikan` | Jenis proposal; menentukan ruleset & alat aktif |
 | `draft_format` | `docx` \| `pdf` | Format draf |
 | `rules` | list[Rule] | Aturan yang dipakai |
 | `measurements` | object | Hasil `measure_format` |
@@ -2202,7 +2210,7 @@ readiness_score = clamp(0, 100, 100 - (20 × penggugur_open) - (5 × catatan_ope
 - Masa simpan 7 hari, hapus otomatis; aktivitas memperpanjang retensi.
 - Tidak ada isi proposal di log sistem atau pesan galat.
 - Berkas terisolasi per pemilik.
-- Setiap laporan dan tautan baca-saja memuat penafian: "Hasil ini alat bantu pemeriksaan awal, bukan keputusan resmi lembaga pemberi hibah."
+- Setiap laporan dan tautan baca-saja memuat penafian: "Hasil ini alat bantu pemeriksaan awal, bukan keputusan resmi lembaga pemberi proposal."
 - Istilah terlarang pada API dan UI: "plagiat", "palsu", "dijamin lolos". Gunakan "Perlu Ditinjau", "Ditarik penerbit", "Bermasalah".
 - Data demo sintetis; surel demo hanya ke kotak uji tim.
 - Penyedia model AI dipilih per lingkungan lewat `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`, dan `LLM_DATA_POLICY`. Nilai `synthetic_only` menutup endpoint unggah dokumen; data sintetis hanya dimuat lewat `make seed`. Nilai `no_training` untuk penyedia berbayar yang tidak memakai data untuk pelatihan.
@@ -2280,6 +2288,7 @@ GET  /revisions/{id}/diff              → changes
 | 1.0.17 | 16 Des 2026 | Eksekusi revisi 4.1: catatan implementasi `write_revision` (aksi format diterapkan, `normalize_citation_style` manual, idempotensi per run, `dry_run`, medan aditif `skipped_count`/`warnings_count`/`base_document_id`/`version_label`, penolakan PDF), rincian endpoint revisi/diff/berkas §5.10, serta pengikatan paket dan hash pada otorisasi Gerbang 2 §6.12 | APIP (draf agent, menunggu tinjauan APIP) |
 | 1.0.18 | 16 Des 2026 | Pengetatan Gerbang 2 3.6/4.3: backend mewajibkan dokumen pengesahan sebelum keputusan dan alasan non-kosong untuk penolakan; kode galat aditif `ENDORSEMENT_REQUIRED` dan `REJECTION_REASON_REQUIRED`; alasan tetap pada `approvals.note` dan audit hanya memuat panjang catatan | APIP/TEGUH (disetujui 17 Des 2026) |
 | 1.0.19 | 17 Des 2026 | Riwayat 3.7: endpoint audit/artifact/hapus proyek; lifecycle audit aman; metadata versi otoritatif pada linimasa run; lampiran audit PDF server-side; karakterisasi aktor sistem; purge retensi idempoten | APIP/TEGUH (draf agent, menunggu tinjauan) |
+| 1.0.20 | 17 Des 2026 | Proposal Type 3 Jenis: enum `proposal_type` (`penelitian`, `pengabdian`, `pendidikan`) di projects dan rulesets (bagian kunci cache), build_checklist, state agen; sitasi & verifikasi referensi hanya penelitian & pengabdian; Pendidikan opsional | APIP |
 
 | Peran | Nama | Status | Tanggal |
 |---|---|---|---|

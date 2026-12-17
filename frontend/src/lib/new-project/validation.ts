@@ -1,4 +1,8 @@
-import type { CitationStyle, RulesetSummary } from "@/lib/api/types";
+import type {
+  CitationStyle,
+  ProposalType,
+  RulesetSummary,
+} from "@/lib/api/types";
 import {
   ACCEPTED_UPLOAD_EXTENSIONS,
   MAX_GOAL_CHARS,
@@ -19,6 +23,7 @@ export interface UploadCandidate {
 export interface NewProjectFormValues {
   title: string;
   schemeCode: string;
+  proposalType: ProposalType;
   citationStyle: CitationStyle;
   guideFile: UploadCandidate | null;
   draftFile: UploadCandidate | null;
@@ -29,6 +34,7 @@ export interface NewProjectFormValues {
 export type NewProjectField =
   | "title"
   | "schemeCode"
+  | "proposalType"
   | "citationStyle"
   | "guideFile"
   | "draftFile"
@@ -81,12 +87,16 @@ export function validateNewProject(
   }
 
   if (!values.schemeCode) {
-    errors.schemeCode = "Pilih skema hibah.";
+    errors.schemeCode = "Pilih skema proposal.";
   } else if (!ruleset || ruleset.scheme_code !== values.schemeCode) {
-    errors.schemeCode = "Skema hibah belum tersedia di pustaka aturan.";
+    errors.schemeCode = "Skema proposal belum tersedia di pustaka aturan.";
   } else if (!ruleset.deadline_at) {
     errors.form =
       "Tenggat skema ini belum tersedia. Hubungi pengelola aturan sebelum memulai pemeriksaan.";
+  }
+
+  if (!values.proposalType) {
+    errors.proposalType = "Pilih jenis proposal.";
   }
 
   if (!values.draftFile) {
@@ -99,7 +109,7 @@ export function validateNewProject(
   }
 
   if (values.guideFile) {
-    const problem = fileError(values.guideFile, "Panduan hibah");
+    const problem = fileError(values.guideFile, "Panduan proposal");
     if (problem) {
       errors.guideFile = problem;
     }

@@ -29,6 +29,14 @@ class CitationStyle(StrEnum):
     AUTO = "auto"
 
 
+class ProposalType(StrEnum):
+    """Jenis proposal akademik yang dilayani Telisik."""
+
+    PENELITIAN = "penelitian"
+    PENGABDIAN = "pengabdian"
+    PENDIDIKAN = "pendidikan"
+
+
 class ProjectStatus(StrEnum):
     DRAFT = "draft"
     CHECKING = "checking"
@@ -214,6 +222,12 @@ class Project(Base):
     scheme_code: Mapped[str] = mapped_column(sa.String(50), nullable=False)
     scheme_name: Mapped[str] = mapped_column(sa.String(200), nullable=False)
     institution: Mapped[str] = mapped_column(sa.String(160), nullable=False)
+    proposal_type: Mapped[ProposalType] = mapped_column(
+        _enum(ProposalType, "proposal_type"),
+        nullable=False,
+        default=ProposalType.PENELITIAN,
+        server_default=ProposalType.PENELITIAN.value,
+    )
     deadline_at: Mapped[datetime] = mapped_column(sa.DateTime(timezone=True), nullable=False)
     citation_style: Mapped[CitationStyle] = mapped_column(
         _enum(CitationStyle, "citation_style"),
@@ -295,6 +309,12 @@ class Ruleset(Base):
     )
     scheme_code: Mapped[str] = mapped_column(sa.String(50), nullable=False)
     institution: Mapped[str] = mapped_column(sa.String(160), nullable=False)
+    proposal_type: Mapped[ProposalType] = mapped_column(
+        _enum(ProposalType, "proposal_type"),
+        nullable=False,
+        default=ProposalType.PENELITIAN,
+        server_default=ProposalType.PENELITIAN.value,
+    )
     year: Mapped[int] = mapped_column(sa.Integer, nullable=False)
     version: Mapped[int] = mapped_column(sa.Integer, nullable=False, default=1)
     name: Mapped[str] = mapped_column(sa.String(200), nullable=False)
@@ -325,16 +345,25 @@ class Ruleset(Base):
         sa.UniqueConstraint(
             "scheme_code",
             "institution",
+            "proposal_type",
             "year",
             "version",
             name="uq_rulesets_key_version",
         ),
-        sa.Index("ix_rulesets_key_status", "scheme_code", "institution", "year", "status"),
+        sa.Index(
+            "ix_rulesets_key_status",
+            "scheme_code",
+            "institution",
+            "proposal_type",
+            "year",
+            "status",
+        ),
         # Hanya satu versi aktif per kombinasi; versi lama harus diarsipkan.
         sa.Index(
             "uq_rulesets_active_key",
             "scheme_code",
             "institution",
+            "proposal_type",
             "year",
             unique=True,
             postgresql_where=sa.text("status = 'active'"),

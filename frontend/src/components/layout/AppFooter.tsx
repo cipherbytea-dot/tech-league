@@ -6,7 +6,7 @@ export function AppFooter() {
       <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-2 px-page-margin py-4 text-[11px] leading-[18px] tracking-[0.45px] text-on-surface-variant sm:flex-row sm:items-center sm:justify-between">
         <p>
           Proposal Anda tidak dipakai untuk melatih AI. Hasil ini hanya alat
-          bantu awal, bukan keputusan resmi pemberi hibah.
+          bantu awal, bukan keputusan resmi pemberi proposal.
         </p>
         <PrivacyDialog />
       </div>

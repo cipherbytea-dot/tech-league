@@ -28,9 +28,9 @@ const splineSansMono = Spline_Sans_Mono({
 
 export const metadata: Metadata = {
   description:
-    "Telisik memeriksa kepatuhan proposal hibah dan memverifikasi daftar pustaka ke sumber metadata terbuka.",
+    "Telisik memeriksa kepatuhan proposal proposal dan memverifikasi daftar pustaka ke sumber metadata terbuka.",
   title: {
-    default: "Telisik — Cek Proposal Hibah",
+    default: "Telisik — Cek Proposal",
     template: "%s · Telisik",
   },
 };

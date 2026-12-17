@@ -20,7 +20,7 @@ Sumber kebenaran untuk jadwal, fase, status, log keputusan, dan pemotongan lingk
 | Status referensi | 3: `verified` hijau, `review` kuning, `problem` merah |
 | Kelas temuan | 2: penggugur, catatan |
 | Retensi data | 7 hari, hapus otomatis |
-| Pelanggan utama | Peneliti pemula (dosen muda / mahasiswa pascasarjana), satu proposal hibah pemula |
+| Pelanggan utama | Peneliti pemula (dosen muda / mahasiswa pascasarjana), satu proposal pemula |
 | Layanan verifikasi | Crossref → OpenAlex → DOAJ (rantai fallback), Retraction Watch via Crossref |
 
 Detail alasan dan pemetaan kriteria penilaian: `PONDASI_PROYEK.md`.
