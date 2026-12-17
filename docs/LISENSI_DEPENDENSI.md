@@ -90,6 +90,7 @@ paket setelah pemasangan; tidak ada lisensi yang ditebak.
 | `mako` | 1.4.3 | MIT | Templat migrasi Alembic (transitif) |
 | `markupsafe` | 3.0.4 | BSD-3-Clause | Dependensi Mako (transitif) |
 | `click` | 8.5.1 | BSD-3-Clause | Antarmuka perintah Alembic/uvicorn (transitif) |
+| `reportlab` | 5.1.3 | BSD | Membuat lampiran audit PDF tanpa memuat isi proposal |
 
 Lisensi `aiosqlite` dibaca dari berkas `LICENSE` paket karena medan metadata
 tidak mencantumkannya. Kata sandi memakai `hashlib.scrypt` dari pustaka standar,
@@ -106,3 +107,7 @@ paksa pada `app/main.py` agar state graf tidak pernah dikirim ke layanan jejak.
 dan spasi DOCX berada di pengaturan bagian, bukan paragraf. `pdfplumber` dipilih
 untuk PDF karena berbasis `pdfminer.six` dan tidak menarik pustaka AGPL.
 `PyMuPDF` tetap dilarang karena AGPL.
+
+`reportlab` 5.1.3 memakai lisensi BSD. Versi dan lisensi dibaca dari metadata
+paket terpasang. Font Vera yang disertakan ReportLab dipakai untuk mendukung
+huruf Indonesia pada lampiran audit PDF.
