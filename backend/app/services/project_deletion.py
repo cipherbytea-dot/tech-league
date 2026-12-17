@@ -4,20 +4,24 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import json
 import logging
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import Artifact, Document, Project, Run
+from app.db.models import Artifact, Document, IdempotencyKey, Project, Run
 from app.services.package import STORAGE_ROOT as PACKAGE_STORAGE_ROOT
 from app.services.storage import default_storage_root, resolve_storage_path
 
 logger = logging.getLogger("telisik.retention")
+
+JOURNAL_DIR = Path(__file__).resolve().parents[2] / ".local" / "deletion-journal"
 
 
 @dataclass(frozen=True)
@@ -85,6 +89,10 @@ async def _project_paths(
     return sorted(paths, key=str)
 
 
+def _staged_target(path: Path, token: str) -> Path:
+    return path.with_name(f".{path.name}.pending-delete-{token}")
+
+
 def _stage_files(paths: list[Path], token: str) -> list[tuple[Path, Path]]:
     """Pindahkan sementara berkas agar rollback dapat memulihkannya."""
     staged: list[tuple[Path, Path]] = []
@@ -92,7 +100,7 @@ def _stage_files(paths: list[Path], token: str) -> list[tuple[Path, Path]]:
         for path in paths:
             if not path.is_file():
                 continue
-            target = path.with_name(f".{path.name}.pending-delete-{token}")
+            target = _staged_target(path, token)
             path.rename(target)
             staged.append((path, target))
     except OSError:
@@ -121,6 +129,76 @@ def _remove_staged_files(staged: list[tuple[Path, Path]]) -> int:
     return removed
 
 
+def _journal_path(token: str) -> Path:
+    return JOURNAL_DIR / f"{token}.json"
+
+
+def _write_journal(
+    token: str,
+    project_id: uuid.UUID,
+    run_ids: list[uuid.UUID],
+    paths: list[Path],
+) -> Path:
+    """Catat rencana hapus sebelum berkas dipindahkan agar dapat dipulihkan."""
+    JOURNAL_DIR.mkdir(parents=True, exist_ok=True)
+    target = _journal_path(token)
+    payload = {
+        "token": token,
+        "project_id": str(project_id),
+        "run_ids": [str(run_id) for run_id in run_ids],
+        "files": [
+            {"original": str(path), "staged": str(_staged_target(path, token))}
+            for path in paths
+            if path.is_file()
+        ],
+        "created_at": datetime.now(UTC).isoformat(),
+    }
+    temporary = target.with_suffix(".tmp")
+    temporary.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+    temporary.replace(target)
+    return target
+
+
+def _read_journal(path: Path) -> dict[str, Any] | None:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        logger.warning("Jurnal penghapusan tidak terbaca; dilewati.")
+        return None
+    if not isinstance(data, dict) or "project_id" not in data:
+        logger.warning("Jurnal penghapusan tidak valid; dilewati.")
+        return None
+    return data
+
+
+def _journal_entries(data: dict[str, Any]) -> list[tuple[Path, Path]]:
+    entries: list[tuple[Path, Path]] = []
+    for item in data.get("files", []):
+        if not isinstance(item, dict):
+            continue
+        original = item.get("original")
+        staged = item.get("staged")
+        if isinstance(original, str) and isinstance(staged, str):
+            entries.append((Path(original), Path(staged)))
+    return entries
+
+
+def _journal_run_ids(data: dict[str, Any]) -> list[uuid.UUID]:
+    run_ids: list[uuid.UUID] = []
+    for raw in data.get("run_ids", []):
+        if not isinstance(raw, str):
+            continue
+        try:
+            run_ids.append(uuid.UUID(raw))
+        except ValueError:
+            continue
+    return run_ids
+
+
+def _all_staged_gone(entries: list[tuple[Path, Path]]) -> bool:
+    return all(not target.exists() for _original, target in entries)
+
+
 async def _delete_checkpoints(checkpointer: object | None, run_ids: list[uuid.UUID]) -> None:
     """Hapus state jeda LangGraph yang mungkin memuat cuplikan proposal."""
     if checkpointer is None:
@@ -140,9 +218,9 @@ def sweep_pending_delete_files(
     *,
     minimum_age_seconds: int = 3600,
 ) -> int:
-    """Hapus sisa staging yang tertua dari proses penghapusan sebelumnya."""
+    """Pulihkan sisa staging lama yang tidak punya jurnal agar data tidak hilang."""
     now = datetime.now(UTC).timestamp()
-    removed = 0
+    restored = 0
     for root in _allowed_roots(storage_root):
         if not root.exists():
             continue
@@ -152,11 +230,62 @@ def sweep_pending_delete_files(
             try:
                 if now - path.stat().st_mtime < minimum_age_seconds:
                     continue
-                path.unlink()
+                name = path.name
+                if not name.startswith(".") or ".pending-delete-" not in name:
+                    continue
+                original_name = name[1:].split(".pending-delete-", 1)[0]
+                original = path.with_name(original_name)
+                if original.exists():
+                    continue
+                path.rename(original)
             except OSError:
                 continue
-            removed += 1
-    return removed
+            restored += 1
+    return restored
+
+
+async def recover_pending_deletions(
+    session: AsyncSession,
+    *,
+    checkpointer: object | None = None,
+) -> int:
+    """Selesaikan atau batalkan penghapusan yang terputus karena crash."""
+    if not JOURNAL_DIR.exists():
+        return 0
+    recovered = 0
+    for journal in sorted(JOURNAL_DIR.glob("*.json")):
+        data = _read_journal(journal)
+        if data is None:
+            continue
+        try:
+            project_id = uuid.UUID(str(data["project_id"]))
+        except ValueError:
+            logger.warning("ID proyek pada jurnal penghapusan tidak valid; dilewati.")
+            continue
+        entries = _journal_entries(data)
+        run_ids = _journal_run_ids(data)
+        exists = await session.get(Project, project_id) is not None
+        try:
+            if exists:
+                _restore_files(entries)
+                journal.unlink(missing_ok=True)
+            else:
+                _remove_staged_files(entries)
+                await _delete_checkpoints(checkpointer, run_ids)
+                if _all_staged_gone(entries):
+                    journal.unlink(missing_ok=True)
+        except OSError:
+            logger.warning("Pemulihan jurnal penghapusan gagal; dicoba lagi nanti.")
+            continue
+        recovered += 1
+    return recovered
+
+
+def _idempotency_scopes(project_id: uuid.UUID, run_ids: list[uuid.UUID]) -> set[str]:
+    scopes = {f"doc:{project_id.hex}"}
+    for run_id in run_ids:
+        scopes.update({f"gate1:{run_id}", f"gate2:{run_id}", f"send:{run_id}"})
+    return scopes
 
 
 async def delete_project_data(
@@ -165,31 +294,54 @@ async def delete_project_data(
     *,
     storage_root: str | Path | None = None,
     checkpointer: object | None = None,
-) -> DeletionResult:
+    require_expired_before: datetime | None = None,
+) -> DeletionResult | None:
     """Hapus proyek dan seluruh berkasnya dalam satu operasi terpulihkan."""
     locked = await session.scalar(
-        sa.select(Project).where(Project.id == project.id).with_for_update()
+        sa.select(Project)
+        .where(Project.id == project.id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
     )
     if locked is None:
         raise ValueError("Proyek tidak ditemukan.")
     project = locked
+    if require_expired_before is not None:
+        expires_at = project.retention_expires_at
+        if expires_at is None or _as_utc(expires_at) >= require_expired_before:
+            return None
     run_ids = list(await session.scalars(sa.select(Run.id).where(Run.project_id == project.id)))
     paths = await _project_paths(session, project.id, storage_root)
     token = uuid.uuid4().hex
-    staged = _stage_files(paths, token)
+    _write_journal(token, project.id, run_ids, paths)
     try:
-        await _delete_checkpoints(checkpointer, run_ids)
+        staged = _stage_files(paths, token)
+    except BaseException:
+        _journal_path(token).unlink(missing_ok=True)
+        raise
+    try:
         await session.delete(project)
+        scopes = _idempotency_scopes(project.id, run_ids)
+        await session.execute(sa.delete(IdempotencyKey).where(IdempotencyKey.scope.in_(scopes)))
         await session.commit()
     except asyncio.CancelledError:
         await session.rollback()
         _restore_files(staged)
+        _journal_path(token).unlink(missing_ok=True)
         raise
     except Exception:
         await session.rollback()
         _restore_files(staged)
+        _journal_path(token).unlink(missing_ok=True)
         raise
     files_deleted = _remove_staged_files(staged)
+    try:
+        await _delete_checkpoints(checkpointer, run_ids)
+    except Exception:
+        logger.warning("Penghapusan checkpoint tertunda; akan dicoba lagi nanti.")
+        return DeletionResult(project.id, files_deleted, project_hash(project.id))
+    if _all_staged_gone(staged):
+        _journal_path(token).unlink(missing_ok=True)
     return DeletionResult(project.id, files_deleted, project_hash(project.id))
 
 
@@ -215,16 +367,18 @@ async def purge_expired_projects(
     projects_deleted = 0
     files_deleted = 0
     for project in projects:
-        await session.refresh(project)
-        expires_at = project.retention_expires_at
-        if expires_at is None or _as_utc(expires_at) >= moment:
+        try:
+            result = await delete_project_data(
+                session,
+                project,
+                storage_root=storage_root,
+                checkpointer=checkpointer,
+                require_expired_before=moment,
+            )
+        except ValueError:
             continue
-        result = await delete_project_data(
-            session,
-            project,
-            storage_root=storage_root,
-            checkpointer=checkpointer,
-        )
+        if result is None:
+            continue
         logger.info(
             "Proyek kedaluwarsa dihapus: hash=%s files=%s",
             result.project_hash,

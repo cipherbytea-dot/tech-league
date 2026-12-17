@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 import uuid
 from datetime import UTC, datetime
 from typing import Any
@@ -12,38 +11,73 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import AuditLog, User
 
-SAFE_TOKEN = re.compile(r"^[a-zA-Z0-9_.:-]{1,128}$")
+UUID_TEXT = set("0123456789abcdefABCDEF-")
+SHA256_RE_LENGTH = 64
+HEX_CHARS = frozenset("0123456789abcdef")
 
-METADATA_KEYS: dict[str, frozenset[str]] = {
-    "project.created": frozenset(),
-    "project.updated": frozenset({"changed_fields_count"}),
-    "consent.granted": frozenset({"retention_days"}),
-    "document.uploaded": frozenset({"document_id", "kind", "size_bytes"}),
-    "run.started": frozenset({"run_id", "base_document_id"}),
-    "run.completed": frozenset({"run_id", "revision_id", "artifact_id", "finding_count"}),
-    "run.failed": frozenset({"run_id", "error_code"}),
-    "run.cancelled": frozenset({"run_id", "reason_code"}),
-    "gate1.decided": frozenset({"accepted", "edited", "rejected"}),
-    "gate1_skipped_no_findings": frozenset({"run_id"}),
-    "gate2.authorized": frozenset({"decision", "note_length"}),
-    "gate2.rejected": frozenset({"decision", "note_length"}),
-    "revision.written": frozenset(
-        {
-            "revision_id",
-            "output_document_id",
-            "changed",
-            "skipped",
-            "warnings",
-            "original_untouched",
-        }
-    ),
-    "package.sent": frozenset({"artifact_id", "package_sha256"}),
-    "reference.reverified": frozenset({"scheduled"}),
-    "monitoring.alert_created": frozenset({"kind"}),
-    "monitoring.alert_acknowledged": frozenset({"kind"}),
-    "share.created": frozenset({"share_id"}),
-    "share.revoked": frozenset({"share_id"}),
-    "artifact.report_generated": frozenset({"artifact_id"}),
+DOCUMENT_KINDS = frozenset({"guide", "draft", "endorsement"})
+MONITORING_KINDS = frozenset({"retraction", "metadata_changed", "source_unavailable"})
+GATE2_DECISIONS = frozenset({"authorize", "reject"})
+ERROR_CODES = frozenset(
+    {
+        "ALREADY_SENT",
+        "APPROVAL_REQUIRED",
+        "DEPENDENCY_UNAVAILABLE",
+        "DOCUMENT_NOT_FOUND",
+        "GATE_RESUME_FAILED",
+        "INTERNAL",
+        "INVALID_INPUT",
+        "PARSE_FAILED",
+        "POLICY_VIOLATION",
+        "PROJECT_NOT_FOUND",
+        "REVISION_NOT_FOUND",
+        "RULESET_MISSING",
+        "RULESET_NOT_FOUND",
+        "RUN_NOT_ACTIVE",
+        "RUN_NOT_FOUND",
+        "TIMEOUT",
+        "UNSUPPORTED_FORMAT",
+    }
+)
+REASON_CODES = frozenset({"owner_request"})
+
+METADATA_KEYS: dict[str, dict[str, str]] = {
+    "project.created": {},
+    "project.updated": {"changed_fields_count": "int"},
+    "consent.granted": {"retention_days": "int"},
+    "document.uploaded": {
+        "document_id": "uuid",
+        "kind": "document_kind",
+        "size_bytes": "int",
+    },
+    "run.started": {"run_id": "uuid", "base_document_id": "uuid"},
+    "run.completed": {
+        "run_id": "uuid",
+        "revision_id": "uuid",
+        "artifact_id": "uuid",
+        "finding_count": "int",
+    },
+    "run.failed": {"run_id": "uuid", "error_code": "error_code"},
+    "run.cancelled": {"run_id": "uuid", "reason_code": "reason_code"},
+    "gate1.decided": {"accepted": "int", "edited": "int", "rejected": "int"},
+    "gate1_skipped_no_findings": {"run_id": "uuid"},
+    "gate2.authorized": {"decision": "gate2_decision", "note_length": "int"},
+    "gate2.rejected": {"decision": "gate2_decision", "note_length": "int"},
+    "revision.written": {
+        "revision_id": "uuid",
+        "output_document_id": "uuid",
+        "changed": "int",
+        "skipped": "int",
+        "warnings": "int",
+        "original_untouched": "bool",
+    },
+    "package.sent": {"artifact_id": "uuid", "package_sha256": "sha256"},
+    "reference.reverified": {"scheduled": "bool"},
+    "monitoring.alert_created": {"kind": "monitoring_kind"},
+    "monitoring.alert_acknowledged": {"kind": "monitoring_kind"},
+    "share.created": {"share_id": "uuid"},
+    "share.revoked": {"share_id": "uuid"},
+    "artifact.report_generated": {"artifact_id": "uuid"},
 }
 
 ALLOWED_ACTIONS = frozenset(METADATA_KEYS)
@@ -64,26 +98,59 @@ ALLOWED_TARGET_TYPES = frozenset(
 )
 
 
-def _safe_value(value: Any) -> Any | None:
-    if isinstance(value, bool):
+def _is_uuid_text(value: str) -> bool:
+    if not set(value) <= UUID_TEXT:
+        return False
+    try:
+        uuid.UUID(value)
+    except ValueError:
+        return False
+    return True
+
+
+def _is_sha256(value: str) -> bool:
+    return len(value) == SHA256_RE_LENGTH and all(ch in HEX_CHARS for ch in value)
+
+
+def _safe_value(kind: str, value: Any) -> Any | None:
+    """Validasi nilai metadata sesuai tipe yang diizinkan untuk medannya."""
+    if kind == "int":
+        if isinstance(value, bool) or not isinstance(value, int):
+            return None
         return value
-    if isinstance(value, int):
+    if kind == "bool":
+        if not isinstance(value, bool):
+            return None
         return value
-    if isinstance(value, str) and SAFE_TOKEN.fullmatch(value):
-        return value
+    if not isinstance(value, str):
+        return None
+    if kind == "uuid":
+        return value if _is_uuid_text(value) else None
+    if kind == "sha256":
+        return value if _is_sha256(value) else None
+    if kind == "document_kind":
+        return value if value in DOCUMENT_KINDS else None
+    if kind == "monitoring_kind":
+        return value if value in MONITORING_KINDS else None
+    if kind == "gate2_decision":
+        return value if value in GATE2_DECISIONS else None
+    if kind == "error_code":
+        return value if value in ERROR_CODES else None
+    if kind == "reason_code":
+        return value if value in REASON_CODES else None
     return None
 
 
 def sanitize_audit_metadata(action: str, metadata: dict[str, Any] | None) -> dict[str, Any]:
-    """Saring metadata terhadap daftar medan aman untuk aksi tersebut."""
-    allowed = METADATA_KEYS.get(action, frozenset())
-    if not allowed or not metadata:
+    """Saring metadata terhadap daftar medan aman dan tipe untuk aksi tersebut."""
+    schema = METADATA_KEYS.get(action)
+    if not schema or not metadata:
         return {}
     clean: dict[str, Any] = {}
-    for key in allowed:
+    for key, kind in schema.items():
         if key not in metadata:
             continue
-        value = _safe_value(metadata[key])
+        value = _safe_value(kind, metadata[key])
         if value is not None:
             clean[key] = value
     return clean

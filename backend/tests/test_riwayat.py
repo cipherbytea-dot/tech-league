@@ -18,12 +18,16 @@ from conftest import FIXTURES, auth_headers
 from httpx import AsyncClient
 
 from app.db.models import (
+    Approval,
+    ApprovalDecision,
+    ApprovalTarget,
     Artifact,
     ArtifactKind,
     AuditLog,
     Document,
     DocumentKind,
     ExtractionStrategy,
+    IdempotencyKey,
     Project,
     ProjectStatus,
     Revision,
@@ -34,8 +38,16 @@ from app.db.models import (
     RunStatus,
     User,
 )
-from app.services.audit import record_audit
-from app.services.project_deletion import _stage_files, purge_expired_projects
+from app.services import project_deletion
+from app.services.audit import record_audit, sanitize_audit_metadata
+from app.services.project_deletion import (
+    _stage_files,
+    _staged_target,
+    _write_journal,
+    delete_project_data,
+    purge_expired_projects,
+    recover_pending_deletions,
+)
 from app.services.report_pdf import render_audit_report, save_report_artifact
 
 BASE_TIME = datetime(2026, 12, 10, 8, 0, tzinfo=UTC)
@@ -223,6 +235,44 @@ async def test_audit_metadata_membuang_isi_proposal_dan_catatan_bebas(
     assert metadata == {"accepted": 4, "edited": 1, "rejected": 0}
     assert "isi proposal rahasia" not in str(metadata)
     assert "catatan bebas" not in str(metadata)
+
+
+def test_sanitize_audit_metadata_menolak_tipe_dan_enum_asing() -> None:
+    """Nilai string pada medan angka, UUID, hash, atau enum tidak lolos."""
+    assert (
+        sanitize_audit_metadata(
+            "gate2.authorized",
+            {
+                "decision": "RAHASIA_PROPOSAL",
+                "note_length": "18",
+                "note": "catatan bebas",
+            },
+        )
+        == {}
+    )
+    assert (
+        sanitize_audit_metadata(
+            "run.completed",
+            {
+                "run_id": "RAHASIA_PROPOSAL",
+                "revision_id": "bukan-uuid",
+                "artifact_id": "x" * 32,
+                "finding_count": "3",
+            },
+        )
+        == {}
+    )
+    assert (
+        sanitize_audit_metadata(
+            "package.sent",
+            {"artifact_id": "bukan-uuid", "package_sha256": "z" * 64},
+        )
+        == {}
+    )
+    assert sanitize_audit_metadata(
+        "gate2.authorized",
+        {"decision": "reject", "note_length": 18},
+    ) == {"decision": "reject", "note_length": 18}
 
 
 @pytest.mark.asyncio
@@ -514,6 +564,21 @@ async def test_pdf_audit_memuat_ringkasan_tanpa_isi_proposal(
             created_at=BASE_TIME,
         )
         session.add(revision)
+        session.add(
+            Approval(
+                project_id=project.id,
+                run_id=run.id,
+                gate=2,
+                actor_id=owner.id,
+                actor_role=owner.role,
+                target_type=ApprovalTarget.PACKAGE,
+                target_id=None,
+                decision=ApprovalDecision.AUTHORIZE,
+                note="CATATAN RAHASIA YANG TIDAK BOLEH MASUK PDF",
+                edited_payload=None,
+                created_at=BASE_TIME,
+            )
+        )
         await session.flush()
 
         data = await render_audit_report(session, project, run, revision)
@@ -521,12 +586,16 @@ async def test_pdf_audit_memuat_ringkasan_tanpa_isi_proposal(
 
     with pdfplumber.open(io.BytesIO(data)) as pdf:
         text = "\n".join(page.extract_text() or "" for page in pdf.pages)
+        width = pdf.pages[0].width
+        height = pdf.pages[0].height
 
     assert data.startswith(b"%PDF")
+    assert width > height
     assert project.title in text
     assert "3,00 cm" in text
     assert "Penafian" in text
     assert "ISI PROPOSAL RAHASIA" not in text
+    assert "CATATAN RAHASIA" not in text
 
 
 @pytest.mark.asyncio
@@ -568,11 +637,48 @@ async def test_pemilik_dapat_menghapus_proyek_dan_berkas(app: Any, client: Async
     """Hapus proyek menghapus baris dan berkas unggahan milik proyek."""
     owner = app.state.dataset.owner
     project = app.state.dataset.project
+    run_id = app.state.dataset.run.id
     draft_file = Path(app.state.settings.storage_root) / app.state.dataset.draft_doc.storage_key
     draft_file.parent.mkdir(parents=True, exist_ok=True)
     draft_file.write_bytes(b"docx")
+    artifact_id = uuid.uuid4()
+    artifact_key = f"projects/{project.id}/artifacts/{artifact_id}.pdf"
+    artifact_file = Path(app.state.settings.storage_root) / artifact_key
+    artifact_file.parent.mkdir(parents=True, exist_ok=True)
+    artifact_file.write_bytes(b"%PDF-1.4\n%%EOF\n")
     checkpointer = RecordingCheckpointer()
     app.state.agent_graph.checkpointer = checkpointer
+
+    async with app.state.session_factory() as session:
+        session.add(
+            Artifact(
+                id=artifact_id,
+                project_id=project.id,
+                run_id=run_id,
+                kind=ArtifactKind.REPORT_PDF,
+                storage_key=artifact_key,
+                sha256=uuid.uuid4().hex * 2,
+                size_bytes=artifact_file.stat().st_size,
+                created_at=BASE_TIME,
+            )
+        )
+        for scope in (
+            f"doc:{project.id.hex}",
+            f"gate1:{run_id}",
+            f"gate2:{run_id}",
+            f"send:{run_id}",
+        ):
+            session.add(
+                IdempotencyKey(
+                    key=f"kunci-{scope}",
+                    scope=scope,
+                    request_hash=uuid.uuid4().hex * 2,
+                    response_status=202,
+                    response_body={"run_id": str(run_id)},
+                    created_at=BASE_TIME,
+                )
+            )
+        await session.commit()
 
     response = await client.delete(
         f"/api/v1/projects/{project.id}",
@@ -581,12 +687,41 @@ async def test_pemilik_dapat_menghapus_proyek_dan_berkas(app: Any, client: Async
 
     assert response.status_code == 204
     assert not draft_file.exists()
+    assert not artifact_file.exists()
     assert set(checkpointer.deleted) == {
         str(app.state.dataset.run.id),
         str(app.state.dataset.terminal_run.id),
     }
     async with app.state.session_factory() as session:
         assert await session.get(Project, project.id) is None
+        for model in (Run, Document, Artifact, AuditLog):
+            count = int(
+                await session.scalar(
+                    sa.select(sa.func.count())
+                    .select_from(model)
+                    .where(model.project_id == project.id)
+                )
+                or 0
+            )
+            assert count == 0, model.__name__
+        remaining_keys = int(
+            await session.scalar(
+                sa.select(sa.func.count())
+                .select_from(IdempotencyKey)
+                .where(
+                    IdempotencyKey.scope.in_(
+                        {
+                            f"doc:{project.id.hex}",
+                            f"gate1:{run_id}",
+                            f"gate2:{run_id}",
+                            f"send:{run_id}",
+                        }
+                    )
+                )
+            )
+            or 0
+        )
+        assert remaining_keys == 0
 
 
 @pytest.mark.asyncio
@@ -661,3 +796,124 @@ async def test_purge_retensi_idempoten(app: Any) -> None:
     assert first.files_deleted >= 1
     assert second.projects_deleted == 0
     assert not path.exists()
+
+
+@pytest.mark.asyncio
+async def test_jurnal_hapus_memulihkan_berkas_proyek_yang_masih_ada(
+    app: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Crash sebelum commit tidak boleh menghilangkan berkas proyek hidup."""
+    monkeypatch.setattr(project_deletion, "JOURNAL_DIR", tmp_path / "jurnal")
+    owner = app.state.dataset.owner
+    async with app.state.session_factory() as session:
+        project = _project(owner, key="jurnal-hidup")
+        session.add(project)
+        await session.flush()
+        document = _document(project, owner, label="v1", filename="proposal_v1.docx")
+        session.add(document)
+        await session.flush()
+        path = tmp_path / document.storage_key
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"docx")
+        token = uuid.uuid4().hex
+        _write_journal(token, project.id, [], [path])
+        staged = _staged_target(path, token)
+        path.rename(staged)
+        await session.commit()
+
+        recovered = await recover_pending_deletions(session)
+        await session.commit()
+
+    assert recovered == 1
+    assert path.exists()
+    assert path.read_bytes() == b"docx"
+    assert not staged.exists()
+    assert not any((tmp_path / "jurnal").glob("*.json"))
+
+
+@pytest.mark.asyncio
+async def test_jurnal_hapus_menyelesaikan_berkas_proyek_terhapus(
+    app: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Crash setelah commit menyelesaikan hapus berkas staging dan checkpoint."""
+    monkeypatch.setattr(project_deletion, "JOURNAL_DIR", tmp_path / "jurnal")
+    owner = app.state.dataset.owner
+    checkpointer = RecordingCheckpointer()
+    async with app.state.session_factory() as session:
+        project = _project(owner, key="jurnal-hapus")
+        session.add(project)
+        await session.flush()
+        document = _document(project, owner, label="v1", filename="proposal_v1.docx")
+        session.add(document)
+        await session.flush()
+        path = tmp_path / document.storage_key
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"docx")
+        token = uuid.uuid4().hex
+        _write_journal(token, project.id, [], [path])
+        staged = _staged_target(path, token)
+        path.rename(staged)
+        await session.delete(project)
+        await session.commit()
+
+        recovered = await recover_pending_deletions(session, checkpointer=checkpointer)
+        await session.commit()
+
+    assert recovered == 1
+    assert not staged.exists()
+    assert not any((tmp_path / "jurnal").glob("*.json"))
+
+
+@pytest.mark.asyncio
+async def test_hapus_proyek_menolak_masa_simpan_yang_baru_diperpanjang(app: Any) -> None:
+    """Pemeriksaan kedaluwarsa diulang setelah baris proyek dikunci."""
+    owner = app.state.dataset.owner
+    now = datetime.now(UTC)
+    async with app.state.session_factory() as session:
+        project = _project(owner, key="diperpanjang")
+        project.retention_expires_at = now + timedelta(days=1)
+        session.add(project)
+        await session.commit()
+
+        result = await delete_project_data(
+            session,
+            project,
+            storage_root=app.state.settings.storage_root,
+            require_expired_before=now,
+        )
+        await session.commit()
+
+        assert result is None
+        assert await session.get(Project, project.id) is not None
+
+
+@pytest.mark.asyncio
+async def test_pdf_deterministik_dapat_ditulis_ulang_setelah_berkas_yatim(
+    app: Any,
+) -> None:
+    """Berkas PDF lama tanpa baris artifact tidak membuat retry gagal."""
+    owner = app.state.dataset.owner
+    async with app.state.session_factory() as session:
+        project = _project(owner, key="pdf-yatim")
+        session.add(project)
+        await session.flush()
+        run = _run(project, owner, base_document_id=app.state.dataset.draft_doc.id)
+        session.add(run)
+        await session.flush()
+        artifact_id = uuid.uuid5(uuid.NAMESPACE_URL, f"telisik:report:{run.id}")
+        storage_key = f"projects/{project.id}/artifacts/{artifact_id}.pdf"
+        path = Path(app.state.settings.storage_root) / storage_key
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"%PDF-lama")
+
+        artifact = await save_report_artifact(
+            session,
+            project,
+            run,
+            b"%PDF-1.4\n%%EOF\n",
+            storage_root=app.state.settings.storage_root,
+        )
+        await session.commit()
+
+    assert artifact.id == artifact_id
+    assert path.read_bytes() == b"%PDF-1.4\n%%EOF\n"
