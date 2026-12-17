@@ -290,3 +290,31 @@ export function IconLock(props: IconProps) {
     </IconBase>
   );
 }
+
+export function IconTrash(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />
+      <path d="M10 11v6M14 11v6" />
+    </IconBase>
+  );
+}
+
+export function IconPrint(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <path d="M7 8V4h10v4" />
+      <rect height="8" rx="1" width="14" x="5" y="10" />
+      <path d="M7 15h10v5H7z" />
+    </IconBase>
+  );
+}
+
+export function IconCompare(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <path d="M4 7h13l-3-3M20 17H7l3 3" />
+      <path d="M17 7l-3 3M7 17l3-3" />
+    </IconBase>
+  );
+}
