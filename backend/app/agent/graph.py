@@ -325,6 +325,9 @@ def build_agent_graph(
             already_authorized = await _gate2_authorized(run_id)
             if run is not None and run.status == RunStatus.RUNNING and not already_authorized:
                 run.status = RunStatus.AWAITING_GATE2
+                project = await session.get(Project, run.project_id)
+                if project is not None:
+                    project.status = ProjectStatus.AWAITING_REVIEW
                 await record_event(
                     session,
                     run,

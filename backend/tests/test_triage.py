@@ -132,6 +132,11 @@ async def test_persist_triage_scores(app):
     assert penggugur == 2
     assert catatan == 1
     assert score == 100 - (20 * 2) - (5 * 1)  # 55
+    from app.db.models import Project, ProjectStatus
+
+    async with session_factory() as session:
+        project = await session.get(Project, dataset.project.id)
+    assert project.status == ProjectStatus.NEEDS_REVISION
 
     # Verifikasi di DB via API endpoint
     from conftest import auth_headers

@@ -27,6 +27,7 @@ from app.db.models import (
     Finding,
     FindingStatus,
     Project,
+    ProjectStatus,
     Revision,
     RevisionStatus,
     Run,
@@ -383,6 +384,9 @@ async def test_peninjau_boleh_reject(app: Any, client: AsyncClient) -> None:
         )
         revision = await session.scalar(sa.select(Revision).where(Revision.run_id == ids["run_id"]))
     assert run.status == RunStatus.REJECTED
+    async with app.state.session_factory() as session:
+        project = await session.get(Project, app.state.dataset.project.id)
+    assert project.status == ProjectStatus.NEEDS_REVISION
     assert gate2.decision == ApprovalDecision.REJECT
     assert gate2.note == "Belum siap"
     assert revision.status == RevisionStatus.REJECTED

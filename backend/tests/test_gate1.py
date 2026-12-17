@@ -26,6 +26,8 @@ from app.db.models import (
     AuditLog,
     Finding,
     FindingStatus,
+    Project,
+    ProjectStatus,
     Run,
     RunEvent,
     RunStatus,
@@ -300,6 +302,9 @@ async def test_accept_dan_reject_tersimpan_lalu_agen_lanjut(app: Any, client: As
     assert margin.status == FindingStatus.ACCEPTED
     assert manual.status == FindingStatus.REJECTED
     assert run.status == RunStatus.AWAITING_GATE2
+    async with app.state.session_factory() as session:
+        project = await session.get(Project, app.state.dataset.project.id)
+    assert project.status == ProjectStatus.AWAITING_REVIEW
     assert run.plan[1] == {
         "step": 2,
         "action": "gate1_review",
@@ -409,6 +414,9 @@ async def test_semua_reject_langsung_ke_gerbang_dua(app: Any, client: AsyncClien
         )
     assert run.status == RunStatus.AWAITING_GATE2
     assert gate_events >= 1
+    async with app.state.session_factory() as session:
+        project = await session.get(Project, app.state.dataset.project.id)
+    assert project.status == ProjectStatus.AWAITING_REVIEW
 
 
 @pytest.mark.asyncio
@@ -500,6 +508,9 @@ async def test_tanpa_temuan_gerbang_dilewati_dengan_audit(app: Any, client: Asyn
     assert run.status == RunStatus.AWAITING_GATE2
     assert [item.action for item in audit] == ["gate1_skipped_no_findings"]
     assert await count_rows(app, Approval) == 0
+    async with app.state.session_factory() as session:
+        project = await session.get(Project, app.state.dataset.project.id)
+    assert project.status == ProjectStatus.AWAITING_REVIEW
 
 
 class _BrokenGraph:

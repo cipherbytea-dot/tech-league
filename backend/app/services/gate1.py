@@ -27,6 +27,7 @@ from app.db.models import (
     Finding,
     FindingStatus,
     Project,
+    ProjectStatus,
     Run,
     RunStatus,
     Severity,
@@ -361,6 +362,7 @@ async def decide_gate1(
         extend_retention(project, datetime.now(UTC), retention_days)
         _skip_without_findings(session, run, project, actor)
         run.status = RunStatus.AWAITING_GATE2
+        project.status = ProjectStatus.AWAITING_REVIEW
         events = await _record_status(
             session, run, RunStatus.AWAITING_GATE2, "Tidak ada temuan; gerbang dilanjutkan."
         )
@@ -473,6 +475,7 @@ async def decide_gate1(
         )
     else:
         run.status = RunStatus.AWAITING_GATE2
+        project.status = ProjectStatus.AWAITING_REVIEW
         events = await _record_status(
             session,
             run,
