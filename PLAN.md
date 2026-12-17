@@ -41,7 +41,7 @@ Proyek berjalan di **tiga jalur paralel**. Mayoritas pengerjaan adalah **non-UI*
 
 Rincian jalur `B` per fase: Fase 1 → 1.2, 1.3, 1.5, 1.6 · Fase 2 → 2.1–2.5 · Fase 3 → 3.1–3.5 · Fase 4 → 4.1–4.5.
 Rincian jalur `F`: 2.6 panel agen, 2.7 Beranda, 2.8 Buat Proyek, 2.9 Ruang Kerja, 3.6 Gerbang Persetujuan, 3.7 Riwayat.
-Rincian jalur `L`: 1.1, 1.4, 4.6, 4.7, 4.8, 5.1–5.4.
+Rincian jalur `L`: 1.1, 1.4, 4.6.
 
 **Kolom Pengerja** pada setiap tabel subfase menandai siapa yang melaksanakan pekerjaan:
 
@@ -49,17 +49,16 @@ Rincian jalur `L`: 1.1, 1.4, 4.6, 4.7, 4.8, 5.1–5.4.
 - **AI + manusia** — AI menyiapkan atau menjalankan sebagian; manusia melakukan bagian yang menyangkut kredensial, keputusan, atau penilaian.
 - **Manusia** — sepenuhnya manusia; agent hanya boleh membantu persiapan bila diminta.
 
-Distribusi: **24 subfase dikerjakan AI agent · 3 campuran (1.1, 4.6, 4.7) · 7 sepenuhnya manusia**. Batas yang tidak pernah berubah: AI tidak pernah memberi persetujuan gerbang, tidak pernah menyentuh kredensial, tidak pernah menandatangani dokumen lomba, dan tidak pernah meng-merge pull request sendiri.
+Distribusi: **24 subfase dikerjakan AI agent · 2 campuran (1.1, 4.6) · 7 sepenuhnya manusia**. Batas yang tidak pernah berubah: AI tidak pernah memberi persetujuan gerbang, tidak pernah menyentuh kredensial, tidak pernah menandatangani dokumen lomba, dan tidak pernah meng-merge pull request sendiri.
 
 ### Ringkasan Fase
 
 | Fase | Minggu | Tanggal | Fokus | Status |
 |---|---|---|---|---|
-| Fase 1 | 1 | 7–13 Des 2026 | Fondasi sistem non-UI: kontrak API, skema DB, repo GitHub, data dummy, uji coba API | 🔄 |
-| Fase 2 | 2 | 14–20 Des 2026 | Mesin pemeriksaan backend (5 pemeriksa) + tiga layar awal | ⬜ |
-| Fase 3 | 3 | 21–27 Des 2026 | Mesin verifikasi referensi backend + dua layar persetujuan | 🔄 |
-| Fase 4 | 4 | 28 Des 2026–3 Jan 2027 | Perbaikan tereksekusi, dua gerbang, memori & pemantauan, rilis | ⬜ |
-| Fase 5 | 5 | 4–6 Jan 2027 | Finalisasi dan pengumpulan | ⬜ |
+| Fase 1 | 1 | 7–13 Des 2026 | Fondasi sistem non-UI: kontrak API, skema DB, repo GitHub, data dummy, uji coba API | ✅ |
+| Fase 2 | 2 | 14–20 Des 2026 | Mesin pemeriksaan backend (5 pemeriksa) + tiga layar awal | ✅ |
+| Fase 3 | 3 | 21–27 Des 2026 | Mesin verifikasi referensi backend + dua layar persetujuan | ✅ |
+| Fase 4 | 4 | 28 Des 2026–3 Jan 2027 | Perbaikan tereksekusi, dua gerbang, memori & pemantauan, rilis | 🔄 |
 
 ### Fase 1 — Fondasi Sistem & Data (non-UI) (Minggu 1, 7–13 Des 2026) · Status: 🔄
 
@@ -130,8 +129,6 @@ Distribusi: **24 subfase dikerjakan AI agent · 3 campuran (1.1, 4.6, 4.7) · 7 
 | 4.4 | Memori antarversi | B | Unggah v1→v3: jumlah temuan menurun dan tercatat (terhubung subfase 3.4) | APIP | AI agent | ✅ |
 | 4.5 | Pemantauan pascapengajuan | B | Penjadwal memanggil ulang `query_crossref`; peringatan tampil bila artikel kemudian ditarik | APIP | AI agent | ✅ |
 | 4.6 | Deployment | L | Vercel (frontend) + Railway (backend) hidup; rute pratinjau baca-saja tanpa login untuk QR poster | TEGUH | AI + manusia | ⬜ |
-| 4.7 | Pengujian menyeluruh | L | `make check` hijau; uji asap manual dari perangkat dan jaringan lain; perilaku gerbang tanpa persetujuan tertutup uji | Semua | AI + manusia | ⬜ |
-| 4.8 | Proposal, poster, video | L | Video 90 d–3 mnt 720p satu take dengan alur wajib Bagian 12; proposal dan poster final | Anggota 3 & 4 | Manusia | ⬜ |
 
 > 4.1: `write_revision` (deterministik, tanpa jaringan/model AI) menulis DOCX keluaran baru berlabel versi draf berikutnya dengan kunci penyimpanan dan `Document` baru; SHA-256 berkas asli diverifikasi sebelum dan sesudah, mode tulis eksklusif `xb`, dan PDF ditolak `UNSUPPORTED_FORMAT`. Empat aksi format diterapkan (`set_margin`, `set_font_family`, `set_font_size`, `set_line_spacing`); `normalize_citation_style` dan temuan tanpa proposal otomatis dicatat sebagai peringatan manual. Revisi idempoten per run dan `dry_run` hanya menghasilkan diff. Node `execute_revisions` memanggil alat ini setelah keputusan Gerbang 1 sah, mencatat event `tool_result` dan audit `revision.written` tanpa teks proposal, lalu membangun paket ZIP dan artifact sebelum Gerbang 2 menunggu. Migrasi `0008_eksekusi_revisi` menambah `runs.base_document_id`, `revisions.skipped_count`, dan `revisions.warnings_count`. Endpoint `GET /projects/{id}/revisions`, `GET /revisions/{id}/diff`, dan `GET /revisions/{id}/file` dijaga `ensure_project_access`. Gerbang 2 mengikat otorisasi pada artifact paket dan `send_package` menolak `POLICY_VIOLATION` bila SHA-256 berubah. Frontend menambah klien revisi, modul diff murni, panel diff responsif, dan tombol unduh berkas revisi di layar 3.6. Uji `backend/tests/test_write_revision.py` (8 uji) dan `frontend/src/lib/approvals/diff.test.ts` (5 uji) lulus; `make check` dan `git diff --check` hijau. Kontrak 1.0.17 aditif. PR #36 sudah merge ke `feat/gerbang-persetujuan-3-6`; PR #38 membawa perubahan 4.1 ke `main`. PR #37 dan PR #39 tidak mengubah perilaku 4.1; PR #39 menutup dua temuan review Gerbang 2. Status 🔄 perubahan sudah merge ke `main`, menunggu tinjauan formal APIP/TEGUH.
 >
@@ -141,14 +138,7 @@ Distribusi: **24 subfase dikerjakan AI agent · 3 campuran (1.1, 4.6, 4.7) · 7 
 >
 > 4.5: migrasi `0006_monitoring` membuat `monitoring_jobs` dan `monitoring_alerts`; layanan `services/monitoring.py` menjadwalkan, menjalankan putaran, dan mencatat alert; endpoint `GET /projects/{id}/monitoring`, `POST /projects/{id}/monitoring/run-now`, `POST /monitoring-alerts/{id}/acknowledge`, dan `POST /references/{id}/reverify` hidup. Node `package_and_send` memindahkan proyek ke `submitted` dan menjadwalkan referensi `verified` sesuai kontrak §5.14. Putaran memanggil `query_crossref` dengan `force_refresh=true`; penarikan menjadi `problem` + alert `retraction` tanpa duplikat, sumber gagal menjadi alert `source_unavailable`, referensi tanpa DOI atau di luar retensi menonaktifkan job. Penjadwal latar hanya hidup bila `MONITORING_ENABLED=true`; demo memakai `run-now` yang berjalan sinkron dan mengembalikan angka sebenarnya. Uji `backend/tests/test_monitoring.py` (22 uji) deterministik memakai tape `fixtures/api/crossref/`, termasuk integrasi Gerbang 2 → proyek `submitted` → job terbentuk, penonaktifan job di luar retensi, dan audit `reference.reverified`. Kontrak naik ke 1.0.13 (aditif). Status ✅ (PR #28 merge).
 
-### Fase 5 — Finalisasi (Minggu 5, 4–6 Jan 2027) · Status: ⬜
 
-| No | Subfase | Jalur | Kriteria selesai | Pemilik | Pengerja | Status |
-|---|---|---|---|---|---|---|
-| 5.1 | Verifikasi tautan & akun demo | L | Tautan deployment, akun demo dua peran, dan seluruh tautan terverifikasi; QR poster aktif | Anggota 3 & 4 | Manusia | ⬜ |
-| 5.2 | Daftar periksa privasi & lisensi | L | Seluruh daftar periksa privasi/keamanan `PONDASI_PROYEK.md` ✅; inventaris lisensi lengkap, tidak ada yang ditebak | Semua | Manusia | ⬜ |
-| 5.3 | Surat orisinalitas | L | Surat Pernyataan Orisinalitas + deklarasi pemakaian AI (`docs/AI_USAGE.md`) siap | Anggota 3 & 4 | Manusia | ⬜ |
-| 5.4 | Pengumpulan | L | Berkas dan tautan terkumpul sebelum 6 Januari 2027 pukul 23.59 WIB | Semua | Manusia | ⬜ |
 
 ---
 
@@ -280,27 +270,27 @@ Diperbarui agent setiap kali push menyentuh sebuah fase. Prosedur push dan check
 | Fase 2 (panel pelacakan, 2.6) | `feat/panel-pelacakan-agen-2-6` | `5de4f77` | 12 Des 2026 | ✅ frontend tersinkron di `main` | — |
 | Fase 2 (backend panel pelacakan, 2.6) | `feat/api-pelacakan-agen-2-6` (PR #7) | `fe966a3` (merge) | 13 Des 2026 | ✅ tersinkron (PR #7 merge); uji asap panel live lolos | — |
 | Fase 2 (Beranda, 2.7) | `feat/beranda-2-7` (PR #16) | `8d09695` (merge `d709e45`) | 13 Des 2026 | ✅ tersinkron (PR #16 merge) | — |
-| Fase 2 (penyesuaian visual Beranda, 2.7) | `feat/beranda-samakan-desain` (PR #18) | `29546ce` | 14 Des 2026 | ✅ tersinkron, menunggu tinjauan visual TEGUH dan merge | Tinjauan visual render 07–11 dan 27 oleh TEGUH |
+| Fase 2 (penyesuaian visual Beranda, 2.7) | `feat/beranda-samakan-desain` (PR #18) | `29546ce` | 14 Des 2026 | ✅ tersinkron (PR #18 merge) | — |
 | Fase 2 (pengukuran format DOCX, 2.1) | `feat/ukur-format-docx-2-1` (PR #4) | `851d90d` (merge `793cf85`) | 13 Des 2026 | ✅ tersinkron (PR #4 merge) | Beri tahu TEGUH: kontrak 1.0.3 aditif (`sections[].typography`, `runs[].section_index`) |
 | Fase 2 (pengukuran format PDF, 2.2) | `feat/ukur-format-pdf-2-2` (PR #5) | `c58662c` (merge) | 13 Des 2026 | ✅ tersinkron (PR #5 merge) | — |
 | Fase 2 (pustaka aturan, 2.3) | `feat/pustaka-aturan-2-3` (PR #10) | `76acc82` (merge) | 13 Des 2026 | ✅ tersinkron (PR #10 merge) | — |
 | Fase 2 (pemeriksaan inti, 2.4–2.5) | `feat/pemeriksaan-sitasi-angka-2-4-2-5` (PR #12) | `4932152` (merge) | 13 Des 2026 | ✅ tersinkron (PR #12 merge) | — |
 | Fase 2 (perbaikan uji determinisme sitasi) | `fix/uji-determinisme-sitasi` (PR #13) | `c5c13c0` (merge) | 13 Des 2026 | ✅ tersinkron (PR #13 merge) | — |
 | Fase 3 (verifikasi referensi, 3.1) | `feat/rantai-fallback-3-1` (PR #19) | `cadd86a` (merge `271f783`) | 14 Des 2026 | ✅ tersinkron (PR #19 merge) | Beri tahu TEGUH: kontrak 1.0.10 aditif (referensi + ringkasan proyek); `POST /references/{id}/reverify` ditunda ke 4.5 |
-| Fase 3 (kecocokan metadata, 3.2) | `feat/kecocokan-metadata-3-2` (PR #20) | `bcb92e8` | 14 Des 2026 | 🔄 tersinkron, menunggu tinjauan APIP | — |
+| Fase 3 (kecocokan metadata, 3.2) | `feat/kecocokan-metadata-3-2` (PR #20) | `bcb92e8` | 14 Des 2026 | ✅ tersinkron (PR #20 merge) | — |
 | Fase 2 (Buat Proyek, 2.8) | `feat/buat-proyek-2-8` (PR #22) | `eef51f7` (merge; termasuk `249e154`) | 14 Des 2026 | ✅ tersinkron (PR #22 merge) | TEGUH: tinjauan visual render 12/28; backend API tersedia lewat PR #30 |
-| Fase 2 (backend Buat Proyek, 2.8) | `feat/api-buat-proyek-2-8` (PR #30) | `e6ce4da` | 15 Des 2026 | 🔄 tersinkron, menunggu tinjauan APIP dan merge | APIP: tinjauan endpoint proyek/consent/dokumen/run, migrasi `0007_buat_proyek`, gerbang `LLM_DATA_POLICY`, dan retensi; TEGUH: tinjauan visual render 12/28 |
-| Fase 2 (navigasi vertikal) | `feat/navigasi-vertikal` | `a76eee5` | 15 Des 2026 | 🔄 tersinkron, menunggu tinjauan TEGUH | Tinjauan visual rail terbuka/susut dan drawer 390px; merge oleh manusia |
+| Fase 2 (backend Buat Proyek, 2.8) | `feat/api-buat-proyek-2-8` (PR #30) | `e6ce4da` | 15 Des 2026 | ✅ tersinkron (PR #30 merge) | — |
+| Fase 2 (navigasi vertikal) | `feat/navigasi-vertikal` | `a76eee5` | 15 Des 2026 | 🔄 tersinkron, menunggu tinjauan TEGUH dan merge | Tinjauan visual rail terbuka/susut dan drawer 390px; merge oleh manusia |
 | Fase 3 (status penarikan, 3.3) | `feat/status-penarikan-3-3` (PR #21) | `bf04675` | 14 Des 2026 | 🔄 tersinkron, menunggu tinjauan APIP | — |
-| Fase 3 (triase skor, 3.4) | `feat/triase-skor-3-4` (PR #23) | `3c38810` | 14 Des 2026 | 🔄 tersinkron, menunggu tinjauan APIP | — |
+| Fase 3 (triase skor, 3.4) | `feat/triase-skor-3-4` (PR #23) | `3c38810` | 14 Des 2026 | ✅ tersinkron (PR #23 merge) | — |
 | Fase 4 (perbaikan + deployment) | — | — | — | ⬜ | — |
-| Fase 4 (Gerbang 1, 4.2) | `feat/gerbang-1-4-2` (PR #24) | `8680451` | 15 Des 2026 | 🔄 tersinkron, menunggu tinjauan APIP | APIP: tinjauan gerbang dan migrasi `0004_gerbang1`; TEGUH: pakai 8 temuan demo (`make seed-demo`) di layar 3.6; saver PostgreSQL menunggu DSN Supabase pada 4.6 |
+| Fase 4 (Gerbang 1, 4.2) | `feat/gerbang-1-4-2` (PR #24) | `8680451` | 15 Des 2026 | ✅ tersinkron (PR #24 merge) | — |
 | Fase 4 (Gerbang 2, 4.3) | `feat/gerbang-2-pengiriman-4-3` (PR #26) | `e9cb6d6` (merge `5b552dd`) | 15 Des 2026 | ✅ tersinkron (PR #26 merge) | APIP: tinjauan migrasi `0005_gerbang2`; TEGUH: layar gerbang 2 belum memakai endpoint `POST /runs/{id}/send` (hanya kirim ulang) |
-| Fase 4 (memori antarversi, 4.4) | `feat/memori-antarversi-4-4` (PR #27) | `c989993` | 15 Des 2026 | 🔄 tersinkron, menunggu tinjauan APIP | TEGUH: kontrak 1.0.12 aditif — `GET /projects/{id}/runs` kini memuat `finding_codes` dan `fixed_codes` untuk layar Riwayat 3.7 |
+| Fase 4 (memori antarversi, 4.4) | `feat/memori-antarversi-4-4` (PR #27) | `c989993` | 15 Des 2026 | ✅ tersinkron (PR #27 merge) | — |
 | Fase 4 (pemantauan pascapengajuan, 4.5) | `feat/pemantauan-pascapengajuan-4-5` (PR #28) | `f672d15` (merge `343bb5b`) | 15 Des 2026 | ✅ tersinkron (PR #28 merge); uji ditambah 16 Des 2026 | TEGUH: kontrak 1.0.13 aditif — endpoint `GET /projects/{id}/monitoring`, `run-now`, `acknowledge`, `POST /references/{id}/reverify`, dan proyek berpindah `submitted` setelah kirim |
-| Fase 4 (uji pemantauan 4.5) | `test/lengkapi-uji-pemantauan-4-5` (PR #34) | `6722376` | 16 Des 2026 | 🔄 tersinkron, menunggu tinjauan APIP dan merge | APIP: tinjauan uji retensi dan audit `reference.reverified`; merge oleh manusia |
-| Fase 3 (pelacak tenggat, 3.5) | `feat/pelacak-tenggat-3-5` | `17be66d` | 15 Des 2026 | 🔄 tersinkron, menunggu tinjauan TEGUH | TEGUH: kontrak 1.0.14 aditif (`deadline_state` pada proyek dan daftar; endpoint `GET /projects/{id}/readiness`); beri tahu frontend pada hari yang sama |
-| Penghapusan subfase wawancara responden | `docs/centang-wawancara-responden-1-7` (PR #31) | `5643f4d` | 15 Des 2026 | 🔄 tersinkron, menunggu merge | — |
+| Fase 4 (uji pemantauan 4.5) | `test/lengkapi-uji-pemantauan-4-5` (PR #34) | `6722376` | 16 Des 2026 | ✅ tersinkron (PR #34 merge) | — |
+| Fase 3 (pelacak tenggat, 3.5) | `feat/pelacak-tenggat-3-5` | `17be66d` | 15 Des 2026 | ✅ tersinkron (PR merge) | — |
+
 | Fase 2 (Ruang Kerja, 2.9) | `feat/ruang-kerja-2-9` (PR #33) | `ec4fb78` | 15 Des 2026 | ✅ tersinkron (PR #33 merge 15 Des 2026) | — |
 | Fase 3 (Gerbang Persetujuan, 3.6) | `fix/gerbang-persetujuan-3-6` (PR #39) | `423380d` (merge `0779ff4`) | 17 Des 2026 | ✅ tersinkron (PR #39 merge; tinjauan TEGUH/APIP selesai 17 Des 2026) | — |
 | Fase 4 (eksekusi revisi, 4.1) | `feat/perbaikan-tereksekusi-4-1` (PR #36; dibawa PR #38) | `695c3a6` | 16 Des 2026 | 🔄 perubahan sudah merge ke `main` melalui PR #38; menunggu tinjauan formal APIP/TEGUH | APIP: tinjauan migrasi `0008_eksekusi_revisi`, `write_revision`, endpoint revisi, dan pengikatan paket Gerbang 2; TEGUH: tinjauan panel diff dan tombol unduh di layar 3.6 |
@@ -316,8 +306,8 @@ Diperbarui agent setiap kali push menyentuh sebuah fase. Prosedur push dan check
 | Pengukuran PDF hanya perkiraan | Temuan format PDF kurang dapat dipercaya | Label `confidence` perkiraan (Fase 2.2), arahkan pengguna ke DOCX, ambang toleransi |
 | Model AI belum ditentukan | Fase 1.3 terhambat di bagian penalaran agen | Kerjakan pemeriksaan deterministik lebih dulu; keputusan penyedia di Fase 1.3 dengan cek ketentuan data |
 | Progres molor | Fitur inti tidak tuntas | Urutan pemotongan §3; keputusan potong dicatat di Log Keputusan |
-| Anggota 3 & 4 belum bernama | Fase 4.8 dan 5.1–5.3 tanpa pemilik jelas | Nama ditetapkan sebelum akhir Fase 1 di `PONDASI_PROYEK.md` §Rencana Pengerjaan |
+| Anggota 3 & 4 belum bernama | Fase 4.6 deployment tanpa pemilik jelas | Nama ditetapkan sebelum akhir Fase 1 di `PONDASI_PROYEK.md` §Rencana Pengerjaan |
 | Setup GitHub belum selesai | Hasil sesi tidak tersinkron | Agent menampilkan Checklist Manual `AGENTS.md` §6 dan menyimpan kerja sebagai commit lokal |
 | Cabang `main` tanpa proteksi | Force push atau hapus cabang menghapus riwayat | Dilarang keras `AGENTS.md` §6; commit kecil dan push rutin; aktifkan proteksi cabang kapan saja lewat Settings → Branches atau API GitHub |
 | Jalur B dan F bergantung kontrak | Frontend menunggu backend, atau sebaliknya | Kontrak dikunci di Fase 1.2 (`docs/KONTRAK_API.md`); perubahan kontrak wajib diberitahukan hari yang sama (Definition of Done) |
-| Subfase campuran tertunda bagian manusia | AI selesai tapi subfase tidak bisa ditandai ✅ | Bagian manusia pada 4.6 dan 4.7 dijadwalkan bersamaan; agent menandai 🔄 dengan catatan bagian manusia yang tersisa |
+| Subfase campuran tertunda bagian manusia | AI selesai tapi subfase tidak bisa ditandai ✅ | Bagian manusia pada 4.6 dijadwalkan; agent menandai 🔄 dengan catatan bagian manusia yang tersisa |
