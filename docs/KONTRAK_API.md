@@ -4,11 +4,11 @@ Kontrak teknis antara backend, agen, dan frontend: skema basis data, kontrak ant
 
 | Atribut | Nilai |
 |---|---|
-| Versi kontrak | 1.0.16 |
-| Tanggal | 16 Desember 2026 |
-| Subfase PLAN | 1.2–1.3, 2.1–2.5, 2.7–2.9, 3.1, 3.5–3.6, 4.4–4.5 (Fase 1–4) |
+| Versi kontrak | 1.0.17 |
+| Tanggal | 17 Desember 2026 |
+| Subfase PLAN | 1.2–1.3, 2.1–2.5, 2.7–2.9, 3.1, 3.5–3.7, 4.4–4.5 (Fase 1–4) |
 | Pemilik | APIP (backend/agen) + TEGUH (frontend), sesuai `PLAN.md` §2 |
-| Status | ✅ Disetujui APIP dan TEGUH (1.0.0); 1.0.1–1.0.5 berisi perbaikan non-breaking. 1.0.6–1.0.12 menambah rincian pustaka aturan 2.3, pemeriksaan sitasi/angka 2.4–2.5, medan daftar proyek 2.7, rantai verifikasi referensi 3.1, medan pembuatan proyek 2.8, serta linimasa dan memori antarversi 4.4, pemantauan pascapengajuan 4.5, dan pelacak tenggat 3.5; 1.0.11 disetujui frontend dan menunggu tinjauan APIP |
+| Status | ✅ Disetujui APIP dan TEGUH (1.0.0); 1.0.1–1.0.5 berisi perbaikan non-breaking. 1.0.6–1.0.12 menambah rincian pustaka aturan 2.3, pemeriksaan sitasi/angka 2.4–2.5, medan daftar proyek 2.7, rantai verifikasi referensi 3.1, medan pembuatan proyek 2.8, serta linimasa dan memori antarversi 4.4, pemantauan pascapengajuan 4.5, dan pelacak tenggat 3.5; 1.0.11 disetujui frontend dan menunggu tinjauan APIP; 1.0.17 hanya mencatat konsumsi frontend Riwayat 3.7 secara aditif |
 | Sumber aturan | `AGENTS.md`, `PLAN.md`, `PONDASI_PROYEK.md`, `DESIGN.md` |
 
 **Sifat dokumen.** Dokumen ini normatif untuk penamaan, enum, bentuk payload, dan semantik. Detail implementasi internal (struktur kelas, ORM, antrean) tidak mengikat. Selama `docs/KONTRAK_API.md` belum berubah, frontend dan backend wajib mengikuti dokumen ini.
@@ -1263,6 +1263,8 @@ Pemilik. Respons `204`.
 
 **Catatan implementasi 4.5.** Penjadwal `schedule_monitoring` (§6.13) membuat job saat paket final berhasil dikirim dan proyek berpindah ke `submitted`. `GET /projects/{id}/monitoring` mengembalikan setiap job dengan medan aditif `reference_id`, `next_run_at`, `last_run_at`, `last_status`, dan `is_active`; setiap alert memuat `reference_id`, `kind`, `message`, `acknowledged_at`, dan `created_at`. `POST /monitoring/run-now` hanya untuk pemilik proyek `submitted`; tanpa status itu respons `409 APPROVAL_REQUIRED`. Pemeriksaan berjalan sinkron di proses yang sama, sehingga respons `202` memuat angka sebenarnya `checked` dan `alerts_created`, bukan `queued` yang belum diproses. Job nonaktif ketika referensi berhenti `verified` (misalnya ditarik) atau tidak punya DOI. Alert `retraction` dan `source_unavailable` dibuat sekali per referensi selama alert sejenis belum diakui; tidak ada alert duplikat.
 
+**Catatan konsumsi frontend 3.7 (versi 1.0.17, aditif).** Layar Riwayat membaca `GET /projects/{id}`, `GET /projects/{id}/runs` (`limit=100`, memakai `finding_codes` dan `fixed_codes` untuk progres antarversi), `GET /projects/{id}/monitoring`, ringkasan referensi, dan `GET /auth/me`. `POST /projects/{id}/monitoring/run-now` dan `POST /monitoring-alerts/{id}/acknowledge` dipakai apa adanya; galat `403`, `409`, dan `422` diterjemahkan menjadi pesan tindak lanjut. Versi berstatus final hanya ditampilkan bila run terbaru `completed` dan proyek `submitted`; sebelum itu tidak ada berkas final yang ditautkan. `DELETE /projects/{id}` hanya dipanggil setelah kotak centang konfirmasi dicentang dan hanya untuk pemilik; bila endpoint belum tersedia (404/405), layar menampilkan pemberitahuan jujur tanpa menghapus data. Endpoint opsional `GET /projects/{id}/audit`, `GET /projects/{id}/revisions`, `GET /projects/{id}/artifacts`, `GET /revisions/{id}/diff`, `GET /revisions/{id}/file`, dan `GET /artifacts/{id}/file` diperlakukan belum tersedia hanya untuk 404/405; galat lain tetap ditampilkan. Jejak audit hanya menampilkan waktu, pelaku, dan ringkasan tindakan tanpa isi proposal. Lampiran audit dicetak melalui dialog cetak peramban, bukan endpoint PDF. Mode demo memakai data sintetis `?skenario=terkirim|draf|kosong`, `?bandingkan=v2-v3`, dan `?lampiran=1`.
+
 ### 5.12 Tautan baca-saja
 
 #### `POST /projects/{project_id}/share-links`
@@ -2219,7 +2221,7 @@ GET  /revisions/{id}/diff              → changes
 | 1.0.13 | 15 Des 2026 | Pemantauan pascapengajuan 4.5: tabel `monitoring_jobs`/`monitoring_alerts`, penjadwal `schedule_monitoring`, medan aditif payload `GET /projects/{id}/monitoring`, `run-now` sinkron dengan angka sebenarnya, `POST /references/{id}/reverify` kini tersedia lewat antrean yang sama, proyek berpindah `submitted` setelah paket terkirim, alert `retraction`/`source_unavailable` tidak berulang | APIP (draf agent) |
 | 1.0.14 | 15 Des 2026 | Pelacak tenggat 3.5: `GET /projects/{id}/readiness` mengembalikan hitung mundur WIB (`days_remaining_wib`, `deadline_label`, `deadline_state`) dan jumlah penggugur/catatan terbuka; medan aditif `deadline_state` disertakan pada objek proyek dan baris `GET /projects` | APIP (draf agent, menunggu tinjauan TEGUH) |
 | 1.0.15 | 15 Des 2026 | Catatan konsumsi frontend Ruang Kerja 2.9 tanpa medan wajib baru: pemetaan temuan §5.7 (bukti, keyakinan, proposal), fallback sementara ke ringkasan `findings` dari `GET /runs/{id}/approvals` selama endpoint temuan belum tersedia di backend, panel gangguan dari percobaan ketiga sumber §5.8, `POST /references/{id}/reverify` 202 antrean, dan tanda revisi hanya state peramban tanpa menulis permanen/menembus gerbang | TEGUH (draf agent, menunggu tinjauan TEGUH/APIP) |
-| 1.0.16 | 16 Des 2026 | Catatan konsumsi frontend Gerbang Persetujuan 3.6 tanpa medan wajib baru: perbandingan dari `findings` + `revisions_preview`, `POST /runs/{id}/gate1` dan `/gate2` ber-`Idempotency-Key` dengan `edited_payload` §6.11, peran dari `GET /auth/me` + `reviewer.id`, unggah pengesahan PDF lewat `POST /projects/{id}/documents`, catatan lokal saat respons unggah tidak mengembalikannya, dan penanganan jujur saat daftar temuan tidak dikirim pada Gerbang 2 | TEGUH (draf agent, menunggu tinjauan TEGUH/APIP) |
+| 1.0.17 | 17 Des 2026 | Catatan konsumsi frontend Riwayat 3.7 tanpa medan wajib baru: linimasa dari `GET /projects/{id}/runs` (`finding_codes`/`fixed_codes`), pemantauan dari `GET /projects/{id}/monitoring` + `POST /projects/{id}/monitoring/run-now` + `POST /monitoring-alerts/{id}/acknowledge`, status final hanya bila run terbaru selesai dan proyek `submitted`, penghapusan lewat `DELETE /projects/{id}` dengan konfirmasi eksplisit, serta perlakuan jujur 404/405 untuk endpoint audit/revisi/artefak/diff yang belum tersedia; lampiran audit memakai cetak peramban | TEGUH (draf agent, menunggu tinjauan TEGUH/APIP) |
 
 | Peran | Nama | Status | Tanggal |
 |---|---|---|---|
