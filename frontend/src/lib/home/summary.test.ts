@@ -106,6 +106,10 @@ test("tombol lihat riwayat menuju ke layar riwayat", () => {
     "/projects/project-1/riwayat",
   );
   assert.equal(
+    projectActionHref("project-1", "awaiting_review"),
+    "/projects/project-1/persetujuan",
+  );
+  assert.equal(
     projectActionHref("project-1", "needs_revision"),
     "/projects/project-1/ruang-kerja",
   );
