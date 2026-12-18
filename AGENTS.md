@@ -4,7 +4,7 @@ Telisik adalah aplikasi web yang memeriksa proposal terhadap panduan resmi, lalu
 
 Pelanggan utama satu: peneliti pemula yang menyiapkan satu proposal penelitian pemula.
 
-Lima fitur utama dan dua belas alat adalah angka kanonik. Menambah fitur berarti mengubah lingkup, dan itu butuh keputusan tercatat di PLAN.md.
+Lima fitur utama dan dua belas alat adalah angka kanonik. Menambah fitur berarti mengubah lingkup, dan itu butuh keputusan tercatat di Revisi_PLAN.md (PLAN.md hanya dokumen referensi).
 
 | Lapisan | Teknologi |
 |---|---|
@@ -22,7 +22,8 @@ Struktur repositori, satu repo dengan dua aplikasi:
 ```
 telisik/
   AGENTS.md              aturan kerja dan perintah (acuan utama agent)
-  PLAN.md                jadwal, fase & subfase, status, log keputusan, pemotongan lingkup
+  PLAN.md                dokumen referensi historis: jadwal, fase & subfase, log keputusan, pemotongan lingkup
+  Revisi_PLAN.md         acuan perbaikan aktif: subfase, status, log keputusan baru
   DESIGN.md              sistem desain antarmuka (acuan visual), merujuk referensi-ui/
   README.md              ringkasan untuk juri (bukan acuan utama agent)
   PONDASI_PROYEK.md      blueprint dan strategi kompetisi
@@ -206,7 +207,7 @@ Uji antarmuka otomatis bersifat pendukung, bukan syarat. Uji asap manual dari pe
 | Menghapus, melewatkan, atau mengotomatiskan gerbang persetujuan | Kriteria wajib lomba, bobot 25 persen |
 | Menimpa berkas asli pengguna | Versi baru selalu berkas terpisah |
 | Mengubah kontrak antarmuka secara sepihak | Frontend bekerja paralel berdasarkan kontrak itu |
-| Menambah fitur di luar tingkat inti tanpa keputusan di PLAN.md | Lingkup dilindungi supaya selesai sebelum tenggat |
+| Menambah fitur di luar tingkat inti tanpa keputusan di Revisi_PLAN.md | Lingkup dilindungi supaya selesai sebelum tenggat |
 | Memakai PyMuPDF atau pustaka berlisensi AGPL | Membawa kewajiban membuka kode pada repositori publik |
 | Menambah dependensi tanpa mencatat lisensinya | Inventaris lisensi wajib untuk pitch deck Final |
 | Menyimpan kunci API, kata sandi, atau token di kode maupun riwayat commit | Repositori berstatus publik |
@@ -259,7 +260,7 @@ Daftar periksa sebelum pull request:
 - [ ] Alur demo utama tetap berjalan
 - [ ] Lisensi dependensi baru dicatat
 - [ ] Pemakaian asisten AI dicatat pada `docs/AI_USAGE.md`
-- [ ] Status fase dan subfase terkait di PLAN.md diperbarui
+- [ ] Status fase dan subfase terkait di Revisi_PLAN.md diperbarui
 
 Peninjau: APIP untuk backend dan agen, TEGUH untuk frontend dan antarmuka. Perubahan yang menyentuh alur demo perlu persetujuan penjaminan mutu dari Anggota 3 atau 4. Tidak ada commit langsung ke `main`.
 
@@ -275,8 +276,8 @@ Alur wajib agent pada setiap sesi:
 2. Kerja di cabang sesuai konvensi di atas, commit kecil satu maksud.
 3. Push cabang setiap selesai satu maksud dan sebelum sesi berakhir: `git push -u origin <cabang>`.
 4. Verifikasi push: `git ls-remote origin <cabang>` (atau `gh pr view` bila PR ada), bandingkan SHA lokal dengan remote.
-5. Bila PR baru: buat lewat `gh pr create` dengan deskripsi ringkas yang menautkan fase PLAN.md.
-6. Tutup sesi dengan laporan status memakai format di bawah ini, dan perbarui status subfase serta tabel Sinkronisasi GitHub pada PLAN.md bila fase tersentuh.
+5. Bila PR baru: buat lewat `gh pr create` dengan deskripsi ringkas yang menautkan subfase Revisi_PLAN.md.
+6. Tutup sesi dengan laporan status memakai format di bawah ini, dan perbarui status subfase serta tabel Sinkronisasi GitHub pada Revisi_PLAN.md bila subfase tersentuh.
 
 Bila push gagal (remote belum diatur, kredensial tidak tersedia, atau jaringan): commit lokal agar kerja tidak hilang, jangan mencoba mengakali autentikasi, lalu tampilkan Checklist Manual kepada pengguna dan berhenti sampai pengguna menyelesaikannya.
 
@@ -306,9 +307,10 @@ Buka hanya yang relevan dengan tugas saat ini.
 | Path | Buka saat |
 |---|---|
 | `AGENTS.md` | berkas ini; aturan kerja, perintah, konvensi, dan sinkronisasi GitHub |
-| `PLAN.md` | butuh jadwal, pemilik, status fase dan subfase, log keputusan, urutan pemotongan lingkup |
+| `PLAN.md` | dokumen referensi historis: jadwal, pemilik, fase & subfase, log keputusan, pemotongan lingkup |
+| `Revisi_PLAN.md` | acuan perbaikan aktif: subfase, status, log keputusan baru, pemotongan lingkup |
 | `DESIGN.md` | butuh sistem desain antarmuka: token warna, tipografi, komponen, dan acuan visual 32 layar di `referensi-ui/` |
-| `docs/KONTRAK_API.md` | butuh arsitektur, skema basis data, kontrak antarmuka, dan parameter dua belas alat (dibuat pada Minggu 1; sampai berkas itu ada, keputusan kontrak dicatat di PLAN.md log keputusan) |
+| `docs/KONTRAK_API.md` | butuh arsitektur, skema basis data, kontrak antarmuka, dan parameter dua belas alat (dibuat pada Minggu 1; sampai berkas itu ada, keputusan kontrak dicatat di Revisi_PLAN.md log keputusan) |
 | `PONDASI_PROYEK.md` | akan mengubah lingkup, fitur, atau menyangkut alasan dan bobot penilaian |
 | `README.md` | menyusun sembilan komponen wajib untuk juri; bukan acuan utama agent |
 | `backend/.env.example`, `frontend/.env.example` | butuh daftar variabel lingkungan |
