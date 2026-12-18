@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { PT_Sans, PT_Serif, Spline_Sans_Mono } from "next/font/google";
 
-import { AppShell } from "@/components/layout/AppShell";
+import { AppFrame } from "@/components/layout/AppFrame";
 
 import "./globals.css";
 
@@ -43,7 +43,7 @@ export default function RootLayout({
       <body
         className={`${ptSans.variable} ${ptSerif.variable} ${splineSansMono.variable} flex min-h-screen flex-col bg-surface text-on-surface`}
       >
-        <AppShell>{children}</AppShell>
+        <AppFrame>{children}</AppFrame>
       </body>
     </html>
   );

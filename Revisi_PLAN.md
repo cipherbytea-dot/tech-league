@@ -143,11 +143,11 @@
 - [x] `POST /auth/register` membuat akun `pengusul`, `409 EMAIL_TAKEN`, sandi ≥ 8
 - [x] `POST /auth/password-reset/request` selalu `202`, tidak enumerasi akun
 - [x] `POST /auth/password-reset/confirm` `204`, token 15 menit, sekali pakai
-- [ ] Tiga layar auth desktop + varian 390px sesuai render 01/02/03/05/26
-- [ ] Rute proyek menolak tanpa token → `/login?next=…`
-- [ ] Logout hapus `telisik.access_token` → `/login`
-- [ ] Mode demo tetap bisa dibuka tanpa login
-- [ ] `make test` lolos; uji register, login, rate limit, reset, penjaga rute
+- [x] Tiga layar auth desktop + varian 390px sesuai render 01/02/03/05/26
+- [x] Rute proyek menolak tanpa token → `/login?next=…`
+- [x] Logout hapus `telisik.access_token` → `/login`
+- [x] Mode demo tetap bisa dibuka tanpa login
+- [x] `make test` lolos; uji register, login, rate limit, reset, penjaga rute
 
 ---
 
