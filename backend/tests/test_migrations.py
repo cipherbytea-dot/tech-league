@@ -34,4 +34,10 @@ def test_migrasi_penuh_dari_database_kosong(
         connection.close()
     assert "citation_style" in project_columns
     assert "base_document_id" in run_columns
-    assert {"revisions", "artifacts", "monitoring_jobs", "monitoring_alerts"} <= tables
+    assert {
+        "revisions",
+        "artifacts",
+        "monitoring_jobs",
+        "monitoring_alerts",
+        "password_reset_tokens",
+    } <= tables

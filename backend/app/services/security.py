@@ -24,6 +24,8 @@ SCRYPT_R = 8
 SCRYPT_P = 1
 SCRYPT_DKLEN = 32
 ALGORITHM = "HS256"
+RESET_TOKEN_BYTES = 32
+RESET_TOKEN_TTL_MINUTES = 15
 
 
 def _b64(raw: bytes) -> str:
@@ -109,3 +111,13 @@ DUMMY_HASH = hash_password("kata-sandi-umpan-telisik")
 def burn_password_check(password: str) -> None:
     """Jalankan satu verifikasi umpan; hasilnya selalu diabaikan."""
     verify_password(password, DUMMY_HASH)
+
+
+def generate_password_reset_token() -> str:
+    """Token pemulihan acak 32 byte (base64url) untuk tautan surel."""
+    return secrets.token_urlsafe(RESET_TOKEN_BYTES)
+
+
+def hash_password_reset_token(token: str) -> str:
+    """SHA-256 hex token pemulihan; hanya hash ini yang disimpan."""
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
