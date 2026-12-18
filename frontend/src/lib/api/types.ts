@@ -388,7 +388,14 @@ export interface AuthUser {
   email: string;
   full_name: string;
   role: Role;
-  institution: string;
+  institution: string | null;
+}
+
+export interface AuthPayload {
+  user: AuthUser;
+  access_token: string;
+  token_type: "bearer";
+  expires_in: number;
 }
 
 export type MarginSide = "top" | "right" | "bottom" | "left";

@@ -1,12 +1,80 @@
 import { apiFetch } from "@/lib/api/client";
-import type { AuthUser } from "@/lib/api/types";
+import type { AuthPayload, AuthUser } from "@/lib/api/types";
 
 interface CurrentUserEnvelope {
   user: AuthUser;
+}
+
+export interface LoginInput {
+  email: string;
+  password: string;
+}
+
+export interface RegisterInput {
+  email: string;
+  password: string;
+  full_name: string;
+  institution?: string;
+}
+
+export interface ResetRequestInput {
+  email: string;
+}
+
+export interface ResetConfirmInput {
+  token: string;
+  new_password: string;
+}
+
+export interface ResetRequestResponse {
+  status: "accepted";
 }
 
 /** Mengambil profil pemilik token untuk menentukan peran di layar persetujuan. */
 export async function getCurrentUser(): Promise<AuthUser> {
   const envelope = await apiFetch<CurrentUserEnvelope>("/auth/me");
   return envelope.user;
+}
+
+export async function login(input: LoginInput): Promise<AuthPayload> {
+  return apiFetch<AuthPayload>("/auth/login", {
+    body: JSON.stringify({
+      email: input.email.trim().toLowerCase(),
+      password: input.password,
+    }),
+    method: "POST",
+  });
+}
+
+export async function register(input: RegisterInput): Promise<AuthPayload> {
+  return apiFetch<AuthPayload>("/auth/register", {
+    body: JSON.stringify({
+      email: input.email.trim().toLowerCase(),
+      full_name: input.full_name.trim(),
+      institution: input.institution?.trim() || undefined,
+      password: input.password,
+    }),
+    method: "POST",
+  });
+}
+
+export async function requestPasswordReset(
+  input: ResetRequestInput,
+): Promise<ResetRequestResponse> {
+  return apiFetch<ResetRequestResponse>("/auth/password-reset/request", {
+    body: JSON.stringify({ email: input.email.trim().toLowerCase() }),
+    method: "POST",
+  });
+}
+
+export async function confirmPasswordReset(
+  input: ResetConfirmInput,
+): Promise<void> {
+  await apiFetch<void>("/auth/password-reset/confirm", {
+    body: JSON.stringify({
+      new_password: input.new_password,
+      token: input.token,
+    }),
+    method: "POST",
+  });
 }

@@ -33,11 +33,10 @@ export function getApiBaseUrl(): string {
   return (process.env.NEXT_PUBLIC_API_URL ?? "").replace(/\/+$/, "");
 }
 
+import { readAccessToken } from "@/lib/auth/token";
+
 export function getAccessToken(): string | null {
-  if (typeof window === "undefined") {
-    return null;
-  }
-  return window.localStorage.getItem("telisik.access_token");
+  return readAccessToken();
 }
 
 export function getAuthorizationHeaders(): HeadersInit {

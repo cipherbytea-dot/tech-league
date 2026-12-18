@@ -290,3 +290,50 @@ export function IconLock(props: IconProps) {
     </IconBase>
   );
 }
+
+export function IconEye(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" />
+      <circle cx="12" cy="12" r="3" />
+    </IconBase>
+  );
+}
+
+export function IconEyeOff(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <path d="M3 3l18 18" />
+      <path d="M10.6 6.1A10.9 10.9 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-3 3.8" />
+      <path d="M6.4 7.3A17 17 0 0 0 2.5 12s3.5 6 9.5 6a10.5 10.5 0 0 0 4.2-.9" />
+      <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+    </IconBase>
+  );
+}
+
+export function IconMail(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <rect height="14" rx="2" width="18" x="3" y="5" />
+      <path d="m4 7 8 6 8-6" />
+    </IconBase>
+  );
+}
+
+export function IconBriefcase(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <rect height="12" rx="2" width="18" x="3" y="8" />
+      <path d="M9 8V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18" />
+    </IconBase>
+  );
+}
+
+export function IconArrowRight(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <path d="M5 12h14" />
+      <path d="m13 6 6 6-6 6" />
+    </IconBase>
+  );
+}
