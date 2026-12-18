@@ -25,6 +25,7 @@
 | **2.4** Integrasi Ruleset Engine | 17-19 Des | APIP | `build_checklist` terima `proposal_type`, pilih ruleset sesuai | ◐ |
 | **2.5** Uji 3 Jenis | 20-22 Des | ALL | Uji enum & isolasi ruleset lulus; 3 draf uji per jenis belum | ◐ |
 | **2.6** Update Kontrak API | 14-15 Des | APIP | `docs/KONTRAK_API.md` v1.0.20 tambah `proposal_type` di proyek, ruleset, alat, state | ☑ |
+| **2.10** Autentikasi & Akun | 18-20 Des | APIP + TEGUH | Register, reset sandi, tiga layar auth, penjaga sesi, dialog keluar, uji | ☐ |
 
 ---
 
@@ -41,6 +42,9 @@
 | `backend/app/api/routes/projects.py` | **Edit** CREATE project terima `proposal_type` | Validasi enum, default `penelitian` |
 | `backend/app/services/numbers.py` | **Edit** `limits_from_rules` aware `proposal_type` | Angka plafon per jenis |
 | `backend/app/services/citations.py` | **Edit** `crosscheck_blocks` skip untuk Pendidikan | Flag `citation_required` per jenis |
+| `backend/app/api/routes/auth.py` | **Tambah** `register`, `password-reset/request`, `password-reset/confirm` | Lengkapi kontrak §5.2; rate limit login; reset token hash |
+| `backend/app/services/security.py` | **Edit** helper token reset + koreksi kontrak | `hashlib.scrypt` bukan Argon2id/bcrypt |
+| `backend/migrations/versions/0010_password_reset.py` | **Baru** tabel `password_reset_tokens` | Hash token, kedaluwarsa, sekali pakai |
 
 ### Frontend
 
@@ -52,12 +56,20 @@
 | `frontend/src/app/projects/new/page.tsx` | **Edit** handle submit dengan `proposal_type` | Pass ke backend |
 | `frontend/src/components/workspace/FindingList.tsx` | **Edit** sembunyikan sitasi untuk Pendidikan | Conditional rendering |
 | `frontend/src/components/approvals/*` | **Edit** label/opsional per jenis | UX konsisten |
+| `frontend/src/app/login/page.tsx` | **Baru** form login | `POST /auth/login`, navigasi daftar/lupa sandi |
+| `frontend/src/app/daftar/page.tsx` | **Baru** form registrasi | `POST /auth/register`, peran `pengusul` tetap |
+| `frontend/src/app/lupa-sandi/page.tsx` | **Baru** form permintaan reset | `POST /auth/password-reset/request`, selalu "tautan terkirim" |
+| `frontend/src/app/reset-sandi/page.tsx` | **Baru** form sandi baru | `POST /auth/password-reset/confirm?token=`, sukses → `/login` |
+| `frontend/src/components/auth/*` | **Baru** kartu split, input, modal keluar | Pakai `fieldStyles.ts`, render 01/02/03/05/26 |
+| `frontend/src/lib/api/auth.ts` | **Edit** klien register, reset, token helpers | Simpan `telisik.access_token` |
+| `frontend/src/components/layout/UserChip.tsx` | **Edit** logout hapus token, arahkan ke `/login` | Mode demo tetap tanpa login |
 
 ### Dokumen & Kontrak
 
 | File | Jenis Perubahan |
 |---|---|
 | `docs/KONTRAK_API.md` | **Edit** §5 Project, §6 Tools, §9 State: tambah `proposal_type` |
+| `docs/KONTRAK_API.md` | **Edit** §1.3 hash scrypt, §5.2 lengkap endpoint auth | Koreksi hash, register, reset sandi |
 | `PONDASI_PROYEK.md` | **Done** (rev 0.4) |
 | `REVISI/ALASAN_TIDAK_SEMUA_JENIS_PROPOSAL.md` | **Done** (referensi) |
 
@@ -73,6 +85,8 @@
 | UI dropdown responsif | < 100ms render | Lighthouse / manual |
 | `make check` hijau 3 jenis | 0 error, 0 warning | CI pipeline |
 | Test coverage 3 jenis | ≥ 80% per modul baru | `pytest --cov` |
+| Rate limit login | 429 setelah 10/menit IP+surel | `pytest tests/test_auth.py` |
+| Reset sandi selalu 202 request | 0 enumerasi akun | `pytest tests/test_auth.py` |
 
 ---
 
@@ -85,6 +99,9 @@
 | Deadline 6 Jan terancam | Rendah | Kritis | Timebox ruleset 2 hari masing-masing, paralel UI. Daily standup 15 menit. |
 | Migrasi DB `proposal_type` gagal | Rendah | Tinggi | Test migrasi di staging dulu. Rollback plan: `alembic downgrade -1`. |
 | Crossref/OpenAlex rate limit saat uji 3 jenis | Sedang | Sedang | Pakai fixture `tests/fixtures/crossref_*.json`, mock di test. |
+| Rate limit login tidak efektif | Rendah | Tinggi | `LoginLimiter` pakai Redis/memory; uji beban lokal 10 req/menit. |
+| Reset token token tercipta lemah / replay | Rendah | Tinggi | Token 32 byte random; hash SHA-256 disimpan; kedaluwarsa 15 menit; sekali pakai. |
+| Mode demo bocor ke rute live | Rendah | Sedang | Penjaga rute cek `NEXT_PUBLIC_TRACKING_DEMO`; auth dilewati hanya pada `demo=true`. |
 
 ---
 
@@ -94,6 +111,7 @@
 - [ ] Apakah Pendidikan butuh verifikasi referensi minimal (DOAJ saja) untuk proposal yang *pakai* sitasi?
 - [ ] Fallback ruleset generic jika skema tidak dikenal (misal `default` per jenis)
 - [ ] Penamaan skema di UI: `scheme_code` vs `scheme_name` vs `skema_hibah` (sekarang: `scheme_code` + `scheme_name`)
+- [ ] Halaman reset sandi terpisah: `/reset-sandi?token=` (sudah disepakati)
 
 ---
 
@@ -121,6 +139,16 @@
 - [x] `make test` lolos (backend + frontend)
 - [x] `make check` hijau
 
+### Subfase 2.10 (Autentikasi & Akun)
+- [ ] `POST /auth/register` membuat akun `pengusul`, `409 EMAIL_TAKEN`, sandi ≥ 8
+- [ ] `POST /auth/password-reset/request` selalu `202`, tidak enumerasi akun
+- [ ] `POST /auth/password-reset/confirm` `204`, token 15 menit, sekali pakai
+- [ ] Tiga layar auth desktop + varian 390px sesuai render 01/02/03/05/26
+- [ ] Rute proyek menolak tanpa token → `/login?next=…`
+- [ ] Logout hapus `telisik.access_token` → `/login`
+- [ ] Mode demo tetap bisa dibuka tanpa login
+- [ ] `make test` lolos; uji register, login, rate limit, reset, penjaga rute
+
 ---
 
 ## 8. Sinkronisasi GitHub (Wajib Setiap Sesi)
@@ -128,6 +156,7 @@
 | Cabang | Commit Terakhir | Didorong | PR | Aksi Manual |
 |---|---|---|---|---|
 | `feat/proposal-type-3jenis` | `cfd15ae` | ya | #45 | tidak ada |
+| `feat/auth-login-register` | - | - | - | Buat cabang, commit auth endpoints + 4 layar |
 
 > **Catatan**: Setiap sesi coding wajib berakhir dengan push ke GitHub. Commit lokal saja = pekerjaan belum selesai.
 
