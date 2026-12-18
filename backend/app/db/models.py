@@ -206,6 +206,33 @@ class User(Base):
     )
 
 
+class PasswordResetToken(Base):
+    """Token pemulihan kata sandi sekali pakai (internal, kontrak §5.2)."""
+
+    __tablename__ = "password_reset_tokens"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        sa.Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        sa.Uuid(as_uuid=True),
+        sa.ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    # Hanya hash SHA-256 yang disimpan; token asli tidak pernah masuk basis data.
+    token_hash: Mapped[str] = mapped_column(sa.String(64), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(sa.DateTime(timezone=True), nullable=False)
+    used_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        sa.DateTime(timezone=True), nullable=False, default=utcnow
+    )
+
+    __table_args__ = (
+        sa.UniqueConstraint("token_hash", name="uq_password_reset_tokens_token_hash"),
+        sa.Index("ix_password_reset_tokens_user", "user_id"),
+    )
+
+
 class Project(Base):
     __tablename__ = "projects"
 

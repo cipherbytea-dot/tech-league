@@ -25,7 +25,7 @@
 | **2.4** Integrasi Ruleset Engine | 17-19 Des | APIP | `build_checklist` terima `proposal_type`, pilih ruleset sesuai | ◐ |
 | **2.5** Uji 3 Jenis | 20-22 Des | ALL | Uji enum & isolasi ruleset lulus; 3 draf uji per jenis belum | ◐ |
 | **2.6** Update Kontrak API | 14-15 Des | APIP | `docs/KONTRAK_API.md` v1.0.20 tambah `proposal_type` di proyek, ruleset, alat, state | ☑ |
-| **2.10** Autentikasi & Akun | 18-20 Des | APIP + TEGUH | Register, reset sandi, tiga layar auth, penjaga sesi, dialog keluar, uji | ☐ |
+| **2.10** Autentikasi & Akun | 18-20 Des | APIP + TEGUH | Register, reset sandi, tiga layar auth, penjaga sesi, dialog keluar, uji | ◐ |
 
 ---
 
@@ -140,9 +140,9 @@
 - [x] `make check` hijau
 
 ### Subfase 2.10 (Autentikasi & Akun)
-- [ ] `POST /auth/register` membuat akun `pengusul`, `409 EMAIL_TAKEN`, sandi ≥ 8
-- [ ] `POST /auth/password-reset/request` selalu `202`, tidak enumerasi akun
-- [ ] `POST /auth/password-reset/confirm` `204`, token 15 menit, sekali pakai
+- [x] `POST /auth/register` membuat akun `pengusul`, `409 EMAIL_TAKEN`, sandi ≥ 8
+- [x] `POST /auth/password-reset/request` selalu `202`, tidak enumerasi akun
+- [x] `POST /auth/password-reset/confirm` `204`, token 15 menit, sekali pakai
 - [ ] Tiga layar auth desktop + varian 390px sesuai render 01/02/03/05/26
 - [ ] Rute proyek menolak tanpa token → `/login?next=…`
 - [ ] Logout hapus `telisik.access_token` → `/login`

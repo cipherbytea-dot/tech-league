@@ -4,11 +4,11 @@ Kontrak teknis antara backend, agen, dan frontend: skema basis data, kontrak ant
 
 | Atribut | Nilai |
 |---|---|
-| Versi kontrak | 1.0.19 |
-| Tanggal | 17 Desember 2026 |
-| Subfase PLAN | 1.2–1.3, 2.1–2.5, 2.7–2.9, 3.1, 3.5–3.7, 4.1–4.5 (Fase 1–4) |
+| Versi kontrak | 1.0.21 |
+| Tanggal | 18 Desember 2026 |
+| Subfase PLAN | 1.2–1.3, 2.1–2.5, 2.7–2.10, 3.1, 3.5–3.7, 4.1–4.5 (Fase 1–4) |
 | Pemilik | APIP (backend/agen) + TEGUH (frontend), sesuai `PLAN.md` §2 |
-| Status | ✅ Disetujui APIP dan TEGUH (1.0.0); 1.0.1–1.0.5 berisi perbaikan non-breaking. 1.0.6–1.0.12 menambah rincian pustaka aturan 2.3, pemeriksaan sitasi/angka 2.4–2.5, medan daftar proyek 2.7, rantai verifikasi referensi 3.1, medan pembuatan proyek 2.8, serta linimasa dan memori antarversi 4.4, pemantauan pascapengajuan 4.5, dan pelacak tenggat 3.5. 1.0.13–1.0.18 memperjelas pemantauan, Gerbang Persetujuan 3.6, eksekusi revisi 4.1, dan pengetatan Gerbang 2; 1.0.18 disetujui APIP/TEGUH pada 17 Des 2026. 1.0.19 menambah kontrak Riwayat 3.7 secara aditif dan menunggu tinjauan APIP/TEGUH |
+| Status | ✅ Disetujui APIP dan TEGUH (1.0.0); 1.0.1–1.0.5 berisi perbaikan non-breaking. 1.0.6–1.0.12 menambah rincian pustaka aturan 2.3, pemeriksaan sitasi/angka 2.4–2.5, medan daftar proyek 2.7, rantai verifikasi referensi 3.1, medan pembuatan proyek 2.8, serta linimasa dan memori antarversi 4.4, pemantauan pascapengajuan 4.5, dan pelacak tenggat 3.5. 1.0.13–1.0.18 memperjelas pemantauan, Gerbang Persetujuan 3.6, eksekusi revisi 4.1, dan pengetatan Gerbang 2; 1.0.18 disetujui APIP/TEGUH pada 17 Des 2026. 1.0.19 menambah kontrak Riwayat 3.7 secara aditif; 1.0.20 menambah `proposal_type` tiga jenis proposal; 1.0.21 melengkapi rincian autentikasi & akun 2.10 dan menunggu tinjauan APIP/TEGUH |
 | Sumber aturan | `AGENTS.md`, `PLAN.md`, `PONDASI_PROYEK.md`, `DESIGN.md` |
 
 **Sifat dokumen.** Dokumen ini normatif untuk penamaan, enum, bentuk payload, dan semantik. Detail implementasi internal (struktur kelas, ORM, antrean) tidak mengikat. Selama `docs/KONTRAK_API.md` belum berubah, frontend dan backend wajib mengikuti dokumen ini.
@@ -53,7 +53,8 @@ Spesifikasi OpenAPI dihasilkan backend di `/api/v1/openapi.json` (dan `/docs` un
 - Peran akun: `pengusul`, `peninjau`. Peran **tamu** bukan akun; tamu memakai tautan baca-saja bertoken (`GET /share/{token}`).
 - Registrasi publik selalu membuat akun `pengusul`. Akun `peninjau` dibuat lewat seed atau administrator.
 - Akun demo: `pengusul@telisik.example` dan `peninjau@telisik.example`. Kata sandi berasal dari `DEMO_PASSWORD` di `.env`, tidak pernah masuk repositori.
-- Kata sandi disimpan sebagai hash (Argon2id atau bcrypt). Minimal 8 karakter.
+- Kata sandi minimal 8 karakter dan disimpan sebagai hash `hashlib.scrypt` (format `scrypt$N$r$p$garam$digest`, garam acak 16 byte).
+- Token pemulihan sandi: 32 byte acak (base64url), hanya hash SHA-256 yang disimpan, berlaku 15 menit, dan sekali pakai.
 
 ### 1.4 Amplop galat
 
@@ -613,6 +614,8 @@ Publik. Membuat akun `pengusul`.
 { "email": "nama@kampus.ac.id", "password": "minimal8", "full_name": "Nama Lengkap", "institution": "Universitas Contoh" }
 ```
 
+`full_name` wajib; `institution` opsional. `email` disimpan huruf kecil dan harus unik.
+
 Respons `201`:
 
 ```json
@@ -644,7 +647,7 @@ Respons `200`: objek `user`. Galat: `401 UNAUTHENTICATED`.
 { "email": "…" }
 ```
 
-Selalu `202` dengan `{"status":"accepted"}` untuk mencegah enumerasi akun. Bila surel ada, token pemulihan dikirim lewat layanan surel; token tidak pernah dikembalikan API.
+Selalu `202` dengan `{"status":"accepted"}` untuk mencegah enumerasi akun. Bila surel ada, token pemulihan dikirim lewat layanan surel; token tidak pernah dikembalikan API. Token dibuat acak 32 byte, disimpan sebagai hash SHA-256 dengan masa berlaku 15 menit, dan ditandai terpakai saat konfirmasi berhasil. Tautan surel mengarah ke `/reset-sandi?token=…` di frontend; token tidak pernah masuk log.
 
 #### `POST /auth/password-reset/confirm`
 
@@ -652,7 +655,7 @@ Selalu `202` dengan `{"status":"accepted"}` untuk mencegah enumerasi akun. Bila 
 { "token": "…", "new_password": "…" }
 ```
 
-Respons `204`. Galat: `400 INVALID_RESET_TOKEN`, `400 VALIDATION_ERROR`.
+Respons `204`. `new_password` minimal 8 karakter. Token yang tidak ditemukan, sudah dipakai, atau kedaluwarsa ditolak `400 INVALID_RESET_TOKEN`; setelah sandi diganti, seluruh token pemulihan aktif milik akun yang sama tidak berlaku lagi. Galat: `400 INVALID_RESET_TOKEN`, `400 VALIDATION_ERROR`.
 
 ### 5.3 Meta
 
@@ -2289,6 +2292,7 @@ GET  /revisions/{id}/diff              → changes
 | 1.0.18 | 16 Des 2026 | Pengetatan Gerbang 2 3.6/4.3: backend mewajibkan dokumen pengesahan sebelum keputusan dan alasan non-kosong untuk penolakan; kode galat aditif `ENDORSEMENT_REQUIRED` dan `REJECTION_REASON_REQUIRED`; alasan tetap pada `approvals.note` dan audit hanya memuat panjang catatan | APIP/TEGUH (disetujui 17 Des 2026) |
 | 1.0.19 | 17 Des 2026 | Riwayat 3.7: endpoint audit/artifact/hapus proyek; lifecycle audit aman; metadata versi otoritatif pada linimasa run; lampiran audit PDF server-side; karakterisasi aktor sistem; purge retensi idempoten | APIP/TEGUH (draf agent, menunggu tinjauan) |
 | 1.0.20 | 17 Des 2026 | Proposal Type 3 Jenis: enum `proposal_type` (`penelitian`, `pengabdian`, `pendidikan`) di projects dan rulesets (bagian kunci cache), build_checklist, state agen; sitasi & verifikasi referensi hanya penelitian & pengabdian; Pendidikan opsional | APIP |
+| 1.0.21 | 18 Des 2026 | Autentikasi & akun 2.10: koreksi hash `hashlib.scrypt`; rincian register, permintaan/konfirmasi reset sandi, token 32 byte sebagai hash SHA-256, berlaku 15 menit, sekali pakai, tautan `/reset-sandi?token=…`, respons 202 anti-enumerasi | APIP (draf agent, menunggu tinjauan APIP/TEGUH) |
 
 | Peran | Nama | Status | Tanggal |
 |---|---|---|---|
