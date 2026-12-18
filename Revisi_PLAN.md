@@ -156,7 +156,7 @@
 | Cabang | Commit Terakhir | Didorong | PR | Aksi Manual |
 |---|---|---|---|---|
 | `feat/proposal-type-3jenis` | `cfd15ae` | ya | #45 | tidak ada |
-| `feat/auth-login-register` | - | - | - | Buat cabang, commit auth endpoints + 4 layar |
+| `feat/auth-login-register` | `fd5576b` | ya | #47 | Backend 2.10 selesai di PR #47; TEGUH menindaklanjuti 4 layar auth, penjaga rute, dan uji frontend |
 
 > **Catatan**: Setiap sesi coding wajib berakhir dengan push ke GitHub. Commit lokal saja = pekerjaan belum selesai.
 
