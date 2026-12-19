@@ -67,7 +67,7 @@ export function EndorsementForm({
           className="block text-label-md text-on-surface"
           htmlFor="endorsement-note"
         >
-          Catatan Pengusul untuk Peninjau
+          Catatan untuk berkas pengesahan
         </label>
         <textarea
           className="mt-1 min-h-24 w-full resize-y rounded-md border border-outline-variant bg-surface-container-lowest px-3 py-2 text-body-md text-on-surface focus:border-primary focus:outline-none"

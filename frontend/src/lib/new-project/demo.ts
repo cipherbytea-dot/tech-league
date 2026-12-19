@@ -49,7 +49,6 @@ function toDemoProject(input: CreateProjectInput): CreatedProject {
     proposal_type: input.proposal_type,
     readiness_score: null,
     retention_expires_at: null,
-    reviewer: null,
     scheme_code: input.scheme_code,
     scheme_name: input.scheme_name,
     status: "draft",

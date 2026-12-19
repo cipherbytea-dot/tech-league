@@ -1,23 +1,20 @@
-import type { Gate2Package } from "@/lib/api/types";
+import type { SubmissionPackage } from "@/lib/api/types";
 import { DEMO_PROJECT } from "@/lib/tracking/demo";
 
 import { formatWibDateTime } from "./format";
 import {
   emptyEndorsement,
   initialDecisions,
+  type ApprovalData,
   type ApprovalDecisionState,
   type ApprovalFindingView,
-  type ApprovalGateData,
-  type ApprovalRole,
   type ApprovalScenario,
   type EndorsementState,
 } from "./model";
 
-export const DEMO_PENGUSUL_NAME = "Dr. Rina Kusuma";
-export const DEMO_PENINJAU_NAME = "Prof. Hendra Wijaya";
-export const DEMO_GATE1_SUBMITTED_AT = "2026-12-11T12:22:00Z";
+export const DEMO_PENELITI_NAME = "Dr. Rina Kusuma";
+export const DEMO_DECIDED_AT = "2026-12-11T13:05:00Z";
 export const DEMO_ENDORSEMENT_UPLOADED_AT = "2026-12-11T12:30:00Z";
-export const DEMO_GATE2_AUTHORIZED_AT = "2026-12-11T13:05:00Z";
 export const DEMO_ENDORSEMENT_FILENAME = "Halaman_Pengesahan_LPPM_TTD.pdf";
 export const DEMO_ENDORSEMENT_SIZE = 248 * 1024;
 export const DEMO_ENDORSEMENT_NOTE =
@@ -26,7 +23,7 @@ export const DEMO_OUTPUT_FILES = [
   "Proposal_PDP2026_v3_Final.docx",
   "Lampiran_Riwayat_Audit.pdf",
 ];
-export const DEMO_FINAL_PACKAGE: Gate2Package = {
+export const DEMO_FINAL_PACKAGE: SubmissionPackage = {
   filename: "paket_v3.zip",
   sha256: "demo-paket-v3-sintetis",
   size_bytes: 524288,
@@ -106,36 +103,23 @@ function demoEndorsement(uploaded: boolean): EndorsementState {
   };
 }
 
-export function demoApprovalData(
-  scenario: ApprovalScenario,
-  role: ApprovalRole,
-): ApprovalGateData {
-  const submitted = scenario !== "pengusul";
-  const authorized = scenario === "terkirim";
-  const rejected = scenario === "ditolak";
+export function demoApprovalData(scenario: ApprovalScenario): ApprovalData {
+  const pending = scenario === "menunggu";
   return {
-    canAuthorizeReviewer: true,
     contextNotice: null,
     daysRemaining: DEMO_PROJECT.days_remaining_wib,
+    decidedAtLabel: pending
+      ? null
+      : formatWibDateTime(DEMO_DECIDED_AT),
     decisions: demoDecisions(),
     draftFormat: "docx",
     draftVersion: "v2",
-    endorsement: demoEndorsement(submitted),
-    finalPackage: authorized ? DEMO_FINAL_PACKAGE : null,
+    endorsement: demoEndorsement(!pending),
+    finalPackage: pending ? null : DEMO_FINAL_PACKAGE,
     findings: DEMO_APPROVAL_FINDINGS,
-    gate1Submitted: submitted,
-    gate1SubmittedLabel: submitted
-      ? formatWibDateTime(DEMO_GATE1_SUBMITTED_AT)
-      : null,
-    gate2Authorized: authorized,
-    gate2AuthorizedLabel: authorized
-      ? formatWibDateTime(DEMO_GATE2_AUTHORIZED_AT)
-      : null,
-    gate2Rejected: rejected,
     nextVersion: "v3",
-    outputFiles: DEMO_OUTPUT_FILES,
-    pengusulName: DEMO_PENGUSUL_NAME,
-    peninjauName: DEMO_PENINJAU_NAME,
+    outputFiles: pending ? [] : DEMO_OUTPUT_FILES,
+    pendingApproval: pending,
     projectId: DEMO_PROJECT.id,
     referenceSummary: {
       available: true,
@@ -143,8 +127,8 @@ export function demoApprovalData(
       total: 15,
       verified: 13,
     },
-    role,
-    roleNotice: null,
+    researcherName: DEMO_PENELITI_NAME,
+    runStatus: pending ? "awaiting_approval" : "completed",
     schemeName: DEMO_PROJECT.scheme_name,
     title: DEMO_PROJECT.title,
   };

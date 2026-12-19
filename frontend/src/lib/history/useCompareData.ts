@@ -6,8 +6,6 @@ import { ApiError } from "@/lib/api/client";
 import { getCurrentUser } from "@/lib/api/auth";
 import { getProject } from "@/lib/api/projects";
 import { getRevisionDiff, listProjectRevisions } from "@/lib/api/revisions";
-import type { Role } from "@/lib/api/types";
-
 import { demoCompareData } from "./demo";
 import type { CompareData } from "./model";
 
@@ -21,10 +19,9 @@ export function useCompareData(
   projectId: string,
   revisionId: string | null,
   demo: boolean,
-  demoRole: Role,
 ): CompareDataController {
   const [data, setData] = useState<CompareData | null>(() =>
-    demo ? demoCompareData(demoRole) : null,
+    demo ? demoCompareData() : null,
   );
   const [loading, setLoading] = useState(!demo);
   const [error, setError] = useState<string | null>(null);

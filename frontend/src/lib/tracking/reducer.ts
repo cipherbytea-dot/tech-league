@@ -47,7 +47,7 @@ export interface TrackingState {
   trace: TraceEntry[];
   events: RunEvent[];
   status: RunStatus | null;
-  pendingGate: 1 | 2 | null;
+  pendingApproval: boolean;
   progress: RunProgress;
   error: RunError | null;
   lastSeq: number;
@@ -78,7 +78,7 @@ export const initialTrackingState: TrackingState = {
   trace: [],
   events: [],
   status: null,
-  pendingGate: null,
+  pendingApproval: false,
   progress: EMPTY_PROGRESS,
   error: null,
   lastSeq: 0,
@@ -97,8 +97,7 @@ const PLAN_STEP_STATUSES: readonly PlanStepStatus[] = [
 const RUN_STATUSES: readonly RunStatus[] = [
   "queued",
   "running",
-  "awaiting_gate1",
-  "awaiting_gate2",
+  "awaiting_approval",
   "completed",
   "rejected",
   "failed",
@@ -140,8 +139,7 @@ export function isActiveRunStatus(status: RunStatus | null): boolean {
   return (
     status === "queued" ||
     status === "running" ||
-    status === "awaiting_gate1" ||
-    status === "awaiting_gate2"
+    status === "awaiting_approval"
   );
 }
 
@@ -422,13 +420,10 @@ function applyToolResult(
 }
 
 function applyGateEvent(state: TrackingState, event: RunEvent): TrackingState {
-  const gate = toNumber(event.payload.gate);
-  const pendingGate = gate === 2 ? 2 : 1;
-
   return {
     ...appendTraceEntry(state, event),
-    pendingGate,
-    status: pendingGate === 2 ? "awaiting_gate2" : "awaiting_gate1",
+    pendingApproval: true,
+    status: "awaiting_approval",
     progress: { ...state.progress, etaSeconds: null },
   };
 }
@@ -443,6 +438,7 @@ function applyStatusEvent(state: TrackingState, event: RunEvent): TrackingState 
 
   return {
     ...appendTraceEntry(state, event),
+    pendingApproval: status === null ? state.pendingApproval : status === "awaiting_approval",
     status: status ?? state.status,
     connection: terminal ? "closed" : state.connection,
     progress: terminal ? { ...progress, etaSeconds: null } : progress,
@@ -517,6 +513,7 @@ export function trackingReducer(
         run: action.run,
         plan: normalizePlan(action.run.plan),
         status: action.run.status,
+        pendingApproval: action.run.status === "awaiting_approval",
         error: action.run.error,
         loading: false,
         connection: "connecting",
@@ -529,6 +526,7 @@ export function trackingReducer(
         run: action.run,
         plan: plan.length > 0 ? plan : state.plan,
         status: action.run.status,
+        pendingApproval: action.run.status === "awaiting_approval",
         error: action.run.error ?? state.error,
         connection: isTerminalRunStatus(action.run.status)
           ? "closed"

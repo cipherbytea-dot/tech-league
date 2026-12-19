@@ -180,18 +180,18 @@ test("event dengan seq lama diabaikan", () => {
   assert.equal(second.plan[0]?.status, "running");
 });
 
-test("event gate membuka gerbang dan menahan koneksi", () => {
+test("event gate membuka Persetujuan Final dan menahan koneksi", () => {
   const state = trackingReducer(reset(), {
     event: makeEvent(1, "gate", { gate: 2 }),
     type: "event",
   });
 
-  assert.equal(state.pendingGate, 2);
-  assert.equal(state.status, "awaiting_gate2");
+  assert.equal(state.pendingApproval, true);
+  assert.equal(state.status, "awaiting_approval");
   assert.equal(state.connection, "connecting");
 });
 
-test("gerbang menghapus estimasi waktu karena menunggu manusia", () => {
+test("persetujuan menghapus estimasi waktu karena menunggu manusia", () => {
   const withEta = trackingReducer(reset(), {
     event: makeEvent(1, "status", {
       eta_seconds: 20,

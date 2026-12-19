@@ -34,8 +34,8 @@ export function RegisterView() {
               Selamat Datang Kembali!
             </h2>
             <p className="mt-3 max-w-[270px] text-[13px] leading-[21px] text-on-primary-container">
-              Sudah terdaftar sebagai Pengusul atau Peninjau? Silakan masuk
-              dengan akun institusi Anda.
+              Sudah terdaftar sebagai peneliti? Silakan masuk dengan akun
+              institusi Anda.
             </p>
             <Link
               className="mt-6 inline-flex items-center gap-2 self-start rounded-full border border-on-primary/80 px-5 py-2 text-label-lg text-on-primary transition-colors duration-100 ease-out hover:bg-primary-container"
@@ -80,11 +80,11 @@ export function RegisterView() {
                   <IconBriefcase className="pointer-events-none absolute left-0 top-1/2 size-4 -translate-y-1/2 text-on-surface-variant" />
                   <select
                     className="w-full appearance-none border-0 bg-transparent py-1 pl-7 pr-7 text-body-md text-on-surface focus:outline-none"
-                    defaultValue="pengusul"
+                    defaultValue="peneliti"
                     id="register-role"
                   >
-                    <option value="pengusul">
-                      Peran: Pengusul (Peneliti / Dosen)
+                    <option value="peneliti">
+                      Peran: Peneliti (Dosen / Mahasiswa)
                     </option>
                   </select>
                   <IconChevronRight className="pointer-events-none absolute right-0 top-1/2 size-4 -translate-y-1/2 rotate-90 text-on-surface-variant" />

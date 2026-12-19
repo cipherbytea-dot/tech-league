@@ -74,7 +74,7 @@ export function CancelRunDialog({
             >
               Pemeriksaan yang berjalan akan dihentikan. Berkas asli tidak
               diubah dan hasil yang sudah selesai tetap tersimpan. Tidak ada
-              berkas yang dikirim ke peninjau.
+              berkas yang dikirim atau ditulis permanen.
             </p>
           </div>
           <button

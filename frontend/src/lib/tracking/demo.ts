@@ -40,8 +40,8 @@ const DEMO_PLAN: PlanStep[] = [
   },
   {
     step: 5,
-    action: "gate1_review",
-    label: "Tinjau Hasil",
+    action: "final_approval",
+    label: "Persetujuan Final",
     status: "pending",
   },
 ];
@@ -61,7 +61,6 @@ export const DEMO_PROJECT: ProjectDetail = {
   catatan_open: 5,
   readiness_score: 15,
   latest_run_id: DEMO_RUN_ID,
-  reviewer: { id: "demo-reviewer", full_name: "Dr. Bima Saputra" },
   data_consent_at: "2026-12-12T12:40:00Z",
   retention_expires_at: "2026-12-19T12:40:00Z",
   created_at: "2026-12-12T12:30:00Z",
@@ -359,14 +358,14 @@ pushPlan(5, "running");
 push({
   delayMs: 320,
   type: "gate",
-  message: "Gerbang 1 menunggu keputusan Anda untuk setiap temuan.",
+  message: "Persetujuan Final menunggu keputusan Anda untuk setiap temuan.",
   payload: { gate: 1 },
 });
 push({
   delayMs: 320,
   type: "status",
-  message: "Pemeriksaan inti selesai. Menunggu persetujuan pengusul.",
-  payload: { status: "awaiting_gate1" },
+  message: "Pemeriksaan inti selesai. Menunggu Persetujuan Final.",
+  payload: { status: "awaiting_approval" },
 });
 
 export const DEMO_SCRIPT: DemoScriptStep[] = script;

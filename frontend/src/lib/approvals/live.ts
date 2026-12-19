@@ -15,10 +15,9 @@ import {
 import {
   emptyEndorsement,
   initialDecisions,
+  type ApprovalData,
   type ApprovalDraftFormat,
   type ApprovalFindingView,
-  type ApprovalGateData,
-  type ApprovalRole,
   type EndorsementState,
 } from "./model";
 import { inferRevisionAction, previewElementLabel } from "./revision";
@@ -104,84 +103,41 @@ export function liveFindings(
   });
 }
 
-function gate1SubmittedFrom(run: Run, approvals: RunApprovals): boolean {
-  if (approvals.pending_gate === 1 || run.status === "awaiting_gate1") {
-    return false;
-  }
-  if (approvals.pending_gate === 2) {
-    return true;
-  }
-  if (
-    run.status === "awaiting_gate2" ||
-    run.status === "completed" ||
-    run.status === "rejected"
-  ) {
-    return true;
-  }
-  return Boolean(approvals.gate2?.authorized);
-}
-
-function liveRole(user: AuthUser): ApprovalRole {
-  return user.role === "peninjau" ? "peninjau" : "pengusul";
-}
-
 function contextNoticeFor(approvals: RunApprovals): string | null {
-  if (approvals.findings.length > 0) {
+  if (!approvals.pending_approval || approvals.findings.length > 0) {
     return null;
   }
-  if (approvals.pending_gate === 2) {
-    return "Daftar perbandingan perubahan tidak lagi dikirim server pada tahap ini; peninjau dapat mengotorisasi setelah halaman pengesahan tersedia.";
-  }
-  if (approvals.pending_gate === 1) {
-    return "Tidak ada temuan terbuka yang menunggu keputusan.";
-  }
-  return null;
+  return "Tidak ada temuan terbuka. Simpan Persetujuan Final tanpa keputusan agar agen dapat melanjutkan.";
 }
 
-/** Menyusun model layar persetujuan dari respons API nyata tanpa mengarang data. */
-export function buildLiveApprovalData(
-  input: LiveApprovalInput,
-): ApprovalGateData {
+/** Menyusun model layar Persetujuan Final dari respons API nyata tanpa mengarang data. */
+export function buildLiveApprovalData(input: LiveApprovalInput): ApprovalData {
   const { project, run, approvals, user, referenceSummary } = input;
   const draft = latestDocument(project, "draft");
   const draftVersion = normalizeDraftVersion(draft?.version_label);
   const nextVersion = nextVersionOf(draftVersion);
   const findings = liveFindings(approvals, draftVersion, nextVersion);
-  const role = liveRole(user);
-  const canAuthorizeReviewer =
-    role === "peninjau" && project.reviewer?.id === user.id;
-  const roleNotice =
-    role === "peninjau" && !canAuthorizeReviewer
-      ? project.reviewer
-        ? "Hanya peninjau yang ditugaskan yang dapat mengotorisasi pengiriman."
-        : "Peninjau belum ditugaskan untuk proyek ini."
-      : null;
-  const packageFile = approvals.gate2?.package ?? null;
-  const gate2Authorized =
-    Boolean(approvals.gate2?.authorized) || run.status === "completed";
-  const pengusulName =
-    user.role === "pengusul" ? user.full_name : "Pengusul";
+  const finished =
+    run.status === "completed" ||
+    run.status === "failed" ||
+    run.status === "rejected" ||
+    run.status === "cancelled";
   return {
-    canAuthorizeReviewer,
     contextNotice: contextNoticeFor(approvals),
     daysRemaining: project.days_remaining_wib,
+    decidedAtLabel:
+      finished && run.finished_at
+        ? formatWibDateTime(run.finished_at)
+        : null,
     decisions: initialDecisions(findings),
     draftFormat: draftFormatOf(draft),
     draftVersion,
     endorsement: endorsementFromProject(project),
-    finalPackage: packageFile,
+    finalPackage: null,
     findings,
-    gate1Submitted: gate1SubmittedFrom(run, approvals),
-    gate1SubmittedLabel: null,
-    gate2Authorized,
-    gate2AuthorizedLabel: gate2Authorized
-      ? formatWibDateTime(run.finished_at)
-      : null,
-    gate2Rejected: run.status === "rejected",
     nextVersion,
-    outputFiles: packageFile ? [packageFile.filename] : [],
-    pengusulName,
-    peninjauName: project.reviewer?.full_name ?? "Peninjau",
+    outputFiles: [],
+    pendingApproval: approvals.pending_approval,
     projectId: project.id,
     referenceSummary: referenceSummary
       ? {
@@ -191,8 +147,8 @@ export function buildLiveApprovalData(
           verified: referenceSummary.verified,
         }
       : { available: false, review: 0, total: 0, verified: 0 },
-    role,
-    roleNotice,
+    researcherName: user.full_name,
+    runStatus: run.status,
     schemeName: project.scheme_name,
     title: project.title,
   };

@@ -40,7 +40,7 @@ export function FindingDecisionForm({
   return (
     <>
       <div>
-        <p className="text-label-md text-on-surface">Keputusan Pengusul</p>
+        <p className="text-label-md text-on-surface">Keputusan Anda</p>
         <div className="mt-2 flex flex-wrap gap-2">
           {DECISION_OPTIONS.map((option) => {
             const disabled = option.value === "edit" && !canEdit;
@@ -87,7 +87,7 @@ export function FindingDecisionForm({
           className="block text-label-md text-on-surface"
           htmlFor="finding-note"
         >
-          Catatan untuk peninjau (opsional)
+          Catatan (opsional)
         </label>
         <textarea
           className="mt-1 min-h-24 w-full resize-y rounded-md border border-outline-variant bg-surface-container-lowest px-3 py-2 text-body-md text-on-surface focus:border-primary focus:outline-none"

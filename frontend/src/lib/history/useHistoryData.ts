@@ -12,8 +12,6 @@ import {
 } from "@/lib/api/history";
 import { getProject } from "@/lib/api/projects";
 import { listReferences } from "@/lib/api/references";
-import type { Role } from "@/lib/api/types";
-
 import { demoHistoryData } from "./demo";
 import type { HistoryData } from "./model";
 
@@ -27,10 +25,9 @@ export interface HistoryDataController {
 export function useHistoryData(
   projectId: string,
   demo: boolean,
-  demoRole: Role,
 ): HistoryDataController {
   const [data, setData] = useState<HistoryData | null>(() =>
-    demo ? demoHistoryData(demoRole) : null,
+    demo ? demoHistoryData() : null,
   );
   const [loading, setLoading] = useState(!demo);
   const [error, setError] = useState<string | null>(null);

@@ -8,33 +8,25 @@ import {
 } from "./demo";
 import {
   approvalSubtitle,
-  buildGate1Decisions,
-  buildGate2Request,
+  buildFinalApprovalDecisions,
   buildReadiness,
-  canAuthorizeGate2,
-  canOpenGate2Decision,
-  canSubmitGate1,
+  canSubmitFinalApproval,
   canUploadEndorsement,
   decisionBadge,
   editSummaryText,
-  gate1SuccessMessage,
-  gate2DialogSummary,
-  isGate1Editable,
+  finalApprovalSuccessMessage,
+  isDecisionsEditable,
   listSummary,
-  reviewerHint,
-  stageCards,
   toggleDecisionAccepted,
 } from "./model";
 import { NOTE_MAX_CHARS } from "./validation";
 
-const INITIAL = demoApprovalData("pengusul", "pengusul");
-const REVIEWER = demoApprovalData("peninjau", "peninjau");
-const SENT = demoApprovalData("terkirim", "peninjau");
-const REJECTED = demoApprovalData("ditolak", "peninjau");
+const PENDING = demoApprovalData("menunggu");
+const SENT = demoApprovalData("terkirim");
 
-test("buildGate1Decisions_menyusun_keputusan_dengan_catatan_ternormalisasi", () => {
+test("buildFinalApprovalDecisions_menyusun_keputusan_dengan_catatan_ternormalisasi", () => {
   const decisions = {
-    ...INITIAL.decisions,
+    ...PENDING.decisions,
     "demo-approval-finding-02": {
       decision: "reject" as const,
       editedAction: null,
@@ -49,7 +41,7 @@ test("buildGate1Decisions_menyusun_keputusan_dengan_catatan_ternormalisasi", () 
       note: "  Rapikan  ",
     },
   };
-  const result = buildGate1Decisions(INITIAL.findings, decisions);
+  const result = buildFinalApprovalDecisions(PENDING.findings, decisions);
   assert.equal(result.ok, true);
   if (!result.ok) {
     return;
@@ -75,16 +67,23 @@ test("buildGate1Decisions_menyusun_keputusan_dengan_catatan_ternormalisasi", () 
   });
 });
 
-test("buildGate1Decisions_menolak_keputusan_kurang_dan_catatan_terlalu_panjang", () => {
-  const missing = { ...INITIAL.decisions };
+test("buildFinalApprovalDecisions_mengizinkan_daftar_temuan_kosong", () => {
+  assert.deepEqual(buildFinalApprovalDecisions([], {}), {
+    decisions: [],
+    ok: true,
+  });
+});
+
+test("buildFinalApprovalDecisions_menolak_keputusan_kurang_dan_catatan_terlalu_panjang", () => {
+  const missing = { ...PENDING.decisions };
   delete missing["demo-approval-finding-01"];
-  const missingResult = buildGate1Decisions(INITIAL.findings, missing);
+  const missingResult = buildFinalApprovalDecisions(PENDING.findings, missing);
   assert.equal(missingResult.ok, false);
   if (!missingResult.ok) {
     assert.match(missingResult.error, /belum diputuskan/);
   }
-  const longResult = buildGate1Decisions(INITIAL.findings, {
-    ...INITIAL.decisions,
+  const longResult = buildFinalApprovalDecisions(PENDING.findings, {
+    ...PENDING.decisions,
     "demo-approval-finding-01": {
       decision: "accept",
       editedAction: null,
@@ -92,8 +91,8 @@ test("buildGate1Decisions_menolak_keputusan_kurang_dan_catatan_terlalu_panjang",
     },
   });
   assert.equal(longResult.ok, false);
-  const editResult = buildGate1Decisions(INITIAL.findings, {
-    ...INITIAL.decisions,
+  const editResult = buildFinalApprovalDecisions(PENDING.findings, {
+    ...PENDING.decisions,
     "demo-approval-finding-03": {
       decision: "edit",
       editedAction: null,
@@ -101,11 +100,10 @@ test("buildGate1Decisions_menolak_keputusan_kurang_dan_catatan_terlalu_panjang",
     },
   });
   assert.equal(editResult.ok, false);
-  assert.equal(buildGate1Decisions([], {}).ok, false);
 });
 
 test("toggleDecisionAccepted_beralih_antara_setuju_tolak_dan_membuang_suntingan", () => {
-  const accepted = INITIAL.decisions["demo-approval-finding-03"];
+  const accepted = PENDING.decisions["demo-approval-finding-03"];
   assert.ok(accepted);
   const rejected = toggleDecisionAccepted(accepted);
   assert.equal(rejected.decision, "reject");
@@ -121,31 +119,30 @@ test("toggleDecisionAccepted_beralih_antara_setuju_tolak_dan_membuang_suntingan"
 });
 
 test("badge_dan_ringkasan_suntingan_mengikuti_keputusan", () => {
-  assert.deepEqual(decisionBadge({ decision: "accept", editedAction: null, note: "" }), {
-    label: "Disetujui",
-    tone: "success",
-  });
-  assert.deepEqual(decisionBadge({ decision: "edit", editedAction: null, note: "" }), {
-    label: "Diedit",
-    tone: "primary",
-  });
-  assert.deepEqual(decisionBadge({ decision: "reject", editedAction: null, note: "" }), {
-    label: "Ditolak",
-    tone: "error",
-  });
+  assert.deepEqual(
+    decisionBadge({ decision: "accept", editedAction: null, note: "" }),
+    { label: "Disetujui", tone: "success" },
+  );
+  assert.deepEqual(
+    decisionBadge({ decision: "edit", editedAction: null, note: "" }),
+    { label: "Diedit", tone: "primary" },
+  );
+  assert.deepEqual(
+    decisionBadge({ decision: "reject", editedAction: null, note: "" }),
+    { label: "Ditolak", tone: "error" },
+  );
   assert.equal(
     editSummaryText({ action: "set_line_spacing", params: { value: 1.5 } }),
     "Atur spasi baris → 1,5",
   );
 });
 
-test("daftar_dan_kesiapan_menghitung_temuan_serta_halaman_pengesahan", () => {
-  assert.equal(listSummary(INITIAL).text, "3 disetujui · 1 butuh berkas");
-  assert.equal(listSummary(REVIEWER).text, "4 disetujui · 0 butuh berkas");
+test("daftar_dan_kesiapan_menghitung_temuan_tanpa_syarat_pengesahan", () => {
+  assert.equal(listSummary(PENDING).text, "3 disetujui");
   const rejectedFinding = {
-    ...INITIAL,
+    ...PENDING,
     decisions: {
-      ...INITIAL.decisions,
+      ...PENDING.decisions,
       "demo-approval-finding-01": {
         decision: "reject" as const,
         editedAction: null,
@@ -155,120 +152,61 @@ test("daftar_dan_kesiapan_menghitung_temuan_serta_halaman_pengesahan", () => {
   };
   assert.equal(
     listSummary(rejectedFinding).text,
-    "2 disetujui · 1 ditolak · 1 butuh berkas",
+    "2 disetujui · 1 ditolak",
   );
   assert.deepEqual(
     {
-      complete: buildReadiness(INITIAL).complete,
-      done: buildReadiness(INITIAL).requiredDone,
-      total: buildReadiness(INITIAL).requiredTotal,
-      referenceHeading: buildReadiness(INITIAL).referenceHeading,
-      referenceText: buildReadiness(INITIAL).referenceText,
+      complete: buildReadiness(PENDING).complete,
+      done: buildReadiness(PENDING).requiredDone,
+      total: buildReadiness(PENDING).requiredTotal,
+      referenceHeading: buildReadiness(PENDING).referenceHeading,
+      referenceText: buildReadiness(PENDING).referenceText,
     },
     {
-      complete: false,
+      complete: true,
       done: 3,
       referenceHeading: "Status 15 daftar pustaka",
       referenceText: "13 aman · 2 ditinjau",
-      total: 4,
+      total: 3,
     },
   );
-  assert.equal(buildReadiness(REVIEWER).complete, true);
-});
-
-test("subjudul_dan_kartu_tahap_mengikuti_skenario", () => {
-  assert.match(approvalSubtitle(INITIAL), /tinjau perbandingan berkas lama dan baru/);
-  assert.match(approvalSubtitle(REVIEWER), /giliran Peninjau mengesahkan berkas akhir v3/);
-  assert.match(approvalSubtitle(SENT), /telah diotorisasi Peninjau/);
-  assert.match(approvalSubtitle(REJECTED), /menolak pengiriman berkas akhir v3/);
-
-  const initialStages = stageCards(INITIAL);
-  assert.equal(initialStages[0]?.state, "active");
-  assert.equal(initialStages[0]?.statusLabel, "Sedang ditinjau");
-  assert.equal(initialStages[1]?.state, "pending");
-  assert.equal(initialStages[1]?.statusLabel, "Menunggu Pengusul");
-
-  const reviewerStages = stageCards(REVIEWER);
-  assert.equal(reviewerStages[0]?.state, "done");
-  assert.equal(reviewerStages[1]?.state, "active");
-  assert.equal(stageCards(SENT)[1]?.state, "done");
-  assert.equal(stageCards(REJECTED)[1]?.state, "rejected");
-});
-
-test("gerbang_1_hanya_untuk_pengusul_sebelum_tersimpan", () => {
-  assert.equal(isGate1Editable(INITIAL), true);
-  assert.equal(isGate1Editable(REVIEWER), false);
-  assert.equal(isGate1Editable(demoApprovalData("pengusul", "peninjau")), false);
-  assert.equal(canSubmitGate1(INITIAL, false), false);
-  assert.equal(canSubmitGate1(INITIAL, true), true);
-  assert.equal(canSubmitGate1(demoApprovalData("pengusul", "peninjau"), true), false);
-});
-
-test("otorisasi_gerbang_2_butuh_peran_peninjau_tertugas_dan_syarat_lengkap", () => {
-  assert.equal(canOpenGate2Decision(REVIEWER), true);
-  assert.equal(canOpenGate2Decision(INITIAL), false);
-  assert.equal(canOpenGate2Decision(demoApprovalData("peninjau", "pengusul")), false);
-  assert.equal(canOpenGate2Decision(SENT), false);
-  assert.equal(canOpenGate2Decision(REJECTED), false);
-  assert.equal(canAuthorizeGate2(REVIEWER, false), false);
-  assert.equal(canAuthorizeGate2(REVIEWER, true), true);
-  const unassigned = {
-    ...REVIEWER,
-    canAuthorizeReviewer: false,
-    roleNotice: "Peninjau belum ditugaskan untuk proyek ini.",
-  };
-  assert.equal(canOpenGate2Decision(unassigned), false);
-  assert.equal(reviewerHint(unassigned), "Peninjau belum ditugaskan untuk proyek ini.");
   assert.equal(
-    reviewerHint(demoApprovalData("pengusul", "peninjau")),
-    "Aktif setelah Pengusul menyimpan persetujuan tahap 1.",
+    buildReadiness({ ...PENDING, findings: [], decisions: {} }).complete,
+    true,
   );
-  assert.match(reviewerHint(INITIAL), /halaman pengesahan diunggah/);
-  assert.equal(reviewerHint(REVIEWER), "Semua syarat terpenuhi. Siap disahkan ke Riwayat.");
-  assert.equal(reviewerHint(SENT), "");
 });
 
-test("buildGate2Request_menegakkan_konfirmasi_dan_alasan_penolakan", () => {
-  assert.equal(buildGate2Request(REVIEWER, false, "authorize", "").ok, false);
-  const authorized = buildGate2Request(REVIEWER, true, "authorize", "  Siap kirim  ");
-  assert.deepEqual(authorized, {
-    input: { decision: "authorize", note: "Siap kirim" },
-    ok: true,
-  });
-  const rejected = buildGate2Request(REVIEWER, false, "reject", "  Belum lengkap  ");
-  assert.deepEqual(rejected, {
-    input: { decision: "reject", note: "Belum lengkap" },
-    ok: true,
-  });
-  const noReason = buildGate2Request(REVIEWER, true, "reject", "   ");
-  assert.equal(noReason.ok, false);
-  if (!noReason.ok) {
-    assert.equal(noReason.error, "Tuliskan alasan penolakan pengiriman.");
-  }
-  assert.equal(
-    buildGate2Request(REVIEWER, true, "authorize", "x".repeat(NOTE_MAX_CHARS + 1)).ok,
-    false,
+test("subjudul_mengikuti_status_persetujuan", () => {
+  assert.match(
+    approvalSubtitle(PENDING),
+    /tinjau perbandingan berkas lama dan baru/,
   );
-  assert.equal(buildGate2Request(INITIAL, true, "authorize", "Siap").ok, false);
+  assert.match(approvalSubtitle(SENT), /Persetujuan Final tersimpan/);
+  assert.match(
+    approvalSubtitle({ ...SENT, runStatus: "failed" }),
+    /gagal melanjutkan/,
+  );
 });
 
-test("ringkasan_dialog_gerbang_2_dan_status_unggahan_pengesahan", () => {
-  assert.deepEqual(gate2DialogSummary(REVIEWER), [
-    { label: "Persetujuan Pengusul", value: "Dr. Rina Kusuma · 19.22 WIB" },
-    { label: "Syarat wajib", value: "4 / 4 terpenuhi" },
-    { label: "Berkas keluaran", value: DEMO_OUTPUT_FILES[0] },
-  ]);
-  assert.equal(canUploadEndorsement(INITIAL), true);
+test("persetujuan_final_hanya_dapat_dikirim_saat_menunggu_dan_terkonfirmasi", () => {
+  assert.equal(isDecisionsEditable(PENDING), true);
+  assert.equal(isDecisionsEditable(SENT), false);
+  assert.equal(canSubmitFinalApproval(PENDING, false), false);
+  assert.equal(canSubmitFinalApproval(PENDING, true), true);
+  assert.equal(canSubmitFinalApproval(SENT, true), false);
+});
+
+test("pengesahan_opsional_dan_tidak_menjadi_syarat", () => {
+  assert.equal(canUploadEndorsement(PENDING), true);
   assert.equal(canUploadEndorsement(SENT), false);
-  assert.equal(canUploadEndorsement(REJECTED), false);
-  assert.equal(canUploadEndorsement(REVIEWER), false);
+  assert.equal(PENDING.endorsement.uploaded, false);
+  assert.equal(canSubmitFinalApproval(PENDING, true), true);
+  assert.equal(buildReadiness(PENDING).outputFiles.length, 0);
+  assert.deepEqual(buildReadiness(SENT).outputFiles, DEMO_OUTPUT_FILES);
 });
 
-test("pesan_sukses_gerbang_1_mengikuti_status_run", () => {
-  assert.equal(
-    gate1SuccessMessage("awaiting_gate2"),
-    "Keputusan Gerbang 1 tersimpan. Menunggu otorisasi peninjau.",
-  );
-  assert.match(gate1SuccessMessage("running"), /agen melanjutkan pemeriksaan/);
-  assert.match(gate1SuccessMessage("failed"), /tercatat/);
+test("pesan_sukses_persetujuan_final_mengikuti_status_run", () => {
+  assert.match(finalApprovalSuccessMessage("completed"), /paket final/);
+  assert.match(finalApprovalSuccessMessage("running"), /melanjutkan/);
+  assert.match(finalApprovalSuccessMessage("failed"), /gagal melanjutkan/);
 });

@@ -4,20 +4,30 @@ import test from "node:test";
 import { demoApprovalData } from "./demo";
 import {
   withEndorsement,
+  withFinalApprovalSubmitted,
   withFindingDecision,
-  withGate1Submitted,
-  withGate2Authorized,
-  withGate2Rejected,
+  withRunStatus,
 } from "./transitions";
 
-const INITIAL = demoApprovalData("pengusul", "pengusul");
+const PENDING = demoApprovalData("menunggu");
 
-test("withGate1Submitted_menandai_gerbang_1_tanpa_menghapus_keputusan", () => {
-  const updated = withGate1Submitted(INITIAL, "11 Des 2026, 19.22 WIB");
-  assert.equal(updated.gate1Submitted, true);
-  assert.equal(updated.gate1SubmittedLabel, "11 Des 2026, 19.22 WIB");
-  assert.deepEqual(updated.decisions, INITIAL.decisions);
-  assert.equal(INITIAL.gate1Submitted, false);
+test("withFinalApprovalSubmitted_menandai_persetujuan_tanpa_menghapus_keputusan", () => {
+  const updated = withFinalApprovalSubmitted(
+    PENDING,
+    "completed",
+    "11 Des 2026, 19.22 WIB",
+  );
+  assert.equal(updated.pendingApproval, false);
+  assert.equal(updated.runStatus, "completed");
+  assert.equal(updated.decidedAtLabel, "11 Des 2026, 19.22 WIB");
+  assert.deepEqual(updated.decisions, PENDING.decisions);
+  assert.equal(PENDING.pendingApproval, true);
+});
+
+test("withRunStatus_memperbarui_status_tanpa_mengubah_keputusan", () => {
+  const failed = withRunStatus(PENDING, "failed");
+  assert.equal(failed.runStatus, "failed");
+  assert.deepEqual(failed.decisions, PENDING.decisions);
 });
 
 test("withFindingDecision_tidak_mengubah_objek_keputusan_lain", () => {
@@ -27,19 +37,16 @@ test("withFindingDecision_tidak_mengubah_objek_keputusan_lain", () => {
     note: "Tidak sesuai",
   };
   const updated = withFindingDecision(
-    INITIAL,
+    PENDING,
     "demo-approval-finding-01",
     state,
   );
   assert.deepEqual(updated.decisions["demo-approval-finding-01"], state);
   assert.deepEqual(
     updated.decisions["demo-approval-finding-02"],
-    INITIAL.decisions["demo-approval-finding-02"],
+    PENDING.decisions["demo-approval-finding-02"],
   );
-  assert.notEqual(
-    INITIAL.decisions["demo-approval-finding-01"],
-    state,
-  );
+  assert.notEqual(PENDING.decisions["demo-approval-finding-01"], state);
 });
 
 test("withEndorsement_mengganti_keadaan_pengesahan", () => {
@@ -51,38 +58,7 @@ test("withEndorsement_mengganti_keadaan_pengesahan", () => {
     uploaded: true,
     versionLabel: "v3",
   };
-  const updated = withEndorsement(INITIAL, endorsement);
+  const updated = withEndorsement(PENDING, endorsement);
   assert.deepEqual(updated.endorsement, endorsement);
-  assert.equal(INITIAL.endorsement.uploaded, false);
-});
-
-test("withGate2Authorized_memakai_paket_bawaan_atau_paket_baru", () => {
-  const reviewer = demoApprovalData("peninjau", "peninjau");
-  const authorized = withGate2Authorized(reviewer, {
-    label: "11 Des 2026, 20.05 WIB",
-  });
-  assert.equal(authorized.gate2Authorized, true);
-  assert.equal(authorized.gate2Rejected, false);
-  assert.equal(authorized.gate2AuthorizedLabel, "11 Des 2026, 20.05 WIB");
-  assert.equal(authorized.finalPackage, reviewer.finalPackage);
-  const withPackage = withGate2Authorized(reviewer, {
-    finalPackage: {
-      filename: "paket_v3.zip",
-      sha256: "abc",
-      size_bytes: 10,
-    },
-    label: null,
-    outputFiles: ["Proposal_v3.docx"],
-  });
-  assert.equal(withPackage.finalPackage?.filename, "paket_v3.zip");
-  assert.deepEqual(withPackage.outputFiles, ["Proposal_v3.docx"]);
-});
-
-test("withGate2Rejected_menghentikan_otorisasi_dan_mengosongkan_paket", () => {
-  const reviewer = demoApprovalData("peninjau", "peninjau");
-  const rejected = withGate2Rejected(reviewer);
-  assert.equal(rejected.gate2Rejected, true);
-  assert.equal(rejected.gate2Authorized, false);
-  assert.equal(rejected.gate2AuthorizedLabel, null);
-  assert.equal(rejected.finalPackage, null);
+  assert.equal(PENDING.endorsement.uploaded, false);
 });

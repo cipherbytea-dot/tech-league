@@ -163,6 +163,7 @@
 | `fix/panel-login-simetris` | `2f37276` | ya | #51 | Menunggu peninjauan TEGUH dan merge; padding kiri panel login |
 | `refactor/peran-peneliti-backend` | `7ec039c` | ya | #52 | Menunggu tinjauan APIP/TEGUH dan merge; Tahap 1 backend peran peneliti dan Persetujuan Final tunggal |
 | `feat/tautan-baca-saja-backend` | `0fcb268` | ya | #53 | Menunggu tinjauan APIP/TEGUH dan merge; Tahap 2 backend tautan baca-saja tanpa login (stacked di atas #52) |
+| `feat/peran-peneliti-frontend` | `5e40180` | ya | #54 | Menunggu tinjauan APIP/TEGUH dan merge; Tahap 3 frontend peran peneliti dan Persetujuan Final (stacked di atas #53) |
 
 > **Catatan**: Setiap sesi coding wajib berakhir dengan push ke GitHub. Commit lokal saja = pekerjaan belum selesai.
 
@@ -181,9 +182,9 @@
 
 ---
 
-## 10. Peran Peneliti dan Persetujuan Final Tunggal (Tahap 1 Backend)
+## 10. Peran Peneliti dan Persetujuan Final Tunggal (Tahap 1 Backend dan Tahap 3 Frontend)
 
-**Status**: ✅ Selesai untuk backend (19 Des 2026); frontend menyusul pada tahap berikutnya.
+**Status**: ✅ Selesai untuk backend (Tahap 1, 19 Des 2026) dan frontend (Tahap 3, 19 Des 2026); UI tamu tautan baca-saja menyusul pada Tahap 4.
 
 ### Ringkasan Keputusan
 
@@ -202,7 +203,7 @@
 |---|---|---|
 | Tahap 1 | Backend peran `peneliti` dan Persetujuan Final tunggal; migrasi `0011_peran_peneliti`; uji deterministik; kontrak 1.0.23 | ✅ |
 | Tahap 2 | Backend tautan baca-saja tanpa login (masa berlaku 1–30 hari, default 7); migrasi `0012_tautan_baca_saja`; uji deterministik; kontrak 1.0.24 | ✅ |
-| Tahap 3 | Frontend peran peneliti dan layar Persetujuan Final | ☐ |
+| Tahap 3 | Frontend peran peneliti dan layar Persetujuan Final; tipe/kontrak 1.0.24; uji deterministik | ✅ |
 | Tahap 4 | Frontend tautan baca-saja dan penyesuaian tipe/kontrak | ☐ |
 
 ---

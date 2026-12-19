@@ -2,22 +2,20 @@ import { ApiError } from "@/lib/api/client";
 
 const CODE_MESSAGES: Record<string, string> = {
   ALREADY_DECIDED:
-    "Keputusan untuk gerbang ini sudah tercatat dengan nilai berbeda. Muat ulang keadaan terbaru.",
+    "Keputusan untuk temuan ini sudah tercatat dengan nilai berbeda. Muat ulang keadaan terbaru.",
+  APPROVAL_NOT_PENDING:
+    "Persetujuan Final tidak sedang menunggu keputusan. Muat ulang keadaan terbaru.",
   DUPLICATE_DOCUMENT: "Berkas yang sama sudah pernah diunggah.",
-  ENDORSEMENT_REQUIRED:
-    "Halaman pengesahan belum diunggah. Minta Pengusul melengkapinya sebelum Peninjau memutuskan.",
   FILE_TOO_LARGE: "Berkas melebihi batas ukuran unggahan.",
   FILE_UNREADABLE: "Berkas PDF pengesahan tidak dapat dibaca.",
-  FORBIDDEN: "Tindakan ini hanya dapat dilakukan oleh peran yang berwenang.",
-  GATE_NOT_PENDING:
-    "Gerbang ini tidak sedang menunggu keputusan. Muat ulang keadaan terbaru.",
-  INCOMPLETE_GATE1:
-    "Masih ada temuan yang belum diputuskan. Lengkapi setiap temuan sebelum menyimpan persetujuan.",
+  FORBIDDEN: "Tindakan ini hanya dapat dilakukan oleh pemilik proyek.",
+  IDEMPOTENCY_CONFLICT:
+    "Permintaan dengan kunci yang sama sudah dikirim dengan isi berbeda. Muat ulang lalu coba lagi.",
+  INCOMPLETE_APPROVAL:
+    "Masih ada temuan yang belum diputuskan. Lengkapi setiap temuan sebelum menyimpan Persetujuan Final.",
   NOT_FOUND: "Data pemeriksaan atau proyek tidak ditemukan.",
   POLICY_VIOLATION:
     "Suntingan tidak memenuhi aksi revisi yang diizinkan. Periksa nilai dan batasnya.",
-  REVIEWER_UNASSIGNED: "Peninjau belum ditugaskan untuk proyek ini.",
-  REJECTION_REASON_REQUIRED: "Tuliskan alasan penolakan pengiriman.",
   UNAUTHENTICATED:
     "Sesi Anda belum masuk atau sudah berakhir. Silakan masuk kembali.",
   UNSUPPORTED_MEDIA_TYPE: "Format berkas tidak didukung. Gunakan PDF.",
@@ -27,9 +25,9 @@ const CODE_MESSAGES: Record<string, string> = {
 
 const STATUS_FALLBACKS: Record<number, string> = {
   401: "Sesi Anda belum masuk atau sudah berakhir. Silakan masuk kembali.",
-  403: "Tindakan ini hanya dapat dilakukan oleh peran yang berwenang.",
+  403: "Tindakan ini hanya dapat dilakukan oleh pemilik proyek.",
   404: "Data pemeriksaan atau proyek tidak ditemukan.",
-  409: "Keadaan gerbang di server sudah berubah. Muat ulang lalu periksa kembali.",
+  409: "Keadaan Persetujuan Final di server sudah berubah. Muat ulang lalu periksa kembali.",
   422:
     "Data yang dikirim tidak memenuhi aturan revisi atau validasi server. Periksa kembali isian.",
 };

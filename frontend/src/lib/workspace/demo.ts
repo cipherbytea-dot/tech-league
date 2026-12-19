@@ -98,7 +98,7 @@ export const DEMO_FINDINGS: FindingView[] = [
     ruleNote: "Plafon dana penelitian pemula tahun anggaran 2026.",
     draftQuote: "Rp 54.800.000",
     draftNote: "Selisih Rp 4.800.000 pada pos peralatan sensor.",
-    detailNote: "Angka anggaran perlu disesuaikan langsung oleh pengusul.",
+    detailNote: "Angka anggaran perlu disesuaikan langsung oleh peneliti.",
     listSubtitle: "Panduan hal. 8 · Draf hal. 14 · Hitung pasti",
     proposalAction: null,
     revisionNotePrefill:

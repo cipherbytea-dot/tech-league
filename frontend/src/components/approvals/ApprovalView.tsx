@@ -1,6 +1,6 @@
 "use client";
 
-import type { ApprovalRole, ApprovalScenario } from "@/lib/approvals/model";
+import type { ApprovalScenario } from "@/lib/approvals/model";
 import { useApprovalGate } from "@/lib/approvals/useApprovalGate";
 
 import { ApprovalLoadState } from "./ApprovalLoadState";
@@ -10,7 +10,6 @@ interface ApprovalViewProps {
   demo: boolean;
   projectId: string;
   runId: string | null;
-  role: ApprovalRole;
   scenario: ApprovalScenario;
 }
 
@@ -18,13 +17,11 @@ export function ApprovalView({
   demo,
   projectId,
   runId,
-  role,
   scenario,
 }: ApprovalViewProps) {
   const controller = useApprovalGate({
     mode: demo ? "demo" : "live",
     projectId,
-    role,
     runId,
     scenario,
   });

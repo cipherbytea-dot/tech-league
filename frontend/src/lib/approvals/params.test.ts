@@ -3,52 +3,40 @@ import test from "node:test";
 
 import { parseApprovalParams } from "./params";
 
-test("parseApprovalParams_memberi_bawaan_pengusul_tahap_1", () => {
-  assert.deepEqual(parseApprovalParams({}), {
-    role: "pengusul",
-    scenario: "pengusul",
-  });
+test("parseApprovalParams_memberi_bawaan_menunggu", () => {
+  assert.deepEqual(parseApprovalParams({}), { scenario: "menunggu" });
 });
 
-test("parseApprovalParams_memilih_skenario_peninjau_dari_peran", () => {
-  assert.deepEqual(parseApprovalParams({ peran: "peninjau" }), {
-    role: "peninjau",
-    scenario: "peninjau",
-  });
-  assert.deepEqual(parseApprovalParams({ peran: "peninjau", skenario: "terkirim" }), {
-    role: "peninjau",
+test("parseApprovalParams_memilih_skenario_terkirim", () => {
+  assert.deepEqual(parseApprovalParams({ skenario: "terkirim" }), {
     scenario: "terkirim",
   });
-  assert.deepEqual(parseApprovalParams({ skenario: "ditolak" }), {
-    role: "peninjau",
-    scenario: "ditolak",
+  assert.deepEqual(parseApprovalParams({ skenario: "menunggu" }), {
+    scenario: "menunggu",
   });
 });
 
-test("parseApprovalParams_menggabungkan_peran_eksplisit_dengan_skenario", () => {
-  assert.deepEqual(parseApprovalParams({ peran: "pengusul", skenario: "peninjau" }), {
-    role: "pengusul",
-    scenario: "peninjau",
+test("parseApprovalParams_memetakan_skenario_lama_ke_menunggu", () => {
+  assert.deepEqual(parseApprovalParams({ skenario: "pengusul" }), {
+    scenario: "menunggu",
+  });
+  assert.deepEqual(parseApprovalParams({ peran: "peninjau" }), {
+    scenario: "menunggu",
+  });
+  assert.deepEqual(parseApprovalParams({ skenario: "ditolak" }), {
+    scenario: "menunggu",
   });
 });
 
 test("parseApprovalParams_mengabaikan_nilai_tak_dikenal_dan_mengambil_yang_pertama", () => {
-  assert.deepEqual(parseApprovalParams({ peran: "tamu", skenario: "acak" }), {
-    role: "pengusul",
-    scenario: "pengusul",
+  assert.deepEqual(parseApprovalParams({ skenario: "acak" }), {
+    scenario: "menunggu",
   });
   assert.deepEqual(
-    parseApprovalParams({
-      peran: ["peninjau", "pengusul"],
-      skenario: ["terkirim", "ditolak"],
-    }),
-    { role: "peninjau", scenario: "terkirim" },
+    parseApprovalParams({ skenario: ["terkirim", "menunggu"] }),
+    { scenario: "terkirim" },
   );
-});
-
-test("parseApprovalParams_menolak_array_kosong", () => {
-  assert.deepEqual(parseApprovalParams({ peran: [], skenario: [] }), {
-    role: "pengusul",
-    scenario: "pengusul",
+  assert.deepEqual(parseApprovalParams({ skenario: [] }), {
+    scenario: "menunggu",
   });
 });

@@ -34,7 +34,7 @@ export const DEMO_PROJECTS: ProjectListItem[] = [
     scheme_code: "PT-2026",
     scheme_name: "Penelitian Terapan 2026",
     institution: "Universitas Contoh",
-    status: "awaiting_review",
+    status: "checking",
     deadline_at: "2027-01-06T16:59:00Z",
     deadline_label: "06 Jan 2027, 23.59 WIB",
     days_remaining_wib: 26,
@@ -44,7 +44,7 @@ export const DEMO_PROJECTS: ProjectListItem[] = [
     latest_run_id: "demo-run-terapan",
     created_at: "2026-12-10T09:00:00Z",
     document_badge: { version_label: "v3", format: "docx" },
-    finding_summary: "Menunggu izin peninjau",
+    finding_summary: "Menunggu Persetujuan Final",
     reference_summary: {
       status: "verified",
       label: "18 Terverifikasi",
