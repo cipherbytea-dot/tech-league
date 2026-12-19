@@ -33,10 +33,9 @@ const REF_STATUS_LABEL: Record<string, { label: string; tone: "neutral" | "prima
 
 interface SharedProjectViewProps {
   data: SharedProjectPayload;
-  token: string;
 }
 
-export function SharedProjectView({ data, token: _token }: SharedProjectViewProps) {
+export function SharedProjectView({ data }: SharedProjectViewProps) {
   const qrRef = useRef<HTMLCanvasElement>(null);
   const url = typeof window !== "undefined" ? window.location.href : "";
 

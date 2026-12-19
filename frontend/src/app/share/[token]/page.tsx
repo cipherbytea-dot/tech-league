@@ -36,7 +36,7 @@ export default async function SharePage({ params }: SharePageProps) {
     }
     throw error;
   }
-  return <SharedProjectView data={data} token={token} />;
+  return <SharedProjectView data={data} />;
 }
 
 function ShareRevokedView() {

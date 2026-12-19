@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { createShareLink, listShareLinks, revokeShareLink } from "@/lib/api/share";
 import { newIdempotencyKey } from "@/lib/approvals/ids";
@@ -18,9 +18,7 @@ export interface ShareLinkController {
   revoke: (id: string) => Promise<boolean>;
 }
 
-export function useShareLinks(
-  projectId: string,
-): ShareLinkController {
+export function useShareLinks(projectId: string): ShareLinkController {
   const [items, setItems] = useState<ShareLink[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -41,8 +39,34 @@ export function useShareLinks(
     }
   }, [projectId]);
 
+  useEffect(() => {
+    let cancelled = false;
+    async function fetchLinks() {
+      setLoading(true);
+      setError(null);
+      try {
+        const response = await listShareLinks(projectId, { limit: 50 });
+        if (!cancelled) {
+          setItems(response.items);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(approvalErrorMessage(err, "Gagal memuat daftar tautan."));
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    }
+    void fetchLinks();
+    return () => {
+      cancelled = true;
+    };
+  }, [projectId, reloadToken]);
+
   const refresh = useCallback(() => {
-    setReloadToken((v) => v + 1);
+    setReloadToken((value) => value + 1);
   }, []);
 
   const create = useCallback(
@@ -57,8 +81,7 @@ export function useShareLinks(
         await load();
         return response;
       } catch (err) {
-        const msg = approvalErrorMessage(err, "Gagal membuat tautan.");
-        setError(msg);
+        setError(approvalErrorMessage(err, "Gagal membuat tautan."));
         return null;
       } finally {
         setCreating(false);
@@ -84,17 +107,12 @@ export function useShareLinks(
     [load],
   );
 
-  // Trigger load when reloadToken changes
-  const loadWithToken = useCallback(() => {
-    load();
-  }, [reloadToken]);
-
   return {
     creating,
     error,
     items,
     loading,
-    refresh: loadWithToken,
+    refresh,
     create,
     revoke,
     revoking,

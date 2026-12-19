@@ -4,67 +4,27 @@ import { useState } from "react";
 
 import { IconCopy, IconLink, IconTrash, IconX } from "@/components/icons";
 import { StatusBadge } from "@/components/tracking/StatusBadge";
-import { formatWibDateTime, shortWibClock } from "@/lib/approvals/format";
-import { newIdempotencyKey } from "@/lib/approvals/ids";
-import { createShareLink, listShareLinks, revokeShareLink } from "@/lib/api/share";
-import { approvalErrorMessage } from "@/lib/approvals/errors";
-import type { ShareLink } from "@/lib/api/types";
+import { formatWibDateTime } from "@/lib/approvals/format";
+import { useShareLinks } from "@/lib/share/useShareLinks";
 
 interface ShareLinkManagerProps {
   projectId: string;
 }
 
 export function ShareLinkManager({ projectId }: ShareLinkManagerProps) {
-  const [items, setItems] = useState<ShareLink[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [creating, setCreating] = useState(false);
-  const [revoking, setRevoking] = useState<string | null>(null);
+  const { items, loading, error, creating, revoking, create, revoke } =
+    useShareLinks(projectId);
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [createDays, setCreateDays] = useState(7);
   const [createdToken, setCreatedToken] = useState<{ token: string; url: string } | null>(null);
 
-  const load = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const response = await listShareLinks(projectId, { limit: 50 });
-      setItems(response.items);
-    } catch (err) {
-      setError(approvalErrorMessage(err, "Gagal memuat daftar tautan."));
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const handleCreate = async () => {
-    setCreating(true);
-    try {
-      const response = await createShareLink(
-        projectId,
-        { expires_in_days: createDays },
-        newIdempotencyKey("share-link"),
-      );
-      setCreatedToken({ token: response.token, url: response.url });
-      setShowCreateDialog(false);
-      await load();
-    } catch (err) {
-      setError(approvalErrorMessage(err, "Gagal membuat tautan."));
-    } finally {
-      setCreating(false);
+    const response = await create(createDays);
+    if (!response) {
+      return;
     }
-  };
-
-  const handleRevoke = async (id: string) => {
-    setRevoking(id);
-    try {
-      await revokeShareLink(id);
-      await load();
-    } catch (err) {
-      setError(approvalErrorMessage(err, "Gagal mencabut tautan."));
-    } finally {
-      setRevoking(null);
-    }
+    setCreatedToken({ token: response.token, url: response.url });
+    setShowCreateDialog(false);
   };
 
   const copyToClipboard = (text: string) => {
@@ -114,14 +74,14 @@ export function ShareLinkManager({ projectId }: ShareLinkManagerProps) {
                 </div>
                 <p className="font-mono text-mono-sm text-on-surface-variant">
                   Dibuat: {formatWibDateTime(item.created_at)}
-                  {item.revoked_at ? ` · Dicabut: ${formatWibDateTime(item.revoked_at)}` : ` · Kedaluwasa: ${shortWibClock(formatWibDateTime(item.expires_at))}`}
+                  {item.revoked_at ? ` · Dicabut: ${formatWibDateTime(item.revoked_at)}` : ` · Kedaluwarsa: ${formatWibDateTime(item.expires_at)}`}
                 </p>
               </div>
               {!item.revoked_at ? (
                 <button
                   className="inline-flex items-center gap-2 rounded-full border border-error bg-error-container/50 px-3 py-1.5 text-label-sm text-error transition-colors hover:bg-error-container disabled:opacity-60"
                   disabled={revoking === item.id}
-                  onClick={() => handleRevoke(item.id)}
+                  onClick={() => void revoke(item.id)}
                   type="button"
                 >
                   <IconTrash className="size-4" />
