@@ -140,7 +140,7 @@
 - [x] `make check` hijau
 
 ### Subfase 2.10 (Autentikasi & Akun)
-- [x] `POST /auth/register` membuat akun `pengusul`, `409 EMAIL_TAKEN`, sandi ≥ 8
+- [x] `POST /auth/register` membuat akun `peneliti`, `409 EMAIL_TAKEN`, sandi ≥ 8
 - [x] `POST /auth/password-reset/request` selalu `202`, tidak enumerasi akun
 - [x] `POST /auth/password-reset/confirm` `204`, token 15 menit, sekali pakai
 - [x] Tiga layar auth desktop + varian 390px sesuai render 01/02/03/05/26
@@ -176,3 +176,29 @@
 | Daftar 10 jenis | `REVISI/INOVASI, JENIS PROPOSAL.md` |
 | Kontrak API (akan diupdate) | `docs/KONTRAK_API.md` |
 | AI Usage Declaration | `docs/AI_USAGE.md` |
+
+---
+
+## 10. Peran Peneliti dan Persetujuan Final Tunggal (Tahap 1 Backend)
+
+**Status**: ✅ Selesai untuk backend (19 Des 2026); frontend dan tautan baca-saja menyusul pada tahap berikutnya.
+
+### Ringkasan Keputusan
+
+- Peran akun tunggal: `peneliti`. Peran `peninjau` dan akun demo peninjau dihapus.
+- `projects.reviewer_id`, validasi/penugasan peninjau, serta akses proyek lintas peran dihapus. Semua akses proyek hanya pemilik (`owner_id`).
+- Status proyek: `draft`, `checking`, `needs_revision`, `submitted`, `archived` (hapus `awaiting_review`).
+- Status run: `queued`, `running`, `awaiting_approval`, `completed`, `rejected`, `failed`, `cancelled` (hapus `awaiting_gate1`/`awaiting_gate2`).
+- Gerbang 1 dan Gerbang 2 diganti satu **Persetujuan Final** per temuan (`accept`/`edit`/`reject`); keputusan `authorize` dihapus.
+- Endpoint baru: `GET /runs/{run_id}/approvals` dan `POST /runs/{run_id}/final-approval`; gerbang tetap menunggu sebelum agen menulis revisi atau mengirim paket. Run tanpa temuan dilewati hanya setelah audit `final_approval_skipped_no_findings`.
+- Tautan baca-saja tanpa login bersifat hanya-baca dengan masa berlaku 1–30 hari (default 7) yang dipilih peneliti; implementasi backend dijadwalkan Tahap 2 dan frontend Tahap 4.
+- Kontrak API naik ke 1.0.23.
+
+### Subfase dan Status
+
+| Tahap | Lingkup | Status |
+|---|---|---|
+| Tahap 1 | Backend peran `peneliti` dan Persetujuan Final tunggal; migrasi `0011_peran_peneliti`; uji deterministik; kontrak 1.0.23 | ✅ |
+| Tahap 2 | Backend tautan baca-saja tanpa login (masa berlaku 1–30 hari, default 7) | ☐ |
+| Tahap 3 | Frontend peran peneliti dan layar Persetujuan Final | ☐ |
+| Tahap 4 | Frontend tautan baca-saja dan penyesuaian tipe/kontrak | ☐ |
