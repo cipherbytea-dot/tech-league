@@ -14,7 +14,7 @@ from app.db.models import Finding, FindingStatus, Severity
 
 
 @pytest.mark.asyncio
-async def test_pengusul_melihat_proyeknya_di_daftar(
+async def test_peneliti_melihat_proyeknya_di_daftar(
     app: Any,
     client: AsyncClient,
 ) -> None:
@@ -36,21 +36,6 @@ async def test_pengusul_melihat_proyeknya_di_daftar(
     assert item["penggugur_open"] == 3
     assert item["latest_run_id"] == str(dataset.run.id)
     assert item["deadline_label"].endswith("WIB")
-
-
-@pytest.mark.asyncio
-async def test_peninjau_melihat_proyek_yang_ditugaskan(
-    app: Any,
-    client: AsyncClient,
-) -> None:
-    dataset = app.state.dataset
-    response = await client.get(
-        "/api/v1/projects",
-        headers=auth_headers(app, dataset.reviewer),
-    )
-
-    assert response.status_code == 200
-    assert response.json()["total"] == 1
 
 
 @pytest.mark.asyncio

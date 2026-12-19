@@ -1,7 +1,7 @@
 """Endpoint daftar revisi, diff terstruktur, dan unduhan berkas revisi.
 
-Kontrak ``docs/KONTRAK_API.md`` §5.10. Hanya pemilik proyek dan peninjau yang
-ditugaskan yang boleh membaca; pemilik lain ditolak ``403 FORBIDDEN``.
+Kontrak ``docs/KONTRAK_API.md`` §5.10. Hanya pemilik proyek yang boleh membaca;
+pemilik lain ditolak ``403 FORBIDDEN``.
 """
 
 from __future__ import annotations

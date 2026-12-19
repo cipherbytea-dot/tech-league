@@ -135,7 +135,7 @@ async def test_buat_proyek_mengembalikan_draft_dan_peringatan_ruleset(
     assert body["title"] == "Proposal Uji"
     assert body["deadline_at"] == "2027-06-30T16:59:00Z"
     assert body["deadline_label"] == "30 Jun 2027, 23.59 WIB"
-    assert body["reviewer"] is None
+    assert "reviewer" not in body
     assert body["data_consent_at"] is None
     assert body["latest_run_id"] is None
     assert body["warnings"] == [
@@ -180,52 +180,6 @@ async def test_buat_proyek_dengan_ruleset_aktif_tanpa_peringatan(
 
     assert response.status_code == 201
     assert response.json()["warnings"] == []
-
-
-@pytest.mark.asyncio
-async def test_buat_proyek_menugaskan_peninjau_berdasarkan_surel(
-    app: Any,
-    client: AsyncClient,
-) -> None:
-    payload = dict(CREATE_PAYLOAD)
-    payload["reviewer_email"] = "peninjau@telisik.example"
-    response = await client.post(
-        "/api/v1/projects",
-        json=payload,
-        headers=auth_headers(app, app.state.dataset.owner),
-    )
-
-    assert response.status_code == 201
-    assert response.json()["reviewer"]["full_name"] == "Dr. Bima Saputra"
-
-
-@pytest.mark.asyncio
-async def test_buat_proyek_surel_peninjau_tidak_ada_ditolak(
-    app: Any,
-    client: AsyncClient,
-) -> None:
-    payload = dict(CREATE_PAYLOAD)
-    payload["reviewer_email"] = "tidak-ada@telisik.example"
-    response = await client.post(
-        "/api/v1/projects",
-        json=payload,
-        headers=auth_headers(app, app.state.dataset.owner),
-    )
-
-    assert response.status_code == 404
-    assert response.json()["error"]["code"] == "REVIEWER_NOT_FOUND"
-
-
-@pytest.mark.asyncio
-async def test_peninjau_tidak_dapat_membuat_proyek(app: Any, client: AsyncClient) -> None:
-    response = await client.post(
-        "/api/v1/projects",
-        json=CREATE_PAYLOAD,
-        headers=auth_headers(app, app.state.dataset.reviewer),
-    )
-
-    assert response.status_code == 403
-    assert response.json()["error"]["code"] == "FORBIDDEN"
 
 
 @pytest.mark.asyncio

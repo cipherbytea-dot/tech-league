@@ -21,7 +21,6 @@ from app.db.models import (
     Project,
     Run,
     Severity,
-    User,
 )
 from app.services.reference_store import ReferenceCounts, counts_for_project, summary_payload
 
@@ -201,12 +200,6 @@ async def build_project_payload(
     current = now or datetime.now(UTC)
     run = await latest_run(session, project.id)
 
-    reviewer = None
-    if project.reviewer_id is not None:
-        user = await session.get(User, project.reviewer_id)
-        if user is not None:
-            reviewer = {"id": str(user.id), "full_name": user.full_name}
-
     payload = project_summary(project, run, now=current)
     counts = await counts_for_project(session, project.id)
     payload["reference_summary"] = summary_payload(counts)
@@ -214,7 +207,6 @@ async def build_project_payload(
     documents = await list_project_documents(session, project.id)
     payload.update(
         {
-            "reviewer": reviewer,
             "data_consent_at": to_iso_z(project.data_consent_at),
             "retention_expires_at": to_iso_z(project.retention_expires_at),
             "documents": [document_summary(item) for item in documents],

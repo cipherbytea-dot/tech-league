@@ -121,7 +121,7 @@ async def register(
     session: SessionDep,
     settings: SettingsDep,
 ) -> dict[str, Any]:
-    """Daftar akun pengusul baru dan langsung beri token akses."""
+    """Daftar akun peneliti baru dan langsung beri token akses."""
     email = _normalize_email(body.email)
     _validate_email(email)
     full_name = body.full_name.strip()
@@ -137,7 +137,7 @@ async def register(
         email=email,
         password_hash=hash_password(body.password),
         full_name=full_name,
-        role=Role.PENGUSUL,
+        role=Role.PENELITI,
         institution=institution,
     )
     session.add(user)

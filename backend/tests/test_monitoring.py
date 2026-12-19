@@ -376,19 +376,18 @@ async def test_acknowledge_alert_mencatat_audit(app: Any) -> None:
 
 
 @pytest.mark.asyncio
-async def test_get_monitoring_owner_dan_peninjau(app: Any, client: Any) -> None:
+async def test_get_monitoring_pemilik(app: Any, client: Any) -> None:
     reference = await _seed_reference(app)
     await _add_job(app, reference.id)
 
-    for user in (app.state.dataset.owner, app.state.dataset.reviewer):
-        response = await client.get(
-            f"/api/v1/projects/{app.state.dataset.project.id}/monitoring",
-            headers=auth_headers(app, user),
-        )
-        assert response.status_code == 200
-        body = response.json()
-        assert len(body["jobs"]) == 1
-        assert body["alerts"] == []
+    response = await client.get(
+        f"/api/v1/projects/{app.state.dataset.project.id}/monitoring",
+        headers=auth_headers(app, app.state.dataset.owner),
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert len(body["jobs"]) == 1
+    assert body["alerts"] == []
 
 
 @pytest.mark.asyncio
@@ -490,7 +489,7 @@ async def test_acknowledge_orang_lain_ditolak(app: Any, client: Any) -> None:
 
     response = await client.post(
         f"/api/v1/monitoring-alerts/{alert_id}/acknowledge",
-        headers=auth_headers(app, app.state.dataset.reviewer),
+        headers=auth_headers(app, app.state.dataset.outsider),
     )
     assert response.status_code == 403
 
@@ -540,17 +539,17 @@ async def test_reverify_orang_lain_ditolak(app: Any, client: Any) -> None:
     assert response.status_code == 403
 
 
-# --- Integrasi Gerbang 2 --------------------------------------------------------
+# --- Integrasi Persetujuan Final -----------------------------------------------
 
 
 @pytest.mark.asyncio
-async def test_authorize_gate2_menjadwalkan_pemantauan(app: Any, client: Any) -> None:
-    from test_gate2 import post_gate2, prepare_gate2
+async def test_persetujuan_final_menjadwalkan_pemantauan(app: Any, client: Any) -> None:
+    from test_final_approval import decisions_for, post_final_approval, prepare_final_approval
 
     await _seed_reference(app)
-    ids = await prepare_gate2(app)
+    ids = await prepare_final_approval(app)
 
-    response = await post_gate2(client, app, ids["run_id"], "authorize")
+    response = await post_final_approval(client, app, ids["run_id"], decisions_for(ids))
 
     assert response.status_code == 202
     async with app.state.session_factory() as session:

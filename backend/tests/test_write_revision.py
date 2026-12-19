@@ -76,9 +76,14 @@ async def _prepare_findings(
 ) -> dict[str, Any]:
     async with app.state.session_factory() as session:
         run = await session.get(Run, app.state.dataset.run.id)
-        run.status = RunStatus.AWAITING_GATE1
+        run.status = RunStatus.AWAITING_APPROVAL
         run.plan = [
-            {"step": 1, "action": "gate1_review", "label": "Gerbang 1", "status": "running"}
+            {
+                "step": 1,
+                "action": "final_approval",
+                "label": "Persetujuan Final",
+                "status": "running",
+            }
         ]
         findings = []
         for code, proposal, severity in specs:
@@ -101,7 +106,7 @@ async def _decide(
     decisions: list[dict[str, Any]],
 ) -> Any:
     return await client.post(
-        f"/api/v1/runs/{run_id}/gate1",
+        f"/api/v1/runs/{run_id}/final-approval",
         json={"decisions": decisions},
         headers={
             **auth_headers(app, app.state.dataset.owner),
@@ -190,7 +195,7 @@ async def test_revisi_menerapkan_aksi_dan_asli_tetap_utuh(app: Any, client: Asyn
     response = await _decide(client, app, ids["run_id"], decisions)
 
     assert response.status_code == 202
-    assert response.json()["status"] == "awaiting_gate2"
+    assert response.json()["status"] == "completed"
     assert hashlib.sha256(original_path.read_bytes()).hexdigest() == original_sha
     assert original_path.read_bytes() == original_bytes
 
@@ -388,7 +393,6 @@ async def test_endpoint_revisi_diff_dan_berkas_menjaga_akses(app: Any, client: A
     )
     assert response.status_code == 202
     owner = auth_headers(app, app.state.dataset.owner)
-    reviewer = auth_headers(app, app.state.dataset.reviewer)
     outsider = auth_headers(app, app.state.dataset.outsider)
     project_id = app.state.dataset.project.id
 
@@ -401,9 +405,6 @@ async def test_endpoint_revisi_diff_dan_berkas_menjaga_akses(app: Any, client: A
     assert (
         await client.get(f"/api/v1/projects/{project_id}/revisions", headers=outsider)
     ).status_code == 403
-    assert (
-        await client.get(f"/api/v1/projects/{project_id}/revisions", headers=reviewer)
-    ).status_code == 200
 
     diff = await client.get(f"/api/v1/revisions/{revision_id}/diff", headers=owner)
     assert diff.status_code == 200
@@ -436,9 +437,14 @@ async def test_endpoint_revisi_diff_dan_berkas_menjaga_akses(app: Any, client: A
 async def test_graf_tanpa_temuan_tetap_menulis_revisi_dan_paket(app: Any) -> None:
     async with app.state.session_factory() as session:
         run = await session.get(Run, app.state.dataset.run.id)
-        run.status = RunStatus.AWAITING_GATE1
+        run.status = RunStatus.AWAITING_APPROVAL
         run.plan = [
-            {"step": 1, "action": "gate1_review", "label": "Gerbang 1", "status": "running"}
+            {
+                "step": 1,
+                "action": "final_approval",
+                "label": "Persetujuan Final",
+                "status": "running",
+            }
         ]
         await session.commit()
         run_id = run.id
@@ -449,7 +455,18 @@ async def test_graf_tanpa_temuan_tetap_menulis_revisi_dan_paket(app: Any) -> Non
     assert "__interrupt__" in first
     async with app.state.session_factory() as session:
         run = await session.get(Run, run_id)
-        run.status = RunStatus.AWAITING_GATE2
+        run.status = RunStatus.RUNNING
+        session.add(
+            AuditLog(
+                project_id=run.project_id,
+                run_id=run_id,
+                action="final_approval_skipped_no_findings",
+                target_type="run",
+                target_id=run_id,
+                metadata_={"run_id": str(run_id)},
+                created_at=datetime.now(UTC),
+            )
+        )
         await session.commit()
     resumed = await graph.ainvoke(
         Command(resume={"run_id": str(run_id)}),

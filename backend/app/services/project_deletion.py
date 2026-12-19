@@ -284,7 +284,7 @@ async def recover_pending_deletions(
 def _idempotency_scopes(project_id: uuid.UUID, run_ids: list[uuid.UUID]) -> set[str]:
     scopes = {f"doc:{project_id.hex}"}
     for run_id in run_ids:
-        scopes.update({f"gate1:{run_id}", f"gate2:{run_id}", f"send:{run_id}"})
+        scopes.update({f"final-approval:{run_id}", f"send:{run_id}"})
     return scopes
 
 

@@ -49,7 +49,7 @@ async def test_detail_proyek_untuk_panel(app: Any, client: AsyncClient) -> None:
     assert response.status_code == 200
     body = response.json()
     assert body["id"] == str(dataset.project.id)
-    assert body["reviewer"]["full_name"] == "Dr. Bima Saputra"
+    assert "reviewer" not in body
     assert body["latest_run_id"] == str(dataset.run.id)
     assert body["penggugur_open"] == 3
     assert body["readiness_score"] == 15

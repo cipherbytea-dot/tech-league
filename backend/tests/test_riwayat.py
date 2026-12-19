@@ -179,8 +179,8 @@ async def test_audit_endpoint_menampilkan_aktor_dan_urutan_terbaru(
     }
     assert items[1]["actor"] == {
         "id": str(owner.id),
-        "full_name": "Rani Pengusul",
-        "role": "pengusul",
+        "full_name": "Rani Peneliti",
+        "role": "peneliti",
     }
 
 
@@ -208,7 +208,7 @@ async def test_audit_metadata_membuang_isi_proposal_dan_catatan_bebas(
         record_audit(
             session,
             project_id=project.id,
-            action="gate1.decided",
+            action="final_approval.decided",
             target_type="project",
             target_id=project.id,
             actor_id=owner.id,
@@ -241,10 +241,11 @@ def test_sanitize_audit_metadata_menolak_tipe_dan_enum_asing() -> None:
     """Nilai string pada medan angka, UUID, hash, atau enum tidak lolos."""
     assert (
         sanitize_audit_metadata(
-            "gate2.authorized",
+            "final_approval.decided",
             {
-                "decision": "RAHASIA_PROPOSAL",
-                "note_length": "18",
+                "accepted": "RAHASIA_PROPOSAL",
+                "edited": "1",
+                "rejected": False,
                 "note": "catatan bebas",
             },
         )
@@ -270,9 +271,9 @@ def test_sanitize_audit_metadata_menolak_tipe_dan_enum_asing() -> None:
         == {}
     )
     assert sanitize_audit_metadata(
-        "gate2.authorized",
-        {"decision": "reject", "note_length": 18},
-    ) == {"decision": "reject", "note_length": 18}
+        "final_approval.decided",
+        {"accepted": 4, "edited": 1, "rejected": 0, "note": "catatan bebas"},
+    ) == {"accepted": 4, "edited": 1, "rejected": 0}
 
 
 @pytest.mark.asyncio
@@ -286,13 +287,14 @@ async def test_endpoint_audit_menyaring_baris_lama_berisiko(app: Any, client: As
         session.add(
             AuditLog(
                 project_id=project.id,
-                action="gate2.rejected",
+                action="final_approval.decided",
                 target_type="ISI PROPOSAL RAHASIA",
                 target_id=project.id,
                 actor_id=owner.id,
                 metadata_={
-                    "decision": "reject",
-                    "note_length": 18,
+                    "accepted": 4,
+                    "edited": "bukan-angka",
+                    "rejected": 0,
                     "note": "alasan proposal mentah",
                 },
                 created_at=BASE_TIME,
@@ -322,7 +324,7 @@ async def test_endpoint_audit_menyaring_baris_lama_berisiko(app: Any, client: As
     assert len(items) == 1
     metadata = items[0]["metadata"]
     assert items[0]["target_type"] is None
-    assert metadata == {"decision": "reject", "note_length": 18}
+    assert metadata == {"accepted": 4, "rejected": 0}
     assert "proposal" not in str(metadata)
     assert "ISI PROPOSAL RAHASIA" not in str(response.json())
 
@@ -481,10 +483,9 @@ async def test_pembatalan_run_mencatat_audit(app: Any, client: AsyncClient) -> N
 
 
 @pytest.mark.asyncio
-async def test_artifact_dapat_dilihat_oleh_anggota_proyek(app: Any, client: AsyncClient) -> None:
-    """Artifact PDF hanya dibaca pemilik atau peninjau yang ditugaskan."""
+async def test_artifact_dapat_dilihat_pemilik_proyek(app: Any, client: AsyncClient) -> None:
+    """Artifact PDF hanya dibaca pemilik proyek."""
     owner = app.state.dataset.owner
-    reviewer = app.state.dataset.reviewer
     project = app.state.dataset.project
     artifact_id = uuid.uuid4()
     storage_key = f"projects/{project.id}/artifacts/{artifact_id}.pdf"
@@ -512,7 +513,7 @@ async def test_artifact_dapat_dilihat_oleh_anggota_proyek(app: Any, client: Asyn
     )
     downloaded = await client.get(
         f"/api/v1/artifacts/{artifact_id}/file",
-        headers=auth_headers(app, reviewer),
+        headers=auth_headers(app, owner),
     )
     forbidden = await client.get(
         f"/api/v1/artifacts/{artifact_id}/file",
@@ -568,12 +569,12 @@ async def test_pdf_audit_memuat_ringkasan_tanpa_isi_proposal(
             Approval(
                 project_id=project.id,
                 run_id=run.id,
-                gate=2,
+                gate=1,
                 actor_id=owner.id,
                 actor_role=owner.role,
-                target_type=ApprovalTarget.PACKAGE,
-                target_id=None,
-                decision=ApprovalDecision.AUTHORIZE,
+                target_type=ApprovalTarget.FINDING,
+                target_id=uuid.uuid4(),
+                decision=ApprovalDecision.ACCEPT,
                 note="CATATAN RAHASIA YANG TIDAK BOLEH MASUK PDF",
                 edited_payload=None,
                 created_at=BASE_TIME,
@@ -664,8 +665,7 @@ async def test_pemilik_dapat_menghapus_proyek_dan_berkas(app: Any, client: Async
         )
         for scope in (
             f"doc:{project.id.hex}",
-            f"gate1:{run_id}",
-            f"gate2:{run_id}",
+            f"final-approval:{run_id}",
             f"send:{run_id}",
         ):
             session.add(
@@ -712,8 +712,7 @@ async def test_pemilik_dapat_menghapus_proyek_dan_berkas(app: Any, client: Async
                     IdempotencyKey.scope.in_(
                         {
                             f"doc:{project.id.hex}",
-                            f"gate1:{run_id}",
-                            f"gate2:{run_id}",
+                            f"final-approval:{run_id}",
                             f"send:{run_id}",
                         }
                     )
@@ -725,12 +724,12 @@ async def test_pemilik_dapat_menghapus_proyek_dan_berkas(app: Any, client: Async
 
 
 @pytest.mark.asyncio
-async def test_peninjau_tidak_dapat_menghapus_proyek(app: Any, client: AsyncClient) -> None:
-    """Peninjau hanya membaca audit dan tidak menghapus proyek."""
+async def test_pengguna_lain_tidak_dapat_menghapus_proyek(app: Any, client: AsyncClient) -> None:
+    """Pengguna lain tidak dapat menghapus proyek milik peneliti."""
     project_id = app.state.dataset.project.id
     response = await client.delete(
         f"/api/v1/projects/{project_id}",
-        headers=auth_headers(app, app.state.dataset.reviewer),
+        headers=auth_headers(app, app.state.dataset.outsider),
     )
     assert response.status_code == 403
 

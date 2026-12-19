@@ -26,7 +26,7 @@ def _count_open(findings: list[FindingDraft], severity: str) -> int:
     Status open: "open", "accepted", "edited", "rejected" (masih dihitung).
 
     Catatan: FindingDraft di state agen belum punya status (status ada di DB).
-    Semua findings di state dianggap open karena Gerbang 1 belum dieksekusi.
+    Semua findings di state dianggap open karena Persetujuan Final belum dieksekusi.
     """
     return sum(1 for f in findings if f.severity == severity)
 
@@ -68,7 +68,7 @@ def triage_and_score(state: AgentState) -> AgentState:
     Rumus kontrak §9.1:
     readiness_score = clamp(0, 100, 100 - 20*penggugur_open - 5*catatan_open)
     """
-    # Di state agen, semua findings dianggap "open" (belum ada keputusan Gerbang 1)
+    # Di state agen, semua findings dianggap "open" (belum ada keputusan Persetujuan Final)
     penggugur_open = _count_open(state.findings, "penggugur")
     catatan_open = _count_open(state.findings, "catatan")
 

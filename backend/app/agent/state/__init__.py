@@ -27,7 +27,7 @@ class Proposal:
 
 @dataclass(frozen=True)
 class FindingDraft:
-    """Temuan dalam state agen (belum diputuskan Gerbang 1)."""
+    """Temuan dalam state agen (belum diputuskan Persetujuan Final)."""
 
     code: str
     title: str
@@ -66,11 +66,11 @@ class PlanStep:
 
 @dataclass(frozen=True)
 class Approval:
-    """Keputusan manusia pada gerbang."""
+    """Keputusan manusia pada Persetujuan Final."""
 
-    gate: int  # 1 atau 2
+    gate: int  # selalu 1
     finding_id: str
-    decision: str  # "accept" | "edit" | "reject" (Gerbang 1) / "authorize" | "reject" (Gerbang 2)
+    decision: str  # "accept" | "edit" | "reject"
     actor_id: UUID
     edited_proposal: Proposal | None = None
 

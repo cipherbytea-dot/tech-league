@@ -8,7 +8,7 @@
     "goal": "Periksa proposal saya terhadap panduan ini. Pastikan semua pustaka saya nyata dan masih valid. Saya mau kirim lusa."
   },
   "run": {
-    "status": "awaiting_gate1",
+    "status": "awaiting_approval",
     "penggugur_open": 3,
     "catatan_open": 5,
     "readiness_score": 15,
@@ -39,8 +39,8 @@
       },
       {
         "step": 5,
-        "action": "gate1_review",
-        "label": "Tinjau Hasil",
+        "action": "final_approval",
+        "label": "Persetujuan Final",
         "status": "running"
       }
     ]
@@ -255,14 +255,14 @@
     {
       "delay_ms": 320,
       "type": "gate",
-      "message": "Gerbang 1 menunggu keputusan Anda untuk setiap temuan.",
+      "message": "Persetujuan Final menunggu keputusan Anda untuk setiap temuan.",
       "payload": { "gate": 1 }
     },
     {
       "delay_ms": 320,
       "type": "status",
-      "message": "Pemeriksaan inti selesai. Menunggu persetujuan pengusul.",
-      "payload": { "status": "awaiting_gate1" }
+      "message": "Pemeriksaan inti selesai. Menunggu Persetujuan Final peneliti.",
+      "payload": { "status": "awaiting_approval" }
     }
   ]
 }

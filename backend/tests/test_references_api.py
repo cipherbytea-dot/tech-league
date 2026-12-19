@@ -172,13 +172,19 @@ async def test_summary_counts_three_status(seeded, client):
     assert response.json() == {"verified": 1, "review": 1, "problem": 1, "total": 3}
 
 
-async def test_reviewer_can_read_and_unknown_project_is_404(seeded, client):
+async def test_owner_can_read_and_unknown_project_is_404(seeded, client):
     dataset = seeded.state.dataset
     allowed = await client.get(
         f"/api/v1/projects/{dataset.project.id}/references",
-        headers=auth_headers(seeded, dataset.reviewer),
+        headers=auth_headers(seeded, dataset.owner),
     )
     assert allowed.status_code == 200
+
+    forbidden = await client.get(
+        f"/api/v1/projects/{dataset.project.id}/references",
+        headers=auth_headers(seeded, dataset.outsider),
+    )
+    assert forbidden.status_code == 403
 
     unknown = await client.get(
         f"/api/v1/projects/{uuid.uuid4()}/references",

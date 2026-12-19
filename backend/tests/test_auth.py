@@ -40,15 +40,15 @@ def _capture_reset_emails(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, str
 async def test_login_password_benar_mengembalikan_token(client: AsyncClient) -> None:
     response = await client.post(
         "/api/v1/auth/login",
-        json={"email": "pengusul@telisik.example", "password": "rahasia123"},
+        json={"email": "peneliti@telisik.example", "password": "rahasia123"},
     )
 
     assert response.status_code == 200
     body = response.json()
     assert body["token_type"] == "bearer"
     assert body["expires_in"] == 3600
-    assert body["user"]["role"] == "pengusul"
-    assert body["user"]["email"] == "pengusul@telisik.example"
+    assert body["user"]["role"] == "peneliti"
+    assert body["user"]["email"] == "peneliti@telisik.example"
     assert "password_hash" not in body["user"]
 
     me = await client.get(
@@ -56,14 +56,14 @@ async def test_login_password_benar_mengembalikan_token(client: AsyncClient) -> 
         headers={"Authorization": f"Bearer {body['access_token']}"},
     )
     assert me.status_code == 200
-    assert me.json()["user"]["full_name"] == "Rani Pengusul"
+    assert me.json()["user"]["full_name"] == "Rani Peneliti"
 
 
 @pytest.mark.asyncio
 async def test_login_password_salah_menolak(client: AsyncClient) -> None:
     response = await client.post(
         "/api/v1/auth/login",
-        json={"email": "pengusul@telisik.example", "password": "salah-sekali"},
+        json={"email": "peneliti@telisik.example", "password": "salah-sekali"},
     )
 
     assert response.status_code == 401
@@ -85,7 +85,7 @@ async def test_token_kedaluwarsa_menolak(app: Any, client: AsyncClient) -> None:
     expired = jwt.encode(
         {
             "sub": str(user.id),
-            "role": "pengusul",
+            "role": "peneliti",
             "iat": int((datetime.now(UTC) - timedelta(hours=2)).timestamp()),
             "exp": int((datetime.now(UTC) - timedelta(hours=1)).timestamp()),
             "jti": "uji-kedaluwarsa",
@@ -115,7 +115,7 @@ async def test_request_terautentikasi_mengembalikan_token_segar(
     short_lived = jwt.encode(
         {
             "sub": str(user.id),
-            "role": "pengusul",
+            "role": "peneliti",
             "iat": int((now - timedelta(minutes=50)).timestamp()),
             "exp": int((now + timedelta(minutes=10)).timestamp()),
             "jti": "uji-geser",
@@ -139,7 +139,7 @@ async def test_request_terautentikasi_mengembalikan_token_segar(
     assert REFRESHED_TOKEN_HEADER in response.headers["access-control-expose-headers"]
     claims = decode_access_token(refreshed, settings)
     assert claims["sub"] == str(user.id)
-    assert claims["role"] == "pengusul"
+    assert claims["role"] == "peneliti"
     assert claims["jti"] != "uji-geser"
     assert claims["exp"] >= int(now.timestamp()) + 60 * 60 - 1
 
@@ -181,7 +181,7 @@ async def test_meta_tools_tanpa_autentikasi_dua_belas_alat(
 
 
 @pytest.mark.asyncio
-async def test_register_membuat_akun_pengusul_dan_token(client: AsyncClient) -> None:
+async def test_register_membuat_akun_peneliti_dan_token(client: AsyncClient) -> None:
     response = await client.post(
         "/api/v1/auth/register",
         json={
@@ -197,7 +197,7 @@ async def test_register_membuat_akun_pengusul_dan_token(client: AsyncClient) -> 
     assert body["token_type"] == "bearer"
     assert body["expires_in"] == 3600
     assert body["user"]["email"] == "baru@kampus.ac.id"
-    assert body["user"]["role"] == "pengusul"
+    assert body["user"]["role"] == "peneliti"
     assert body["user"]["full_name"] == "Rina Baru"
     assert body["user"]["institution"] == "Universitas Baru"
     assert "password_hash" not in body["user"]
@@ -221,7 +221,7 @@ async def test_register_surel_terdaftar_409(client: AsyncClient) -> None:
     response = await client.post(
         "/api/v1/auth/register",
         json={
-            "email": "Pengusul@telisik.example",
+            "email": "Peneliti@telisik.example",
             "password": "sandiBaru8",
             "full_name": "Duplikat",
         },
@@ -271,7 +271,7 @@ async def test_request_reset_selalu_202_dan_tidak_enumerasi(
 
     known = await client.post(
         "/api/v1/auth/password-reset/request",
-        json={"email": "pengusul@telisik.example"},
+        json={"email": "peneliti@telisik.example"},
     )
     unknown = await client.post(
         "/api/v1/auth/password-reset/request",
@@ -283,7 +283,7 @@ async def test_request_reset_selalu_202_dan_tidak_enumerasi(
     assert known.json() == {"status": "accepted"}
     assert unknown.json() == {"status": "accepted"}
     assert len(sent) == 1
-    assert sent[0]["to"] == "pengusul@telisik.example"
+    assert sent[0]["to"] == "peneliti@telisik.example"
     assert sent[0]["token"] not in known.text
 
     async with app.state.session_factory() as session:
@@ -305,7 +305,7 @@ async def test_request_reset_gagal_surel_tetap_202(
 
     response = await client.post(
         "/api/v1/auth/password-reset/request",
-        json={"email": "pengusul@telisik.example"},
+        json={"email": "peneliti@telisik.example"},
     )
 
     assert response.status_code == 202
@@ -320,7 +320,7 @@ async def test_confirm_reset_mengganti_sandi_dan_sekali_pakai(
     sent = _capture_reset_emails(monkeypatch)
     await client.post(
         "/api/v1/auth/password-reset/request",
-        json={"email": "pengusul@telisik.example"},
+        json={"email": "peneliti@telisik.example"},
     )
     token = sent[0]["token"]
 
@@ -334,13 +334,13 @@ async def test_confirm_reset_mengganti_sandi_dan_sekali_pakai(
 
     old = await client.post(
         "/api/v1/auth/login",
-        json={"email": "pengusul@telisik.example", "password": "rahasia123"},
+        json={"email": "peneliti@telisik.example", "password": "rahasia123"},
     )
     assert old.status_code == 401
 
     new = await client.post(
         "/api/v1/auth/login",
-        json={"email": "pengusul@telisik.example", "password": "sandiBaru8"},
+        json={"email": "peneliti@telisik.example", "password": "sandiBaru8"},
     )
     assert new.status_code == 200
 
@@ -364,7 +364,7 @@ async def test_confirm_reset_token_kedaluwarsa_15_menit(
         sent = _capture_reset_emails(monkeypatch)
         await client.post(
             "/api/v1/auth/password-reset/request",
-            json={"email": "pengusul@telisik.example"},
+            json={"email": "peneliti@telisik.example"},
         )
         token = sent[0]["token"]
 
@@ -413,7 +413,7 @@ async def test_confirm_reset_kata_sandi_pendek_400(client: AsyncClient) -> None:
 @pytest.mark.asyncio
 async def test_login_rate_limit_429(app: Any, client: AsyncClient) -> None:
     app.state.login_limiter = SlidingWindowLimiter(2, 60.0)
-    payload = {"email": "pengusul@telisik.example", "password": "salah-sekali"}
+    payload = {"email": "peneliti@telisik.example", "password": "salah-sekali"}
 
     for _ in range(2):
         rejected = await client.post("/api/v1/auth/login", json=payload)

@@ -104,7 +104,7 @@ async def test_ruleset_list_filters_and_paginates(app: Any, client: AsyncClient)
         session.add_all([*first_rules, *second_rules, *third_rules])
         await session.commit()
 
-    headers = auth_headers(app, app.state.dataset.reviewer)
+    headers = auth_headers(app, app.state.dataset.owner)
     filtered = await client.get(
         "/api/v1/rulesets",
         params={"scheme_code": "B-2026", "year": 2026},

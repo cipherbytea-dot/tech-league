@@ -28,7 +28,7 @@ async def list_rulesets(
     limit: int = Query(DEFAULT_LIMIT, ge=1, le=MAX_LIMIT),
     offset: int = Query(0, ge=0),
 ) -> dict[str, Any]:
-    """Ruleset aktif saja; draft dan arsip tidak pernah tampil di pengusul."""
+    """Ruleset aktif saja; draft dan arsip tidak pernah tampil ke peneliti."""
     filters: list[Any] = [Ruleset.status == RulesetStatus.ACTIVE]
     if scheme_code:
         filters.append(Ruleset.scheme_code == scheme_code.strip())

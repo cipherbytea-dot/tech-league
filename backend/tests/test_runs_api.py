@@ -29,20 +29,6 @@ async def test_pemilik_melihat_ringkasan_run(app: Any, client: AsyncClient) -> N
 
 
 @pytest.mark.asyncio
-async def test_peninjau_ditugaskan_boleh_melihat_run(
-    app: Any,
-    client: AsyncClient,
-) -> None:
-    run = app.state.dataset.run
-    response = await client.get(
-        f"/api/v1/runs/{run.id}",
-        headers=auth_headers(app, app.state.dataset.reviewer),
-    )
-
-    assert response.status_code == 200
-
-
-@pytest.mark.asyncio
 async def test_pengguna_lain_dilarang(app: Any, client: AsyncClient) -> None:
     run = app.state.dataset.run
     response = await client.get(
@@ -166,11 +152,11 @@ async def test_pemilik_membatalkan_run_dan_event_status(
 
 
 @pytest.mark.asyncio
-async def test_peninjau_dilarang_membatalkan(app: Any, client: AsyncClient) -> None:
+async def test_peneliti_lain_dilarang_membatalkan(app: Any, client: AsyncClient) -> None:
     run = app.state.dataset.run
     response = await client.post(
         f"/api/v1/runs/{run.id}/cancel",
-        headers=auth_headers(app, app.state.dataset.reviewer),
+        headers=auth_headers(app, app.state.dataset.outsider),
     )
 
     assert response.status_code == 403
