@@ -146,7 +146,9 @@
 - [x] Tiga layar auth desktop + varian 390px sesuai render 01/02/03/05/26
 - [x] Rute proyek dan beranda menolak tanpa token → `/login?next=…`
 - [x] Logout hapus `telisik.access_token` → `/login`
-- [x] Mode demo tetap bisa dibuka tanpa login
+- [x] Mode demo hanya mengganti data pelacakan; login tetap wajib (middleware server menolak beranda/rute proyek tanpa cookie sesi)
+- [x] Tombol "Set Akun" di form masuk menampilkan akun demo dan akun terdaftar dari peramban untuk diisi otomatis
+- [x] Form daftar tanpa pilihan peran, label "Email", dan "Nama Lengkap" tanpa gelar
 - [x] Sesi geser 60 menit: token baru lewat `X-Refreshed-Token` tiap request, expiry diperbarui frontend, sesi kedaluwarsa diarahkan masuk ulang
 - [x] `make test` lolos; uji register, login, rate limit, reset, penjaga rute, penyegaran sesi
 
@@ -163,7 +165,7 @@
 | `fix/panel-login-simetris` | `2f37276` | ya | #51 | Menunggu peninjauan TEGUH dan merge; padding kiri panel login |
 | `refactor/peran-peneliti-backend` | `7ec039c` | ya | #52 | Menunggu tinjauan APIP/TEGUH dan merge; Tahap 1 backend peran peneliti dan Persetujuan Final tunggal |
 | `feat/tautan-baca-saja-backend` | `0fcb268` | ya | #53 | Menunggu tinjauan APIP/TEGUH dan merge; Tahap 2 backend tautan baca-saja tanpa login (stacked di atas #52) |
-| `feat/peran-peneliti-frontend` | `996120c` | ya | #55 | Menunggu tinjauan APIP/TEGUH dan merge; Tahap 3&4 frontend peran peneliti + Persetujuan Final + tautan baca-saja (stacked di atas #53) |
+| `feat/peran-peneliti-frontend` | `9f32760` | ya | #56 | Menunggu tinjauan APIP/TEGUH dan merge; middleware sesi login, tombol Set Akun, dan form daftar ringkas (PR #55 sudah digabung ke `feat/tautan-baca-saja-backend`) |
 
 > **Catatan**: Setiap sesi coding wajib berakhir dengan push ke GitHub. Commit lokal saja = pekerjaan belum selesai.
 

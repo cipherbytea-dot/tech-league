@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { register } from "@/lib/api/auth";
+import { saveRegisteredAccount } from "@/lib/auth/demoAccounts";
 import { describeAuthError } from "@/lib/auth/errors";
 import {
   type RegisterErrors,
@@ -80,6 +81,12 @@ export function useRegisterForm(): RegisterFormState {
       await register({
         email,
         full_name: fullName,
+        password,
+      });
+      // Simpan hanya di peramban penguji agar akun baru muncul di "Set Akun".
+      saveRegisteredAccount({
+        email,
+        label: fullName,
         password,
       });
       router.replace("/");

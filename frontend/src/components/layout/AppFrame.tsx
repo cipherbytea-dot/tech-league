@@ -5,12 +5,7 @@ import { useEffect, useState } from "react";
 
 import { AuthLayout } from "@/components/auth/AuthLayout";
 import { AppShell } from "@/components/layout/AppShell";
-import {
-  isAuthRoute,
-  isDemoMode,
-  requiresAuth,
-  unauthRedirect,
-} from "@/lib/auth/guards";
+import { isAuthRoute, requiresAuth, unauthRedirect } from "@/lib/auth/guards";
 import { clearAccessToken, isTokenValid } from "@/lib/auth/token";
 
 const SESSION_CHECK_INTERVAL_MS = 15_000;
@@ -22,13 +17,11 @@ interface AppFrameProps {
 export function AppFrame({ children }: AppFrameProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const demo = isDemoMode();
   const needsAuth = requiresAuth(pathname);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
     const target = unauthRedirect(pathname, window.location.search, {
-      demo,
       hasToken: isTokenValid(),
     });
     if (target) {
@@ -37,8 +30,8 @@ export function AppFrame({ children }: AppFrameProps) {
       router.replace(target);
       return;
     }
-    setReady(demo || !needsAuth || isTokenValid());
-    if (demo || !needsAuth) {
+    setReady(!needsAuth || isTokenValid());
+    if (!needsAuth) {
       return;
     }
     const timer = window.setInterval(() => {
@@ -47,7 +40,6 @@ export function AppFrame({ children }: AppFrameProps) {
       }
       clearAccessToken();
       const expiredTarget = unauthRedirect(pathname, window.location.search, {
-        demo: false,
         hasToken: false,
       });
       if (expiredTarget) {
@@ -55,13 +47,13 @@ export function AppFrame({ children }: AppFrameProps) {
       }
     }, SESSION_CHECK_INTERVAL_MS);
     return () => window.clearInterval(timer);
-  }, [demo, needsAuth, pathname, router]);
+  }, [needsAuth, pathname, router]);
 
   if (isAuthRoute(pathname)) {
     return <AuthLayout>{children}</AuthLayout>;
   }
 
-  if (needsAuth && !demo && !ready) {
+  if (needsAuth && !ready) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-surface">
         <p className="text-body-md text-on-surface-variant">Memeriksa sesi…</p>

@@ -46,10 +46,10 @@ const MAX_NAME_LENGTH = 120;
 function emailError(email: string): string | undefined {
   const trimmed = email.trim();
   if (!trimmed) {
-    return "Email institusi wajib diisi.";
+    return "Email wajib diisi.";
   }
   if (!EMAIL_PATTERN.test(trimmed)) {
-    return "Format email institusi belum valid.";
+    return "Format email belum valid.";
   }
   return undefined;
 }
@@ -80,7 +80,7 @@ export function validateRegister(
   const errors: RegisterErrors = {};
   const fullName = values.fullName.trim();
   if (!fullName) {
-    errors.fullName = "Nama lengkap dan gelar wajib diisi.";
+    errors.fullName = "Nama lengkap wajib diisi.";
   } else if (fullName.length > MAX_NAME_LENGTH) {
     errors.fullName = `Nama lengkap maksimal ${MAX_NAME_LENGTH} karakter.`;
   }
