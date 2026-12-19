@@ -101,7 +101,7 @@ export function LoginView({ next, reset }: LoginViewProps) {
               </p>
             </div>
           </div>
-          <div className="relative hidden flex-col justify-center bg-primary px-10 py-12 text-on-primary [clip-path:polygon(7%_0,100%_0,100%_100%,0_100%)] lg:flex">
+          <div className="relative hidden flex-col justify-center bg-primary pl-14 pr-10 py-12 text-on-primary [clip-path:polygon(7%_0,100%_0,100%_100%,0_100%)] lg:flex">
             <h2 className="font-serif text-[34px] font-bold uppercase leading-[38px] tracking-[-0.5px]">
               Halo, Peneliti!
             </h2>
