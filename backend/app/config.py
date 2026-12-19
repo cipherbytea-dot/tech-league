@@ -18,6 +18,8 @@ DEFAULT_HEARTBEAT_SECONDS = 15.0
 DEFAULT_EVENT_POLL_SECONDS = 1.5
 DEFAULT_EVENT_BATCH_LIMIT = 200
 DEFAULT_LOGIN_RATE_LIMIT = 10
+DEFAULT_SHARE_RATE_LIMIT = 60
+DEFAULT_PUBLIC_APP_URL = "http://localhost:3000"
 DEFAULT_PAYLOAD_MAX_BYTES = 4096
 DEFAULT_EVENT_MESSAGE_MAX = 300
 DEFAULT_MONITORING_INTERVAL_HOURS = 6.0
@@ -48,6 +50,8 @@ class Settings:
     sse_poll_seconds: float = DEFAULT_EVENT_POLL_SECONDS
     event_batch_limit: int = DEFAULT_EVENT_BATCH_LIMIT
     login_rate_limit_per_minute: int = DEFAULT_LOGIN_RATE_LIMIT
+    share_rate_limit_per_minute: int = DEFAULT_SHARE_RATE_LIMIT
+    public_app_url: str = DEFAULT_PUBLIC_APP_URL
     crossref_mailto: str = ""
     metadata_cache_dir: str = ""
     monitoring_enabled: bool = False
@@ -104,6 +108,16 @@ def load_settings(environ: dict[str, str] | None = None) -> Settings:
         event_batch_limit=int(source.get("EVENT_BATCH_LIMIT", DEFAULT_EVENT_BATCH_LIMIT)),
         login_rate_limit_per_minute=int(
             source.get("LOGIN_RATE_LIMIT_PER_MINUTE", DEFAULT_LOGIN_RATE_LIMIT)
+        ),
+        share_rate_limit_per_minute=int(
+            source.get("SHARE_RATE_LIMIT_PER_MINUTE", DEFAULT_SHARE_RATE_LIMIT)
+        ),
+        public_app_url=(
+            source.get(
+                "PUBLIC_APP_URL",
+                source.get("FRONTEND_URL", DEFAULT_PUBLIC_APP_URL),
+            ).rstrip("/")
+            or DEFAULT_PUBLIC_APP_URL
         ),
         crossref_mailto=source.get("CROSSREF_MAILTO", ""),
         metadata_cache_dir=source.get("METADATA_CACHE_DIR", ""),
