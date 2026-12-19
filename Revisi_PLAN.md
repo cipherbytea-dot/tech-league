@@ -159,7 +159,7 @@
 | `feat/proposal-type-3jenis` | `cfd15ae` | ya | #45 | tidak ada |
 | `feat/auth-login-register` | `fd5576b` | ya | #47 | Sudah digabung ke `main` (backend 2.10) |
 | `feat/tampilan-auth-frontend` | `34411d8` | ya | #48 | Sudah digabung ke `main` (frontend 2.10) |
-| `feat/sesi-geser-60-menit` | `e259eb5` | ya | #49 | Menunggu peninjauan APIP/TEGUH dan merge; sesi geser 60 menit |
+| `feat/sesi-geser-60-menit` | `2f37276` | ya | #49 | Menunggu peninjauan APIP/TEGUH dan merge; sesi geser 60 menit + perbaikan panel login |
 
 > **Catatan**: Setiap sesi coding wajib berakhir dengan push ke GitHub. Commit lokal saja = pekerjaan belum selesai.
 
