@@ -13,7 +13,7 @@ export const REVISION_FALLBACK_NOTE =
   "Tindak lanjuti temuan ini sesuai panduan sebelum proposal dikirim.";
 
 export const REVISION_STORAGE_NOTE =
-  "Catatan disimpan di peramban ini. Berkas asli tidak diubah dan gerbang persetujuan tidak dilewati.";
+  "Catatan disimpan di peramban ini. Berkas asli tidak diubah dan Persetujuan Final tidak dilewati.";
 
 /** Isi awal catatan revisi; hanya usulan teks, bukan penulisan permanen. */
 export function revisionNotePrefill(view: FindingView): string {

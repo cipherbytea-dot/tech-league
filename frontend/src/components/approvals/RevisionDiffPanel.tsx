@@ -58,7 +58,7 @@ export function RevisionDiffPanel({
 
       {!controller.loading && !controller.error && !controller.diff ? (
         <p className="mt-gutter-md card-surface p-gutter-md text-body-sm text-on-surface-variant">
-          Belum ada berkas revisi. Perubahan tampil setelah keputusan Gerbang 1
+          Belum ada berkas revisi. Perubahan tampil setelah Persetujuan Final
           ditulis menjadi versi baru.
         </p>
       ) : null}

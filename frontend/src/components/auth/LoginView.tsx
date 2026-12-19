@@ -41,7 +41,7 @@ export function LoginView({ next, reset }: LoginViewProps) {
               Masuk
             </h1>
             <p className="mt-1 text-body-sm text-on-surface-variant">
-              Gunakan akun institusi Pengusul atau Peninjau.
+              Gunakan akun institusi peneliti Anda.
             </p>
             <form className="mt-5 space-y-5" noValidate onSubmit={form.submit}>
               {form.formError ? (

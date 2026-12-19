@@ -4,12 +4,12 @@ import { IconArrowLeft } from "@/components/icons";
 import { versionChipText } from "@/lib/approvals/format";
 import {
   approvalSubtitle,
-  type ApprovalGateData,
+  type ApprovalData,
 } from "@/lib/approvals/model";
 import { deadlineTone, formatDeadline } from "@/lib/tracking/format";
 
 interface ApprovalHeadingProps {
-  data: ApprovalGateData;
+  data: ApprovalData;
   projectId: string;
 }
 
@@ -37,7 +37,7 @@ export function ApprovalHeading({ data, projectId }: ApprovalHeadingProps) {
           </span>
         </div>
         <h1 className="mt-gutter-sm font-serif text-display-lg-mobile sm:text-display-lg">
-          Persetujuan Sebelum Pengiriman
+          Persetujuan Final
         </h1>
         <p className="mt-gutter-sm max-w-[760px] text-body-md text-on-surface-variant">
           {approvalSubtitle(data)}

@@ -16,10 +16,9 @@ test("isAuditWorkspaceStatus_false_untuk_antre_dan_berjalan", () => {
   }
 });
 
-test("isAuditWorkspaceStatus_true_untuk_gerbang_dan_status_akhir", () => {
+test("isAuditWorkspaceStatus_true_untuk_persetujuan_dan_status_akhir", () => {
   const audit: RunStatus[] = [
-    "awaiting_gate1",
-    "awaiting_gate2",
+    "awaiting_approval",
     "completed",
     "rejected",
     "failed",

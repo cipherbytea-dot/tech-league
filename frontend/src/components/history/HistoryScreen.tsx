@@ -60,11 +60,6 @@ export function HistoryScreen({
       />
       <div className="mt-gutter-xl space-y-section">
         <HistorySummaryCards retentionLabel={retentionLabel} summary={summary} />
-        {capabilities.canDeleteProject ? null : (
-          <p className="rounded-md border border-outline-variant bg-surface-container-low px-4 py-3 text-body-sm text-on-surface-variant">
-            Peninjau memiliki akses baca-saja. Penghapusan data hanya dapat dilakukan pengusul.
-          </p>
-        )}
         <VersionTimeline progress={progress} projectId={projectId} />
         <MonitoringSection
           alerts={alerts}

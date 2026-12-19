@@ -5,13 +5,13 @@ import { ApiError } from "@/lib/api/client";
 
 import { approvalErrorMessage } from "./errors";
 
-test("approvalErrorMessage_memeta_kode_galat_gerbang_yang_dikenal", () => {
+test("approvalErrorMessage_memeta_kode_galat_persetujuan_final", () => {
   assert.match(
     approvalErrorMessage(new ApiError(403, "FORBIDDEN", "x"), "fallback"),
-    /hanya dapat dilakukan oleh peran yang berwenang/,
+    /pemilik proyek/,
   );
   assert.match(
-    approvalErrorMessage(new ApiError(409, "INCOMPLETE_GATE1", "x"), "fallback"),
+    approvalErrorMessage(new ApiError(409, "INCOMPLETE_APPROVAL", "x"), "fallback"),
     /belum diputuskan/,
   );
   assert.match(
@@ -19,30 +19,19 @@ test("approvalErrorMessage_memeta_kode_galat_gerbang_yang_dikenal", () => {
     /sudah tercatat/,
   );
   assert.match(
-    approvalErrorMessage(new ApiError(409, "GATE_NOT_PENDING", "x"), "fallback"),
+    approvalErrorMessage(new ApiError(409, "APPROVAL_NOT_PENDING", "x"), "fallback"),
     /tidak sedang menunggu keputusan/,
   );
   assert.match(
-    approvalErrorMessage(new ApiError(409, "REVIEWER_UNASSIGNED", "x"), "fallback"),
-    /Peninjau belum ditugaskan/,
-  );
-  assert.match(
-    approvalErrorMessage(new ApiError(409, "ENDORSEMENT_REQUIRED", "x"), "fallback"),
-    /pengesahan/,
-  );
-  assert.match(
-    approvalErrorMessage(
-      new ApiError(400, "REJECTION_REASON_REQUIRED", "x"),
-      "fallback",
-    ),
-    /alasan penolakan/,
+    approvalErrorMessage(new ApiError(409, "IDEMPOTENCY_CONFLICT", "x"), "fallback"),
+    /kunci yang sama/,
   );
   assert.match(
     approvalErrorMessage(new ApiError(422, "POLICY_VIOLATION", "x"), "fallback"),
     /tidak memenuhi aksi revisi/,
   );
   assert.match(
-    approvalErrorMessage(new ApiError(422, "VALIDATION_ERROR", "x"), "fallback"),
+    approvalErrorMessage(new ApiError(400, "VALIDATION_ERROR", "x"), "fallback"),
     /Isian keputusan belum valid/,
   );
 });
@@ -54,7 +43,7 @@ test("approvalErrorMessage_memakai_pesan_server_untuk_galat_tidak_dikenal", () =
   );
   assert.equal(
     approvalErrorMessage(new ApiError(409, "KODE_BARU", ""), "fallback"),
-    "Keadaan gerbang di server sudah berubah. Muat ulang lalu periksa kembali.",
+    "Keadaan Persetujuan Final di server sudah berubah. Muat ulang lalu periksa kembali.",
   );
 });
 

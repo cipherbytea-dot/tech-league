@@ -22,7 +22,7 @@ export function UserChip({ demo, compact = false }: UserChipProps) {
   const [open, setOpen] = useState(false);
   const [user, setUser] = useState<AuthUser | null>(null);
   const name = demo ? DEMO_NAME : (user?.full_name ?? "akun Anda");
-  const roleLabel = demo ? "Pengusul" : user?.role === "peninjau" ? "Peninjau" : "Pengusul";
+  const roleLabel = "Peneliti";
 
   useEffect(() => {
     if (demo) {

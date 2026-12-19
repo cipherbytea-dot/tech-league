@@ -3,7 +3,6 @@
 import { CompareScreen } from "@/components/history/CompareScreen";
 import { HistoryErrorNotice } from "@/components/history/HistoryErrorNotice";
 import { HistoryLoadState } from "@/components/history/HistoryLoadState";
-import type { Role } from "@/lib/api/types";
 import { useCompareData } from "@/lib/history/useCompareData";
 import { useHistoryActions } from "@/lib/history/useHistoryActions";
 
@@ -11,16 +10,14 @@ interface CompareViewProps {
   projectId: string;
   revisionId: string | null;
   demo: boolean;
-  demoRole: Role;
 }
 
 export function CompareView({
   projectId,
   revisionId,
   demo,
-  demoRole,
 }: CompareViewProps) {
-  const controller = useCompareData(projectId, revisionId, demo, demoRole);
+  const controller = useCompareData(projectId, revisionId, demo);
   const actions = useHistoryActions(demo);
 
   if (controller.loading || controller.error || !controller.data) {

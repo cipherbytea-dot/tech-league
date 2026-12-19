@@ -1,29 +1,38 @@
-import type { Gate2Package } from "@/lib/api/types";
+import type { RunStatus } from "@/lib/api/types";
 
 import type {
+  ApprovalData,
   ApprovalDecisionState,
-  ApprovalGateData,
   EndorsementState,
 } from "./model";
 
-/** Menandai Gerbang 1 tersimpan tanpa menghapus keputusan yang sudah dibuat. */
-export function withGate1Submitted(
-  data: ApprovalGateData,
+/** Menandai Persetujuan Final tersimpan dan mengunci keputusan per temuan. */
+export function withFinalApprovalSubmitted(
+  data: ApprovalData,
+  status: RunStatus,
   label: string | null,
-): ApprovalGateData {
+): ApprovalData {
   return {
     ...data,
     contextNotice: null,
-    gate1Submitted: true,
-    gate1SubmittedLabel: label,
+    decidedAtLabel: label,
+    pendingApproval: false,
+    runStatus: status,
   };
 }
 
+export function withRunStatus(
+  data: ApprovalData,
+  status: RunStatus,
+): ApprovalData {
+  return { ...data, runStatus: status };
+}
+
 export function withFindingDecision(
-  data: ApprovalGateData,
+  data: ApprovalData,
   findingId: string,
   state: ApprovalDecisionState,
-): ApprovalGateData {
+): ApprovalData {
   return {
     ...data,
     decisions: { ...data.decisions, [findingId]: state },
@@ -31,44 +40,8 @@ export function withFindingDecision(
 }
 
 export function withEndorsement(
-  data: ApprovalGateData,
+  data: ApprovalData,
   endorsement: EndorsementState,
-): ApprovalGateData {
+): ApprovalData {
   return { ...data, endorsement };
-}
-
-interface Gate2AuthorizedOptions {
-  label: string | null;
-  finalPackage?: Gate2Package | null;
-  outputFiles?: string[];
-}
-
-/** Mencatat otorisasi Peninjau dan mempertahankan paket yang sudah ada. */
-export function withGate2Authorized(
-  data: ApprovalGateData,
-  options: Gate2AuthorizedOptions,
-): ApprovalGateData {
-  return {
-    ...data,
-    contextNotice: null,
-    finalPackage:
-      options.finalPackage === undefined
-        ? data.finalPackage
-        : options.finalPackage,
-    gate2Authorized: true,
-    gate2AuthorizedLabel: options.label,
-    gate2Rejected: false,
-    outputFiles: options.outputFiles ?? data.outputFiles,
-  };
-}
-
-export function withGate2Rejected(data: ApprovalGateData): ApprovalGateData {
-  return {
-    ...data,
-    contextNotice: null,
-    finalPackage: null,
-    gate2Authorized: false,
-    gate2AuthorizedLabel: null,
-    gate2Rejected: true,
-  };
 }

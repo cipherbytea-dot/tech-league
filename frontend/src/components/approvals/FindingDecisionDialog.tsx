@@ -6,7 +6,7 @@ import type {
   ApprovalDecisionKind,
   ApprovalDecisionState,
   ApprovalFindingView,
-  GateActionResult,
+  ApprovalActionResult,
 } from "@/lib/approvals/model";
 import {
   revisionActionFromForm,
@@ -26,7 +26,7 @@ interface FindingDecisionDialogProps {
     decision: ApprovalDecisionKind,
     note: string,
     editedAction: unknown,
-  ) => GateActionResult;
+  ) => ApprovalActionResult;
 }
 
 const DEFAULT_EDIT_ACTION = {

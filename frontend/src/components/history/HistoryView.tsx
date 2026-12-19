@@ -6,7 +6,6 @@ import { HistoryDeleteDialog } from "@/components/history/HistoryDeleteDialog";
 import { HistoryErrorNotice } from "@/components/history/HistoryErrorNotice";
 import { HistoryLoadState } from "@/components/history/HistoryLoadState";
 import { HistoryScreen } from "@/components/history/HistoryScreen";
-import type { Role } from "@/lib/api/types";
 import { summarizeAuditEntries } from "@/lib/history/audit";
 import { DEMO_HISTORY_NOW } from "@/lib/history/demo";
 import { joinMonitoringReferences } from "@/lib/history/monitoring";
@@ -18,12 +17,11 @@ import { useHistoryData } from "@/lib/history/useHistoryData";
 interface HistoryViewProps {
   projectId: string;
   demo: boolean;
-  demoRole: Role;
 }
 
-export function HistoryView({ projectId, demo, demoRole }: HistoryViewProps) {
+export function HistoryView({ projectId, demo }: HistoryViewProps) {
   const router = useRouter();
-  const controller = useHistoryData(projectId, demo, demoRole);
+  const controller = useHistoryData(projectId, demo);
   const actions = useHistoryActions(demo);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const data = controller.data;

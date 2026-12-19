@@ -9,22 +9,13 @@ import type {
 } from "@/lib/api/types";
 
 import { buildLiveApprovalData, liveFindings } from "./live";
-import { canOpenGate2Decision } from "./model";
 
 const OWNER: AuthUser = {
   email: "pemilik@contoh.id",
   full_name: "Dr. Pemilik Sintetis",
   id: "user-owner",
   institution: "Universitas Contoh",
-  role: "pengusul",
-};
-
-const REVIEWER_USER: AuthUser = {
-  email: "peninjau@contoh.id",
-  full_name: "Prof. Peninjau Sintetis",
-  id: "reviewer-1",
-  institution: "Universitas Contoh",
-  role: "peninjau",
+  role: "peneliti",
 };
 
 const PROJECT: ProjectDetail = {
@@ -82,14 +73,13 @@ const PROJECT: ProjectDetail = {
   penggugur_open: 1,
   readiness_score: 70,
   retention_expires_at: "2026-12-19T10:00:00Z",
-  reviewer: { full_name: "Prof. Peninjau Sintetis", id: "reviewer-1" },
   scheme_code: "PDP-2026",
   scheme_name: "Penelitian Dosen Pemula 2026",
-  status: "awaiting_review",
+  status: "checking",
   title: "Proposal Sintetis",
 };
 
-const RUN_AWAITING_GATE1: Run = {
+const RUN_AWAITING_APPROVAL: Run = {
   catatan_open: 1,
   error: null,
   finished_at: null,
@@ -100,10 +90,10 @@ const RUN_AWAITING_GATE1: Run = {
   project_id: "project-1",
   readiness_score: 70,
   started_at: "2026-12-12T12:00:00Z",
-  status: "awaiting_gate1",
+  status: "awaiting_approval",
 };
 
-const GATE1_APPROVALS: RunApprovals = {
+const APPROVALS: RunApprovals = {
   findings: [
     {
       finding_id: "finding-1",
@@ -112,8 +102,7 @@ const GATE1_APPROVALS: RunApprovals = {
       title: "Margin kiri kurang",
     },
   ],
-  gate2: null,
-  pending_gate: 1,
+  pending_approval: true,
   revisions_preview: [
     {
       after: "3,00 cm",
@@ -123,26 +112,11 @@ const GATE1_APPROVALS: RunApprovals = {
     },
   ],
   run_id: "run-1",
-};
-
-const GATE2_APPROVALS: RunApprovals = {
-  findings: [],
-  gate2: {
-    authorized: false,
-    package: {
-      filename: "paket_v3.zip",
-      sha256: "hash-sintetis",
-      size_bytes: 524288,
-    },
-    required_role: "peninjau",
-  },
-  pending_gate: 2,
-  revisions_preview: [],
-  run_id: "run-1",
+  status: "awaiting_approval",
 };
 
 test("liveFindings_memadukan_temuan_dengan_pratinjau_revisi_server", () => {
-  const findings = liveFindings(GATE1_APPROVALS, "v2", "v3");
+  const findings = liveFindings(APPROVALS, "v2", "v3");
   assert.equal(findings.length, 1);
   const finding = findings[0];
   assert.ok(finding);
@@ -157,7 +131,7 @@ test("liveFindings_memadukan_temuan_dengan_pratinjau_revisi_server", () => {
   assert.equal(finding.newText, "3,00 cm");
   assert.match(finding.metadata, /Pratinjau Margin kiri/);
   const tanpaPratinjau = liveFindings(
-    { ...GATE1_APPROVALS, revisions_preview: [] },
+    { ...APPROVALS, revisions_preview: [] },
     "v2",
     "v3",
   );
@@ -168,26 +142,22 @@ test("liveFindings_memadukan_temuan_dengan_pratinjau_revisi_server", () => {
   );
 });
 
-test("buildLiveApprovalData_menyusun_layar_pengusul_dari_data_nyata", () => {
+test("buildLiveApprovalData_menyusun_layar_peneliti_dari_data_nyata", () => {
   const data = buildLiveApprovalData({
-    approvals: GATE1_APPROVALS,
+    approvals: APPROVALS,
     project: PROJECT,
     referenceSummary: { problem: 0, review: 2, total: 15, verified: 13 },
-    run: RUN_AWAITING_GATE1,
+    run: RUN_AWAITING_APPROVAL,
     user: OWNER,
   });
-  assert.equal(data.role, "pengusul");
   assert.equal(data.draftVersion, "v2");
   assert.equal(data.nextVersion, "v3");
   assert.equal(data.draftFormat, "docx");
-  assert.equal(data.pengusulName, "Dr. Pemilik Sintetis");
-  assert.equal(data.peninjauName, "Prof. Peninjau Sintetis");
-  assert.equal(data.gate1Submitted, false);
-  assert.equal(data.gate2Authorized, false);
-  assert.equal(data.gate2Rejected, false);
-  assert.equal(data.canAuthorizeReviewer, false);
+  assert.equal(data.researcherName, "Dr. Pemilik Sintetis");
+  assert.equal(data.pendingApproval, true);
+  assert.equal(data.runStatus, "awaiting_approval");
   assert.equal(data.contextNotice, null);
-  assert.equal(data.roleNotice, null);
+  assert.equal(data.decidedAtLabel, null);
   assert.equal(data.endorsement.uploaded, true);
   assert.equal(data.endorsement.filename, "pengesahan_baru.pdf");
   assert.equal(data.endorsement.note, "Catatan pengesahan");
@@ -197,83 +167,46 @@ test("buildLiveApprovalData_menyusun_layar_pengusul_dari_data_nyata", () => {
   assert.deepEqual(data.outputFiles, []);
 });
 
-test("buildLiveApprovalData_mengizinkan_peninjau_tertugas_pada_gerbang_2", () => {
+test("buildLiveApprovalData_memberi_catatan_saat_tanpa_temuan_terbuka", () => {
   const data = buildLiveApprovalData({
-    approvals: GATE2_APPROVALS,
+    approvals: { ...APPROVALS, findings: [], revisions_preview: [] },
     project: PROJECT,
     referenceSummary: null,
-    run: { ...RUN_AWAITING_GATE1, status: "awaiting_gate2" },
-    user: REVIEWER_USER,
+    run: RUN_AWAITING_APPROVAL,
+    user: OWNER,
   });
-  assert.equal(data.role, "peninjau");
-  assert.equal(data.canAuthorizeReviewer, true);
-  assert.equal(data.gate1Submitted, true);
-  assert.equal(data.pengusulName, "Pengusul");
-  assert.equal(data.peninjauName, "Prof. Peninjau Sintetis");
-  assert.equal(canOpenGate2Decision(data), true);
-  assert.match(data.contextNotice ?? "", /tidak lagi dikirim server/);
-  assert.equal(data.finalPackage?.filename, "paket_v3.zip");
-  assert.deepEqual(data.outputFiles, ["paket_v3.zip"]);
+  assert.equal(data.findings.length, 0);
+  assert.match(data.contextNotice ?? "", /Simpan Persetujuan Final/);
   assert.equal(data.referenceSummary.available, false);
 });
 
-test("buildLiveApprovalData_menolak_peninjau_lain_dan_menandai_peran", () => {
-  const data = buildLiveApprovalData({
-    approvals: GATE2_APPROVALS,
-    project: PROJECT,
-    referenceSummary: null,
-    run: { ...RUN_AWAITING_GATE1, status: "awaiting_gate2" },
-    user: { ...REVIEWER_USER, id: "reviewer-lain" },
-  });
-  assert.equal(data.canAuthorizeReviewer, false);
-  assert.match(data.roleNotice ?? "", /Hanya peninjau yang ditugaskan/);
-  assert.equal(canOpenGate2Decision(data), false);
-  const tanpaReviewer = buildLiveApprovalData({
-    approvals: GATE2_APPROVALS,
-    project: { ...PROJECT, reviewer: null },
-    referenceSummary: null,
-    run: { ...RUN_AWAITING_GATE1, status: "awaiting_gate2" },
-    user: REVIEWER_USER,
-  });
-  assert.equal(tanpaReviewer.canAuthorizeReviewer, false);
-  assert.equal(tanpaReviewer.roleNotice, "Peninjau belum ditugaskan untuk proyek ini.");
-});
-
-test("buildLiveApprovalData_mencerminkan_run_selesai_dan_ditolak", () => {
+test("buildLiveApprovalData_mencerminkan_run_selesai_dan_gagal", () => {
   const completed = buildLiveApprovalData({
-    approvals: {
-      ...GATE2_APPROVALS,
-      gate2: {
-        authorized: true,
-        package: GATE2_APPROVALS.gate2?.package ?? null,
-        required_role: "peninjau",
-      },
-    },
+    approvals: { ...APPROVALS, pending_approval: false },
     project: PROJECT,
     referenceSummary: null,
     run: {
-      ...RUN_AWAITING_GATE1,
+      ...RUN_AWAITING_APPROVAL,
       finished_at: "2026-12-11T13:05:00Z",
       status: "completed",
     },
-    user: REVIEWER_USER,
+    user: OWNER,
   });
-  assert.equal(completed.gate2Authorized, true);
-  assert.equal(completed.gate2AuthorizedLabel, "11 Des 2026, 20.05 WIB");
-  assert.equal(completed.gate2Rejected, false);
+  assert.equal(completed.pendingApproval, false);
+  assert.equal(completed.runStatus, "completed");
+  assert.equal(completed.decidedAtLabel, "11 Des 2026, 20.05 WIB");
 
-  const rejected = buildLiveApprovalData({
-    approvals: GATE2_APPROVALS,
+  const failed = buildLiveApprovalData({
+    approvals: { ...APPROVALS, pending_approval: false },
     project: PROJECT,
     referenceSummary: null,
     run: {
-      ...RUN_AWAITING_GATE1,
+      ...RUN_AWAITING_APPROVAL,
       finished_at: "2026-12-11T13:04:00Z",
-      status: "rejected",
+      status: "failed",
     },
-    user: REVIEWER_USER,
+    user: OWNER,
   });
-  assert.equal(rejected.gate2Rejected, true);
-  assert.equal(rejected.gate2Authorized, false);
-  assert.equal(rejected.gate2AuthorizedLabel, null);
+  assert.equal(failed.runStatus, "failed");
+  assert.equal(failed.decidedAtLabel, "11 Des 2026, 20.04 WIB");
 });

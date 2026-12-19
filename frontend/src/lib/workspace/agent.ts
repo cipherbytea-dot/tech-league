@@ -30,9 +30,7 @@ function noteForStep(
     return STEP_NOTE_DONE[step.action] ?? "Selesai";
   }
   if (status === "running") {
-    return runStatus === "awaiting_gate1" || runStatus === "awaiting_gate2"
-      ? "Menunggu Anda"
-      : "Berjalan";
+    return runStatus === "awaiting_approval" ? "Menunggu Anda" : "Berjalan";
   }
   if (status === "skipped") {
     return "Dilewati";
@@ -53,8 +51,8 @@ export function draftFormatFromProject(
 
 /**
  * Menyusun lima kartu langkah untuk Ruang Kerja audit dari rencana run.
- * Langkah terakhir yang masih menunggu gerbang ditampilkan sebagai giliran
- * pengusul, bukan pekerjaan agen yang sedang berjalan.
+ * Langkah terakhir yang masih menunggu Persetujuan Final ditampilkan sebagai
+ * giliran peneliti, bukan pekerjaan agen yang sedang berjalan.
  */
 export function buildAgentSteps(
   run: Run,
@@ -64,8 +62,7 @@ export function buildAgentSteps(
     (left, right) => left.step - right.step,
   );
   const lastIndex = plan.length - 1;
-  const awaiting =
-    run.status === "awaiting_gate1" || run.status === "awaiting_gate2";
+  const awaiting = run.status === "awaiting_approval";
   return plan.map((step, index) => {
     let status = step.status;
     if (awaiting && index === lastIndex && status === "pending") {

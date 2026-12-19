@@ -54,7 +54,7 @@ test("login_mengirim_kredensial_dan_mengembalikan_token", async () => {
       full_name: "Dr. Rina Kusuma",
       id: "user-1",
       institution: "Universitas Contoh",
-      role: "pengusul",
+      role: "peneliti",
     },
   };
   const result = await withFetch(
@@ -77,7 +77,7 @@ test("login_mengirim_kredensial_dan_mengembalikan_token", async () => {
     },
   );
   assert.equal(result.access_token, "token-login");
-  assert.equal(result.user.role, "pengusul");
+  assert.equal(result.user.role, "peneliti");
 });
 
 test("register_mengirim_data_akun_baru", async () => {
@@ -90,7 +90,7 @@ test("register_mengirim_data_akun_baru", async () => {
       full_name: "Budi Santoso",
       id: "user-2",
       institution: null,
-      role: "pengusul",
+      role: "peneliti",
     },
   };
   await withFetch(
@@ -179,7 +179,7 @@ test("login_menyimpan_token_dan_expiry_satu_jam", async () => {
         full_name: "Dr. Rina Kusuma",
         id: "user-1",
         institution: "Universitas Contoh",
-        role: "pengusul",
+        role: "peneliti",
       },
     };
     await withFetch(

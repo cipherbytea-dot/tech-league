@@ -72,12 +72,12 @@ test("filter status dan pencarian judul atau skema", () => {
       id: "project-2",
       title: "Model Banjir Rob",
       scheme_name: "Penelitian Terapan 2026",
-      status: "awaiting_review",
+      status: "submitted",
     }),
   ];
 
   assert.equal(filterProjects(projects, "all", "").length, 2);
-  assert.equal(filterProjects(projects, "awaiting_review", "").length, 1);
+  assert.equal(filterProjects(projects, "submitted", "").length, 1);
   assert.equal(filterProjects(projects, "all", "banjir").length, 1);
   assert.equal(filterProjects(projects, "all", "terapan").length, 1);
   assert.equal(filterProjects(projects, "all", "tidak ada").length, 0);
@@ -92,7 +92,6 @@ test("label hitung mundur dan tanggal tenggat", () => {
 
 test("label aksi mengikuti status proyek", () => {
   assert.equal(actionLabel("needs_revision"), "Periksa");
-  assert.equal(actionLabel("awaiting_review"), "Minta Persetujuan");
   assert.equal(actionLabel("submitted"), "Lihat Riwayat");
 });
 
@@ -104,10 +103,6 @@ test("tombol lihat riwayat menuju ke layar riwayat", () => {
   assert.equal(
     projectActionHref("project-1", "archived"),
     "/projects/project-1/riwayat",
-  );
-  assert.equal(
-    projectActionHref("project-1", "awaiting_review"),
-    "/projects/project-1/persetujuan",
   );
   assert.equal(
     projectActionHref("project-1", "needs_revision"),
@@ -129,6 +124,5 @@ test("label skema membuang tahun di ujung", () => {
 
 test("varian aksi mengikuti status proyek", () => {
   assert.equal(actionVariant("needs_revision"), "primary");
-  assert.equal(actionVariant("awaiting_review"), "outline");
   assert.equal(actionVariant("submitted"), "outline");
 });

@@ -20,8 +20,8 @@ const RECOVERY_POINTS = [
   },
   {
     icon: IconShield,
-    title: "Berlaku untuk Kedua Peran",
-    body: "Mendukung pemulihan akun Pengusul maupun Peninjau institusi.",
+    title: "Satu Akun Peneliti",
+    body: "Berlaku untuk pemulihan akun peneliti institusi.",
   },
 ] as const;
 

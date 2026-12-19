@@ -1,8 +1,8 @@
 import { formatFileSize } from "@/lib/approvals/format";
-import { buildReadiness, type ApprovalGateData } from "@/lib/approvals/model";
+import { buildReadiness, type ApprovalData } from "@/lib/approvals/model";
 
 interface ReadinessCardProps {
-  data: ApprovalGateData;
+  data: ApprovalData;
 }
 
 export function ReadinessCard({ data }: ReadinessCardProps) {
@@ -15,7 +15,7 @@ export function ReadinessCard({ data }: ReadinessCardProps) {
       </h2>
       <div className="mt-4 space-y-2 border-t border-outline-variant pt-3 text-body-sm">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <span className="text-on-surface-variant">Kesiapan syarat wajib</span>
+          <span className="text-on-surface-variant">Temuan sudah diputuskan</span>
           <span
             className={`font-mono text-mono-md tabular-nums ${
               readiness.complete ? "text-success" : "text-error"

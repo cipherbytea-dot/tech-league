@@ -5,19 +5,16 @@ import { useEffect, useState } from "react";
 import { getCurrentUser } from "@/lib/api/auth";
 import {
   getRunApprovals,
-  submitGate1 as submitGate1Request,
-  submitGate2 as submitGate2Request,
+  submitFinalApproval as submitFinalApprovalRequest,
 } from "@/lib/api/approvals";
 import { uploadDocument } from "@/lib/api/documents";
 import { getReferenceSummary } from "@/lib/api/references";
 import { getProject, getRun } from "@/lib/api/runs";
-import type { Gate2Request } from "@/lib/api/types";
 
 import {
+  DEMO_DECIDED_AT,
   DEMO_ENDORSEMENT_UPLOADED_AT,
   DEMO_FINAL_PACKAGE,
-  DEMO_GATE1_SUBMITTED_AT,
-  DEMO_GATE2_AUTHORIZED_AT,
   DEMO_OUTPUT_FILES,
   demoApprovalData,
 } from "./demo";
@@ -26,28 +23,23 @@ import { formatWibDateTime } from "./format";
 import { newIdempotencyKey } from "./ids";
 import { buildLiveApprovalData } from "./live";
 import {
-  buildGate1Decisions,
-  buildGate2Request,
-  canOpenGate2Decision,
-  canSubmitGate1,
+  buildFinalApprovalDecisions,
+  canSubmitFinalApproval,
   canUploadEndorsement,
-  gate1SuccessMessage,
-  isGate1Editable,
+  finalApprovalSuccessMessage,
+  isDecisionsEditable,
   toggleDecisionAccepted,
+  type ApprovalActionResult,
+  type ApprovalData,
   type ApprovalDecisionKind,
-  type ApprovalGateData,
   type ApprovalNotice,
-  type ApprovalRole,
   type ApprovalScenario,
-  type GateActionResult,
 } from "./model";
 import { normalizeRevisionAction } from "./revision";
 import {
   withEndorsement,
+  withFinalApprovalSubmitted,
   withFindingDecision,
-  withGate1Submitted,
-  withGate2Authorized,
-  withGate2Rejected,
 } from "./transitions";
 import { NOTE_MAX_CHARS, validateEndorsementUpload } from "./validation";
 
@@ -55,24 +47,20 @@ interface UseApprovalGateOptions {
   mode: "demo" | "live";
   projectId: string;
   runId?: string | null;
-  role: ApprovalRole;
   scenario: ApprovalScenario;
 }
 
-export interface ApprovalGateController {
-  data: ApprovalGateData | null;
+export interface ApprovalController {
+  data: ApprovalData | null;
   loading: boolean;
   loadError: string | null;
   retry: () => void;
   notice: ApprovalNotice | null;
   clearNotice: () => void;
-  gate1Confirmed: boolean;
-  setGate1Confirmed: (confirmed: boolean) => void;
-  gate2Confirmed: boolean;
-  setGate2Confirmed: (confirmed: boolean) => void;
-  gate1Submitting: boolean;
+  confirmed: boolean;
+  setConfirmed: (confirmed: boolean) => void;
+  submitting: boolean;
   uploading: boolean;
-  gate2Submitting: boolean;
   busy: boolean;
   toggleAccepted: (findingId: string) => void;
   saveFindingDecision: (
@@ -80,36 +68,29 @@ export interface ApprovalGateController {
     decision: ApprovalDecisionKind,
     note: string,
     editedAction: unknown,
-  ) => GateActionResult;
-  submitGate1: () => Promise<boolean>;
-  uploadEndorsement: (file: File, note: string) => Promise<GateActionResult>;
-  submitGate2: (
-    decision: Gate2Request["decision"],
-    note: string,
-  ) => Promise<GateActionResult>;
+  ) => ApprovalActionResult;
+  submitFinalApproval: () => Promise<boolean>;
+  uploadEndorsement: (file: File, note: string) => Promise<ApprovalActionResult>;
 }
 
 export function useApprovalGate({
   mode,
   projectId,
   runId,
-  role,
   scenario,
-}: UseApprovalGateOptions): ApprovalGateController {
+}: UseApprovalGateOptions): ApprovalController {
   const isDemo = mode === "demo";
-  const [data, setData] = useState<ApprovalGateData | null>(() =>
-    isDemo ? demoApprovalData(scenario, role) : null,
+  const [data, setData] = useState<ApprovalData | null>(() =>
+    isDemo ? demoApprovalData(scenario) : null,
   );
   const [runIdState, setRunIdState] = useState<string | null>(runId ?? null);
   const [loading, setLoading] = useState(!isDemo);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
   const [notice, setNotice] = useState<ApprovalNotice | null>(null);
-  const [gate1Confirmed, setGate1Confirmed] = useState(false);
-  const [gate2Confirmed, setGate2Confirmed] = useState(false);
-  const [gate1Submitting, setGate1Submitting] = useState(false);
+  const [confirmed, setConfirmed] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [gate2Submitting, setGate2Submitting] = useState(false);
 
   useEffect(() => {
     if (isDemo) {
@@ -176,7 +157,7 @@ export function useApprovalGate({
 
   function toggleAccepted(findingId: string) {
     setData((current) => {
-      if (!current || !isGate1Editable(current)) {
+      if (!current || !isDecisionsEditable(current)) {
         return current;
       }
       const previous = current.decisions[findingId];
@@ -196,14 +177,14 @@ export function useApprovalGate({
     decision: ApprovalDecisionKind,
     note: string,
     editedAction: unknown,
-  ): GateActionResult {
+  ): ApprovalActionResult {
     if (!data) {
       return { error: "Data persetujuan belum dimuat.", ok: false };
     }
-    if (!isGate1Editable(data)) {
+    if (!isDecisionsEditable(data)) {
       return {
         error:
-          "Keputusan hanya dapat diubah oleh Pengusul sebelum Gerbang 1 disimpan.",
+          "Keputusan hanya dapat diubah selama Persetujuan Final masih menunggu.",
         ok: false,
       };
     }
@@ -248,26 +229,21 @@ export function useApprovalGate({
     return { ok: true };
   }
 
-  async function submitGate1(): Promise<boolean> {
-    if (!data || gate1Submitting) {
+  async function submitFinalApproval(): Promise<boolean> {
+    if (!data || submitting) {
       return false;
     }
-    if (data.role !== "pengusul") {
-      setNotice({
-        message: "Hanya Pengusul yang dapat menyimpan persetujuan tahap 1.",
-        tone: "error",
-      });
-      return false;
-    }
-    const built = buildGate1Decisions(data.findings, data.decisions);
+    const built = buildFinalApprovalDecisions(data.findings, data.decisions);
     if (!built.ok) {
       setNotice({ message: built.error, tone: "error" });
       return false;
     }
-    if (!canSubmitGate1(data, gate1Confirmed)) {
+    if (!canSubmitFinalApproval(data, confirmed)) {
       setNotice({
         message:
-          "Centang pernyataan konfirmasi Pengusul sebelum menyimpan persetujuan.",
+          data.pendingApproval
+            ? "Centang pernyataan konfirmasi sebelum menyimpan Persetujuan Final."
+            : "Persetujuan Final tidak sedang menunggu keputusan.",
         tone: "error",
       });
       return false;
@@ -280,52 +256,66 @@ export function useApprovalGate({
         });
         return false;
       }
-      setGate1Submitting(true);
+      setSubmitting(true);
       try {
-        const response = await submitGate1Request(
+        const response = await submitFinalApprovalRequest(
           runIdState,
           built.decisions,
-          newIdempotencyKey("gate1"),
+          newIdempotencyKey("final-approval"),
         );
+        setConfirmed(false);
+        if (response.status === "awaiting_approval") {
+          setNotice({
+            message:
+              "Keputusan tersimpan, tetapi agen belum berhasil dilanjutkan. Periksa Riwayat lalu coba lagi.",
+            tone: "error",
+          });
+          return false;
+        }
         setData((current) =>
           current
-            ? withGate1Submitted(
+            ? withFinalApprovalSubmitted(
                 current,
+                response.status,
                 formatWibDateTime(new Date().toISOString()),
               )
             : current,
         );
-        setGate1Confirmed(false);
         setNotice({
-          message: gate1SuccessMessage(response.status),
-          tone: "success",
+          message: finalApprovalSuccessMessage(response.status),
+          tone: response.status === "failed" ? "error" : "success",
         });
         return true;
       } catch (error) {
         setNotice({
           message: approvalErrorMessage(
             error,
-            "Keputusan Gerbang 1 gagal disimpan.",
+            "Persetujuan Final gagal disimpan.",
           ),
           tone: "error",
         });
         return false;
       } finally {
-        setGate1Submitting(false);
+        setSubmitting(false);
       }
     }
     setData((current) =>
       current
-        ? withGate1Submitted(
-            current,
-            formatWibDateTime(DEMO_GATE1_SUBMITTED_AT),
-          )
+        ? {
+            ...withFinalApprovalSubmitted(
+              current,
+              "completed",
+              formatWibDateTime(DEMO_DECIDED_AT),
+            ),
+            finalPackage: DEMO_FINAL_PACKAGE,
+            outputFiles: DEMO_OUTPUT_FILES,
+          }
         : current,
     );
-    setGate1Confirmed(false);
+    setConfirmed(false);
     setNotice({
       message:
-        "Persetujuan Pengusul tersimpan di mode demo. Belum ada data yang dikirim ke server.",
+        "Persetujuan Final tersimpan di mode demo. Belum ada data yang dikirim ke server.",
       tone: "success",
     });
     return true;
@@ -334,14 +324,14 @@ export function useApprovalGate({
   async function uploadEndorsement(
     file: File,
     note: string,
-  ): Promise<GateActionResult> {
+  ): Promise<ApprovalActionResult> {
     if (!data || uploading) {
       return { error: "Data persetujuan belum siap.", ok: false };
     }
     if (!canUploadEndorsement(data)) {
       return {
         error:
-          "Halaman pengesahan hanya dapat diunggah Pengusul sebelum Gerbang 2 diputus.",
+          "Halaman pengesahan hanya dapat diunggah selama Persetujuan Final masih menunggu.",
         ok: false,
       };
     }
@@ -414,127 +404,19 @@ export function useApprovalGate({
     }
   }
 
-  async function submitGate2(
-    decision: Gate2Request["decision"],
-    note: string,
-  ): Promise<GateActionResult> {
-    if (!data || gate2Submitting) {
-      return { error: "Data persetujuan belum siap.", ok: false };
-    }
-    const built = buildGate2Request(data, gate2Confirmed, decision, note);
-    if (!built.ok) {
-      return { error: built.error, ok: false };
-    }
-    if (!canOpenGate2Decision(data)) {
-      return {
-        error: "Gerbang 2 tidak sedang menunggu otorisasi peninjau.",
-        ok: false,
-      };
-    }
-    if (!isDemo) {
-      if (!runIdState) {
-        return { error: "Pemeriksaan belum dimuat.", ok: false };
-      }
-      setGate2Submitting(true);
-      try {
-        const response = await submitGate2Request(
-          runIdState,
-          built.input,
-          newIdempotencyKey("gate2"),
-        );
-        if (decision === "authorize") {
-          setData((current) =>
-            current
-              ? withGate2Authorized(current, {
-                  label: formatWibDateTime(new Date().toISOString()),
-                })
-              : current,
-          );
-          setGate2Confirmed(false);
-          if (response.status === "failed") {
-            setNotice({
-              message:
-                "Otorisasi tercatat, tetapi pengiriman paket gagal. Periksa Riwayat untuk mengulang pengiriman.",
-              tone: "error",
-            });
-          } else {
-            setNotice({
-              message:
-                response.status === "completed"
-                  ? "Otorisasi tercatat dan paket telah dikirim."
-                  : "Otorisasi tercatat; pengiriman paket sedang berjalan.",
-              tone: "success",
-            });
-          }
-          return { ok: true };
-        }
-        setData((current) =>
-          current ? withGate2Rejected(current) : current,
-        );
-        setGate2Confirmed(false);
-        setNotice({
-          message:
-            "Peninjau menolak pengiriman. Berkas tidak dikirim dan alasan tercatat di audit.",
-          tone: "neutral",
-        });
-        return { ok: true };
-      } catch (error) {
-        return {
-          error: approvalErrorMessage(
-            error,
-            "Keputusan Gerbang 2 gagal disimpan.",
-          ),
-          ok: false,
-        };
-      } finally {
-        setGate2Submitting(false);
-      }
-    }
-    if (decision === "authorize") {
-      setData((current) =>
-        current
-          ? withGate2Authorized(current, {
-              finalPackage: DEMO_FINAL_PACKAGE,
-              label: formatWibDateTime(DEMO_GATE2_AUTHORIZED_AT),
-              outputFiles: DEMO_OUTPUT_FILES,
-            })
-          : current,
-      );
-      setGate2Confirmed(false);
-      setNotice({
-        message:
-          "Otorisasi tercatat di mode demo. Berkas final ditandai siap tanpa pengiriman nyata.",
-        tone: "success",
-      });
-      return { ok: true };
-    }
-    setData((current) => (current ? withGate2Rejected(current) : current));
-    setGate2Confirmed(false);
-    setNotice({
-      message:
-        "Penolakan tercatat di mode demo. Berkas tidak dikirim dan tidak ada data nyata yang berubah.",
-      tone: "neutral",
-    });
-    return { ok: true };
-  }
-
   return {
-    busy: gate1Submitting || uploading || gate2Submitting,
+    busy: submitting || uploading,
     clearNotice,
+    confirmed,
     data,
-    gate1Confirmed,
-    gate1Submitting,
-    gate2Confirmed,
-    gate2Submitting,
     loadError,
     loading,
     notice,
     retry,
     saveFindingDecision,
-    setGate1Confirmed,
-    setGate2Confirmed,
-    submitGate1,
-    submitGate2,
+    setConfirmed,
+    submitFinalApproval,
+    submitting,
     toggleAccepted,
     uploadEndorsement,
     uploading,

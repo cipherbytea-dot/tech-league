@@ -6,7 +6,6 @@ import type {
   ProjectRunItem,
   Reference,
   RevisionDiff,
-  Role,
 } from "@/lib/api/types";
 
 import type { CompareData, HistoryData } from "./model";
@@ -30,7 +29,6 @@ const DEMO_PROJECT: ProjectDetail = {
   catatan_open: 0,
   readiness_score: 100,
   latest_run_id: "demo-run-v3",
-  reviewer: { id: "demo-reviewer", full_name: "Prof. Hendra Wijaya" },
   data_consent_at: "2026-12-10T05:40:00Z",
   retention_expires_at: "2026-12-19T05:00:00Z",
   created_at: "2026-12-10T05:30:00Z",
@@ -203,7 +201,7 @@ const DEMO_AUDIT: AuditLogItem[] = [
   {
     id: "audit-01",
     action: "project.created",
-    actor: { id: "demo-owner", full_name: "Dr. Rina Kusuma", role: "pengusul" },
+    actor: { id: "demo-owner", full_name: "Dr. Rina Kusuma", role: "peneliti" },
     target_type: "project",
     target_id: PROJECT_ID,
     metadata: {},
@@ -212,7 +210,7 @@ const DEMO_AUDIT: AuditLogItem[] = [
   {
     id: "audit-02",
     action: "consent.granted",
-    actor: { id: "demo-owner", full_name: "Dr. Rina Kusuma", role: "pengusul" },
+    actor: { id: "demo-owner", full_name: "Dr. Rina Kusuma", role: "peneliti" },
     target_type: "project",
     target_id: PROJECT_ID,
     metadata: { retention_days: 7 },
@@ -221,7 +219,7 @@ const DEMO_AUDIT: AuditLogItem[] = [
   {
     id: "audit-03",
     action: "document.uploaded",
-    actor: { id: "demo-owner", full_name: "Dr. Rina Kusuma", role: "pengusul" },
+    actor: { id: "demo-owner", full_name: "Dr. Rina Kusuma", role: "peneliti" },
     target_type: "document",
     target_id: "demo-doc-v1",
     metadata: { kind: "draft", size_bytes: 812345 },
@@ -230,7 +228,7 @@ const DEMO_AUDIT: AuditLogItem[] = [
   {
     id: "audit-04",
     action: "run.completed",
-    actor: { id: "demo-owner", full_name: "Dr. Rina Kusuma", role: "pengusul" },
+    actor: { id: "demo-owner", full_name: "Dr. Rina Kusuma", role: "peneliti" },
     target_type: "run",
     target_id: "demo-run-v1",
     metadata: { finding_count: 8 },
@@ -239,7 +237,7 @@ const DEMO_AUDIT: AuditLogItem[] = [
   {
     id: "audit-05",
     action: "document.uploaded",
-    actor: { id: "demo-owner", full_name: "Dr. Rina Kusuma", role: "pengusul" },
+    actor: { id: "demo-owner", full_name: "Dr. Rina Kusuma", role: "peneliti" },
     target_type: "document",
     target_id: "demo-doc-v2",
     metadata: { kind: "draft", size_bytes: 1210000 },
@@ -256,8 +254,8 @@ const DEMO_AUDIT: AuditLogItem[] = [
   },
   {
     id: "audit-07",
-    action: "gate1.decided",
-    actor: { id: "demo-owner", full_name: "Dr. Rina Kusuma", role: "pengusul" },
+    action: "final_approval.decided",
+    actor: { id: "demo-owner", full_name: "Dr. Rina Kusuma", role: "peneliti" },
     target_type: "run",
     target_id: "demo-run-v3",
     metadata: { accepted: 4, edited: 1, rejected: 0 },
@@ -265,11 +263,11 @@ const DEMO_AUDIT: AuditLogItem[] = [
   },
   {
     id: "audit-08",
-    action: "gate2.authorized",
-    actor: { id: "demo-reviewer", full_name: "Prof. Hendra Wijaya", role: "peninjau" },
-    target_type: "run",
-    target_id: "demo-run-v3",
-    metadata: { decision: "authorize", note_length: 0 },
+    action: "revision.written",
+    actor: { id: null, full_name: "Sistem Telisik", role: null },
+    target_type: "revision",
+    target_id: "demo-revision-v3",
+    metadata: { changed: 4, skipped: 0, warnings: 0 },
     created_at: "2026-12-11T19:35:00Z",
   },
   {
@@ -328,7 +326,7 @@ const DEMO_ARTIFACTS: ArtifactItem[] = [
   },
 ];
 
-export function demoHistoryData(role: Role = "pengusul"): HistoryData {
+export function demoHistoryData(): HistoryData {
   return {
     artifacts: DEMO_ARTIFACTS,
     audit: DEMO_AUDIT,
@@ -347,7 +345,7 @@ export function demoHistoryData(role: Role = "pengusul"): HistoryData {
     },
     project: DEMO_PROJECT,
     references: DEMO_REFERENCES,
-    role,
+    role: "peneliti",
     runs: DEMO_RUNS,
   };
 }
@@ -401,6 +399,6 @@ const DEMO_DIFF: RevisionDiff = {
   summary: { changed: 4, skipped: 0, warnings: 0 },
 };
 
-export function demoCompareData(role: Role = "pengusul"): CompareData {
-  return { diff: DEMO_DIFF, project: DEMO_PROJECT, role };
+export function demoCompareData(): CompareData {
+  return { diff: DEMO_DIFF, project: DEMO_PROJECT, role: "peneliti" };
 }

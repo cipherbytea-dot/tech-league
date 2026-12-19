@@ -80,7 +80,7 @@ test("findingMetaLabel_tidak_mengarang_rincian_tanpa_keyakinan", () => {
     suggested_action: "Perbaiki margin.",
     title: "Margin kiri kurang",
   });
-  assert.equal(findingMetaLabel(view), "Ringkasan Gerbang 1");
+  assert.equal(findingMetaLabel(view), "Ringkasan Persetujuan Final");
 });
 
 test("findingListSubtitle_jatuh_ke_ringkasan_saat_bukti_belum_ada", () => {
