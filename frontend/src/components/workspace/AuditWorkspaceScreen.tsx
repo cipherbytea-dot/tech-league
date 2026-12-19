@@ -10,6 +10,7 @@ import { AuditWorkspaceBody } from "./AuditWorkspaceBody";
 import { MarkRevisionDialog } from "./MarkRevisionDialog";
 import { OutageQueueTable } from "./OutageQueueTable";
 import { ProjectHeading } from "./ProjectHeading";
+import { ShareLinkManager } from "@/components/share/ShareLinkManager";
 import { SourceOutagePanel } from "./SourceOutagePanel";
 import { WorkspaceNoticeBanner } from "./WorkspaceNoticeBanner";
 
@@ -79,6 +80,10 @@ export function AuditWorkspaceScreen({
             />
           </>
         )}
+
+        {!workspace.showOutage && workspace.project ? (
+          <ShareLinkManager projectId={projectId} />
+        ) : null}
       </div>
 
       {revisionTarget ? (

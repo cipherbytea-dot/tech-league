@@ -337,3 +337,36 @@ export function IconArrowRight(props: IconProps) {
     </IconBase>
   );
 }
+
+export function IconCopy(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <rect height="14" rx="2" width="14" x="7" y="7" />
+      <path d="M5 5h4v4H5z" />
+    </IconBase>
+  );
+}
+
+export function IconLink(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <path d="M10 14a5 5 0 0 1 5-5M6 8h8M14 10a5 5 0 0 1-5 5M18 16h-8" />
+    </IconBase>
+  );
+}
+
+export function IconTrash(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+    </IconBase>
+  );
+}
+
+export function IconX(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <path d="m6 6 12 12M18 6 6 18" />
+    </IconBase>
+  );
+}

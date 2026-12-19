@@ -523,3 +523,57 @@ export interface ProjectMonitoring {
   jobs: MonitoringJobItem[];
   alerts: MonitoringAlertItem[];
 }
+
+export interface ShareLink {
+  id: string;
+  expires_at: string;
+  revoked_at: string | null;
+  created_at: string;
+}
+
+export interface ShareLinkCreateRequest {
+  expires_in_days?: number;
+}
+
+export interface ShareLinkCreateResponse {
+  id: string;
+  token: string;
+  url: string;
+  expires_at: string;
+}
+
+export interface ShareLinkListResponse {
+  items: ShareLink[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+export interface SharedProjectPayload {
+  project: {
+    title: string;
+    scheme_name: string;
+    deadline_label: string;
+  };
+  readiness: {
+    penggugur_open: number;
+    catatan_open: number;
+    readiness_score: number | null;
+  };
+  findings: Array<{
+    code: string;
+    title: string;
+    severity: Severity;
+    confidence: Confidence;
+    evidence: { guide_page: number | null; draft_page: number | null };
+    status: FindingStatus;
+  }>;
+  references: Array<{
+    title: string;
+    authors: string;
+    year: number;
+    status: ReferenceStatus;
+    verified_via: VerificationSource | null;
+  }>;
+  disclaimer: string;
+}
