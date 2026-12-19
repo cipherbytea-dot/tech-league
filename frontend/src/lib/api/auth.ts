@@ -1,5 +1,6 @@
 import { apiFetch } from "@/lib/api/client";
 import type { AuthPayload, AuthUser } from "@/lib/api/types";
+import { saveAccessToken } from "@/lib/auth/token";
 
 interface CurrentUserEnvelope {
   user: AuthUser;
@@ -36,18 +37,24 @@ export async function getCurrentUser(): Promise<AuthUser> {
   return envelope.user;
 }
 
+function handleAuthResponse(payload: AuthPayload): AuthPayload {
+  saveAccessToken(payload.access_token, payload.expires_in);
+  return payload;
+}
+
 export async function login(input: LoginInput): Promise<AuthPayload> {
-  return apiFetch<AuthPayload>("/auth/login", {
+  const payload = await apiFetch<AuthPayload>("/auth/login", {
     body: JSON.stringify({
       email: input.email.trim().toLowerCase(),
       password: input.password,
     }),
     method: "POST",
   });
+  return handleAuthResponse(payload);
 }
 
 export async function register(input: RegisterInput): Promise<AuthPayload> {
-  return apiFetch<AuthPayload>("/auth/register", {
+  const payload = await apiFetch<AuthPayload>("/auth/register", {
     body: JSON.stringify({
       email: input.email.trim().toLowerCase(),
       full_name: input.full_name.trim(),
@@ -56,6 +63,7 @@ export async function register(input: RegisterInput): Promise<AuthPayload> {
     }),
     method: "POST",
   });
+  return handleAuthResponse(payload);
 }
 
 export async function requestPasswordReset(

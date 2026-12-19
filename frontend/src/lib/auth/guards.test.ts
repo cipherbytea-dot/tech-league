@@ -5,6 +5,7 @@ import {
   isAuthRoute,
   isProtectedRoute,
   loginHrefFor,
+  requiresAuth,
   safeNextPath,
   unauthRedirect,
 } from "@/lib/auth/guards";
@@ -31,6 +32,29 @@ test("unauthRedirect_mengarahkan_rute_proyek_tanpa_token_ke_login", () => {
   );
 });
 
+test("requiresAuth_mencakup_beranda_dan_rute_proyek", () => {
+  assert.equal(requiresAuth("/"), true);
+  assert.equal(requiresAuth("/projects/new"), true);
+  assert.equal(requiresAuth("/projects/abc/riwayat"), true);
+  assert.equal(requiresAuth("/login"), false);
+  assert.equal(requiresAuth("/daftar"), false);
+});
+
+test("unauthRedirect_mengarahkan_beranda_tanpa_token_ke_login", () => {
+  assert.equal(
+    unauthRedirect("/", "", { demo: false, hasToken: false }),
+    "/login?next=%2F",
+  );
+  assert.equal(
+    unauthRedirect("/", "", { demo: true, hasToken: false }),
+    null,
+  );
+  assert.equal(
+    unauthRedirect("/", "", { demo: false, hasToken: true }),
+    null,
+  );
+});
+
 test("unauthRedirect_tidak_mengarahkan_bila_token_ada_atau_mode_demo", () => {
   assert.equal(
     unauthRedirect("/projects/new", "", { demo: false, hasToken: true }),
@@ -41,7 +65,7 @@ test("unauthRedirect_tidak_mengarahkan_bila_token_ada_atau_mode_demo", () => {
     null,
   );
   assert.equal(
-    unauthRedirect("/", "", { demo: false, hasToken: false }),
+    unauthRedirect("/login", "", { demo: false, hasToken: false }),
     null,
   );
 });

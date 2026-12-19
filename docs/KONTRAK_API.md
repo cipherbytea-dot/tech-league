@@ -4,11 +4,11 @@ Kontrak teknis antara backend, agen, dan frontend: skema basis data, kontrak ant
 
 | Atribut | Nilai |
 |---|---|
-| Versi kontrak | 1.0.21 |
-| Tanggal | 18 Desember 2026 |
+| Versi kontrak | 1.0.22 |
+| Tanggal | 19 Desember 2026 |
 | Subfase PLAN | 1.2–1.3, 2.1–2.5, 2.7–2.10, 3.1, 3.5–3.7, 4.1–4.5 (Fase 1–4) |
 | Pemilik | APIP (backend/agen) + TEGUH (frontend), sesuai `PLAN.md` §2 |
-| Status | ✅ Disetujui APIP dan TEGUH (1.0.0); 1.0.1–1.0.5 berisi perbaikan non-breaking. 1.0.6–1.0.12 menambah rincian pustaka aturan 2.3, pemeriksaan sitasi/angka 2.4–2.5, medan daftar proyek 2.7, rantai verifikasi referensi 3.1, medan pembuatan proyek 2.8, serta linimasa dan memori antarversi 4.4, pemantauan pascapengajuan 4.5, dan pelacak tenggat 3.5. 1.0.13–1.0.18 memperjelas pemantauan, Gerbang Persetujuan 3.6, eksekusi revisi 4.1, dan pengetatan Gerbang 2; 1.0.18 disetujui APIP/TEGUH pada 17 Des 2026. 1.0.19 menambah kontrak Riwayat 3.7 secara aditif; 1.0.20 menambah `proposal_type` tiga jenis proposal; 1.0.21 melengkapi rincian autentikasi & akun 2.10 dan menunggu tinjauan APIP/TEGUH |
+| Status | ✅ Disetujui APIP dan TEGUH (1.0.0); 1.0.1–1.0.5 berisi perbaikan non-breaking. 1.0.6–1.0.12 menambah rincian pustaka aturan 2.3, pemeriksaan sitasi/angka 2.4–2.5, medan daftar proyek 2.7, rantai verifikasi referensi 3.1, medan pembuatan proyek 2.8, serta linimasa dan memori antarversi 4.4, pemantauan pascapengajuan 4.5, dan pelacak tenggat 3.5. 1.0.13–1.0.18 memperjelas pemantauan, Gerbang Persetujuan 3.6, eksekusi revisi 4.1, dan pengetatan Gerbang 2; 1.0.18 disetujui APIP/TEGUH pada 17 Des 2026. 1.0.19 menambah kontrak Riwayat 3.7 secara aditif; 1.0.20 menambah `proposal_type` tiga jenis proposal; 1.0.21 melengkapi rincian autentikasi & akun 2.10; 1.0.22 menetapkan sesi geser 60 menit dengan header `X-Refreshed-Token` dan menunggu tinjauan APIP/TEGUH |
 | Sumber aturan | `AGENTS.md`, `PLAN.md`, `PONDASI_PROYEK.md`, `DESIGN.md` |
 
 **Sifat dokumen.** Dokumen ini normatif untuk penamaan, enum, bentuk payload, dan semantik. Detail implementasi internal (struktur kelas, ORM, antrean) tidak mengikat. Selama `docs/KONTRAK_API.md` belum berubah, frontend dan backend wajib mengikuti dokumen ini.
@@ -26,7 +26,7 @@ Kontrak teknis antara backend, agen, dan frontend: skema basis data, kontrak ant
 | Base path | `/api/v1` |
 | Dev backend | `http://localhost:8000` |
 | Frontend memanggil | `NEXT_PUBLIC_API_URL` + `/api/v1` |
-| CORS | Origin frontend diizinkan lewat `CORS_ORIGINS`; header `Authorization` diizinkan; cookie tidak dipakai |
+| CORS | Origin frontend diizinkan lewat `CORS_ORIGINS`; header `Authorization` diizinkan; header respons `X-Request-ID` dan `X-Refreshed-Token` diekspos; cookie tidak dipakai |
 | Format | JSON UTF-8, `Content-Type: application/json`, kecuali unggah/unduh berkas |
 | Versi | Versi ada di path. Perubahan kompatibel tidak menaikkan versi path. |
 
@@ -48,7 +48,7 @@ Spesifikasi OpenAPI dihasilkan backend di `/api/v1/openapi.json` (dan `/docs` un
 ### 1.3 Autentikasi dan peran
 
 - Autentikasi memakai **Bearer JWT** (HS256). Header: `Authorization: Bearer <access_token>`.
-- Klaim token: `sub` (user id), `role`, `iat`, `exp`, `jti`. Masa berlaku default 12 jam (`JWT_EXPIRES_MINUTES`); kunci penandatangan `JWT_SECRET` hanya ada di `.env`.
+- Klaim token: `sub` (user id), `role`, `iat`, `exp`, `jti`. Masa berlaku default 60 menit (`JWT_EXPIRES_MINUTES`) dan bersifat **geser**: setiap request terautentikasi yang tokennya masih sah menerbitkan token baru dengan masa berlaku 60 menit lagi lewat header respons `X-Refreshed-Token`. Setelah 60 menit tanpa aktivitas, token kedaluwarsa dan pengguna wajib masuk ulang. Kunci penandatangan `JWT_SECRET` hanya ada di `.env`.
 - Logout bersifat klien: frontend membuang token. Daftar token yang dicabut tidak termasuk lingkup MVP.
 - Peran akun: `pengusul`, `peninjau`. Peran **tamu** bukan akun; tamu memakai tautan baca-saja bertoken (`GET /share/{token}`).
 - Registrasi publik selalu membuat akun `pengusul`. Akun `peninjau` dibuat lewat seed atau administrator.
@@ -623,7 +623,7 @@ Respons `201`:
   "user": { "id": "…", "email": "nama@kampus.ac.id", "full_name": "Nama Lengkap", "role": "pengusul", "institution": "Universitas Contoh" },
   "access_token": "…",
   "token_type": "bearer",
-  "expires_in": 43200
+  "expires_in": 3600
 }
 ```
 
@@ -639,7 +639,7 @@ Respons `200` sama seperti registrasi. Galat: `401 INVALID_CREDENTIALS`, `429 RA
 
 #### `GET /auth/me`
 
-Respons `200`: objek `user`. Galat: `401 UNAUTHENTICATED`.
+Respons `200`: objek `user` beserta header `X-Refreshed-Token` berisi token baru masa berlaku geser 60 menit. Galat: `401 UNAUTHENTICATED` (tanpa header penyegaran).
 
 #### `POST /auth/password-reset/request`
 
@@ -2293,6 +2293,7 @@ GET  /revisions/{id}/diff              → changes
 | 1.0.19 | 17 Des 2026 | Riwayat 3.7: endpoint audit/artifact/hapus proyek; lifecycle audit aman; metadata versi otoritatif pada linimasa run; lampiran audit PDF server-side; karakterisasi aktor sistem; purge retensi idempoten | APIP/TEGUH (draf agent, menunggu tinjauan) |
 | 1.0.20 | 17 Des 2026 | Proposal Type 3 Jenis: enum `proposal_type` (`penelitian`, `pengabdian`, `pendidikan`) di projects dan rulesets (bagian kunci cache), build_checklist, state agen; sitasi & verifikasi referensi hanya penelitian & pengabdian; Pendidikan opsional | APIP |
 | 1.0.21 | 18 Des 2026 | Autentikasi & akun 2.10: koreksi hash `hashlib.scrypt`; rincian register, permintaan/konfirmasi reset sandi, token 32 byte sebagai hash SHA-256, berlaku 15 menit, sekali pakai, tautan `/reset-sandi?token=…`, respons 202 anti-enumerasi | APIP (draf agent, menunggu tinjauan APIP/TEGUH) |
+| 1.0.22 | 19 Des 2026 | Sesi geser 2.10: masa berlaku token default 60 menit; setiap request terautentikasi menerbitkan token baru lewat header `X-Refreshed-Token`; CORS mengekspos header; setelah 60 menit tanpa aktivitas wajib masuk ulang; beranda mewajibkan sesi | APIP/TEGUH (draf agent, menunggu tinjauan) |
 
 | Peran | Nama | Status | Tanggal |
 |---|---|---|---|

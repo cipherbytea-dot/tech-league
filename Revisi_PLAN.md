@@ -144,10 +144,11 @@
 - [x] `POST /auth/password-reset/request` selalu `202`, tidak enumerasi akun
 - [x] `POST /auth/password-reset/confirm` `204`, token 15 menit, sekali pakai
 - [x] Tiga layar auth desktop + varian 390px sesuai render 01/02/03/05/26
-- [x] Rute proyek menolak tanpa token → `/login?next=…`
+- [x] Rute proyek dan beranda menolak tanpa token → `/login?next=…`
 - [x] Logout hapus `telisik.access_token` → `/login`
 - [x] Mode demo tetap bisa dibuka tanpa login
-- [x] `make test` lolos; uji register, login, rate limit, reset, penjaga rute
+- [x] Sesi geser 60 menit: token baru lewat `X-Refreshed-Token` tiap request, expiry diperbarui frontend, sesi kedaluwarsa diarahkan masuk ulang
+- [x] `make test` lolos; uji register, login, rate limit, reset, penjaga rute, penyegaran sesi
 
 ---
 

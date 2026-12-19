@@ -7,6 +7,12 @@ import {
   register,
   requestPasswordReset,
 } from "@/lib/api/auth";
+import {
+  getTokenExpiry,
+  isTokenValid,
+  readAccessToken,
+  type TokenStorage,
+} from "@/lib/auth/token";
 
 const API_URL = "http://api.test";
 const originalFetch = globalThis.fetch;
@@ -41,7 +47,7 @@ async function withFetch<T>(
 test("login_mengirim_kredensial_dan_mengembalikan_token", async () => {
   const payload = {
     access_token: "token-login",
-    expires_in: 43200,
+    expires_in: 3600,
     token_type: "bearer",
     user: {
       email: "rina@kampus.ac.id",
@@ -77,7 +83,7 @@ test("login_mengirim_kredensial_dan_mengembalikan_token", async () => {
 test("register_mengirim_data_akun_baru", async () => {
   const payload = {
     access_token: "token-register",
-    expires_in: 43200,
+    expires_in: 3600,
     token_type: "bearer",
     user: {
       email: "budi@kampus.ac.id",
@@ -141,4 +147,60 @@ test("confirmPasswordReset_mengirim_token_dan_sandi_baru", async () => {
       token: "token-reset",
     });
   });
+});
+
+class MemoryStorage implements TokenStorage {
+  private readonly items = new Map<string, string>();
+
+  getItem(key: string): string | null {
+    return this.items.get(key) ?? null;
+  }
+
+  setItem(key: string, value: string): void {
+    this.items.set(key, value);
+  }
+
+  removeItem(key: string): void {
+    this.items.delete(key);
+  }
+}
+
+test("login_menyimpan_token_dan_expiry_satu_jam", async () => {
+  const storage = new MemoryStorage();
+  const globalWithWindow = globalThis as unknown as { window?: unknown };
+  globalWithWindow.window = { localStorage: storage };
+  try {
+    const payload = {
+      access_token: "token-login",
+      expires_in: 3600,
+      token_type: "bearer",
+      user: {
+        email: "rina@kampus.ac.id",
+        full_name: "Dr. Rina Kusuma",
+        id: "user-1",
+        institution: "Universitas Contoh",
+        role: "pengusul",
+      },
+    };
+    await withFetch(
+      new Response(JSON.stringify(payload), {
+        headers: { "Content-Type": "application/json" },
+        status: 200,
+      }),
+      async () => {
+        await login({
+          email: "rina@kampus.ac.id",
+          password: "rahasia123",
+        });
+      },
+    );
+    const now = Date.now();
+    const expiry = getTokenExpiry(storage);
+    assert.equal(readAccessToken(storage), "token-login");
+    assert.equal(isTokenValid(storage), true);
+    assert.ok(expiry !== null && expiry > now + 3_500_000);
+    assert.ok(expiry !== null && expiry <= now + 3_600_000 + 1_000);
+  } finally {
+    delete globalWithWindow.window;
+  }
 });

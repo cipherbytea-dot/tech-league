@@ -13,7 +13,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 DEFAULT_DATABASE_URL = "sqlite+aiosqlite:///./.local/telisik.db"
-DEFAULT_JWT_EXPIRES_MINUTES = 720
+DEFAULT_JWT_EXPIRES_MINUTES = 60
 DEFAULT_HEARTBEAT_SECONDS = 15.0
 DEFAULT_EVENT_POLL_SECONDS = 1.5
 DEFAULT_EVENT_BATCH_LIMIT = 200

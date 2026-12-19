@@ -30,6 +30,11 @@ export function isDemoMode(): boolean {
   return process.env.NEXT_PUBLIC_TRACKING_DEMO === "1";
 }
 
+/** Beranda dan rute proyek membutuhkan sesi masuk, kecuali mode demo. */
+export function requiresAuth(pathname: string): boolean {
+  return pathname === "/" || isProtectedRoute(pathname);
+}
+
 /** Menolak tujuan eksternal atau protocol-relative agar tidak open redirect. */
 export function safeNextPath(next: string | null | undefined): string {
   if (!next) {
@@ -55,7 +60,7 @@ export function unauthRedirect(
   search: string,
   options: { hasToken: boolean; demo: boolean },
 ): string | null {
-  if (options.demo || options.hasToken || !isProtectedRoute(pathname)) {
+  if (options.demo || options.hasToken || !requiresAuth(pathname)) {
     return null;
   }
   const normalizedSearch =
