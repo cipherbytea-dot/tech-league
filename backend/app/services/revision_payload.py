@@ -1,7 +1,7 @@
-"""Validasi payload sunting Gerbang 1 terhadap aksi revisi yang diizinkan.
+"""Validasi payload sunting Persetujuan Final terhadap aksi revisi yang diizinkan.
 
 Kontrak ``docs/KONTRAK_API.md`` §6.11 membatasi ``write_revision`` pada lima
-aksi. Payload ``edit`` dari pengusul wajib lolos skema yang sama sebelum
+aksi. Payload ``edit`` dari peneliti wajib lolos skema yang sama sebelum
 disimpan ke ``approvals.edited_payload``. Validasi ini murni: tanpa jaringan,
 tanpa model AI.
 """

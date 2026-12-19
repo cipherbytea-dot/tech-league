@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.errors import ApiError
 from app.config import Settings
-from app.db.models import Project, Role, Run, User
+from app.db.models import Project, Run, User
 from app.services.rate_limit import SlidingWindowLimiter
 from app.services.run_events import RunEventBroker
 from app.services.security import decode_access_token
@@ -86,10 +86,8 @@ CurrentUser = Annotated[User, Depends(get_current_user)]
 
 
 def ensure_project_access(project: Project, user: User) -> None:
-    """Pengusul hanya proyeknya; peninjau hanya proyek yang ditugaskan."""
+    """Hanya peneliti pemilik proyek yang boleh membukanya."""
     if project.owner_id == user.id:
-        return
-    if user.role == Role.PENINJAU and project.reviewer_id == user.id:
         return
     raise ApiError(403, "FORBIDDEN", "Anda tidak berhak membuka proyek ini.")
 

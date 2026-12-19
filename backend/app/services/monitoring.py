@@ -2,7 +2,7 @@
 
 Kontrak ``docs/KONTRAK_API.md`` §5.11 dan §6.13. Penjadwal bukan salah satu
 dari dua belas alat kanonik. Pemantauan hanya berjalan untuk proyek terkirim di
-dalam jendela retensi, bersifat baca-saja, dan tidak membutuhkan gerbang baru.
+dalam jendela retensi, bersifat baca-saja, dan tidak membutuhkan persetujuan tambahan.
 Logika keputusan murni terhadap basis data setelah klien Crossref disuntik,
 sehingga uji berjalan tanpa jaringan.
 """
@@ -72,7 +72,7 @@ async def schedule_monitoring(
 
     ``reference_ids`` ``None`` berarti seluruh referensi proyek; dengan
     ``only_verified`` hanya referensi ``verified`` yang dijadwalkan. Proyek
-    harus sudah terkirim dan punya otorisasi Gerbang 2 (dijaga pemanggil).
+    harus sudah terkirim melewati Persetujuan Final (dijaga pemanggil).
     """
     moment = now or _utc_now()
     statement = sa.select(Reference).where(Reference.project_id == project.id)
@@ -341,7 +341,7 @@ async def acknowledge_alert(
     actor_id: uuid.UUID,
     now: datetime | None = None,
 ) -> None:
-    """Tandai alert sudah diakui pengusul dan catat jejak audit."""
+    """Tandai alert sudah diakui peneliti dan catat jejak audit."""
     moment = now or _utc_now()
     if alert.acknowledged_at is not None:
         return

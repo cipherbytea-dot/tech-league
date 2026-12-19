@@ -20,19 +20,65 @@ from app.db.models import (
     Artifact,
     ArtifactKind,
     AuditLog,
+    Confidence,
+    Finding,
+    FindingStatus,
     Project,
     Revision,
     RevisionStatus,
     Run,
     RunStatus,
+    Severity,
 )
 from app.services.package import STORAGE_ROOT as PACKAGE_STORAGE_ROOT
 from app.tools.send_package import send_package
 
 
+async def _approve_final_approval(
+    session: Any,
+    app: Any,
+    project: Project,
+    run: Run,
+) -> None:
+    """Catat satu temuan yang sudah diputuskan lewat Persetujuan Final."""
+    owner = app.state.dataset.owner
+    now = datetime.now(UTC)
+    finding = Finding(
+        id=uuid.uuid4(),
+        run_id=run.id,
+        code="MARGIN_KIRI",
+        title="Temuan uji kirim paket",
+        description="Deskripsi temuan sintetis.",
+        severity=Severity.PENGGUGUR,
+        confidence=Confidence.PASTI,
+        evidence={"guide_page": 1, "draft_page": 1, "excerpt": "2,54 cm"},
+        status=FindingStatus.ACCEPTED,
+        proposal=None,
+        created_at=now,
+        updated_at=now,
+    )
+    session.add(finding)
+    await session.flush()
+    session.add(
+        Approval(
+            project_id=project.id,
+            run_id=run.id,
+            gate=1,
+            actor_id=owner.id,
+            actor_role=owner.role,
+            target_type=ApprovalTarget.FINDING,
+            target_id=finding.id,
+            decision=ApprovalDecision.ACCEPT,
+            note="OK",
+            edited_payload=None,
+            created_at=now,
+        )
+    )
+
+
 @pytest.mark.asyncio
-async def test_send_package_tanpa_otorisasi_ditolak(app: Any) -> None:
-    """Tanpa approval gate2 authorize, tool menolak."""
+async def test_send_package_tanpa_persetujuan_ditolak(app: Any) -> None:
+    """Tanpa keputusan Persetujuan Final lengkap, tool menolak."""
     async with app.state.session_factory() as session:
         run = await session.get(Run, app.state.dataset.run.id)
         run.status = RunStatus.RUNNING
@@ -62,8 +108,8 @@ async def test_send_package_tanpa_otorisasi_ditolak(app: Any) -> None:
 
 
 @pytest.mark.asyncio
-async def test_send_package_dengan_otorisasi_berhasil(app: Any) -> None:
-    """Dengan approval gate2 authorize, tool berhasil kirim (mode test)."""
+async def test_send_package_dengan_persetujuan_berhasil(app: Any) -> None:
+    """Dengan Persetujuan Final lengkap, tool berhasil kirim (mode test)."""
     async with app.state.session_factory() as session:
         run = await session.get(Run, app.state.dataset.run.id)
         run.status = RunStatus.RUNNING
@@ -85,22 +131,7 @@ async def test_send_package_dengan_otorisasi_berhasil(app: Any) -> None:
             ],
         )
         session.add(revision)
-        # Approval gate2 authorize
-        session.add(
-            Approval(
-                project_id=project.id,
-                run_id=run.id,
-                gate=2,
-                actor_id=app.state.dataset.reviewer.id,
-                actor_role=app.state.dataset.reviewer.role,
-                target_type=ApprovalTarget.PACKAGE,
-                target_id=None,
-                decision=ApprovalDecision.AUTHORIZE,
-                note="OK",
-                edited_payload=None,
-                created_at=datetime.now(UTC),
-            )
-        )
+        await _approve_final_approval(session, app, project, run)
         await session.commit()
         run_id = run.id
 
@@ -147,21 +178,7 @@ async def test_send_package_penerima_tidak_diizinkan_ditolak(app: Any) -> None:
             diff=[],
         )
         session.add(revision)
-        session.add(
-            Approval(
-                project_id=project.id,
-                run_id=run.id,
-                gate=2,
-                actor_id=app.state.dataset.reviewer.id,
-                actor_role=app.state.dataset.reviewer.role,
-                target_type=ApprovalTarget.PACKAGE,
-                target_id=None,
-                decision=ApprovalDecision.AUTHORIZE,
-                note="OK",
-                edited_payload=None,
-                created_at=datetime.now(UTC),
-            )
-        )
+        await _approve_final_approval(session, app, project, run)
         await session.commit()
         run_id = run.id
 
@@ -183,21 +200,7 @@ async def test_send_package_tanpa_revisi_ditolak(app: Any) -> None:
         run = await session.get(Run, app.state.dataset.run.id)
         run.status = RunStatus.RUNNING
         project = await session.get(Project, run.project_id)
-        session.add(
-            Approval(
-                project_id=project.id,
-                run_id=run.id,
-                gate=2,
-                actor_id=app.state.dataset.reviewer.id,
-                actor_role=app.state.dataset.reviewer.role,
-                target_type=ApprovalTarget.PACKAGE,
-                target_id=None,
-                decision=ApprovalDecision.AUTHORIZE,
-                note="OK",
-                edited_payload=None,
-                created_at=datetime.now(UTC),
-            )
-        )
+        await _approve_final_approval(session, app, project, run)
         await session.commit()
         run_id = run.id
 
@@ -247,21 +250,7 @@ async def test_send_package_penanda_test_memakai_allowlist(
                 diff=[],
             )
         )
-        session.add(
-            Approval(
-                project_id=project.id,
-                run_id=run.id,
-                gate=2,
-                actor_id=app.state.dataset.reviewer.id,
-                actor_role=app.state.dataset.reviewer.role,
-                target_type=ApprovalTarget.PACKAGE,
-                target_id=None,
-                decision=ApprovalDecision.AUTHORIZE,
-                note="OK",
-                edited_payload=None,
-                created_at=datetime.now(UTC),
-            )
-        )
+        await _approve_final_approval(session, app, project, run)
         await session.commit()
         run_id = run.id
 
@@ -293,21 +282,7 @@ async def test_send_package_ulang_run_selesai_ditolak_tanpa_surel(
                 diff=[],
             )
         )
-        session.add(
-            Approval(
-                project_id=project.id,
-                run_id=run.id,
-                gate=2,
-                actor_id=app.state.dataset.reviewer.id,
-                actor_role=app.state.dataset.reviewer.role,
-                target_type=ApprovalTarget.PACKAGE,
-                target_id=None,
-                decision=ApprovalDecision.AUTHORIZE,
-                note="OK",
-                edited_payload=None,
-                created_at=datetime.now(UTC),
-            )
-        )
+        await _approve_final_approval(session, app, project, run)
         await session.commit()
         run_id = run.id
 
@@ -357,21 +332,7 @@ async def test_kegagalan_smtp_membuang_pdf_dan_paket(
                 diff=[],
             )
         )
-        session.add(
-            Approval(
-                project_id=project.id,
-                run_id=run.id,
-                gate=2,
-                actor_id=app.state.dataset.reviewer.id,
-                actor_role=app.state.dataset.reviewer.role,
-                target_type=ApprovalTarget.PACKAGE,
-                target_id=None,
-                decision=ApprovalDecision.AUTHORIZE,
-                note="OK",
-                edited_payload=None,
-                created_at=datetime.now(UTC),
-            )
-        )
+        await _approve_final_approval(session, app, project, run)
         await session.commit()
         run_id = run.id
         project_id = project.id
@@ -424,7 +385,7 @@ async def test_kegagalan_smtp_membuang_pdf_dan_paket(
 async def test_send_package_run_dibatalkan_ditolak_tanpa_surel(
     app: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Run cancelled atau rejected tidak boleh dikirim walau otorisasi ada."""
+    """Run cancelled atau rejected tidak boleh dikirim walau persetujuan ada."""
     async with app.state.session_factory() as session:
         run = await session.get(Run, app.state.dataset.run.id)
         run.status = RunStatus.CANCELLED
@@ -440,21 +401,7 @@ async def test_send_package_run_dibatalkan_ditolak_tanpa_surel(
                 diff=[],
             )
         )
-        session.add(
-            Approval(
-                project_id=project.id,
-                run_id=run.id,
-                gate=2,
-                actor_id=app.state.dataset.reviewer.id,
-                actor_role=app.state.dataset.reviewer.role,
-                target_type=ApprovalTarget.PACKAGE,
-                target_id=None,
-                decision=ApprovalDecision.AUTHORIZE,
-                note="OK",
-                edited_payload=None,
-                created_at=datetime.now(UTC),
-            )
-        )
+        await _approve_final_approval(session, app, project, run)
         await session.commit()
         run_id = run.id
 
@@ -490,21 +437,7 @@ async def test_kegagalan_menyiapkan_paket_membuang_berkas_baru(
                 diff=[],
             )
         )
-        session.add(
-            Approval(
-                project_id=project.id,
-                run_id=run.id,
-                gate=2,
-                actor_id=app.state.dataset.reviewer.id,
-                actor_role=app.state.dataset.reviewer.role,
-                target_type=ApprovalTarget.PACKAGE,
-                target_id=None,
-                decision=ApprovalDecision.AUTHORIZE,
-                note="OK",
-                edited_payload=None,
-                created_at=datetime.now(UTC),
-            )
-        )
+        await _approve_final_approval(session, app, project, run)
         await session.commit()
         run_id = run.id
 

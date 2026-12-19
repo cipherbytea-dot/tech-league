@@ -62,7 +62,7 @@ async def _create_project(
                     id=uuid.uuid4(),
                     project_id=project_id,
                     goal="Periksa proposal.",
-                    status=RunStatus.AWAITING_GATE1,
+                    status=RunStatus.AWAITING_APPROVAL,
                     penggugur_open=3,
                     catatan_open=5,
                     readiness_score=15,

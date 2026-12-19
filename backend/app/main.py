@@ -22,7 +22,6 @@ from app.api.routes import (
     audit,
     auth,
     documents,
-    gate2,
     meta,
     monitoring,
     projects,
@@ -157,7 +156,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         }
 
     for router in (
-        gate2.router,
         approvals.router,
         auth.router,
         projects.router,

@@ -1,9 +1,9 @@
 """Alat kirim paket final ke kotak uji tim.
 
 Tool ke-12 dari dua belas alat kanonik. Dipanggil oleh graf setelah
-otorisasi Gerbang 2 (``authorize``). Tanpa baris otorisasi, alat menolak
-dengan ``APPROVAL_REQUIRED``; penerima selalu dipetakan ke allowlist
-``EMAIL_TEST_RECIPIENTS``.
+Persetujuan Final lengkap: seluruh temuan sudah diputuskan peneliti. Tanpa
+keputusan lengkap, alat menolak dengan ``APPROVAL_REQUIRED``; penerima selalu
+dipetakan ke allowlist ``EMAIL_TEST_RECIPIENTS``.
 """
 
 from __future__ import annotations
@@ -21,8 +21,6 @@ import sqlalchemy as sa
 
 from app.config import Settings, load_settings
 from app.db.models import (
-    Approval,
-    ApprovalDecision,
     Artifact,
     ArtifactKind,
     AuditLog,
@@ -34,6 +32,7 @@ from app.db.models import (
 )
 from app.services.audit import record_audit
 from app.services.email import send_package_email
+from app.services.final_approval import final_approval_complete
 from app.services.package import build_package, save_package_artifact
 from app.services.report_pdf import render_audit_report, save_report_artifact
 from app.services.run_events import lock_run
@@ -132,17 +131,13 @@ async def send_package(
                 "send_package", ToolError("PROJECT_NOT_FOUND", "Proyek tidak ditemukan."), started
             )
 
-        gate2_auth = await session.scalar(
-            sa.select(Approval).where(
-                Approval.run_id == run_id,
-                Approval.gate == 2,
-                Approval.decision == ApprovalDecision.AUTHORIZE,
-            )
-        )
-        if gate2_auth is None:
+        if not await final_approval_complete(session, run_id):
             return failure(
                 "send_package",
-                ToolError("APPROVAL_REQUIRED", "Belum ada otorisasi Gerbang 2."),
+                ToolError(
+                    "APPROVAL_REQUIRED",
+                    "Keputusan Persetujuan Final belum lengkap.",
+                ),
                 started,
             )
 
@@ -181,44 +176,23 @@ async def send_package(
                     pass
 
         try:
-            if gate2_auth.target_id is not None:
-                artifact = await session.get(Artifact, gate2_auth.target_id)
-                if (
-                    artifact is None
-                    or artifact.kind != ArtifactKind.PACKAGE_ZIP
-                    or artifact.run_id != run_id
-                ):
-                    return failure(
-                        "send_package",
-                        ToolError("POLICY_VIOLATION", "Paket terotorisasi tidak ditemukan."),
-                        started,
-                    )
-                package_path = str(artifact.storage_key)
-                package_sha256 = artifact.sha256
-            else:
-                artifact = await session.scalar(
-                    sa.select(Artifact)
-                    .where(Artifact.run_id == run_id, Artifact.kind == ArtifactKind.PACKAGE_ZIP)
-                    .order_by(Artifact.created_at.desc())
-                    .limit(1)
-                )
-                package_path = str(artifact.storage_key) if artifact is not None else ""
-                package_sha256 = artifact.sha256 if artifact is not None else ""
+            artifact = await session.scalar(
+                sa.select(Artifact)
+                .where(Artifact.run_id == run_id, Artifact.kind == ArtifactKind.PACKAGE_ZIP)
+                .order_by(Artifact.created_at.desc())
+                .limit(1)
+            )
+            package_path = str(artifact.storage_key) if artifact is not None else ""
+            package_sha256 = artifact.sha256 if artifact is not None else ""
 
             if artifact is not None and package_path and Path(package_path).is_file():
                 digest = hashlib.sha256(Path(package_path).read_bytes()).hexdigest()
                 if digest != package_sha256:
                     return failure(
                         "send_package",
-                        ToolError("POLICY_VIOLATION", "Hash paket berubah setelah otorisasi."),
+                        ToolError("POLICY_VIOLATION", "Hash paket berubah setelah disetujui."),
                         started,
                     )
-            elif artifact is not None and gate2_auth.target_id is not None:
-                return failure(
-                    "send_package",
-                    ToolError("POLICY_VIOLATION", "Berkas paket terotorisasi tidak tersedia."),
-                    started,
-                )
             else:
                 diff = revision.diff or []
                 package_path, package_sha256 = await build_package(

@@ -17,14 +17,13 @@ HEX_CHARS = frozenset("0123456789abcdef")
 
 DOCUMENT_KINDS = frozenset({"guide", "draft", "endorsement"})
 MONITORING_KINDS = frozenset({"retraction", "metadata_changed", "source_unavailable"})
-GATE2_DECISIONS = frozenset({"authorize", "reject"})
 ERROR_CODES = frozenset(
     {
         "ALREADY_SENT",
         "APPROVAL_REQUIRED",
+        "APPROVAL_RESUME_FAILED",
         "DEPENDENCY_UNAVAILABLE",
         "DOCUMENT_NOT_FOUND",
-        "GATE_RESUME_FAILED",
         "INTERNAL",
         "INVALID_INPUT",
         "PARSE_FAILED",
@@ -59,10 +58,8 @@ METADATA_KEYS: dict[str, dict[str, str]] = {
     },
     "run.failed": {"run_id": "uuid", "error_code": "error_code"},
     "run.cancelled": {"run_id": "uuid", "reason_code": "reason_code"},
-    "gate1.decided": {"accepted": "int", "edited": "int", "rejected": "int"},
-    "gate1_skipped_no_findings": {"run_id": "uuid"},
-    "gate2.authorized": {"decision": "gate2_decision", "note_length": "int"},
-    "gate2.rejected": {"decision": "gate2_decision", "note_length": "int"},
+    "final_approval.decided": {"accepted": "int", "edited": "int", "rejected": "int"},
+    "final_approval_skipped_no_findings": {"run_id": "uuid"},
     "revision.written": {
         "revision_id": "uuid",
         "output_document_id": "uuid",
@@ -132,8 +129,6 @@ def _safe_value(kind: str, value: Any) -> Any | None:
         return value if value in DOCUMENT_KINDS else None
     if kind == "monitoring_kind":
         return value if value in MONITORING_KINDS else None
-    if kind == "gate2_decision":
-        return value if value in GATE2_DECISIONS else None
     if kind == "error_code":
         return value if value in ERROR_CODES else None
     if kind == "reason_code":

@@ -36,7 +36,7 @@ from app.services.run_events import RunEventBroker, append_event
 SleepFn = Callable[[float], Awaitable[None]]
 
 CANCEL_MESSAGE = "Diganti oleh putar ulang demo."
-FINAL_STATUS_FALLBACK = RunStatus.AWAITING_GATE1
+FINAL_STATUS_FALLBACK = RunStatus.AWAITING_APPROVAL
 MAX_PAUSE_FACTOR = 10.0
 
 

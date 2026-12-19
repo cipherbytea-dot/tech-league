@@ -75,7 +75,6 @@ class CreateProjectRequest(BaseModel):
     proposal_type: ProposalType = ProposalType.PENELITIAN
     deadline_at: datetime
     citation_style: CitationStyle = CitationStyle.AUTO
-    reviewer_email: str | None = Field(default=None, max_length=320)
 
 
 class ConsentRequest(BaseModel):
@@ -110,18 +109,6 @@ async def _load_project(session: AsyncSession, project_id: uuid.UUID) -> Project
     return project
 
 
-async def _resolve_reviewer(session: AsyncSession, email: str | None) -> User | None:
-    normalized = (email or "").strip().lower()
-    if not normalized:
-        return None
-    reviewer = await session.scalar(
-        sa.select(User).where(User.email == normalized, User.role == Role.PENINJAU)
-    )
-    if reviewer is None:
-        raise ApiError(404, "REVIEWER_NOT_FOUND", "Surel peninjau tidak terdaftar.")
-    return reviewer
-
-
 async def _ruleset_warnings(
     session: AsyncSession,
     *,
@@ -151,14 +138,13 @@ async def create_project(
     user: CurrentUser,
     now: NowDep,
 ) -> dict[str, Any]:
-    """Buat proyek draft milik pengusul, dengan peringatan ruleset bila belum ada."""
-    if user.role != Role.PENGUSUL:
-        raise ApiError(403, "FORBIDDEN", "Hanya pengusul yang dapat membuat proyek.")
+    """Buat proyek draft milik peneliti, dengan peringatan ruleset bila belum ada."""
+    if user.role != Role.PENELITI:
+        raise ApiError(403, "FORBIDDEN", "Hanya peneliti yang dapat membuat proyek.")
     title = _clean_text(body.title, "title", 200)
     scheme_code = _clean_text(body.scheme_code, "scheme_code", 50)
     scheme_name = _clean_text(body.scheme_name, "scheme_name", 200)
     institution = _clean_text(body.institution, "institution", 160)
-    reviewer = await _resolve_reviewer(session, body.reviewer_email)
     warnings = await _ruleset_warnings(
         session,
         scheme_code=scheme_code,
@@ -168,7 +154,6 @@ async def create_project(
     project = Project(
         id=uuid.uuid4(),
         owner_id=user.id,
-        reviewer_id=reviewer.id if reviewer else None,
         title=title,
         scheme_code=scheme_code,
         scheme_name=scheme_name,
@@ -440,12 +425,8 @@ async def list_projects(
     limit: int = Query(DEFAULT_LIMIT, ge=1, le=MAX_LIMIT),
     offset: int = Query(0, ge=0),
 ) -> dict[str, Any]:
-    """Daftar proyek sesuai peran, dengan filter status dan pencarian."""
-    filters: list[Any] = []
-    if user.role == Role.PENINJAU:
-        filters.append(Project.reviewer_id == user.id)
-    else:
-        filters.append(Project.owner_id == user.id)
+    """Daftar proyek milik peneliti, dengan filter status dan pencarian."""
+    filters: list[Any] = [Project.owner_id == user.id]
     if status is not None:
         filters.append(Project.status == status)
 
@@ -462,11 +443,10 @@ async def list_projects(
     total = await session.scalar(sa.select(sa.func.count()).select_from(Project).where(*filters))
     status_order = sa.case(
         (Project.status == ProjectStatus.NEEDS_REVISION, 0),
-        (Project.status == ProjectStatus.AWAITING_REVIEW, 1),
-        (Project.status == ProjectStatus.CHECKING, 2),
-        (Project.status == ProjectStatus.DRAFT, 3),
-        (Project.status == ProjectStatus.SUBMITTED, 4),
-        else_=5,
+        (Project.status == ProjectStatus.CHECKING, 1),
+        (Project.status == ProjectStatus.DRAFT, 2),
+        (Project.status == ProjectStatus.SUBMITTED, 3),
+        else_=4,
     )
     projects = list(
         await session.scalars(

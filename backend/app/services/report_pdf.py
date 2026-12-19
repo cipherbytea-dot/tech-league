@@ -69,7 +69,6 @@ class ReportContext:
     base: Document | None
     output: Document | None
     owner: User | None
-    reviewer: User | None
     approvals: list[Approval]
     audit_rows: list[AuditLog]
     actors: dict[uuid.UUID, str]
@@ -340,7 +339,6 @@ async def _report_context(
     base = await session.get(Document, revision.base_document_id)
     output = await session.get(Document, revision.output_document_id)
     owner = await session.get(User, project.owner_id)
-    reviewer = await session.get(User, project.reviewer_id) if project.reviewer_id else None
     approvals = await _load_approvals(session, run.id)
     audit_rows = await _load_audit_rows(session, project.id)
     actor_ids = {row.actor_id for row in approvals if row.actor_id}
@@ -352,7 +350,6 @@ async def _report_context(
         base,
         output,
         owner,
-        reviewer,
         approvals,
         audit_rows,
         actors,
@@ -369,8 +366,7 @@ def _identity_rows(context: ReportContext, styles: dict[str, ParagraphStyle]) ->
         [
             Paragraph("Skema", styles["label"]),
             Paragraph("Institusi", styles["label"]),
-            Paragraph("Pengusul", styles["label"]),
-            Paragraph("Peninjau", styles["label"]),
+            Paragraph("Peneliti", styles["label"]),
         ],
         [
             Paragraph(_text(project.scheme_name), styles["value"]),
@@ -379,30 +375,15 @@ def _identity_rows(context: ReportContext, styles: dict[str, ParagraphStyle]) ->
                 _text(context.owner.full_name if context.owner else "Tidak tersedia"),
                 styles["value"],
             ),
-            Paragraph(
-                _text(context.reviewer.full_name if context.reviewer else "Belum ditugaskan"),
-                styles["value"],
-            ),
         ],
         [
             Paragraph("Versi dokumen", styles["label"]),
             Paragraph("Berkas efektif", styles["label"]),
-            Paragraph("Dokumen", styles["label"]),
             Paragraph("Status", styles["label"]),
         ],
         [
             Paragraph(_text(f"{base_label} → {output_label}"), styles["value"]),
             Paragraph(_text(filename), styles["body"]),
-            Paragraph(
-                _text(
-                    "PDF"
-                    if context.output and context.output.mime_type == "application/pdf"
-                    else "Word (DOCX)"
-                    if context.output
-                    else "Tidak tersedia"
-                ),
-                styles["small"],
-            ),
             Paragraph(_text(context.project.status.value), styles["value"]),
         ],
     ]
@@ -412,7 +393,7 @@ def _identity_section(context: ReportContext, styles: dict[str, ParagraphStyle])
     title = Paragraph(_text(context.project.title), styles["project_title"])
     table = _table(
         _identity_rows(context, styles),
-        [6.8 * cm, 6.8 * cm, 6.8 * cm, 6.8 * cm],
+        [9.5 * cm, 9.5 * cm, 8.0 * cm],
         header=False,
         background=LIGHT_BLUE,
     )
@@ -490,46 +471,31 @@ def _changes_section(
     return [heading, table, Spacer(1, 0.1 * cm)]
 
 
-def _gate1_decision_row(
-    gate1: list[Approval],
+def _final_approval_row(
+    approvals: list[Approval],
     context: ReportContext,
     styles: dict[str, ParagraphStyle],
 ) -> list[Any]:
     counts = {
-        "accept": sum(row.decision.value == "accept" for row in gate1),
-        "edit": sum(row.decision.value == "edit" for row in gate1),
-        "reject": sum(row.decision.value == "reject" for row in gate1),
+        "accept": sum(row.decision.value == "accept" for row in approvals),
+        "edit": sum(row.decision.value == "edit" for row in approvals),
+        "reject": sum(row.decision.value == "reject" for row in approvals),
     }
-    actor = context.actors.get(gate1[0].actor_id, "Pengusul")
+    actor = context.actors.get(approvals[0].actor_id, "Peneliti")
     decision = (
         f"{counts['accept']} diterima · {counts['edit']} disunting · {counts['reject']} ditolak"
     )
     return [
-        Paragraph("Gerbang 1", styles["small"]),
+        Paragraph("Persetujuan Final", styles["small"]),
         Paragraph(_text(decision), styles["small"]),
         Paragraph(_text(actor), styles["small"]),
-        Paragraph(_text(_wib_label(gate1[0].created_at)), styles["small"]),
-    ]
-
-
-def _gate2_decision_row(
-    gate2: list[Approval],
-    context: ReportContext,
-    styles: dict[str, ParagraphStyle],
-) -> list[Any]:
-    row = gate2[0]
-    return [
-        Paragraph("Gerbang 2", styles["small"]),
-        Paragraph(_text(row.decision.value), styles["small"]),
-        Paragraph(_text(context.actors.get(row.actor_id, "Peninjau")), styles["small"]),
-        Paragraph(_text(_wib_label(row.created_at)), styles["small"]),
+        Paragraph(_text(_wib_label(approvals[0].created_at)), styles["small"]),
     ]
 
 
 def _decisions_section(context: ReportContext, styles: dict[str, ParagraphStyle]) -> list[Any]:
-    heading = Paragraph("3. Keputusan Persetujuan", styles["heading"])
-    gate1 = [row for row in context.approvals if row.gate == 1]
-    gate2 = [row for row in context.approvals if row.gate == 2]
+    heading = Paragraph("3. Keputusan Persetujuan Final", styles["heading"])
+    decisions = [row for row in context.approvals if row.gate == 1]
     rows: list[list[Any]] = [
         [
             Paragraph("Tahap", styles["body"]),
@@ -538,10 +504,8 @@ def _decisions_section(context: ReportContext, styles: dict[str, ParagraphStyle]
             Paragraph("Waktu", styles["body"]),
         ]
     ]
-    if gate1:
-        rows.append(_gate1_decision_row(gate1, context, styles))
-    if gate2:
-        rows.append(_gate2_decision_row(gate2, context, styles))
+    if decisions:
+        rows.append(_final_approval_row(decisions, context, styles))
     if len(rows) == 1:
         rows.append([Paragraph("Belum ada keputusan tersimpan.", styles["small"])] + [""] * 3)
     table = _table(rows, [4.0 * cm, 9.0 * cm, 7.0 * cm, 7.0 * cm])

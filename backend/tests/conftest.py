@@ -77,7 +77,6 @@ class Dataset:
     def __init__(
         self,
         owner: User,
-        reviewer: User,
         outsider: User,
         project: Project,
         run: Run,
@@ -85,7 +84,6 @@ class Dataset:
         draft_doc: Document,
     ) -> None:
         self.owner = owner
-        self.reviewer = reviewer
         self.outsider = outsider
         self.project = project
         self.run = run
@@ -122,18 +120,10 @@ async def seed_dataset(session: AsyncSession) -> Dataset:
     """Isi pengguna, proyek, run aktif, dan run terminal untuk uji."""
     owner = User(
         id=uuid.uuid4(),
-        email="pengusul@telisik.example",
+        email="peneliti@telisik.example",
         password_hash=PASSWORD_HASH,
-        full_name="Rani Pengusul",
-        role=Role.PENGUSUL,
-        institution="Universitas Contoh",
-    )
-    reviewer = User(
-        id=uuid.uuid4(),
-        email="peninjau@telisik.example",
-        password_hash=PASSWORD_HASH,
-        full_name="Dr. Bima Saputra",
-        role=Role.PENINJAU,
+        full_name="Rani Peneliti",
+        role=Role.PENELITI,
         institution="Universitas Contoh",
     )
     outsider = User(
@@ -141,17 +131,16 @@ async def seed_dataset(session: AsyncSession) -> Dataset:
         email="lain@telisik.example",
         password_hash=PASSWORD_HASH,
         full_name="Pengguna Lain",
-        role=Role.PENGUSUL,
+        role=Role.PENELITI,
         institution="Universitas Lain",
     )
-    session.add_all([owner, reviewer, outsider])
+    session.add_all([owner, outsider])
     await session.flush()
 
     now = datetime.now(UTC)
     project = Project(
         id=uuid.uuid4(),
         owner_id=owner.id,
-        reviewer_id=reviewer.id,
         title="Proposal Uji Panel",
         scheme_code="PDP-2026",
         scheme_name="Penelitian Dosen Pemula (2026)",
@@ -266,7 +255,7 @@ async def seed_dataset(session: AsyncSession) -> Dataset:
     run.base_document_id = draft_doc.id
     session.add(draft_doc)
     await session.commit()
-    return Dataset(owner, reviewer, outsider, project, run, terminal_run, draft_doc)
+    return Dataset(owner, outsider, project, run, terminal_run, draft_doc)
 
 
 @pytest.fixture

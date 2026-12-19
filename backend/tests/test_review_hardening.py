@@ -22,7 +22,7 @@ from app.db.models import (
     User,
 )
 from app.main import create_app
-from app.services.demo_data import PENGUSUL_EMAIL, PROJECT_ID, load_fixture
+from app.services.demo_data import PENELITI_EMAIL, PROJECT_ID, load_fixture
 from app.services.demo_replay import replay_demo
 from app.services.rate_limit import SlidingWindowLimiter
 from app.services.run_events import append_event, stream_run_events
@@ -33,7 +33,7 @@ FIXED_PASSWORD_HASH = "scrypt$16384$8$1$dW1wYW4tdW1wYW4tdW1wYW4$" + "A" * 43
 @pytest.mark.asyncio
 async def test_login_berlebih_dibalas_429(app: Any, client: httpx.AsyncClient) -> None:
     app.state.login_limiter = SlidingWindowLimiter(2, 60.0)
-    payload = {"email": "pengusul@telisik.example", "password": "salah-sekali"}
+    payload = {"email": "peneliti@telisik.example", "password": "salah-sekali"}
 
     for _ in range(2):
         rejected = await client.post("/api/v1/auth/login", json=payload)
@@ -235,10 +235,10 @@ async def test_putar_ulang_membuat_run_baru_dengan_seq_dari_satu(
     async with app.state.session_factory() as session:
         owner = User(
             id=uuid.uuid4(),
-            email=PENGUSUL_EMAIL,
+            email=PENELITI_EMAIL,
             password_hash=FIXED_PASSWORD_HASH,
-            full_name="Rani Pengusul",
-            role=Role.PENGUSUL,
+            full_name="Rani Peneliti",
+            role=Role.PENELITI,
         )
         session.add(owner)
         await session.flush()
@@ -288,9 +288,9 @@ async def test_putar_ulang_membuat_run_baru_dengan_seq_dari_satu(
         ).all()
 
     assert old is not None and old.status is RunStatus.CANCELLED
-    assert new is not None and new.status is RunStatus.AWAITING_GATE1
+    assert new is not None and new.status is RunStatus.AWAITING_APPROVAL
     assert [item.seq for item in new_events] == list(range(1, expected_events + 1))
-    assert new_events[-1].payload == {"status": "awaiting_gate1"}
+    assert new_events[-1].payload == {"status": "awaiting_approval"}
     # Run lama menerima event status penutup supaya klien tidak menggantung.
     assert old_events[-1].payload == {"status": "cancelled"}
     await app.state.engine.dispose()

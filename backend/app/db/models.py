@@ -19,8 +19,7 @@ from app.db.base import Base, utcnow
 
 
 class Role(StrEnum):
-    PENGUSUL = "pengusul"
-    PENINJAU = "peninjau"
+    PENELITI = "peneliti"
 
 
 class CitationStyle(StrEnum):
@@ -41,7 +40,6 @@ class ProjectStatus(StrEnum):
     DRAFT = "draft"
     CHECKING = "checking"
     NEEDS_REVISION = "needs_revision"
-    AWAITING_REVIEW = "awaiting_review"
     SUBMITTED = "submitted"
     ARCHIVED = "archived"
 
@@ -49,8 +47,7 @@ class ProjectStatus(StrEnum):
 class RunStatus(StrEnum):
     QUEUED = "queued"
     RUNNING = "running"
-    AWAITING_GATE1 = "awaiting_gate1"
-    AWAITING_GATE2 = "awaiting_gate2"
+    AWAITING_APPROVAL = "awaiting_approval"
     COMPLETED = "completed"
     REJECTED = "rejected"
     FAILED = "failed"
@@ -116,7 +113,6 @@ class ApprovalDecision(StrEnum):
     ACCEPT = "accept"
     REJECT = "reject"
     EDIT = "edit"
-    AUTHORIZE = "authorize"
 
 
 class ApprovalTarget(StrEnum):
@@ -158,8 +154,7 @@ class MonitoringAlertKind(StrEnum):
 ACTIVE_RUN_STATUSES = (
     RunStatus.QUEUED,
     RunStatus.RUNNING,
-    RunStatus.AWAITING_GATE1,
-    RunStatus.AWAITING_GATE2,
+    RunStatus.AWAITING_APPROVAL,
 )
 TERMINAL_RUN_STATUSES = (
     RunStatus.COMPLETED,
@@ -242,9 +237,6 @@ class Project(Base):
     owner_id: Mapped[uuid.UUID] = mapped_column(
         sa.Uuid(as_uuid=True), sa.ForeignKey("users.id"), nullable=False
     )
-    reviewer_id: Mapped[uuid.UUID | None] = mapped_column(
-        sa.Uuid(as_uuid=True), sa.ForeignKey("users.id"), nullable=True
-    )
     title: Mapped[str] = mapped_column(sa.String(200), nullable=False)
     scheme_code: Mapped[str] = mapped_column(sa.String(50), nullable=False)
     scheme_name: Mapped[str] = mapped_column(sa.String(200), nullable=False)
@@ -283,7 +275,6 @@ class Project(Base):
 
     __table_args__ = (
         sa.Index("ix_projects_owner_id", "owner_id"),
-        sa.Index("ix_projects_reviewer_id", "reviewer_id"),
         sa.Index("ix_projects_status", "status"),
     )
 
@@ -474,12 +465,8 @@ class Run(Base):
             "uq_runs_active_project",
             "project_id",
             unique=True,
-            postgresql_where=sa.text(
-                "status IN ('queued','running','awaiting_gate1','awaiting_gate2')"
-            ),
-            sqlite_where=sa.text(
-                "status IN ('queued','running','awaiting_gate1','awaiting_gate2')"
-            ),
+            postgresql_where=sa.text("status IN ('queued','running','awaiting_approval')"),
+            sqlite_where=sa.text("status IN ('queued','running','awaiting_approval')"),
         ),
     )
 
@@ -646,7 +633,7 @@ class Approval(Base):
 
     __table_args__ = (
         sa.Index("ix_approvals_run_gate", "run_id", "gate"),
-        # Satu keputusan per temuan per gerbang.
+        # Satu keputusan Persetujuan Final per temuan.
         sa.Index(
             "uq_approvals_gate_target",
             "run_id",
@@ -656,15 +643,6 @@ class Approval(Base):
             unique=True,
             postgresql_where=sa.text("target_id IS NOT NULL"),
             sqlite_where=sa.text("target_id IS NOT NULL"),
-        ),
-        # Satu otorisasi Gerbang 2 per run.
-        sa.Index(
-            "uq_approvals_gate2",
-            "run_id",
-            "gate",
-            unique=True,
-            postgresql_where=sa.text("gate = 2"),
-            sqlite_where=sa.text("gate = 2"),
         ),
     )
 

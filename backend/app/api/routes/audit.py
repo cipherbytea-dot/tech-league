@@ -34,7 +34,7 @@ async def list_project_audit(
     limit: int = Query(DEFAULT_LIMIT, ge=1, le=MAX_LIMIT),
     offset: int = Query(0, ge=0),
 ) -> dict[str, Any]:
-    """Daftar audit proyek, terbaru lebih dulu, untuk pemilik dan peninjau."""
+    """Daftar audit proyek, terbaru lebih dulu, untuk peneliti pemilik proyek."""
     project = await session.get(Project, project_id)
     if project is None:
         raise ApiError(404, "NOT_FOUND", "Proyek tidak ditemukan.")

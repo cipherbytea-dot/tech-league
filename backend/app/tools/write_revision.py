@@ -1,4 +1,4 @@
-"""Alat `write_revision`: tulis DOCX versi baru dari keputusan Gerbang 1.
+"""Alat `write_revision`: tulis DOCX versi baru dari keputusan Persetujuan Final.
 
 Kontrak ``docs/KONTRAK_API.md`` §6.11. Alat ini deterministik dan tidak pernah
 menimpa berkas asli: keluaran selalu dokumen baru dengan kunci penyimpanan baru.
@@ -36,6 +36,7 @@ from app.db.models import (
     RevisionStatus,
     Run,
 )
+from app.services.final_approval import FINAL_APPROVAL_GATE, final_approval_complete
 from app.services.revision_payload import InvalidEditPayload, validate_edit_payload
 from app.services.storage import (
     remove_storage_file,
@@ -54,7 +55,6 @@ from app.tools.envelope import (
     success,
 )
 
-GATE1 = 1
 FORMAT_ACTIONS = frozenset({"set_margin", "set_font_family", "set_font_size", "set_line_spacing"})
 MANUAL_ACTIONS = frozenset({"normalize_citation_style"})
 MARGIN_FIELDS = {
@@ -212,17 +212,12 @@ def _apply_line_spacing(document: Any, value: float) -> None:
 
 
 async def _load_actions(session: Any, run: Run) -> tuple[list[dict[str, Any]], list[str], int]:
-    """Kumpulkan aksi terotorisasi dari temuan dan approval Gerbang 1."""
-    open_count = int(
-        await session.scalar(
-            sa.select(sa.func.count())
-            .select_from(Finding)
-            .where(Finding.run_id == run.id, Finding.status == FindingStatus.OPEN)
+    """Kumpulkan aksi yang disetujui dari temuan dan keputusan Persetujuan Final."""
+    if not await final_approval_complete(session, run.id):
+        raise ToolError(
+            APPROVAL_REQUIRED,
+            "Keputusan Persetujuan Final belum lengkap.",
         )
-        or 0
-    )
-    if open_count:
-        raise ToolError(APPROVAL_REQUIRED, "Masih ada temuan yang belum diputuskan di Gerbang 1.")
 
     findings = list(
         await session.scalars(
@@ -236,7 +231,7 @@ async def _load_actions(session: Any, run: Run) -> tuple[list[dict[str, Any]], l
         for item in await session.scalars(
             sa.select(Approval).where(
                 Approval.run_id == run.id,
-                Approval.gate == GATE1,
+                Approval.gate == FINAL_APPROVAL_GATE,
                 Approval.target_type == ApprovalTarget.FINDING,
             )
         )
@@ -250,7 +245,10 @@ async def _load_actions(session: Any, run: Run) -> tuple[list[dict[str, Any]], l
             continue
         approval = approvals.get(finding.id)
         if approval is None:
-            raise ToolError(APPROVAL_REQUIRED, "Temuan yang direvisi belum punya keputusan sah.")
+            raise ToolError(
+                APPROVAL_REQUIRED,
+                "Temuan yang direvisi belum punya keputusan sah.",
+            )
         if finding.status == FindingStatus.EDITED:
             payload = approval.edited_payload
             if payload is None:

@@ -62,8 +62,7 @@ from app.db.session import (  # noqa: E402
 )
 from app.services.audit import record_audit  # noqa: E402
 from app.services.demo_data import (  # noqa: E402
-    PENGUSUL_EMAIL,
-    PENINJAU_EMAIL,
+    PENELITI_EMAIL,
     PROJECT_ID,
     SEED_RUN_ID,
     demo_id,
@@ -117,7 +116,7 @@ EXTRA_PROJECTS = (
         "scheme_code": "PT-2026",
         "scheme_name": "Penelitian Terapan 2026",
         "deadline_days": 26,
-        "status": ProjectStatus.AWAITING_REVIEW,
+        "status": ProjectStatus.CHECKING,
         "penggugur_open": 0,
         "catatan_open": 2,
         "readiness_score": 90,
@@ -150,7 +149,6 @@ EXTRA_PROJECTS = (
 async def upsert_extra_projects(
     session: AsyncSession,
     owner: User,
-    reviewer: User,
     now: datetime,
 ) -> int:
     """Proyek demo dengan status berbeda agar Beranda punya semua varian."""
@@ -160,7 +158,6 @@ async def upsert_extra_projects(
         if project is None:
             project = Project(id=project_id, owner_id=owner.id)
             session.add(project)
-        project.reviewer_id = reviewer.id
         project.title = item["title"]
         project.scheme_code = item["scheme_code"]
         project.scheme_name = item["scheme_name"]
@@ -327,7 +324,7 @@ async def upsert_demo_findings(
     run_id: object,
     now: datetime,
 ) -> int:
-    """Isi temuan demo Gerbang 1: tiga penggugur dan lima catatan.
+    """Isi temuan demo Persetujuan Final: tiga penggugur dan lima catatan.
 
     Seluruh isi sintetis. ``penggugur_open``/``catatan_open`` pada run demo
     dihitung dari daftar ini supaya panel pratinjau punya data nyata.
@@ -449,7 +446,6 @@ HISTORY_DIFF = [
 async def _reset_history_project(
     session: AsyncSession,
     owner: User,
-    reviewer: User,
     now: datetime,
 ) -> Project:
     """Buat atau perbarui proyek demo Riwayat."""
@@ -458,7 +454,6 @@ async def _reset_history_project(
     if project is None:
         project = Project(id=project_id, owner_id=owner.id)
         session.add(project)
-    project.reviewer_id = reviewer.id
     project.title = "Deteksi Kualitas Air Tambak Berbasis Sensor IoT Hemat Daya"
     project.scheme_code = "PDP-2026"
     project.scheme_name = "Penelitian Dosen Pemula 2026"
@@ -623,9 +618,9 @@ def _history_approval(
     decision: ApprovalDecision,
     created_at: datetime,
 ) -> Approval:
-    """Bentuk satu keputusan gerbang demo."""
+    """Bentuk satu keputusan Persetujuan Final demo."""
     return Approval(
-        id=demo_id(f"history-approval:gate{gate}"),
+        id=demo_id(f"history-approval:final{gate}"),
         project_id=project_id,
         run_id=run_id,
         gate=gate,
@@ -642,10 +637,9 @@ async def _create_history_approvals(
     session: AsyncSession,
     runs: dict[str, Run],
     owner: User,
-    reviewer: User,
     now: datetime,
 ) -> None:
-    """Buat keputusan Gerbang 1 dan Gerbang 2 untuk demo."""
+    """Buat keputusan Persetujuan Final untuk demo."""
     run = runs["v3"]
     session.add(
         _history_approval(
@@ -653,24 +647,11 @@ async def _create_history_approvals(
             run.id,
             gate=1,
             actor=owner,
-            role=Role.PENGUSUL,
+            role=Role.PENELITI,
             target_type=ApprovalTarget.FINDING,
             target_id=demo_id("history-finding:v3:MARGIN_KIRI_MIN"),
             decision=ApprovalDecision.ACCEPT,
             created_at=now - timedelta(hours=3),
-        )
-    )
-    session.add(
-        _history_approval(
-            run.project_id,
-            run.id,
-            gate=2,
-            actor=reviewer,
-            role=Role.PENINJAU,
-            target_type=ApprovalTarget.PACKAGE,
-            target_id=None,
-            decision=ApprovalDecision.AUTHORIZE,
-            created_at=now - timedelta(hours=2),
         )
     )
 
@@ -774,7 +755,6 @@ async def _create_history_audit(
     session: AsyncSession,
     project: Project,
     owner: User,
-    reviewer: User,
     runs: dict[str, Run],
     documents: dict[str, Document],
     now: datetime,
@@ -785,8 +765,7 @@ async def _create_history_audit(
         ("consent.granted", owner.id, "project", project.id, now - timedelta(days=3)),
         ("document.uploaded", owner.id, "document", documents["v3"].id, now - timedelta(days=2)),
         ("run.started", owner.id, "run", runs["v3"].id, now - timedelta(days=2)),
-        ("gate1.decided", owner.id, "run", runs["v3"].id, now - timedelta(hours=3)),
-        ("gate2.authorized", reviewer.id, "run", runs["v3"].id, now - timedelta(hours=2)),
+        ("final_approval.decided", owner.id, "run", runs["v3"].id, now - timedelta(hours=3)),
         ("run.completed", None, "run", runs["v3"].id, now - timedelta(hours=2)),
     )
     for action, actor_id, target_type, target_id, created_at in audit_specs:
@@ -844,23 +823,22 @@ async def _upsert_history_report(
 async def upsert_history_project(
     session: AsyncSession,
     owner: User,
-    reviewer: User,
     now: datetime,
     storage_root: str | None,
 ) -> uuid.UUID:
     """Buat proyek demo dengan tiga versi, audit, revisi, monitoring, dan PDF."""
-    project = await _reset_history_project(session, owner, reviewer, now)
+    project = await _reset_history_project(session, owner, now)
     await _clear_history_children(session, project.id)
     documents = await _create_history_documents(session, project, owner, now)
-    await _write_history_documents(documents, storage_root)
+    await _write_history_documents(documents, storage_root or None)
     runs = await _create_history_runs(session, project, owner, now, documents)
     await _create_history_findings(session, runs)
     revision = await _create_history_revision(session, project, runs, documents, now)
-    await _create_history_approvals(session, runs, owner, reviewer, now)
+    await _create_history_approvals(session, runs, owner, now)
     references = await _create_history_references(session, project, runs, now)
     await _create_history_monitoring(session, project, references, now)
-    await _create_history_audit(session, project, owner, reviewer, runs, documents, now)
-    await _upsert_history_report(session, project, runs["v3"], revision, now, storage_root)
+    await _create_history_audit(session, project, owner, runs, documents, now)
+    await _upsert_history_report(session, project, runs["v3"], revision, now, storage_root or None)
     return project.id
 
 
@@ -878,27 +856,19 @@ async def seed() -> None:
 
     factory = build_session_factory(engine)
     async with factory() as session:
-        pengusul = await upsert_user(
+        peneliti = await upsert_user(
             session,
-            email=PENGUSUL_EMAIL,
-            full_name="Rani Pengusul",
-            role=Role.PENGUSUL,
-            password=settings.demo_password,
-        )
-        peninjau = await upsert_user(
-            session,
-            email=PENINJAU_EMAIL,
-            full_name="Dr. Bima Saputra",
-            role=Role.PENINJAU,
+            email=PENELITI_EMAIL,
+            full_name="Rani Peneliti",
+            role=Role.PENELITI,
             password=settings.demo_password,
         )
 
         project_id = PROJECT_ID
         project = await session.get(Project, project_id)
         if project is None:
-            project = Project(id=project_id, owner_id=pengusul.id)
+            project = Project(id=project_id, owner_id=peneliti.id)
             session.add(project)
-        project.reviewer_id = peninjau.id
         project.title = fixture["project"]["title"]
         project.scheme_code = fixture["project"]["scheme_code"]
         project.scheme_name = fixture["project"]["scheme_name"]
@@ -916,7 +886,7 @@ async def seed() -> None:
             run = Run(
                 id=run_id,
                 project_id=project_id,
-                created_by=pengusul.id,
+                created_by=peneliti.id,
                 goal=fixture["project"]["goal"],
             )
             session.add(run)
@@ -958,13 +928,12 @@ async def seed() -> None:
                 )
             )
 
-        extra_count = await upsert_extra_projects(session, pengusul, peninjau, now)
+        extra_count = await upsert_extra_projects(session, peneliti, now)
         finding_count = await upsert_demo_findings(session, run_id, now)
         reference_count = await upsert_demo_references(session, project_id, run_id, now)
         history_project_id = await upsert_history_project(
             session,
-            pengusul,
-            peninjau,
+            peneliti,
             now,
             settings.storage_root or None,
         )
@@ -972,10 +941,10 @@ async def seed() -> None:
         print(f"Proyek demo : {project_id} (+{extra_count} varian status)")
         print(f"Run demo    : {run_id}")
         print(f"Event       : {len(fixture['events'])}")
-        print(f"Temuan      : {finding_count} baris Gerbang 1")
+        print(f"Temuan      : {finding_count} baris Persetujuan Final")
         print(f"Referensi   : {reference_count} entri demo")
         print(f"Riwayat     : {history_project_id} (v1→v3 + PDF)")
-        print(f"Login       : {PENGUSUL_EMAIL} / DEMO_PASSWORD")
+        print(f"Login       : {PENELITI_EMAIL} / DEMO_PASSWORD")
 
     await engine.dispose()
 

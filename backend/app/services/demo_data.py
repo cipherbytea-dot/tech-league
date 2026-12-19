@@ -18,8 +18,7 @@ FIXTURE_PATH = REPO_ROOT / "fixtures" / "api" / "tracking" / "demo_run.json"
 # UUID tetap supaya seed berulang memperbarui baris yang sama, bukan menambah.
 DEMO_NAMESPACE = uuid.UUID("3f0f8d1a-0c25-4f77-9f8e-6a1d2c3b4a59")
 
-PENGUSUL_EMAIL = "pengusul@telisik.example"
-PENINJAU_EMAIL = "peninjau@telisik.example"
+PENELITI_EMAIL = "peneliti@telisik.example"
 
 
 def demo_id(name: str) -> uuid.UUID:

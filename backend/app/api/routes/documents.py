@@ -294,7 +294,7 @@ async def download_document(
     user: CurrentUser,
     settings: SettingsDep,
 ) -> FileResponse:
-    """Unduh berkas asli hanya untuk pemilik atau peninjau yang ditugaskan."""
+    """Unduh berkas asli hanya untuk peneliti pemilik proyek."""
     document = await session.get(Document, document_id)
     if document is None:
         raise ApiError(404, "NOT_FOUND", "Dokumen tidak ditemukan.")

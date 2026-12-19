@@ -1,9 +1,9 @@
 """Endpoint pemantauan pascapengajuan (subfase 4.5).
 
 Kontrak ``docs/KONTRAK_API.md`` §5.11 dan §6.13. Pemantauan hanya untuk proyek
-terkirim yang sudah diotorisasi lewat Gerbang 2, bersifat baca-saja, dan tidak
-membuka gerbang baru. Pengusul pemilik proyek menjalankan pemeriksaan segera
-atau mengakui peringatan; peninjau hanya boleh membaca.
+terkirim yang sudah melewati Persetujuan Final, bersifat baca-saja, dan tidak
+membuka tahap persetujuan baru. Peneliti pemilik proyek menjalankan
+pemeriksaan segera atau mengakui peringatan.
 """
 
 from __future__ import annotations
@@ -57,7 +57,7 @@ async def run_monitoring_now(
         raise ApiError(
             409,
             "APPROVAL_REQUIRED",
-            "Pemantauan hanya untuk proyek yang sudah terkirim dan diotorisasi.",
+            "Pemantauan hanya untuk proyek yang sudah terkirim.",
         )
     crossref = getattr(request.app.state, "crossref", None)
     if crossref is None:
@@ -84,7 +84,7 @@ async def acknowledge_monitoring_alert(
     session: SessionDep,
     user: CurrentUser,
 ) -> Response:
-    """Pengusul pemilik proyek mengakui satu peringatan pemantauan."""
+    """Peneliti pemilik proyek mengakui satu peringatan pemantauan."""
     alert = await session.get(MonitoringAlert, alert_id)
     if alert is None:
         raise ApiError(404, "NOT_FOUND", "Peringatan pemantauan tidak ditemukan.")
