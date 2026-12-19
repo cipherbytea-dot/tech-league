@@ -161,7 +161,8 @@
 | `feat/tampilan-auth-frontend` | `34411d8` | ya | #48 | Sudah digabung ke `main` (frontend 2.10) |
 | `feat/sesi-geser-60-menit` | `4030a84` | ya | #49 | Sudah digabung ke `main` (sesi geser 60 menit) |
 | `fix/panel-login-simetris` | `2f37276` | ya | #51 | Menunggu peninjauan TEGUH dan merge; padding kiri panel login |
-| `refactor/peran-peneliti-backend` | `394ede6` | ya | #52 | Menunggu tinjauan APIP/TEGUH dan merge; Tahap 1 backend peran peneliti dan Persetujuan Final tunggal |
+| `refactor/peran-peneliti-backend` | `7ec039c` | ya | #52 | Menunggu tinjauan APIP/TEGUH dan merge; Tahap 1 backend peran peneliti dan Persetujuan Final tunggal |
+| `feat/tautan-baca-saja-backend` | `0fcb268` | ya | #53 | Menunggu tinjauan APIP/TEGUH dan merge; Tahap 2 backend tautan baca-saja tanpa login (stacked di atas #52) |
 
 > **Catatan**: Setiap sesi coding wajib berakhir dengan push ke GitHub. Commit lokal saja = pekerjaan belum selesai.
 
