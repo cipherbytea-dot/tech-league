@@ -29,6 +29,7 @@ from app.api.routes import (
     revisions,
     rulesets,
     runs,
+    share,
 )
 from app.config import Settings, load_settings
 from app.db.session import (
@@ -75,6 +76,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         resolved.login_rate_limit_per_minute,
         RATE_LIMIT_WINDOW_SECONDS,
     )
+    share_limiter = SlidingWindowLimiter(
+        resolved.share_rate_limit_per_minute,
+        RATE_LIMIT_WINDOW_SECONDS,
+    )
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
@@ -113,6 +118,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.broker = broker
     app.state.crossref = crossref
     app.state.login_limiter = login_limiter
+    app.state.share_limiter = share_limiter
     app.state.agent_graph = build_agent_graph(
         session_factory,
         storage_root=resolved.storage_root or None,
@@ -167,6 +173,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         monitoring.router,
         runs.router,
         rulesets.router,
+        share.router,
         meta.router,
     ):
         app.include_router(router, prefix=API_PREFIX)

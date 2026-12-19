@@ -40,4 +40,5 @@ def test_migrasi_penuh_dari_database_kosong(
         "monitoring_jobs",
         "monitoring_alerts",
         "password_reset_tokens",
+        "share_links",
     } <= tables

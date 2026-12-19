@@ -161,7 +161,8 @@
 | `feat/tampilan-auth-frontend` | `34411d8` | ya | #48 | Sudah digabung ke `main` (frontend 2.10) |
 | `feat/sesi-geser-60-menit` | `4030a84` | ya | #49 | Sudah digabung ke `main` (sesi geser 60 menit) |
 | `fix/panel-login-simetris` | `2f37276` | ya | #51 | Menunggu peninjauan TEGUH dan merge; padding kiri panel login |
-| `refactor/peran-peneliti-backend` | `394ede6` | ya | #52 | Menunggu tinjauan APIP/TEGUH dan merge; Tahap 1 backend peran peneliti dan Persetujuan Final tunggal |
+| `refactor/peran-peneliti-backend` | `7ec039c` | ya | #52 | Menunggu tinjauan APIP/TEGUH dan merge; Tahap 1 backend peran peneliti dan Persetujuan Final tunggal |
+| `feat/tautan-baca-saja-backend` | `0fcb268` | ya | #53 | Menunggu tinjauan APIP/TEGUH dan merge; Tahap 2 backend tautan baca-saja tanpa login (stacked di atas #52) |
 
 > **Catatan**: Setiap sesi coding wajib berakhir dengan push ke GitHub. Commit lokal saja = pekerjaan belum selesai.
 
@@ -182,7 +183,7 @@
 
 ## 10. Peran Peneliti dan Persetujuan Final Tunggal (Tahap 1 Backend)
 
-**Status**: ✅ Selesai untuk backend (19 Des 2026); frontend dan tautan baca-saja menyusul pada tahap berikutnya.
+**Status**: ✅ Selesai untuk backend (19 Des 2026); frontend menyusul pada tahap berikutnya.
 
 ### Ringkasan Keputusan
 
@@ -200,6 +201,21 @@
 | Tahap | Lingkup | Status |
 |---|---|---|
 | Tahap 1 | Backend peran `peneliti` dan Persetujuan Final tunggal; migrasi `0011_peran_peneliti`; uji deterministik; kontrak 1.0.23 | ✅ |
-| Tahap 2 | Backend tautan baca-saja tanpa login (masa berlaku 1–30 hari, default 7) | ☐ |
+| Tahap 2 | Backend tautan baca-saja tanpa login (masa berlaku 1–30 hari, default 7); migrasi `0012_tautan_baca_saja`; uji deterministik; kontrak 1.0.24 | ✅ |
 | Tahap 3 | Frontend peran peneliti dan layar Persetujuan Final | ☐ |
 | Tahap 4 | Frontend tautan baca-saja dan penyesuaian tipe/kontrak | ☐ |
+
+---
+
+## 11. Tautan Baca-Saja Tanpa Login (Tahap 2 Backend)
+
+**Status**: ✅ Selesai untuk backend (19 Des 2026); UI tamu menyusul pada Tahap 4.
+
+### Ringkasan Keputusan
+
+- Tabel `share_links` (migrasi `0012_tautan_baca_saja`): `id`, `project_id` cascade, `token_hash` SHA-256 unik, `expires_at`, `revoked_at`, `created_by`, `created_at`. Token asli 32 byte URL-safe hanya dikembalikan sekali saat pembuatan.
+- Endpoint: `POST /projects/{id}/share-links` (pemilik, wajib `Idempotency-Key`, default 7 hari, rentang 1–30 hari, dibatasi `retention_expires_at`), `GET /projects/{id}/share-links` (tanpa token asli), `DELETE /share-links/{id}` (pemilik), dan `GET /share/{token}` (publik, tanpa login).
+- Respons publik hanya memuat judul, skema, label tenggat, hitungan kesiapan, temuan tanpa kutipan, status referensi tanpa metadata mentah, dan penafian; header `X-Robots-Tag: noindex`.
+- Galat: `404 NOT_FOUND` untuk token tidak ada/kedaluwarsa, `410 GONE` untuk tautan dicabut, `429 RATE_LIMITED` dengan `Retry-After` per token (`SHARE_RATE_LIMIT_PER_MINUTE`, default 60).
+- Audit `share.created` dan `share.revoked` tanpa token asli; tautan ikut terhapus saat proyek dihapus atau retensi berakhir.
+- URL publik memakai `PUBLIC_APP_URL` (fallback `FRONTEND_URL`, default `http://localhost:3000`). Kontrak API naik ke 1.0.24.
