@@ -144,10 +144,11 @@
 - [x] `POST /auth/password-reset/request` selalu `202`, tidak enumerasi akun
 - [x] `POST /auth/password-reset/confirm` `204`, token 15 menit, sekali pakai
 - [x] Tiga layar auth desktop + varian 390px sesuai render 01/02/03/05/26
-- [x] Rute proyek menolak tanpa token → `/login?next=…`
+- [x] Rute proyek dan beranda menolak tanpa token → `/login?next=…`
 - [x] Logout hapus `telisik.access_token` → `/login`
 - [x] Mode demo tetap bisa dibuka tanpa login
-- [x] `make test` lolos; uji register, login, rate limit, reset, penjaga rute
+- [x] Sesi geser 60 menit: token baru lewat `X-Refreshed-Token` tiap request, expiry diperbarui frontend, sesi kedaluwarsa diarahkan masuk ulang
+- [x] `make test` lolos; uji register, login, rate limit, reset, penjaga rute, penyegaran sesi
 
 ---
 
@@ -157,7 +158,7 @@
 |---|---|---|---|---|
 | `feat/proposal-type-3jenis` | `cfd15ae` | ya | #45 | tidak ada |
 | `feat/auth-login-register` | `fd5576b` | ya | #47 | Sudah digabung ke `main` (backend 2.10) |
-| `feat/tampilan-auth-frontend` | `56709c1` | ya | #48 | Menunggu peninjauan TEGUH dan merge; frontend 2.10 selesai |
+| `feat/tampilan-auth-frontend` | `e259eb5` | ya | #48 | Menunggu peninjauan TEGUH/APIP dan merge; frontend 2.10 + sesi geser 60 menit selesai |
 
 > **Catatan**: Setiap sesi coding wajib berakhir dengan push ke GitHub. Commit lokal saja = pekerjaan belum selesai.
 

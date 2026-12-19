@@ -8,10 +8,12 @@ import { AppShell } from "@/components/layout/AppShell";
 import {
   isAuthRoute,
   isDemoMode,
-  isProtectedRoute,
+  requiresAuth,
   unauthRedirect,
 } from "@/lib/auth/guards";
-import { readAccessToken } from "@/lib/auth/token";
+import { clearAccessToken, isTokenValid } from "@/lib/auth/token";
+
+const SESSION_CHECK_INTERVAL_MS = 15_000;
 
 interface AppFrameProps {
   children: React.ReactNode;
@@ -21,13 +23,13 @@ export function AppFrame({ children }: AppFrameProps) {
   const pathname = usePathname();
   const router = useRouter();
   const demo = isDemoMode();
-  const protectedRoute = isProtectedRoute(pathname);
+  const needsAuth = requiresAuth(pathname);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
     const target = unauthRedirect(pathname, window.location.search, {
       demo,
-      hasToken: Boolean(readAccessToken()),
+      hasToken: isTokenValid(),
     });
     if (target) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -35,14 +37,31 @@ export function AppFrame({ children }: AppFrameProps) {
       router.replace(target);
       return;
     }
-    setReady(demo || !protectedRoute || Boolean(readAccessToken()));
-  }, [demo, pathname, protectedRoute, router]);
+    setReady(demo || !needsAuth || isTokenValid());
+    if (demo || !needsAuth) {
+      return;
+    }
+    const timer = window.setInterval(() => {
+      if (isTokenValid()) {
+        return;
+      }
+      clearAccessToken();
+      const expiredTarget = unauthRedirect(pathname, window.location.search, {
+        demo: false,
+        hasToken: false,
+      });
+      if (expiredTarget) {
+        router.replace(expiredTarget);
+      }
+    }, SESSION_CHECK_INTERVAL_MS);
+    return () => window.clearInterval(timer);
+  }, [demo, needsAuth, pathname, router]);
 
   if (isAuthRoute(pathname)) {
     return <AuthLayout>{children}</AuthLayout>;
   }
 
-  if (protectedRoute && !demo && !ready) {
+  if (needsAuth && !demo && !ready) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-surface">
         <p className="text-body-md text-on-surface-variant">Memeriksa sesi…</p>

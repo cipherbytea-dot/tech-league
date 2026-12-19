@@ -37,6 +37,7 @@ from app.db.session import (
     build_session_factory,
     enable_sqlite_foreign_keys,
 )
+from app.middleware.auth_refresh import REFRESHED_TOKEN_HEADER, auth_refresh_middleware
 from app.services.monitoring import build_crossref_client, monitoring_loop
 from app.services.rate_limit import SlidingWindowLimiter
 from app.services.retention import retention_loop
@@ -131,7 +132,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "Last-Event-ID",
             "X-Request-ID",
         ],
-        expose_headers=["X-Request-ID"],
+        expose_headers=["X-Request-ID", REFRESHED_TOKEN_HEADER],
     )
 
     @app.middleware("http")
@@ -141,6 +142,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         response = await call_next(request)
         response.headers["X-Request-ID"] = request_id
         return response
+
+    app.middleware("http")(auth_refresh_middleware)
 
     install_error_handlers(app)
 

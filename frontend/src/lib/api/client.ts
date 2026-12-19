@@ -1,3 +1,11 @@
+import { isAuthRoute, loginHrefFor } from "@/lib/auth/guards";
+import {
+  ACCESS_TOKEN_TTL_SECONDS,
+  clearAccessToken,
+  readAccessToken,
+  saveAccessToken,
+} from "@/lib/auth/token";
+
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
@@ -29,11 +37,11 @@ interface ErrorEnvelope {
   };
 }
 
+const REFRESHED_TOKEN_HEADER = "X-Refreshed-Token";
+
 export function getApiBaseUrl(): string {
   return (process.env.NEXT_PUBLIC_API_URL ?? "").replace(/\/+$/, "");
 }
-
-import { readAccessToken } from "@/lib/auth/token";
 
 export function getAccessToken(): string | null {
   return readAccessToken();
@@ -70,6 +78,48 @@ export async function toApiError(response: Response): Promise<ApiError> {
   return new ApiError(response.status, code, message, requestId, details);
 }
 
+/** Simpan token geser yang dikirim backend lewat header respons. */
+export function applyRefreshedToken(response: Response): void {
+  const token = response.headers.get(REFRESHED_TOKEN_HEADER);
+  if (token) {
+    saveAccessToken(token, ACCESS_TOKEN_TTL_SECONDS);
+  }
+}
+
+/** Bersihkan sesi kedaluwarsa lalu arahkan pengguna ke halaman masuk. */
+export function handleSessionExpired(): void {
+  clearAccessToken();
+  if (typeof window === "undefined") {
+    return;
+  }
+  const { pathname, search } = window.location;
+  if (isAuthRoute(pathname)) {
+    return;
+  }
+  window.location.assign(loginHrefFor(`${pathname}${search}`));
+}
+
+async function throwApiError(response: Response): Promise<never> {
+  const error = await toApiError(response);
+  if (response.status === 401 && error.code === "UNAUTHENTICATED") {
+    handleSessionExpired();
+  }
+  throw error;
+}
+
+function buildHeaders(init: RequestInit): Headers {
+  const headers = new Headers(init.headers);
+  const isFormData =
+    typeof FormData !== "undefined" && init.body instanceof FormData;
+  if (init.body && !isFormData && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
+  for (const [name, value] of Object.entries(getAuthorizationHeaders())) {
+    headers.set(name, value);
+  }
+  return headers;
+}
+
 export async function apiFetch<T>(
   path: string,
   init: RequestInit = {},
@@ -83,25 +133,16 @@ export async function apiFetch<T>(
     );
   }
 
-  const headers = new Headers(init.headers);
-  const isFormData =
-    typeof FormData !== "undefined" && init.body instanceof FormData;
-  if (init.body && !isFormData && !headers.has("Content-Type")) {
-    headers.set("Content-Type", "application/json");
-  }
-  for (const [name, value] of Object.entries(getAuthorizationHeaders())) {
-    headers.set(name, value);
-  }
-
   const response = await fetch(`${baseUrl}/api/v1${path}`, {
     ...init,
     cache: "no-store",
-    headers,
+    headers: buildHeaders(init),
   });
 
   if (!response.ok) {
-    throw await toApiError(response);
+    await throwApiError(response);
   }
+  applyRefreshedToken(response);
 
   if (response.status === 204) {
     return undefined as T;
@@ -123,17 +164,14 @@ export async function apiFetchBlob(
       "NEXT_PUBLIC_API_URL belum diisi. Panel pelacakan membutuhkan alamat backend.",
     );
   }
-  const headers = new Headers(init.headers);
-  for (const [name, value] of Object.entries(getAuthorizationHeaders())) {
-    headers.set(name, value);
-  }
   const response = await fetch(`${baseUrl}/api/v1${path}`, {
     ...init,
     cache: "no-store",
-    headers,
+    headers: buildHeaders(init),
   });
   if (!response.ok) {
-    throw await toApiError(response);
+    await throwApiError(response);
   }
+  applyRefreshedToken(response);
   return response;
 }

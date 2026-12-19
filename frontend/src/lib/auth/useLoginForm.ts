@@ -6,7 +6,6 @@ import { useState } from "react";
 import { login } from "@/lib/api/auth";
 import { describeAuthError, rateLimitSeconds } from "@/lib/auth/errors";
 import { safeNextPath } from "@/lib/auth/guards";
-import { saveAccessToken } from "@/lib/auth/token";
 import { useRateLimitCountdown } from "@/lib/auth/useRateLimitCountdown";
 import {
   type LoginErrors,
@@ -54,8 +53,7 @@ export function useLoginForm(next: string | null): LoginFormState {
     setSubmitting(true);
     setFormError(null);
     try {
-      const payload = await login({ email, password });
-      saveAccessToken(payload.access_token);
+      await login({ email, password });
       router.replace(safeNextPath(next));
       router.refresh();
     } catch (error) {

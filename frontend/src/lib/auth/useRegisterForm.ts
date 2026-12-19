@@ -5,7 +5,6 @@ import { useState } from "react";
 
 import { register } from "@/lib/api/auth";
 import { describeAuthError } from "@/lib/auth/errors";
-import { saveAccessToken } from "@/lib/auth/token";
 import {
   type RegisterErrors,
   validateRegister,
@@ -78,12 +77,11 @@ export function useRegisterForm(): RegisterFormState {
     setSubmitting(true);
     setFormError(null);
     try {
-      const payload = await register({
+      await register({
         email,
         full_name: fullName,
         password,
       });
-      saveAccessToken(payload.access_token);
       router.replace("/");
       router.refresh();
     } catch (error) {

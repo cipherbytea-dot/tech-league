@@ -1,7 +1,9 @@
 import {
   ApiError,
+  applyRefreshedToken,
   getApiBaseUrl,
   getAuthorizationHeaders,
+  handleSessionExpired,
 } from "@/lib/api/client";
 import type { RunEvent, RunEventType } from "@/lib/api/types";
 
@@ -163,12 +165,16 @@ export async function* readRunEventStream(
   );
 
   if (!response.ok) {
+    if (response.status === 401) {
+      handleSessionExpired();
+    }
     throw new ApiError(
       response.status,
       "STREAM_FAILED",
       "Koneksi pelacakan tidak dapat dibuka.",
     );
   }
+  applyRefreshedToken(response);
 
   if (!response.body) {
     throw new ApiError(

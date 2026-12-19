@@ -70,6 +70,24 @@ def verify_password(password: str, stored: str) -> bool:
     return hmac.compare_digest(digest, _unb64(digest_text))
 
 
+def _encode_access_token(
+    subject: str,
+    role: str,
+    settings: Settings,
+    issued_at: datetime,
+) -> tuple[str, int]:
+    expires_in = settings.jwt_expires_minutes * 60
+    claims: dict[str, Any] = {
+        "sub": subject,
+        "role": role,
+        "iat": int(issued_at.timestamp()),
+        "exp": int((issued_at + timedelta(seconds=expires_in)).timestamp()),
+        "jti": uuid.uuid4().hex,
+    }
+    token = jwt.encode(claims, settings.jwt_secret, algorithm=ALGORITHM)
+    return token, expires_in
+
+
 def create_access_token(
     user: User,
     settings: Settings,
@@ -78,16 +96,18 @@ def create_access_token(
 ) -> tuple[str, int]:
     """Buat token Bearer dan kembalikan umur token dalam detik."""
     issued_at = now or datetime.now(UTC)
-    expires_in = settings.jwt_expires_minutes * 60
-    claims: dict[str, Any] = {
-        "sub": str(user.id),
-        "role": user.role.value,
-        "iat": int(issued_at.timestamp()),
-        "exp": int((issued_at + timedelta(seconds=expires_in)).timestamp()),
-        "jti": uuid.uuid4().hex,
-    }
-    token = jwt.encode(claims, settings.jwt_secret, algorithm=ALGORITHM)
-    return token, expires_in
+    return _encode_access_token(str(user.id), user.role.value, settings, issued_at)
+
+
+def refresh_access_token(
+    claims: dict[str, Any],
+    settings: Settings,
+    *,
+    now: datetime | None = None,
+) -> tuple[str, int]:
+    """Terbitkan token baru dengan masa berlaku geser dari klaim yang sudah sah."""
+    issued_at = now or datetime.now(UTC)
+    return _encode_access_token(claims["sub"], claims["role"], settings, issued_at)
 
 
 def decode_access_token(

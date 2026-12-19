@@ -12,9 +12,12 @@ import sqlalchemy as sa
 from httpx import AsyncClient
 
 from app.api.deps import get_now
+from app.config import load_settings
 from app.db.models import PasswordResetToken
+from app.middleware.auth_refresh import REFRESHED_TOKEN_HEADER
 from app.services.rate_limit import SlidingWindowLimiter
 from app.services.security import (
+    decode_access_token,
     generate_password_reset_token,
     hash_password,
     hash_password_reset_token,
@@ -73,6 +76,7 @@ async def test_token_tanpa_bearer_menolak(client: AsyncClient) -> None:
 
     assert response.status_code == 401
     assert response.json()["error"]["code"] == "UNAUTHENTICATED"
+    assert REFRESHED_TOKEN_HEADER not in response.headers
 
 
 @pytest.mark.asyncio
@@ -97,6 +101,59 @@ async def test_token_kedaluwarsa_menolak(app: Any, client: AsyncClient) -> None:
 
     assert response.status_code == 401
     assert response.json()["error"]["code"] == "UNAUTHENTICATED"
+    assert REFRESHED_TOKEN_HEADER not in response.headers
+
+
+@pytest.mark.asyncio
+async def test_request_terautentikasi_mengembalikan_token_segar(
+    app: Any,
+    client: AsyncClient,
+) -> None:
+    user = app.state.dataset.owner
+    settings = app.state.settings
+    now = datetime.now(UTC)
+    short_lived = jwt.encode(
+        {
+            "sub": str(user.id),
+            "role": "pengusul",
+            "iat": int((now - timedelta(minutes=50)).timestamp()),
+            "exp": int((now + timedelta(minutes=10)).timestamp()),
+            "jti": "uji-geser",
+        },
+        settings.jwt_secret,
+        algorithm="HS256",
+    )
+
+    response = await client.get(
+        "/api/v1/auth/me",
+        headers={
+            "Authorization": f"Bearer {short_lived}",
+            "Origin": "http://localhost:3000",
+        },
+    )
+
+    assert response.status_code == 200
+    refreshed = response.headers.get(REFRESHED_TOKEN_HEADER)
+    assert refreshed is not None
+    assert refreshed != short_lived
+    assert REFRESHED_TOKEN_HEADER in response.headers["access-control-expose-headers"]
+    claims = decode_access_token(refreshed, settings)
+    assert claims["sub"] == str(user.id)
+    assert claims["role"] == "pengusul"
+    assert claims["jti"] != "uji-geser"
+    assert claims["exp"] >= int(now.timestamp()) + 60 * 60 - 1
+
+    follow_up = await client.get(
+        "/api/v1/auth/me",
+        headers={"Authorization": f"Bearer {refreshed}"},
+    )
+    assert follow_up.status_code == 200
+
+
+def test_default_jwt_expires_60_menit() -> None:
+    settings = load_settings({"APP_ENV": "development"})
+
+    assert settings.jwt_expires_minutes == 60
 
 
 def test_hash_kata_sandi_tidak_mengembalikan_asli() -> None:
