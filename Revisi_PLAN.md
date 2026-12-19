@@ -165,7 +165,7 @@
 | `fix/panel-login-simetris` | `2f37276` | ya | #51 | Menunggu peninjauan TEGUH dan merge; padding kiri panel login |
 | `refactor/peran-peneliti-backend` | `7ec039c` | ya | #52 | Menunggu tinjauan APIP/TEGUH dan merge; Tahap 1 backend peran peneliti dan Persetujuan Final tunggal |
 | `feat/tautan-baca-saja-backend` | `0fcb268` | ya | #53 | Menunggu tinjauan APIP/TEGUH dan merge; Tahap 2 backend tautan baca-saja tanpa login (stacked di atas #52) |
-| `feat/peran-peneliti-frontend` | `9f32760` | ya | #56 | Menunggu tinjauan APIP/TEGUH dan merge; middleware sesi login, tombol Set Akun, dan form daftar ringkas (PR #55 sudah digabung ke `feat/tautan-baca-saja-backend`) |
+| `feat/peran-peneliti-frontend` | `c9e7913` | ya | #56 | Menunggu tinjauan APIP/TEGUH dan merge; middleware sesi login, tombol Set Akun, form daftar ringkas, migrasi 0013 perbaiki actor_role approvals (PR #55 sudah digabung ke `feat/tautan-baca-saja-backend`) |
 
 > **Catatan**: Setiap sesi coding wajib berakhir dengan push ke GitHub. Commit lokal saja = pekerjaan belum selesai.
 
