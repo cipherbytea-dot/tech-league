@@ -4,11 +4,11 @@ Kontrak teknis antara backend, agen, dan frontend: skema basis data, kontrak ant
 
 | Atribut | Nilai |
 |---|---|
-| Versi kontrak | 1.0.23 |
+| Versi kontrak | 1.0.24 |
 | Tanggal | 19 Desember 2026 |
 | Subfase PLAN | 1.2–1.3, 2.1–2.5, 2.7–2.10, 3.1, 3.5–3.7, 4.1–4.5 (Fase 1–4) |
 | Pemilik | APIP (backend/agen) + TEGUH (frontend), sesuai `PLAN.md` §2 |
-| Status | ✅ Disetujui APIP dan TEGUH (1.0.0); 1.0.1–1.0.5 berisi perbaikan non-breaking. 1.0.6–1.0.12 menambah rincian pustaka aturan 2.3, pemeriksaan sitasi/angka 2.4–2.5, medan daftar proyek 2.7, rantai verifikasi referensi 3.1, medan pembuatan proyek 2.8, serta linimasa dan memori antarversi 4.4, pemantauan pascapengajuan 4.5, dan pelacak tenggat 3.5. 1.0.13–1.0.18 memperjelas pemantauan, Gerbang Persetujuan 3.6, eksekusi revisi 4.1, dan pengetatan Gerbang 2; 1.0.18 disetujui APIP/TEGUH pada 17 Des 2026. 1.0.19 menambah kontrak Riwayat 3.7 secara aditif; 1.0.20 menambah `proposal_type` tiga jenis proposal; 1.0.21 melengkapi rincian autentikasi & akun 2.10; 1.0.22 menetapkan sesi geser 60 menit dengan header `X-Refreshed-Token`; 1.0.23 menghapus peran peninjau dan Gerbang 2, mengganti Gerbang 1 dengan Persetujuan Final tunggal untuk peneliti, dan menetapkan masa berlaku tautan baca-saja 1–30 hari (default 7) |
+| Status | ✅ Disetujui APIP dan TEGUH (1.0.0); 1.0.1–1.0.5 berisi perbaikan non-breaking. 1.0.6–1.0.12 menambah rincian pustaka aturan 2.3, pemeriksaan sitasi/angka 2.4–2.5, medan daftar proyek 2.7, rantai verifikasi referensi 3.1, medan pembuatan proyek 2.8, serta linimasa dan memori antarversi 4.4, pemantauan pascapengajuan 4.5, dan pelacak tenggat 3.5. 1.0.13–1.0.18 memperjelas pemantauan, Gerbang Persetujuan 3.6, eksekusi revisi 4.1, dan pengetatan Gerbang 2; 1.0.18 disetujui APIP/TEGUH pada 17 Des 2026. 1.0.19 menambah kontrak Riwayat 3.7 secara aditif; 1.0.20 menambah `proposal_type` tiga jenis proposal; 1.0.21 melengkapi rincian autentikasi & akun 2.10; 1.0.22 menetapkan sesi geser 60 menit dengan header `X-Refreshed-Token`; 1.0.23 menghapus peran peninjau dan Gerbang 2, mengganti Gerbang 1 dengan Persetujuan Final tunggal untuk peneliti, dan menetapkan masa berlaku tautan baca-saja 1–30 hari (default 7); 1.0.24 mencatat implementasi backend tautan baca-saja tanpa login (Tahap 2) |
 | Sumber aturan | `AGENTS.md`, `PLAN.md`, `PONDASI_PROYEK.md`, `DESIGN.md` |
 
 **Sifat dokumen.** Dokumen ini normatif untuk penamaan, enum, bentuk payload, dan semantik. Detail implementasi internal (struktur kelas, ORM, antrean) tidak mengikat. Selama `docs/KONTRAK_API.md` belum berubah, frontend dan backend wajib mengikuti dokumen ini.
@@ -1336,6 +1336,8 @@ Pemilik. Daftar tautan tanpa token asli (token tidak dapat ditampilkan ulang).
 
 Hanya pemilik proyek terkait. Respons `204`; `403 FORBIDDEN` bila bukan pemilik.
 
+**Catatan implementasi Tahap 2 (19 Des 2026).** Keempat endpoint §5.12 hidup di backend. Token 32 byte acak URL-safe hanya dikembalikan sekali pada `POST /projects/{id}/share-links`; basis data menyimpan hash SHA-256 pada tabel `share_links` (migrasi `0012_tautan_baca_saja`). Masa berlaku dihitung `min(now + expires_in_days, retention_expires_at)` dengan batas 1–30 hari (default 7); proyek yang retensinya sudah habis menolak pembuatan tautan dengan `400 VALIDATION_ERROR`. `GET /share/{token}` mengembalikan `404 NOT_FOUND` untuk token tidak ada atau kedaluwarsa dan `410 GONE` untuk tautan yang dicabut, dengan header `X-Robots-Tag: noindex`. Pembatasan laju per token memakai `SHARE_RATE_LIMIT_PER_MINUTE` (default 60) dan membalas `429 RATE_LIMITED` dengan `Retry-After`. URL publik dibentuk dari `PUBLIC_APP_URL` (fallback `FRONTEND_URL`, default `http://localhost:3000`). Audit `share.created` dan `share.revoked` ditulis tanpa token asli; tautan ikut terhapus saat proyek dihapus atau retensi berakhir.
+
 ### 5.13 Daftar kode galat
 
 | HTTP | Kode | Arti |
@@ -2256,6 +2258,7 @@ GET  /revisions/{id}/diff              → changes
 | 1.0.21 | 18 Des 2026 | Autentikasi & akun 2.10: koreksi hash `hashlib.scrypt`; rincian register, permintaan/konfirmasi reset sandi, token 32 byte sebagai hash SHA-256, berlaku 15 menit, sekali pakai, tautan `/reset-sandi?token=…`, respons 202 anti-enumerasi | APIP (draf agent, menunggu tinjauan APIP/TEGUH) |
 | 1.0.22 | 19 Des 2026 | Sesi geser 2.10: masa berlaku token default 60 menit; setiap request terautentikasi menerbitkan token baru lewat header `X-Refreshed-Token`; CORS mengekspos header; setelah 60 menit tanpa aktivitas wajib masuk ulang; beranda mewajibkan sesi | APIP/TEGUH (draf agent, menunggu tinjauan) |
 | 1.0.23 | 19 Des 2026 | Peran peneliti dan Persetujuan Final tunggal: hapus peran peninjau, `reviewer_id`, Gerbang 1/2, `authorize`, `awaiting_gate1`/`awaiting_gate2`/`awaiting_review`; tambah `awaiting_approval`, `POST /runs/{id}/final-approval`, `INCOMPLETE_APPROVAL`, `APPROVAL_NOT_PENDING`; persetujuan hanya pemilik; tautan baca-saja tanpa login berlaku 1–30 hari (default 7) | APIP (draf agent, menunggu tinjauan) |
+| 1.0.24 | 19 Des 2026 | Implementasi backend tautan baca-saja tanpa login (Tahap 2): tabel `share_links` + migrasi `0012_tautan_baca_saja`, endpoint `POST/GET /projects/{id}/share-links`, `DELETE /share-links/{id}`, `GET /share/{token}` dengan `X-Robots-Tag: noindex`, batas 1–30 hari dibatasi retensi, 404/410/429, audit `share.created`/`share.revoked` | APIP (draf agent, menunggu tinjauan) |
 
 | Peran | Nama | Status | Tanggal |
 |---|---|---|---|
