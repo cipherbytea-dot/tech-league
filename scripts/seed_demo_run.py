@@ -158,6 +158,7 @@ async def upsert_extra_projects(
         if project is None:
             project = Project(id=project_id, owner_id=owner.id)
             session.add(project)
+        project.owner_id = owner.id
         project.title = item["title"]
         project.scheme_code = item["scheme_code"]
         project.scheme_name = item["scheme_name"]
@@ -180,6 +181,7 @@ async def upsert_extra_projects(
                 goal=project.goal,
             )
             session.add(run)
+        run.created_by = owner.id
         run.goal = project.goal
         await session.execute(delete(Run).where(Run.project_id == project_id, Run.id != run_id))
         run.status = RunStatus.COMPLETED
@@ -454,6 +456,7 @@ async def _reset_history_project(
     if project is None:
         project = Project(id=project_id, owner_id=owner.id)
         session.add(project)
+    project.owner_id = owner.id
     project.title = "Deteksi Kualitas Air Tambak Berbasis Sensor IoT Hemat Daya"
     project.scheme_code = "PDP-2026"
     project.scheme_name = "Penelitian Dosen Pemula 2026"
@@ -869,6 +872,7 @@ async def seed() -> None:
         if project is None:
             project = Project(id=project_id, owner_id=peneliti.id)
             session.add(project)
+        project.owner_id = peneliti.id
         project.title = fixture["project"]["title"]
         project.scheme_code = fixture["project"]["scheme_code"]
         project.scheme_name = fixture["project"]["scheme_name"]
@@ -890,6 +894,7 @@ async def seed() -> None:
                 goal=fixture["project"]["goal"],
             )
             session.add(run)
+        run.created_by = peneliti.id
         run.goal = fixture["project"]["goal"]
         await session.execute(delete(Run).where(Run.project_id == project_id, Run.id != run_id))
         run.ruleset_id = None
