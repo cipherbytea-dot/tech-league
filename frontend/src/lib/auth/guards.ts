@@ -21,7 +21,7 @@ export function isAuthRoute(pathname: string): boolean {
   return AUTH_ROUTE_PREFIXES.some((prefix) => matchesPrefix(pathname, prefix));
 }
 
-/** Rute proyek dan turunannya membutuhkan sesi masuk, kecuali mode demo. */
+/** Rute proyek dan turunannya membutuhkan sesi masuk. */
 export function isProtectedRoute(pathname: string): boolean {
   return PROTECTED_PREFIXES.some((prefix) => matchesPrefix(pathname, prefix));
 }
@@ -30,7 +30,7 @@ export function isDemoMode(): boolean {
   return process.env.NEXT_PUBLIC_TRACKING_DEMO === "1";
 }
 
-/** Beranda dan rute proyek membutuhkan sesi masuk, kecuali mode demo. */
+/** Beranda dan rute proyek membutuhkan sesi masuk. */
 export function requiresAuth(pathname: string): boolean {
   return pathname === "/" || isProtectedRoute(pathname);
 }
@@ -58,12 +58,25 @@ export function loginHrefFor(nextPath: string): string {
 export function unauthRedirect(
   pathname: string,
   search: string,
-  options: { hasToken: boolean; demo: boolean },
+  options: { hasToken: boolean },
 ): string | null {
-  if (options.demo || options.hasToken || !requiresAuth(pathname)) {
+  if (options.hasToken || !requiresAuth(pathname)) {
     return null;
   }
   const normalizedSearch =
     search && !search.startsWith("?") ? `?${search}` : search;
   return loginHrefFor(`${pathname}${normalizedSearch}`);
+}
+
+/** Validasi cookie sesi yang dibaca middleware server. */
+export function hasValidSessionCookie(
+  options: { token?: string | null; expiry?: string | null; now?: number },
+): boolean {
+  const token = options.token?.trim();
+  if (!token) {
+    return false;
+  }
+  const expiry = Number(options.expiry ?? "0");
+  const now = options.now ?? Date.now();
+  return Number.isFinite(expiry) && expiry > now;
 }

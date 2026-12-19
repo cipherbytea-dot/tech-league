@@ -146,7 +146,9 @@
 - [x] Tiga layar auth desktop + varian 390px sesuai render 01/02/03/05/26
 - [x] Rute proyek dan beranda menolak tanpa token → `/login?next=…`
 - [x] Logout hapus `telisik.access_token` → `/login`
-- [x] Mode demo tetap bisa dibuka tanpa login
+- [x] Mode demo hanya mengganti data pelacakan; login tetap wajib (middleware server menolak beranda/rute proyek tanpa cookie sesi)
+- [x] Tombol "Set Akun" di form masuk menampilkan akun demo dan akun terdaftar dari peramban untuk diisi otomatis
+- [x] Form daftar tanpa pilihan peran, label "Email", dan "Nama Lengkap" tanpa gelar
 - [x] Sesi geser 60 menit: token baru lewat `X-Refreshed-Token` tiap request, expiry diperbarui frontend, sesi kedaluwarsa diarahkan masuk ulang
 - [x] `make test` lolos; uji register, login, rate limit, reset, penjaga rute, penyegaran sesi
 

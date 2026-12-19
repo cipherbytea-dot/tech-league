@@ -15,6 +15,39 @@ function defaultStorage(): TokenStorage | null {
   return window.localStorage;
 }
 
+function isBrowser(): boolean {
+  return typeof document !== "undefined";
+}
+
+function writeCookie(name: string, value: string, maxAgeSeconds: number): void {
+  if (!isBrowser()) {
+    return;
+  }
+  const secure = window.location.protocol === "https:" ? "; Secure" : "";
+  document.cookie = `${name}=${encodeURIComponent(value)}; Path=/; Max-Age=${maxAgeSeconds}; SameSite=Lax${secure}`;
+}
+
+function readCookie(name: string): string | null {
+  if (!isBrowser()) {
+    return null;
+  }
+  const prefix = `${name}=`;
+  for (const part of document.cookie.split(";")) {
+    const entry = part.trim();
+    if (entry.startsWith(prefix)) {
+      return decodeURIComponent(entry.slice(prefix.length));
+    }
+  }
+  return null;
+}
+
+function deleteCookie(name: string): void {
+  if (!isBrowser()) {
+    return;
+  }
+  document.cookie = `${name}=; Path=/; Max-Age=0; SameSite=Lax`;
+}
+
 /** Membaca token akses dari penyimpanan lokal; aman saat SSR. */
 export function readAccessToken(
   storage: TokenStorage | null = defaultStorage(),
@@ -23,7 +56,11 @@ export function readAccessToken(
     return null;
   }
   const token = storage.getItem(ACCESS_TOKEN_KEY);
-  return token && token.trim().length > 0 ? token : null;
+  if (token && token.trim().length > 0) {
+    return token;
+  }
+  const cookieToken = readCookie(ACCESS_TOKEN_KEY);
+  return cookieToken && cookieToken.trim().length > 0 ? cookieToken : null;
 }
 
 /** Menyimpan token beserta waktu kedaluwarsa bergeser. */
@@ -39,11 +76,13 @@ export function saveAccessToken(
     Number.isFinite(expiresIn) && expiresIn > 0
       ? expiresIn
       : ACCESS_TOKEN_TTL_SECONDS;
+  const expiresAt = Date.now() + ttlSeconds * 1000;
   storage.setItem(ACCESS_TOKEN_KEY, token);
-  storage.setItem(
-    TOKEN_EXPIRY_KEY,
-    String(Date.now() + ttlSeconds * 1000),
-  );
+  storage.setItem(TOKEN_EXPIRY_KEY, String(expiresAt));
+  // Cookie dipakai middleware server agar halaman terlindungi tidak sempat
+  // merender konten sebelum pemeriksaan sesi di klien.
+  writeCookie(ACCESS_TOKEN_KEY, token, ttlSeconds);
+  writeCookie(TOKEN_EXPIRY_KEY, String(expiresAt), ttlSeconds);
 }
 
 export function clearAccessToken(
@@ -51,6 +90,8 @@ export function clearAccessToken(
 ): void {
   storage?.removeItem(ACCESS_TOKEN_KEY);
   storage?.removeItem(TOKEN_EXPIRY_KEY);
+  deleteCookie(ACCESS_TOKEN_KEY);
+  deleteCookie(TOKEN_EXPIRY_KEY);
 }
 
 export function getTokenExpiry(

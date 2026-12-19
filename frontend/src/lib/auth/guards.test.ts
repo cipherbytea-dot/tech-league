@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  hasValidSessionCookie,
   isAuthRoute,
   isProtectedRoute,
   loginHrefFor,
@@ -27,7 +28,7 @@ test("isAuthRoute_mengenali_halaman_autentikasi", () => {
 
 test("unauthRedirect_mengarahkan_rute_proyek_tanpa_token_ke_login", () => {
   assert.equal(
-    unauthRedirect("/projects/new", "?tab=1", { demo: false, hasToken: false }),
+    unauthRedirect("/projects/new", "?tab=1", { hasToken: false }),
     "/login?next=%2Fprojects%2Fnew%3Ftab%3D1",
   );
 });
@@ -42,30 +43,26 @@ test("requiresAuth_mencakup_beranda_dan_rute_proyek", () => {
 
 test("unauthRedirect_mengarahkan_beranda_tanpa_token_ke_login", () => {
   assert.equal(
-    unauthRedirect("/", "", { demo: false, hasToken: false }),
+    unauthRedirect("/", "", { hasToken: false }),
     "/login?next=%2F",
   );
   assert.equal(
-    unauthRedirect("/", "", { demo: true, hasToken: false }),
-    null,
-  );
-  assert.equal(
-    unauthRedirect("/", "", { demo: false, hasToken: true }),
+    unauthRedirect("/", "", { hasToken: true }),
     null,
   );
 });
 
-test("unauthRedirect_tidak_mengarahkan_bila_token_ada_atau_mode_demo", () => {
+test("unauthRedirect_tidak_mengarahkan_bila_token_ada_atau_rute_publik", () => {
   assert.equal(
-    unauthRedirect("/projects/new", "", { demo: false, hasToken: true }),
+    unauthRedirect("/projects/new", "", { hasToken: true }),
     null,
   );
   assert.equal(
-    unauthRedirect("/projects/new", "", { demo: true, hasToken: false }),
+    unauthRedirect("/login", "", { hasToken: false }),
     null,
   );
   assert.equal(
-    unauthRedirect("/login", "", { demo: false, hasToken: false }),
+    unauthRedirect("/share/token-abc", "", { hasToken: false }),
     null,
   );
 });
@@ -80,4 +77,23 @@ test("safeNextPath_menolak_tujuan_luar_dan_mengizinkan_rute_lokal", () => {
 
 test("loginHrefFor_mengenkode_tujuan_lokal", () => {
   assert.equal(loginHrefFor("/projects/a/b?x=1"), "/login?next=%2Fprojects%2Fa%2Fb%3Fx%3D1");
+});
+
+test("hasValidSessionCookie_menolak_token_kosong_dan_kedaluwarsa", () => {
+  assert.equal(hasValidSessionCookie({ expiry: "2000", now: 1000 }), false);
+  assert.equal(
+    hasValidSessionCookie({ expiry: "500", now: 1000, token: "abc" }),
+    false,
+  );
+  assert.equal(
+    hasValidSessionCookie({ expiry: "bukan-angka", now: 1000, token: "abc" }),
+    false,
+  );
+});
+
+test("hasValidSessionCookie_menerima_token_belum_kedaluwarsa", () => {
+  assert.equal(
+    hasValidSessionCookie({ expiry: "2000", now: 1000, token: "abc" }),
+    true,
+  );
 });
