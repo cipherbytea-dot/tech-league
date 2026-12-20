@@ -166,6 +166,7 @@
 | `refactor/peran-peneliti-backend` | `7ec039c` | ya | #52 | Menunggu tinjauan APIP/TEGUH dan merge; Tahap 1 backend peran peneliti dan Persetujuan Final tunggal |
 | `feat/tautan-baca-saja-backend` | `0fcb268` | ya | #53 | Menunggu tinjauan APIP/TEGUH dan merge; Tahap 2 backend tautan baca-saja tanpa login (stacked di atas #52) |
 | `feat/peran-peneliti-frontend` | `c9e7913` | ya | #56 | Menunggu tinjauan APIP/TEGUH dan merge; middleware sesi login, tombol Set Akun, form daftar ringkas, migrasi 0013 perbaiki actor_role approvals (PR #55 sudah digabung ke `feat/tautan-baca-saja-backend`) |
+| `fix/seed-demo-pemilik-proyek` | `00e54d5` | ya | belum dibuat (`gh` belum terpasang) | Buat PR lewat tautan GitHub; seed demo menautkan ulang proyek dan run ke akun `peneliti@telisik.example`, uji regresi `test_seed_demo.py` |
 
 > **Catatan**: Setiap sesi coding wajib berakhir dengan push ke GitHub. Commit lokal saja = pekerjaan belum selesai.
 
