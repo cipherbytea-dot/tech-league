@@ -12,6 +12,7 @@ import hashlib
 import json
 import sys
 import uuid
+from dataclasses import dataclass
 from datetime import UTC, datetime, time, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -19,11 +20,10 @@ from zoneinfo import ZoneInfo
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "backend"))
 
-from sqlalchemy import delete, select  # noqa: E402
-from sqlalchemy.ext.asyncio import AsyncSession  # noqa: E402
-
 from alembic import command  # noqa: E402
 from alembic.config import Config  # noqa: E402
+from sqlalchemy import delete, select  # noqa: E402
+from sqlalchemy.ext.asyncio import AsyncSession  # noqa: E402
 
 from app.config import load_settings  # noqa: E402
 from app.db.models import (  # noqa: E402
@@ -36,12 +36,12 @@ from app.db.models import (  # noqa: E402
     CheckMethod,
     Document,
     DocumentKind,
+    ExtractionStrategy,
     Finding,
     FindingStatus,
     MonitoringAlert,
     MonitoringAlertKind,
     MonitoringJob,
-    ExtractionStrategy,
     Project,
     ProjectStatus,
     ProposalType,
@@ -51,11 +51,11 @@ from app.db.models import (  # noqa: E402
     RevisionStatus,
     Role,
     Rule,
+    Ruleset,
+    RulesetStatus,
     Run,
     RunEvent,
     RunStatus,
-    Ruleset,
-    RulesetStatus,
     Severity,
     User,
     VerificationAttempt,
@@ -199,58 +199,217 @@ async def upsert_extra_projects(
     return len(EXTRA_PROJECTS)
 
 
-DEMO_RULESETS: tuple[dict[str, object], ...] = (
-    {
-        "scheme_code": "PDP-2026",
-        "scheme_name": "Penelitian Dosen Pemula (2026)",
-        "institution": "Kemendikbudristek",
-        "year": 2026,
-        "deadline_days": 12,
-        "rule_count": 24,
-    },
-    {
-        "scheme_code": "PT-2026",
-        "scheme_name": "Penelitian Terapan (2026)",
-        "institution": "Kemendikbudristek",
-        "year": 2026,
-        "deadline_days": 26,
-        "rule_count": 22,
-    },
-    {
-        "scheme_code": "PPS-2026",
-        "scheme_name": "Penelitian Pascasarjana (2026)",
-        "institution": "Kemendikbudristek",
-        "year": 2026,
-        "deadline_days": 26,
-        "rule_count": 26,
-    },
-    {
-        "scheme_code": "PD-2026",
-        "scheme_name": "Penelitian Dasar (2026)",
-        "institution": "Kemendikbudristek",
-        "year": 2026,
-        "deadline_days": -11,
-        "rule_count": 20,
-    },
+@dataclass(frozen=True)
+class DemoRule:
+    code: str
+    title: str
+    category: str
+    requirement: str
+    check_method: CheckMethod
+    severity: Severity
+    guide_page: int | None
+    params: dict[str, object]
+
+
+@dataclass(frozen=True)
+class DemoRuleset:
+    scheme_code: str
+    scheme_name: str
+    institution: str
+    proposal_type: ProposalType
+    year: int
+    deadline_days: int
+    rules: tuple[DemoRule, ...]
+
+
+def _decimal_label(value: float) -> str:
+    """Tampilkan angka desimal dengan koma sesuai penulisan Indonesia."""
+    return f"{value:g}".replace(".", ",")
+
+
+def _format_rules(
+    *,
+    margin_left_cm: float,
+    margin_right_cm: float,
+    margin_top_cm: float,
+    margin_bottom_cm: float,
+    font_family: str,
+    font_size_pt: float,
+    citation_style: str = "APA",
+    line_spacing: float = 1.5,
+    max_title_words: int = 20,
+) -> tuple[DemoRule, ...]:
+    """Susun sepuluh aturan format nyata yang dipakai satu skema proposal."""
+    margin_specs = (
+        ("MARGIN_KIRI_MIN", "Margin kiri", margin_left_cm),
+        ("MARGIN_KANAN_MIN", "Margin kanan", margin_right_cm),
+        ("MARGIN_ATAS_MIN", "Margin atas", margin_top_cm),
+        ("MARGIN_BAWAH_MIN", "Margin bawah", margin_bottom_cm),
+    )
+    rules: list[DemoRule] = [
+        DemoRule(
+            code=code,
+            title=f"{label} minimal {_decimal_label(value)} cm",
+            category="format",
+            requirement=f"{label} naskah minimal {_decimal_label(value)} cm.",
+            check_method=CheckMethod.PASTI,
+            severity=Severity.PENGGUGUR,
+            guide_page=12,
+            params={"min_cm": value},
+        )
+        for code, label, value in margin_specs
+    ]
+    rules.extend(
+        [
+            DemoRule(
+                code="FONT_SIZE",
+                title=f"Ukuran huruf badan {font_size_pt:g} pt",
+                category="format",
+                requirement=f"Ukuran huruf badan proposal {font_size_pt:g} pt.",
+                check_method=CheckMethod.PASTI,
+                severity=Severity.PENGGUGUR,
+                guide_page=13,
+                params={"pt": font_size_pt},
+            ),
+            DemoRule(
+                code="FONT_NAME",
+                title=f"Jenis huruf badan {font_family}",
+                category="format",
+                requirement=f"Badan proposal memakai huruf {font_family}.",
+                check_method=CheckMethod.PASTI,
+                severity=Severity.CATATAN,
+                guide_page=13,
+                params={"family": font_family},
+            ),
+            DemoRule(
+                code="LINE_SPACING",
+                title=f"Spasi baris {_decimal_label(line_spacing)}",
+                category="format",
+                requirement=f"Spasi baris naskah {_decimal_label(line_spacing)}.",
+                check_method=CheckMethod.PASTI,
+                severity=Severity.PENGGUGUR,
+                guide_page=13,
+                params={"value": line_spacing},
+            ),
+            DemoRule(
+                code="CITATION_STYLE",
+                title=f"Gaya sitasi {citation_style}",
+                category="sitasi",
+                requirement=f"Kutipan dan daftar pustaka memakai gaya {citation_style}.",
+                check_method=CheckMethod.PASTI,
+                severity=Severity.CATATAN,
+                guide_page=15,
+                params={"style": citation_style},
+            ),
+            DemoRule(
+                code="MIN_REFERENCES",
+                title="Daftar pustaka wajib ada",
+                category="sitasi",
+                requirement="Proposal memuat daftar pustaka.",
+                check_method=CheckMethod.PASTI,
+                severity=Severity.PENGGUGUR,
+                guide_page=15,
+                params={"min": 1},
+            ),
+            DemoRule(
+                code="MAX_TITLE_WORDS",
+                title=f"Judul maksimum {max_title_words} kata",
+                category="format",
+                requirement=f"Judul usulan maksimum {max_title_words} kata.",
+                check_method=CheckMethod.PASTI,
+                severity=Severity.CATATAN,
+                guide_page=6,
+                params={"max_words": max_title_words},
+            ),
+        ]
+    )
+    return tuple(rules)
+
+
+DEMO_RULESETS: tuple[DemoRuleset, ...] = (
+    DemoRuleset(
+        scheme_code="PDP-2026",
+        scheme_name="Penelitian Dosen Pemula (2026)",
+        institution="Kemendikbudristek",
+        proposal_type=ProposalType.PENELITIAN,
+        year=2026,
+        deadline_days=12,
+        rules=_format_rules(
+            margin_left_cm=4.0,
+            margin_right_cm=3.0,
+            margin_top_cm=4.0,
+            margin_bottom_cm=3.0,
+            font_family="Times New Roman",
+            font_size_pt=12.0,
+        ),
+    ),
+    DemoRuleset(
+        scheme_code="PT-2026",
+        scheme_name="Penelitian Terapan (2026)",
+        institution="BRIN",
+        proposal_type=ProposalType.PENELITIAN,
+        year=2026,
+        deadline_days=26,
+        rules=_format_rules(
+            margin_left_cm=2.5,
+            margin_right_cm=2.0,
+            margin_top_cm=2.5,
+            margin_bottom_cm=2.5,
+            font_family="Arial",
+            font_size_pt=11.0,
+        ),
+    ),
+    DemoRuleset(
+        scheme_code="PPS-2026",
+        scheme_name="Penelitian Pascasarjana (2026)",
+        institution="LPP Universitas",
+        proposal_type=ProposalType.PENGABDIAN,
+        year=2026,
+        deadline_days=26,
+        rules=_format_rules(
+            margin_left_cm=4.0,
+            margin_right_cm=3.0,
+            margin_top_cm=4.0,
+            margin_bottom_cm=3.0,
+            font_family="Times New Roman",
+            font_size_pt=12.0,
+        ),
+    ),
+    DemoRuleset(
+        scheme_code="PD-2026",
+        scheme_name="Penelitian Dasar (2026)",
+        institution="Kemendikbudristek",
+        proposal_type=ProposalType.PENDIDIKAN,
+        year=2026,
+        deadline_days=-11,
+        rules=_format_rules(
+            margin_left_cm=4.0,
+            margin_right_cm=3.0,
+            margin_top_cm=3.0,
+            margin_bottom_cm=3.0,
+            font_family="Times New Roman",
+            font_size_pt=12.0,
+        ),
+    ),
 )
 
 
 async def upsert_rulesets(session: AsyncSession, now: datetime) -> int:
-    """Buat ruleset aktif untuk setiap skema agar dropdown skema punya banyak opsi."""
+    """Buat atau segarkan ruleset aktif dengan aturan format nyata per skema."""
     count = 0
     for item in DEMO_RULESETS:
-        ruleset_id = demo_id(f"ruleset:{item['scheme_code']}:{item['year']}")
+        ruleset_id = demo_id(f"ruleset:{item.scheme_code}:{item.year}")
         ruleset = await session.get(Ruleset, ruleset_id)
         if ruleset is None:
             ruleset = Ruleset(id=ruleset_id)
             session.add(ruleset)
-        ruleset.scheme_code = item["scheme_code"]
-        ruleset.name = item["scheme_name"]
-        ruleset.institution = item["institution"]
-        ruleset.proposal_type = ProposalType.PENELITIAN
-        ruleset.year = item["year"]
+        ruleset.scheme_code = item.scheme_code
+        ruleset.name = item.scheme_name
+        ruleset.institution = item.institution
+        ruleset.proposal_type = item.proposal_type
+        ruleset.year = item.year
         ruleset.version = 1
-        ruleset.deadline_at = deadline_after_days(now, item["deadline_days"])
+        ruleset.deadline_at = deadline_after_days(now, item.deadline_days)
         ruleset.status = RulesetStatus.ACTIVE
         ruleset.extraction_strategy = ExtractionStrategy.STRUCTURED
         ruleset.warnings = []
@@ -258,26 +417,20 @@ async def upsert_rulesets(session: AsyncSession, now: datetime) -> int:
 
         await session.flush()
 
-        existing_rules = (
-            await session.execute(
-                select(Rule).where(Rule.ruleset_id == ruleset_id)
-            )
-        ).scalars().all()
-        if existing_rules:
-            continue
-
-        for index in range(1, item["rule_count"] + 1):
+        # Ganti seluruh aturan lama agar seed ulang tidak menyisakan placeholder.
+        await session.execute(delete(Rule).where(Rule.ruleset_id == ruleset_id))
+        for rule in item.rules:
             session.add(
                 Rule(
                     ruleset_id=ruleset_id,
-                    code=f"{item['scheme_code']}-R{index:03d}",
-                    title=f"Aturan format {index}",
-                    category="format",
-                    requirement=f"Aturan contoh {index} untuk {item['scheme_name']}.",
-                    check_method=CheckMethod.PASTI,
-                    severity=Severity.CATATAN,
-                    guide_page=index % 20 + 1,
-                    params={},
+                    code=rule.code,
+                    title=rule.title,
+                    category=rule.category,
+                    requirement=rule.requirement,
+                    check_method=rule.check_method,
+                    severity=rule.severity,
+                    guide_page=rule.guide_page,
+                    params=rule.params,
                 )
             )
     return count

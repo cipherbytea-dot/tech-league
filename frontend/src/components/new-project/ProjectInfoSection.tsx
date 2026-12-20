@@ -94,12 +94,19 @@ export function ProjectInfoSection({ form }: ProjectInfoSectionProps) {
                   errors.schemeCode ? INPUT_INVALID_CLASS : ""
                 }`}
                 id="project-scheme"
-                onChange={(event) =>
-                  setField("schemeCode", event.target.value)
-                }
+                onChange={(event) => {
+                  const schemeCode = event.target.value;
+                  setField("schemeCode", schemeCode);
+                  // Skema menentukan jenis proposal; samakan agar tidak ditolak backend.
+                  const selected = rulesets.find(
+                    (item) => item.scheme_code === schemeCode,
+                  );
+                  if (selected?.proposal_type) {
+                    setField("proposalType", selected.proposal_type);
+                  }
+                }}
                 value={values.schemeCode}
               >
-                <option value="">Pilih skema</option>
                 {rulesets.map((item) => (
                   <option key={item.id} value={item.scheme_code}>
                     {item.name}

@@ -22,6 +22,7 @@ from app.db.models import (
     ExtractionStrategy,
     Project,
     ProjectStatus,
+    ProposalType,
     Ruleset,
     RulesetStatus,
     Run,
@@ -51,6 +52,7 @@ async def _add_ruleset(
     year: int = 2027,
     status: RulesetStatus = RulesetStatus.ACTIVE,
     deadline_at: datetime | None = None,
+    proposal_type: ProposalType = ProposalType.PENELITIAN,
 ) -> Ruleset:
     ruleset = Ruleset(
         id=uuid.uuid4(),
@@ -62,6 +64,7 @@ async def _add_ruleset(
         status=status,
         extraction_strategy=ExtractionStrategy.STRUCTURED,
         deadline_at=deadline_at,
+        proposal_type=proposal_type,
     )
     async with app.state.session_factory() as session:
         session.add(ruleset)
@@ -647,7 +650,7 @@ async def test_proposal_type_default_penelitian_dan_tersimpan(
 
 
 @pytest.mark.asyncio
-async def test_proposal_type_pengabdian_disimpan_dan_memengaruhi_peringatan_ruleset(
+async def test_proposal_type_tidak_cocok_dengan_ruleset_ditolak(
     app: Any,
     client: AsyncClient,
 ) -> None:
@@ -660,10 +663,28 @@ async def test_proposal_type_pengabdian_disimpan_dan_memengaruhi_peringatan_rule
         headers=auth_headers(app, app.state.dataset.owner),
     )
 
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+
+
+@pytest.mark.asyncio
+async def test_proposal_type_cocok_dengan_ruleset_disimpan(
+    app: Any,
+    client: AsyncClient,
+) -> None:
+    await _add_ruleset(app, proposal_type=ProposalType.PENGABDIAN)
+    payload = dict(CREATE_PAYLOAD)
+    payload["proposal_type"] = "pengabdian"
+    response = await client.post(
+        "/api/v1/projects",
+        json=payload,
+        headers=auth_headers(app, app.state.dataset.owner),
+    )
+
     assert response.status_code == 201
     body = response.json()
     assert body["proposal_type"] == "pengabdian"
-    assert body["warnings"][0]["code"] == "RULESET_MISSING"
+    assert body["warnings"] == []
 
 
 @pytest.mark.asyncio

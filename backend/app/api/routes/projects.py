@@ -65,6 +65,10 @@ DEFAULT_LIMIT = 20
 MAX_LIMIT = 100
 VERSION_PATTERN = re.compile(r"^v(\d+)$")
 RULESET_MISSING_MESSAGE = "Pustaka aturan belum tersedia; unggah panduan untuk membangunnya."
+RULESET_TYPE_MISMATCH_MESSAGE = (
+    "Jenis proposal tidak cocok dengan skema yang dipilih. "
+    "Pilih jenis proposal yang sesuai dengan skema."
+)
 
 
 class CreateProjectRequest(BaseModel):
@@ -109,6 +113,29 @@ async def _load_project(session: AsyncSession, project_id: uuid.UUID) -> Project
     return project
 
 
+async def _validate_ruleset_proposal_type(
+    session: AsyncSession,
+    *,
+    scheme_code: str,
+    institution: str,
+    proposal_type: ProposalType,
+) -> None:
+    """Tolak jenis proposal yang tidak cocok bila skema sudah punya ruleset aktif."""
+    available_types = set(
+        await session.scalars(
+            sa.select(Ruleset.proposal_type)
+            .where(
+                Ruleset.status == RulesetStatus.ACTIVE,
+                Ruleset.scheme_code == scheme_code,
+                Ruleset.institution == institution,
+            )
+            .distinct()
+        )
+    )
+    if available_types and proposal_type not in available_types:
+        raise ApiError(400, "VALIDATION_ERROR", RULESET_TYPE_MISMATCH_MESSAGE)
+
+
 async def _ruleset_warnings(
     session: AsyncSession,
     *,
@@ -145,6 +172,12 @@ async def create_project(
     scheme_code = _clean_text(body.scheme_code, "scheme_code", 50)
     scheme_name = _clean_text(body.scheme_name, "scheme_name", 200)
     institution = _clean_text(body.institution, "institution", 160)
+    await _validate_ruleset_proposal_type(
+        session,
+        scheme_code=scheme_code,
+        institution=institution,
+        proposal_type=body.proposal_type,
+    )
     warnings = await _ruleset_warnings(
         session,
         scheme_code=scheme_code,
