@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { ApprovalView } from "@/components/approvals/ApprovalView";
+import { hasValidServerSession } from "@/lib/auth/server-session";
 import { parseApprovalParams } from "@/lib/approvals/params";
 
 export const metadata: Metadata = {
@@ -22,7 +23,9 @@ export default async function ApprovalPage({
 }: ApprovalPageProps) {
   const { projectId } = await params;
   const { run, ...query } = await searchParams;
-  const demo = process.env.NEXT_PUBLIC_TRACKING_DEMO === "1";
+  const demo =
+    process.env.NEXT_PUBLIC_TRACKING_DEMO === "1" &&
+    !(await hasValidServerSession());
   const { scenario } = parseApprovalParams(query);
 
   return (

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { WorkspaceView } from "@/components/workspace/WorkspaceView";
+import { hasValidServerSession } from "@/lib/auth/server-session";
 import { parseWorkspaceParams } from "@/lib/workspace/params";
 
 export const metadata: Metadata = {
@@ -23,7 +24,9 @@ export default async function WorkspacePage({
 }: WorkspacePageProps) {
   const { projectId } = await params;
   const { run, ...query } = await searchParams;
-  const demo = process.env.NEXT_PUBLIC_TRACKING_DEMO === "1";
+  const demo =
+    process.env.NEXT_PUBLIC_TRACKING_DEMO === "1" &&
+    !(await hasValidServerSession());
   const { scenario, tab } = parseWorkspaceParams(query);
 
   return (
