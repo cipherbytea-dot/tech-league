@@ -119,6 +119,21 @@ export function saveRegisteredAccount(
   );
 }
 
+/** Hapus akun terdaftar dari localStorage. Tidak memengaruhi akun demo. */
+export function removeRegisteredAccount(
+  email: string,
+  storage: TokenStorage | null = defaultStorage(),
+): void {
+  if (!storage) {
+    return;
+  }
+  const normalized = normalizeEmail(email);
+  const next = readRegisteredAccounts(storage).filter(
+    (item) => item.email !== normalized,
+  );
+  storage.setItem(REGISTERED_ACCOUNTS_KEY, JSON.stringify(next));
+}
+
 /** Gabungan akun demo dan akun terdaftar untuk ditampilkan di form masuk. */
 export function listLoginAccounts(
   storage: TokenStorage | null = defaultStorage(),

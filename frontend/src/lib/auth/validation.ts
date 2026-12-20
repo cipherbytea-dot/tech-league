@@ -42,16 +42,12 @@ export interface ValidationResult<TErrors> {
 export const MIN_PASSWORD_LENGTH = 8;
 const MAX_NAME_LENGTH = 120;
 
+const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
 function emailError(email: string): string | undefined {
   const trimmed = email.trim();
-  if (!trimmed) {
-    return "Email wajib diisi.";
-  }
-  if (!trimmed.includes("@")) {
-    return "Email harus mengandung simbol @.";
-  }
-  if (!trimmed.includes(".com")) {
-    return "Email harus mengandung .com.";
+  if (!trimmed || !EMAIL_PATTERN.test(trimmed)) {
+    return "Email tidak valid.";
   }
   return undefined;
 }

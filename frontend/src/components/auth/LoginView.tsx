@@ -15,8 +15,12 @@ import {
   AUTH_PRIMARY_BUTTON,
   AUTH_SMALL_LINK,
 } from "@/components/auth/authStyles";
-import { IconArrowRight, IconLock, IconUser } from "@/components/icons";
-import { listLoginAccounts, type DemoAccount } from "@/lib/auth/demoAccounts";
+import {
+  IconArrowRight,
+  IconLock,
+  IconUser,
+} from "@/components/icons";
+import { listLoginAccounts, removeRegisteredAccount, type DemoAccount } from "@/lib/auth/demoAccounts";
 import { useLoginForm } from "@/lib/auth/useLoginForm";
 
 interface LoginViewProps {
@@ -28,11 +32,16 @@ export function LoginView({ next, reset }: LoginViewProps) {
   const form = useLoginForm(next);
   const locked = form.submitting || form.cooldown > 0;
   const [accountsOpen, setAccountsOpen] = useState(false);
-  const [accounts] = useState(() => listLoginAccounts());
+  const [accounts, setAccounts] = useState(() => listLoginAccounts());
 
   function pickAccount(account: DemoAccount) {
     form.setCredentials(account.email, account.password);
     setAccountsOpen(false);
+  }
+
+  function handleRemove(email: string) {
+    removeRegisteredAccount(email);
+    setAccounts(listLoginAccounts());
   }
 
   return (
@@ -71,6 +80,7 @@ export function LoginView({ next, reset }: LoginViewProps) {
                 demo={accounts.demo}
                 onClose={() => setAccountsOpen(false)}
                 onPick={pickAccount}
+                onRemove={handleRemove}
                 registered={accounts.registered}
               />
             ) : null}
