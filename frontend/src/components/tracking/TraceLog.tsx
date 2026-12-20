@@ -23,7 +23,7 @@ const CONNECTION_LABELS: Record<ConnectionState, string> = {
 const KIND_TAGS: Record<string, string> = {
   plan: "RENCANA",
   finding: "TEMUAN",
-  gate: "GERBANG",
+  gate: "PERSETUJUAN",
   status: "STATUS",
   error: "GALAT",
 };

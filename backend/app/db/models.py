@@ -228,6 +228,39 @@ class PasswordResetToken(Base):
     )
 
 
+class ShareLink(Base):
+    """Tautan baca-saja tanpa login untuk satu proyek (kontrak §5.12, §10).
+
+    Token asli hanya dikembalikan sekali saat pembuatan; basis data menyimpan
+    hash SHA-256 agar tautan tidak bisa dipulihkan dari baris tabel.
+    """
+
+    __tablename__ = "share_links"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        sa.Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        sa.Uuid(as_uuid=True),
+        sa.ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    token_hash: Mapped[str] = mapped_column(sa.String(64), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(sa.DateTime(timezone=True), nullable=False)
+    revoked_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True), nullable=True)
+    created_by: Mapped[uuid.UUID] = mapped_column(
+        sa.Uuid(as_uuid=True), sa.ForeignKey("users.id"), nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        sa.DateTime(timezone=True), nullable=False, default=utcnow
+    )
+
+    __table_args__ = (
+        sa.UniqueConstraint("token_hash", name="uq_share_links_token_hash"),
+        sa.Index("ix_share_links_project", "project_id"),
+    )
+
+
 class Project(Base):
     __tablename__ = "projects"
 

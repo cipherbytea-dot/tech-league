@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 
+import { AccountPicker } from "@/components/auth/AccountPicker";
 import { AuthAlert } from "@/components/auth/AuthAlert";
 import { AuthBrandBar } from "@/components/auth/AuthBrandBar";
 import {
@@ -14,6 +16,7 @@ import {
   AUTH_SMALL_LINK,
 } from "@/components/auth/authStyles";
 import { IconArrowRight, IconLock, IconUser } from "@/components/icons";
+import { listLoginAccounts, type DemoAccount } from "@/lib/auth/demoAccounts";
 import { useLoginForm } from "@/lib/auth/useLoginForm";
 
 interface LoginViewProps {
@@ -24,6 +27,13 @@ interface LoginViewProps {
 export function LoginView({ next, reset }: LoginViewProps) {
   const form = useLoginForm(next);
   const locked = form.submitting || form.cooldown > 0;
+  const [accountsOpen, setAccountsOpen] = useState(false);
+  const [accounts] = useState(() => listLoginAccounts());
+
+  function pickAccount(account: DemoAccount) {
+    form.setCredentials(account.email, account.password);
+    setAccountsOpen(false);
+  }
 
   return (
     <div className="w-full max-w-[900px]">
@@ -37,12 +47,33 @@ export function LoginView({ next, reset }: LoginViewProps) {
                 </AuthAlert>
               </div>
             ) : null}
-            <h1 className="font-serif text-[28px] font-bold leading-[34px] tracking-[-0.25px] text-on-surface">
-              Masuk
-            </h1>
-            <p className="mt-1 text-body-sm text-on-surface-variant">
-              Gunakan akun institusi Pengusul atau Peninjau.
-            </p>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h1 className="font-serif text-[28px] font-bold leading-[34px] tracking-[-0.25px] text-on-surface">
+                  Masuk
+                </h1>
+                <p className="mt-1 text-body-sm text-on-surface-variant">
+                  Gunakan akun peneliti Anda.
+                </p>
+              </div>
+              <button
+                aria-controls="login-account-picker"
+                aria-expanded={accountsOpen}
+                className="shrink-0 rounded-full border border-outline-variant px-3 py-1 text-label-sm text-on-surface-variant transition-colors duration-100 ease-out hover:border-primary hover:text-primary"
+                onClick={() => setAccountsOpen((current) => !current)}
+                type="button"
+              >
+                Set Akun
+              </button>
+            </div>
+            {accountsOpen ? (
+              <AccountPicker
+                demo={accounts.demo}
+                onClose={() => setAccountsOpen(false)}
+                onPick={pickAccount}
+                registered={accounts.registered}
+              />
+            ) : null}
             <form className="mt-5 space-y-5" noValidate onSubmit={form.submit}>
               {form.formError ? (
                 <AuthAlert tone="error">

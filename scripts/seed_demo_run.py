@@ -12,6 +12,7 @@ import hashlib
 import json
 import sys
 import uuid
+from dataclasses import dataclass
 from datetime import UTC, datetime, time, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -19,11 +20,10 @@ from zoneinfo import ZoneInfo
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "backend"))
 
-from sqlalchemy import delete, select  # noqa: E402
-from sqlalchemy.ext.asyncio import AsyncSession  # noqa: E402
-
 from alembic import command  # noqa: E402
 from alembic.config import Config  # noqa: E402
+from sqlalchemy import delete, select  # noqa: E402
+from sqlalchemy.ext.asyncio import AsyncSession  # noqa: E402
 
 from app.config import load_settings  # noqa: E402
 from app.db.models import (  # noqa: E402
@@ -33,8 +33,10 @@ from app.db.models import (  # noqa: E402
     Artifact,
     ArtifactKind,
     AuditLog,
+    CheckMethod,
     Document,
     DocumentKind,
+    ExtractionStrategy,
     Finding,
     FindingStatus,
     MonitoringAlert,
@@ -42,11 +44,15 @@ from app.db.models import (  # noqa: E402
     MonitoringJob,
     Project,
     ProjectStatus,
+    ProposalType,
     Reference,
     ReferenceStatus,
     Revision,
     RevisionStatus,
     Role,
+    Rule,
+    Ruleset,
+    RulesetStatus,
     Run,
     RunEvent,
     RunStatus,
@@ -191,6 +197,243 @@ async def upsert_extra_projects(
         run.started_at = now - timedelta(days=1)
         run.finished_at = now - timedelta(hours=23)
     return len(EXTRA_PROJECTS)
+
+
+@dataclass(frozen=True)
+class DemoRule:
+    code: str
+    title: str
+    category: str
+    requirement: str
+    check_method: CheckMethod
+    severity: Severity
+    guide_page: int | None
+    params: dict[str, object]
+
+
+@dataclass(frozen=True)
+class DemoRuleset:
+    scheme_code: str
+    scheme_name: str
+    institution: str
+    proposal_type: ProposalType
+    year: int
+    deadline_days: int
+    rules: tuple[DemoRule, ...]
+
+
+def _decimal_label(value: float) -> str:
+    """Tampilkan angka desimal dengan koma sesuai penulisan Indonesia."""
+    return f"{value:g}".replace(".", ",")
+
+
+def _format_rules(
+    *,
+    margin_left_cm: float,
+    margin_right_cm: float,
+    margin_top_cm: float,
+    margin_bottom_cm: float,
+    font_family: str,
+    font_size_pt: float,
+    citation_style: str = "APA",
+    line_spacing: float = 1.5,
+    max_title_words: int = 20,
+) -> tuple[DemoRule, ...]:
+    """Susun sepuluh aturan format nyata yang dipakai satu skema proposal."""
+    margin_specs = (
+        ("MARGIN_KIRI_MIN", "Margin kiri", margin_left_cm),
+        ("MARGIN_KANAN_MIN", "Margin kanan", margin_right_cm),
+        ("MARGIN_ATAS_MIN", "Margin atas", margin_top_cm),
+        ("MARGIN_BAWAH_MIN", "Margin bawah", margin_bottom_cm),
+    )
+    rules: list[DemoRule] = [
+        DemoRule(
+            code=code,
+            title=f"{label} minimal {_decimal_label(value)} cm",
+            category="format",
+            requirement=f"{label} naskah minimal {_decimal_label(value)} cm.",
+            check_method=CheckMethod.PASTI,
+            severity=Severity.PENGGUGUR,
+            guide_page=12,
+            params={"min_cm": value},
+        )
+        for code, label, value in margin_specs
+    ]
+    rules.extend(
+        [
+            DemoRule(
+                code="FONT_SIZE",
+                title=f"Ukuran huruf badan {font_size_pt:g} pt",
+                category="format",
+                requirement=f"Ukuran huruf badan proposal {font_size_pt:g} pt.",
+                check_method=CheckMethod.PASTI,
+                severity=Severity.PENGGUGUR,
+                guide_page=13,
+                params={"pt": font_size_pt},
+            ),
+            DemoRule(
+                code="FONT_NAME",
+                title=f"Jenis huruf badan {font_family}",
+                category="format",
+                requirement=f"Badan proposal memakai huruf {font_family}.",
+                check_method=CheckMethod.PASTI,
+                severity=Severity.CATATAN,
+                guide_page=13,
+                params={"family": font_family},
+            ),
+            DemoRule(
+                code="LINE_SPACING",
+                title=f"Spasi baris {_decimal_label(line_spacing)}",
+                category="format",
+                requirement=f"Spasi baris naskah {_decimal_label(line_spacing)}.",
+                check_method=CheckMethod.PASTI,
+                severity=Severity.PENGGUGUR,
+                guide_page=13,
+                params={"value": line_spacing},
+            ),
+            DemoRule(
+                code="CITATION_STYLE",
+                title=f"Gaya sitasi {citation_style}",
+                category="sitasi",
+                requirement=f"Kutipan dan daftar pustaka memakai gaya {citation_style}.",
+                check_method=CheckMethod.PASTI,
+                severity=Severity.CATATAN,
+                guide_page=15,
+                params={"style": citation_style},
+            ),
+            DemoRule(
+                code="MIN_REFERENCES",
+                title="Daftar pustaka wajib ada",
+                category="sitasi",
+                requirement="Proposal memuat daftar pustaka.",
+                check_method=CheckMethod.PASTI,
+                severity=Severity.PENGGUGUR,
+                guide_page=15,
+                params={"min": 1},
+            ),
+            DemoRule(
+                code="MAX_TITLE_WORDS",
+                title=f"Judul maksimum {max_title_words} kata",
+                category="format",
+                requirement=f"Judul usulan maksimum {max_title_words} kata.",
+                check_method=CheckMethod.PASTI,
+                severity=Severity.CATATAN,
+                guide_page=6,
+                params={"max_words": max_title_words},
+            ),
+        ]
+    )
+    return tuple(rules)
+
+
+DEMO_RULESETS: tuple[DemoRuleset, ...] = (
+    DemoRuleset(
+        scheme_code="PDP-2026",
+        scheme_name="Penelitian Dosen Pemula (2026)",
+        institution="Kemendikbudristek",
+        proposal_type=ProposalType.PENELITIAN,
+        year=2026,
+        deadline_days=12,
+        rules=_format_rules(
+            margin_left_cm=4.0,
+            margin_right_cm=3.0,
+            margin_top_cm=4.0,
+            margin_bottom_cm=3.0,
+            font_family="Times New Roman",
+            font_size_pt=12.0,
+        ),
+    ),
+    DemoRuleset(
+        scheme_code="PT-2026",
+        scheme_name="Penelitian Terapan (2026)",
+        institution="BRIN",
+        proposal_type=ProposalType.PENELITIAN,
+        year=2026,
+        deadline_days=26,
+        rules=_format_rules(
+            margin_left_cm=2.5,
+            margin_right_cm=2.0,
+            margin_top_cm=2.5,
+            margin_bottom_cm=2.5,
+            font_family="Arial",
+            font_size_pt=11.0,
+        ),
+    ),
+    DemoRuleset(
+        scheme_code="PPS-2026",
+        scheme_name="Penelitian Pascasarjana (2026)",
+        institution="LPP Universitas",
+        proposal_type=ProposalType.PENGABDIAN,
+        year=2026,
+        deadline_days=26,
+        rules=_format_rules(
+            margin_left_cm=4.0,
+            margin_right_cm=3.0,
+            margin_top_cm=4.0,
+            margin_bottom_cm=3.0,
+            font_family="Times New Roman",
+            font_size_pt=12.0,
+        ),
+    ),
+    DemoRuleset(
+        scheme_code="PD-2026",
+        scheme_name="Penelitian Dasar (2026)",
+        institution="Kemendikbudristek",
+        proposal_type=ProposalType.PENDIDIKAN,
+        year=2026,
+        deadline_days=-11,
+        rules=_format_rules(
+            margin_left_cm=4.0,
+            margin_right_cm=3.0,
+            margin_top_cm=3.0,
+            margin_bottom_cm=3.0,
+            font_family="Times New Roman",
+            font_size_pt=12.0,
+        ),
+    ),
+)
+
+
+async def upsert_rulesets(session: AsyncSession, now: datetime) -> int:
+    """Buat atau segarkan ruleset aktif dengan aturan format nyata per skema."""
+    count = 0
+    for item in DEMO_RULESETS:
+        ruleset_id = demo_id(f"ruleset:{item.scheme_code}:{item.year}")
+        ruleset = await session.get(Ruleset, ruleset_id)
+        if ruleset is None:
+            ruleset = Ruleset(id=ruleset_id)
+            session.add(ruleset)
+        ruleset.scheme_code = item.scheme_code
+        ruleset.name = item.scheme_name
+        ruleset.institution = item.institution
+        ruleset.proposal_type = item.proposal_type
+        ruleset.year = item.year
+        ruleset.version = 1
+        ruleset.deadline_at = deadline_after_days(now, item.deadline_days)
+        ruleset.status = RulesetStatus.ACTIVE
+        ruleset.extraction_strategy = ExtractionStrategy.STRUCTURED
+        ruleset.warnings = []
+        count += 1
+
+        await session.flush()
+
+        # Ganti seluruh aturan lama agar seed ulang tidak menyisakan placeholder.
+        await session.execute(delete(Rule).where(Rule.ruleset_id == ruleset_id))
+        for rule in item.rules:
+            session.add(
+                Rule(
+                    ruleset_id=ruleset_id,
+                    code=rule.code,
+                    title=rule.title,
+                    category=rule.category,
+                    requirement=rule.requirement,
+                    check_method=rule.check_method,
+                    severity=rule.severity,
+                    guide_page=rule.guide_page,
+                    params=rule.params,
+                )
+            )
+    return count
 
 
 MANIFEST_PATH = ROOT / "fixtures" / "manifest.json"
@@ -929,6 +1172,7 @@ async def seed() -> None:
             )
 
         extra_count = await upsert_extra_projects(session, peneliti, now)
+        ruleset_count = await upsert_rulesets(session, now)
         finding_count = await upsert_demo_findings(session, run_id, now)
         reference_count = await upsert_demo_references(session, project_id, run_id, now)
         history_project_id = await upsert_history_project(
@@ -939,6 +1183,7 @@ async def seed() -> None:
         )
         await session.commit()
         print(f"Proyek demo : {project_id} (+{extra_count} varian status)")
+        print(f"Ruleset     : {ruleset_count} skema aktif")
         print(f"Run demo    : {run_id}")
         print(f"Event       : {len(fixture['events'])}")
         print(f"Temuan      : {finding_count} baris Persetujuan Final")

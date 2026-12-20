@@ -3,11 +3,7 @@ import type {
   ProjectStatus,
 } from "@/lib/api/types";
 
-export type ProjectFilter =
-  | "all"
-  | "needs_revision"
-  | "awaiting_review"
-  | "submitted";
+export type ProjectFilter = "all" | "needs_revision" | "submitted";
 
 export interface ProjectTab {
   id: ProjectFilter;
@@ -18,7 +14,6 @@ export interface ProjectTab {
 export const PROJECT_TABS: ProjectTab[] = [
   { id: "all", label: "Semua" },
   { id: "needs_revision", label: "Perlu Perbaikan", status: "needs_revision" },
-  { id: "awaiting_review", label: "Menunggu Peninjau", status: "awaiting_review" },
   { id: "submitted", label: "Terkirim", status: "submitted" },
 ];
 
@@ -26,7 +21,6 @@ const STATUS_LABELS: Record<ProjectStatus, string> = {
   draft: "Draf",
   checking: "Sedang diperiksa",
   needs_revision: "Perlu Perbaikan",
-  awaiting_review: "Menunggu Peninjau",
   submitted: "Terkirim",
   archived: "Diarsipkan",
 };
@@ -36,9 +30,6 @@ export function statusLabel(status: ProjectStatus): string {
 }
 
 export function actionLabel(status: ProjectStatus): string {
-  if (status === "awaiting_review") {
-    return "Minta Persetujuan";
-  }
   if (status === "submitted" || status === "archived") {
     return "Lihat Riwayat";
   }
@@ -61,9 +52,6 @@ export function projectActionHref(
 ): string {
   if (status === "submitted" || status === "archived") {
     return `/projects/${projectId}/riwayat`;
-  }
-  if (status === "awaiting_review") {
-    return `/projects/${projectId}/persetujuan`;
   }
   return `/projects/${projectId}/ruang-kerja`;
 }

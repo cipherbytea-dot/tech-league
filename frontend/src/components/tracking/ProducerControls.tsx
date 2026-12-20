@@ -29,7 +29,7 @@ export function ProducerControls({
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-title-md" id="producer-controls-title">
-          Kendali Pengusul
+          Kendali Peneliti
         </h2>
         <button
           className="inline-flex items-center gap-1.5 text-label-lg text-error underline decoration-error/40 underline-offset-4 transition-colors duration-100 ease-out hover:decoration-error"

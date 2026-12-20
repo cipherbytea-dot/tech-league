@@ -75,7 +75,7 @@ export function findingCategoryLabel(view: FindingView): string {
 
 export function findingMetaLabel(view: FindingView): string {
   if (view.source === "approvals") {
-    return "Ringkasan Gerbang 1";
+    return "Ringkasan Persetujuan Final";
   }
   if (!view.confidence) {
     return "Rincian belum lengkap";
@@ -142,7 +142,7 @@ export function findingDetailNote(view: FindingView): string {
       : "Temuan ini hanya tersedia sebagai ringkasan dari daftar persetujuan.";
   }
   if (view.proposalAction) {
-    return "Usulan perbaikan dapat ditinjau di layar Persetujuan sebelum diterapkan.";
+    return "Usulan perbaikan dapat ditinjau di layar Persetujuan Final sebelum diterapkan.";
   }
   return "Temuan ini perlu ditinjau manual; tidak ada usulan otomatis.";
 }

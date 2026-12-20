@@ -19,10 +19,9 @@ const ACTION_SUMMARIES: Record<string, string> = {
   "run.completed": "Pemeriksaan selesai",
   "run.failed": "Pemeriksaan tidak selesai",
   "run.cancelled": "Pemeriksaan dibatalkan",
-  "gate1.decided": "Keputusan temuan pengusul dicatat",
-  "gate1_skipped_no_findings": "Pemeriksaan lanjut tanpa temuan terbuka",
-  "gate2.authorized": "Pengiriman disetujui oleh peninjau",
-  "gate2.rejected": "Peninjau meminta revisi",
+  "final_approval.decided": "Keputusan Persetujuan Final dicatat",
+  "final_approval_skipped_no_findings":
+    "Persetujuan Final dilewati tanpa temuan terbuka",
   "revision.written": "Versi revisi baru dibuat",
   "package.sent": "Paket akhir dikirim",
   "reference.reverified": "Verifikasi ulang pustaka dijadwalkan",

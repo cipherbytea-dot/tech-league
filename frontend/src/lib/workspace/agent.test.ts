@@ -8,14 +8,14 @@ import { buildAgentSteps, draftFormatFromProject } from "./agent";
 
 const DEMO_PLAN = DEMO_RUN.plan ?? [];
 
-test("buildAgentSteps_menandai_langkah_terakhir_sebagai_giliran_pengusul", () => {
+test("buildAgentSteps_menandai_langkah_terakhir_sebagai_giliran_peneliti", () => {
   const run: Run = {
     ...DEMO_RUN,
     plan: DEMO_PLAN.map((step, index) => ({
       ...step,
       status: index === 0 ? "done" : "pending",
     })),
-    status: "awaiting_gate1",
+    status: "awaiting_approval",
   };
   const steps = buildAgentSteps(run, "docx");
   assert.equal(steps.length, 5);
@@ -32,7 +32,7 @@ test("buildAgentSteps_membedakan_pdf_perkiraan_pada_pengukuran", () => {
       ...step,
       status: index === 0 ? "done" : "done",
     })),
-    status: "awaiting_gate1",
+    status: "awaiting_approval",
   };
   const steps = buildAgentSteps(run, "pdf");
   assert.equal(steps[0]?.note, "PDF · Perkiraan");
@@ -43,7 +43,7 @@ test("buildAgentSteps_mengurutkan_rencana_berdasarkan_nomor_langkah", () => {
   const run: Run = {
     ...DEMO_RUN,
     plan: [...DEMO_PLAN].reverse(),
-    status: "awaiting_gate1",
+    status: "awaiting_approval",
   };
   const steps = buildAgentSteps(run, "docx");
   assert.deepEqual(

@@ -1,10 +1,9 @@
-export type Role = "pengusul" | "peninjau";
+export type Role = "peneliti";
 
 export type ProjectStatus =
   | "draft"
   | "checking"
   | "needs_revision"
-  | "awaiting_review"
   | "submitted"
   | "archived";
 
@@ -13,8 +12,7 @@ export type DocumentKind = "guide" | "draft" | "endorsement";
 export type RunStatus =
   | "queued"
   | "running"
-  | "awaiting_gate1"
-  | "awaiting_gate2"
+  | "awaiting_approval"
   | "completed"
   | "rejected"
   | "failed"
@@ -67,11 +65,6 @@ export interface Run {
   finished_at: string | null;
 }
 
-export interface ReviewerSummary {
-  id: string;
-  full_name: string;
-}
-
 export interface DocumentSummary {
   id: string;
   kind: DocumentKind;
@@ -98,7 +91,6 @@ export interface Project {
   catatan_open: number;
   readiness_score: number | null;
   latest_run_id: string | null;
-  reviewer: ReviewerSummary | null;
   data_consent_at: string | null;
   retention_expires_at: string | null;
   created_at: string;
@@ -209,7 +201,6 @@ export interface CreateProjectInput {
   deadline_at: string;
   /** Aditif 1.0.11; backend lama boleh mengabaikan. */
   citation_style?: CitationStyle;
-  reviewer_email?: string;
 }
 
 export interface ProjectWarning {
@@ -363,24 +354,18 @@ export interface RevisionPreview {
   after: string | null;
 }
 
-export interface Gate2Package {
+export interface SubmissionPackage {
   filename: string;
   size_bytes: number;
   sha256: string;
 }
 
-export interface Gate2ApprovalState {
-  authorized: boolean;
-  required_role: string;
-  package: Gate2Package | null;
-}
-
 export interface RunApprovals {
   run_id: string;
-  pending_gate: 1 | 2 | null;
+  status: RunStatus;
+  pending_approval: boolean;
   findings: ApprovalFinding[];
   revisions_preview: RevisionPreview[];
-  gate2: Gate2ApprovalState | null;
 }
 
 export interface AuthUser {
@@ -410,7 +395,7 @@ export type RevisionActionPayload =
       params: { style: "apa" | "ieee" };
     };
 
-export type Gate1DecisionValue = "accept" | "edit" | "reject";
+export type ApprovalDecisionValue = "accept" | "edit" | "reject";
 
 export type RevisionStatus = "draft" | "approved" | "rejected";
 
@@ -457,24 +442,14 @@ export interface RevisionFile {
   filename: string;
 }
 
-export interface Gate1DecisionRequest {
+export interface FinalApprovalDecisionRequest {
   finding_id: string;
-  decision: Gate1DecisionValue;
+  decision: ApprovalDecisionValue;
   edited_payload?: RevisionActionPayload;
   note: string | null;
 }
 
-export interface Gate1Response {
-  run_id: string;
-  status: RunStatus;
-}
-
-export interface Gate2Request {
-  decision: "authorize" | "reject";
-  note: string | null;
-}
-
-export interface Gate2Response {
+export interface FinalApprovalResponse {
   run_id: string;
   status: RunStatus;
 }
@@ -547,4 +522,58 @@ export interface MonitoringAlertItem {
 export interface ProjectMonitoring {
   jobs: MonitoringJobItem[];
   alerts: MonitoringAlertItem[];
+}
+
+export interface ShareLink {
+  id: string;
+  expires_at: string;
+  revoked_at: string | null;
+  created_at: string;
+}
+
+export interface ShareLinkCreateRequest {
+  expires_in_days?: number;
+}
+
+export interface ShareLinkCreateResponse {
+  id: string;
+  token: string;
+  url: string;
+  expires_at: string;
+}
+
+export interface ShareLinkListResponse {
+  items: ShareLink[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+export interface SharedProjectPayload {
+  project: {
+    title: string;
+    scheme_name: string;
+    deadline_label: string;
+  };
+  readiness: {
+    penggugur_open: number;
+    catatan_open: number;
+    readiness_score: number | null;
+  };
+  findings: Array<{
+    code: string;
+    title: string;
+    severity: Severity;
+    confidence: Confidence;
+    evidence: { guide_page: number | null; draft_page: number | null };
+    status: FindingStatus;
+  }>;
+  references: Array<{
+    title: string;
+    authors: string;
+    year: number;
+    status: ReferenceStatus;
+    verified_via: VerificationSource | null;
+  }>;
+  disclaimer: string;
 }

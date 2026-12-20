@@ -21,6 +21,7 @@ export interface LoginFormState {
   cooldown: number;
   setEmail: (value: string) => void;
   setPassword: (value: string) => void;
+  setCredentials: (email: string, password: string) => void;
   submit: (event: React.FormEvent<HTMLFormElement>) => Promise<void>;
 }
 
@@ -41,6 +42,13 @@ export function useLoginForm(next: string | null): LoginFormState {
   function setPassword(value: string) {
     setPasswordValue(value);
     setErrors((current) => ({ ...current, password: undefined }));
+  }
+
+  function setCredentials(nextEmail: string, nextPassword: string) {
+    setEmailValue(nextEmail);
+    setPasswordValue(nextPassword);
+    setErrors({});
+    setFormError(null);
   }
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
@@ -73,6 +81,7 @@ export function useLoginForm(next: string | null): LoginFormState {
     errors,
     formError,
     password,
+    setCredentials,
     setEmail,
     setPassword,
     submit,

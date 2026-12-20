@@ -7,7 +7,7 @@ export interface OwnerCapabilities {
 }
 
 export function ownerCapabilities(role: Role): OwnerCapabilities {
-  const isOwner = role === "pengusul";
+  const isOwner = role === "peneliti";
   return {
     canAcknowledgeAlert: isOwner,
     canDeleteProject: isOwner,

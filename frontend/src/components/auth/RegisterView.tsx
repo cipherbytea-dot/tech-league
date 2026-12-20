@@ -14,8 +14,6 @@ import {
 } from "@/components/auth/authStyles";
 import {
   IconArrowRight,
-  IconBriefcase,
-  IconChevronRight,
   IconLock,
   IconMail,
   IconUser,
@@ -34,8 +32,8 @@ export function RegisterView() {
               Selamat Datang Kembali!
             </h2>
             <p className="mt-3 max-w-[270px] text-[13px] leading-[21px] text-on-primary-container">
-              Sudah terdaftar sebagai Pengusul atau Peninjau? Silakan masuk
-              dengan akun institusi Anda.
+              Sudah terdaftar sebagai peneliti? Silakan masuk dengan akun
+              institusi Anda.
             </p>
             <Link
               className="mt-6 inline-flex items-center gap-2 self-start rounded-full border border-on-primary/80 px-5 py-2 text-label-lg text-on-primary transition-colors duration-100 ease-out hover:bg-primary-container"
@@ -58,9 +56,9 @@ export function RegisterView() {
                 error={form.errors.fullName}
                 icon={<IconUser className="size-4" />}
                 id="register-name"
-                label="Nama lengkap dan gelar"
+                label="Nama Lengkap"
                 onChange={form.setFullName}
-                placeholder="Nama Lengkap & Gelar"
+                placeholder="Nama Lengkap"
                 value={form.fullName}
               />
               <UnderlineField
@@ -68,28 +66,12 @@ export function RegisterView() {
                 error={form.errors.email}
                 icon={<IconMail className="size-4" />}
                 id="register-email"
-                label="Email institusi"
+                label="Email"
                 onChange={form.setEmail}
-                placeholder="Email Institusi"
+                placeholder="Email"
                 type="email"
                 value={form.email}
               />
-              <div>
-                <label className="sr-only" htmlFor="register-role">Peran</label>
-                <div className="relative flex items-center border-b border-outline-variant pb-2 focus-within:border-primary">
-                  <IconBriefcase className="pointer-events-none absolute left-0 top-1/2 size-4 -translate-y-1/2 text-on-surface-variant" />
-                  <select
-                    className="w-full appearance-none border-0 bg-transparent py-1 pl-7 pr-7 text-body-md text-on-surface focus:outline-none"
-                    defaultValue="pengusul"
-                    id="register-role"
-                  >
-                    <option value="pengusul">
-                      Peran: Pengusul (Peneliti / Dosen)
-                    </option>
-                  </select>
-                  <IconChevronRight className="pointer-events-none absolute right-0 top-1/2 size-4 -translate-y-1/2 rotate-90 text-on-surface-variant" />
-                </div>
-              </div>
               <UnderlinePasswordField
                 autoComplete="new-password"
                 error={form.errors.password}

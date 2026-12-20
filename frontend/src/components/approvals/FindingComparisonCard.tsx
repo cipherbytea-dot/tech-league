@@ -75,13 +75,13 @@ export function FindingComparisonCard({
 
       {state.decision === "edit" && state.editedAction ? (
         <p className="mt-3 font-mono text-mono-sm text-primary">
-          Suntingan Pengusul: {editSummaryText(state.editedAction)}
+          Suntingan Anda: {editSummaryText(state.editedAction)}
         </p>
       ) : null}
 
       {state.note.trim() ? (
         <p className="mt-3 rounded-md border border-outline-variant bg-surface-container-low px-3 py-2 text-body-sm text-on-surface-variant">
-          Catatan Pengusul: {state.note}
+          Catatan Anda: {state.note}
         </p>
       ) : null}
     </article>

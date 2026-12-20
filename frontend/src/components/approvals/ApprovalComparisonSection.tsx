@@ -1,18 +1,18 @@
 import {
   canUploadEndorsement,
   initialDecision,
-  isGate1Editable,
+  isDecisionsEditable,
   listSummary,
-  type ApprovalGateData,
+  type ApprovalData,
 } from "@/lib/approvals/model";
-import type { ApprovalGateController } from "@/lib/approvals/useApprovalGate";
+import type { ApprovalController } from "@/lib/approvals/useApprovalGate";
 
 import { EndorsementCard } from "./EndorsementCard";
 import { FindingComparisonCard } from "./FindingComparisonCard";
 
 interface ApprovalComparisonSectionProps {
-  data: ApprovalGateData;
-  controller: ApprovalGateController;
+  data: ApprovalData;
+  controller: ApprovalController;
   onOpenEdit: (findingId: string) => void;
   onOpenUpload: () => void;
 }
@@ -23,7 +23,7 @@ export function ApprovalComparisonSection({
   onOpenEdit,
   onOpenUpload,
 }: ApprovalComparisonSectionProps) {
-  const editable = isGate1Editable(data);
+  const editable = isDecisionsEditable(data);
 
   return (
     <section className="min-w-0">
@@ -39,7 +39,7 @@ export function ApprovalComparisonSection({
       <div className="mt-gutter-md space-y-gutter-md">
         {data.findings.length === 0 ? (
           <div className="card-surface p-gutter-md text-body-sm text-on-surface-variant">
-            Tidak ada temuan terbuka yang dapat dipilih pada tahap ini.
+            Tidak ada temuan terbuka pada pemeriksaan ini.
           </div>
         ) : (
           data.findings.map((finding) => (

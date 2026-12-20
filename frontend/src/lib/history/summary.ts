@@ -43,7 +43,7 @@ export function summarizeHistory(
       : [...data.audit]
           .filter(
             (entry) =>
-              entry.action === "gate2.authorized" &&
+              entry.action === "final_approval.decided" &&
               entry.target_id === final.id,
           )
           .sort((left, right) =>

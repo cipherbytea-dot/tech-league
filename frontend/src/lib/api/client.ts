@@ -107,22 +107,29 @@ async function throwApiError(response: Response): Promise<never> {
   throw error;
 }
 
-function buildHeaders(init: RequestInit): Headers {
+interface ApiFetchInit extends RequestInit {
+  /** Lewati header Authorization (untuk endpoint publik). */
+  skipAuth?: boolean;
+}
+
+function buildHeaders(init: ApiFetchInit): Headers {
   const headers = new Headers(init.headers);
   const isFormData =
     typeof FormData !== "undefined" && init.body instanceof FormData;
   if (init.body && !isFormData && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
-  for (const [name, value] of Object.entries(getAuthorizationHeaders())) {
-    headers.set(name, value);
+  if (!init.skipAuth) {
+    for (const [name, value] of Object.entries(getAuthorizationHeaders())) {
+      headers.set(name, value);
+    }
   }
   return headers;
 }
 
 export async function apiFetch<T>(
   path: string,
-  init: RequestInit = {},
+  init: ApiFetchInit = {},
 ): Promise<T> {
   const baseUrl = getApiBaseUrl();
   if (!baseUrl) {
@@ -154,7 +161,7 @@ export async function apiFetch<T>(
 /** Ambil respons mentah ber-autentikasi untuk unduhan berkas (blob). */
 export async function apiFetchBlob(
   path: string,
-  init: RequestInit = {},
+  init: ApiFetchInit = {},
 ): Promise<Response> {
   const baseUrl = getApiBaseUrl();
   if (!baseUrl) {

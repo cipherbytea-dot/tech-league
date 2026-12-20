@@ -2,16 +2,16 @@
 
 import { useState } from "react";
 
-import type { ApprovalGateData, GateActionResult } from "@/lib/approvals/model";
+import type { ApprovalActionResult, ApprovalData } from "@/lib/approvals/model";
 import { validateEndorsementUpload } from "@/lib/approvals/validation";
 
 import { ApprovalModal } from "./ApprovalModal";
 import { EndorsementForm } from "./EndorsementForm";
 
 interface EndorsementDialogProps {
-  data: ApprovalGateData;
+  data: ApprovalData;
   onClose: () => void;
-  onSubmit: (file: File, note: string) => Promise<GateActionResult>;
+  onSubmit: (file: File, note: string) => Promise<ApprovalActionResult>;
 }
 
 export function EndorsementDialog({
@@ -71,7 +71,7 @@ export function EndorsementDialog({
         </>
       }
       onClose={onClose}
-      subtitle="Lampirkan halaman pengesahan bertanda tangan Ketua LPPM agar syarat wajib terpenuhi."
+      subtitle="Opsional: lampirkan halaman pengesahan bertanda tangan Ketua LPPM sebagai berkas terpisah."
       title="Unggah PDF Pengesahan & Catatan"
       titleId="endorsement-dialog-title"
     >

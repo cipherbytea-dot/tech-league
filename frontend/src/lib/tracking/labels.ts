@@ -8,10 +8,9 @@ import type {
 export const RUN_STATUS_LABELS: Record<RunStatus, string> = {
   queued: "Mengantre",
   running: "Agen Sedang Memeriksa",
-  awaiting_gate1: "Menunggu Persetujuan Anda",
-  awaiting_gate2: "Menunggu Peninjau",
+  awaiting_approval: "Menunggu Persetujuan Anda",
   completed: "Pemeriksaan Selesai",
-  rejected: "Ditolak Peninjau",
+  rejected: "Ditolak",
   failed: "Pemeriksaan Gagal",
   cancelled: "Dibatalkan",
 };
@@ -21,8 +20,7 @@ export type StatusTone = "neutral" | "primary" | "success" | "warning" | "error"
 export const RUN_STATUS_TONES: Record<RunStatus, StatusTone> = {
   queued: "neutral",
   running: "primary",
-  awaiting_gate1: "warning",
-  awaiting_gate2: "warning",
+  awaiting_approval: "warning",
   completed: "success",
   rejected: "error",
   failed: "error",

@@ -1,10 +1,10 @@
 import { IconDocument, IconUpload } from "@/components/icons";
 import { StatusBadge } from "@/components/tracking/StatusBadge";
 import { formatFileSize } from "@/lib/approvals/format";
-import type { ApprovalGateData } from "@/lib/approvals/model";
+import type { ApprovalData } from "@/lib/approvals/model";
 
 interface EndorsementCardProps {
-  data: ApprovalGateData;
+  data: ApprovalData;
   canUpload: boolean;
   busy: boolean;
   onOpenUpload: () => void;
@@ -20,11 +20,7 @@ export function EndorsementCard({
   const uploaded = endorsement.uploaded;
 
   return (
-    <article
-      className={`card-surface p-gutter-md sm:p-gutter-lg ${
-        uploaded ? "" : "border-error"
-      }`}
-    >
+    <article className="card-surface p-gutter-md sm:p-gutter-lg">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-2">
           <input
@@ -40,8 +36,8 @@ export function EndorsementCard({
               <h3 className="font-serif text-title-md text-on-surface sm:text-title-lg">
                 Lampirkan halaman pengesahan bertanda tangan
               </h3>
-              <StatusBadge tone={uploaded ? "success" : "error"}>
-                {uploaded ? "Disetujui" : "Wajib Lengkap"}
+              <StatusBadge tone={uploaded ? "success" : "neutral"}>
+                {uploaded ? "Terlampir" : "Opsional"}
               </StatusBadge>
             </div>
             <p className="mt-1 font-mono text-mono-sm text-on-surface-variant">
@@ -68,8 +64,10 @@ export function EndorsementCard({
       {uploaded ? (
         <div className="mt-4 space-y-3">
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="rounded-md border border-error bg-error-container/50 px-3 py-2">
-              <p className="text-label-sm text-error">Lama ({data.draftVersion})</p>
+            <div className="rounded-md border border-outline-variant bg-surface-container-low px-3 py-2">
+              <p className="text-label-sm text-on-surface-variant">
+                Lama ({data.draftVersion})
+              </p>
               <p className="mt-1 text-body-sm text-on-surface">
                 Belum ada halaman pengesahan
               </p>
@@ -91,14 +89,14 @@ export function EndorsementCard({
           </div>
           {endorsement.note ? (
             <p className="rounded-md border border-outline-variant bg-surface-container-low px-3 py-2 text-body-sm text-on-surface-variant">
-              Catatan Pengusul: {endorsement.note}
+              Catatan Anda: {endorsement.note}
             </p>
           ) : null}
         </div>
       ) : (
         <p className="mt-4 text-body-sm text-on-surface-variant">
-          Berkas akhir tidak dapat disahkan sebelum halaman pengesahan dengan
-          tanda tangan Ketua LPPM dilampirkan ke paket proposal.
+          Halaman pengesahan tidak menjadi syarat Persetujuan Final atau
+          pengiriman. Lampirkan bila berkas tersedia.
         </p>
       )}
     </article>

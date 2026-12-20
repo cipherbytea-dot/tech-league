@@ -112,8 +112,8 @@ test("ringkasan menampilkan final hanya bila ada run final", () => {
   const data = demoHistoryData();
   const summary = summarizeHistory(data, DEMO_HISTORY_NOW);
   assert.equal(summary.finalRun?.version_label, "v3");
-  assert.equal(summary.finalApproverName, "Prof. Hendra Wijaya");
-  assert.equal(summary.finalApprovedAt, "2026-12-11T19:35:00Z");
+  assert.equal(summary.finalApproverName, "Dr. Rina Kusuma");
+  assert.equal(summary.finalApprovedAt, "2026-12-11T19:20:00Z");
 
   const noFinal = summarizeHistory(
     { ...data, runs: data.runs.filter((run) => !run.is_final) },
@@ -127,7 +127,7 @@ test("ringkasan audit tidak membocorkan metadata mentah", () => {
   const entry: AuditLogItem = {
     id: "audit-1",
     action: "run.completed",
-    actor: { id: "owner", full_name: "Pengusul", role: "pengusul" },
+    actor: { id: "owner", full_name: "Peneliti", role: "peneliti" },
     target_type: "run",
     target_id: "run-1",
     metadata: { finding_count: 3, note_mentah: "jangan tampilkan" },
@@ -176,11 +176,11 @@ test("konfirmasi hapus wajib dicentang manual", () => {
   assert.equal(canConfirmDeletion(true), true);
 });
 
-test("peninjau tidak mendapat aksi pemilik proyek", () => {
-  const reviewer = ownerCapabilities("peninjau");
-  assert.equal(reviewer.canDeleteProject, false);
-  assert.equal(reviewer.canRunMonitoring, false);
-  assert.equal(reviewer.canAcknowledgeAlert, false);
+test("peneliti pemilik proyek mendapat seluruh aksi proyek", () => {
+  const owner = ownerCapabilities("peneliti");
+  assert.equal(owner.canDeleteProject, true);
+  assert.equal(owner.canRunMonitoring, true);
+  assert.equal(owner.canAcknowledgeAlert, true);
 });
 
 test("data demo riwayat dan perbandingan lengkap", () => {
