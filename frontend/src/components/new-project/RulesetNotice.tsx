@@ -61,15 +61,6 @@ export function RulesetNotice({ form }: RulesetNoticeProps) {
           sudah tersimpan. Telisik akan langsung memakainya tanpa perlu membaca
           ulang panduan dari awal.
         </p>
-        {ruleset.deadline_label ? (
-          <p className="mt-2 font-mono text-mono-sm text-on-surface-variant">
-            Tenggat skema: {ruleset.deadline_label}
-          </p>
-        ) : (
-          <p className="mt-2 text-body-sm text-error">
-            Tenggat skema belum tersedia di pustaka aturan.
-          </p>
-        )}
       </div>
     </div>
   );

@@ -6,6 +6,7 @@ import {
   readDemoAccounts,
   readRegisteredAccounts,
   REGISTERED_ACCOUNTS_KEY,
+  removeRegisteredAccount,
   saveRegisteredAccount,
 } from "@/lib/auth/demoAccounts";
 import type { TokenStorage } from "@/lib/auth/token";
@@ -104,4 +105,36 @@ test("listLoginAccounts_mendahulukan_terdaftar_dan_menyaring_demo_ganda", () => 
   } finally {
     withDemoAccounts(originalDemoAccounts);
   }
+});
+
+test("removeRegisteredAccount_menghapus_akun_terdaftar_dari_storage", () => {
+  const storage = new MemoryStorage();
+  saveRegisteredAccount(
+    { email: "Rina@Kampus.ac.id", password: "satu12345", label: "Rina" },
+    storage,
+  );
+  saveRegisteredAccount(
+    { email: "lain@kampus.ac.id", password: "dua123456", label: "Lain" },
+    storage,
+  );
+
+  removeRegisteredAccount("rina@kampus.ac.id", storage);
+
+  const accounts = readRegisteredAccounts(storage);
+  assert.equal(accounts.length, 1);
+  assert.equal(accounts[0]?.email, "lain@kampus.ac.id");
+});
+
+test("removeRegisteredAccount_email_tidak_ditemukan_tidak_menimbulkan_galat", () => {
+  const storage = new MemoryStorage();
+  saveRegisteredAccount(
+    { email: "Rina@Kampus.ac.id", password: "satu12345", label: "Rina" },
+    storage,
+  );
+
+  removeRegisteredAccount("tidak@ada.ac.id", storage);
+
+  const accounts = readRegisteredAccounts(storage);
+  assert.equal(accounts.length, 1);
+  assert.equal(accounts[0]?.email, "rina@kampus.ac.id");
 });

@@ -4,10 +4,11 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { register } from "@/lib/api/auth";
-import { saveRegisteredAccount } from "@/lib/auth/demoAccounts";
+import { readRegisteredAccounts, saveRegisteredAccount } from "@/lib/auth/demoAccounts";
 import { describeAuthError } from "@/lib/auth/errors";
 import {
   type RegisterErrors,
+  passwordStrength,
   validateRegister,
 } from "@/lib/auth/validation";
 
@@ -19,6 +20,7 @@ export interface RegisterFormState {
   errors: RegisterErrors;
   formError: string | null;
   submitting: boolean;
+  passwordStrength: number;
   setFullName: (value: string) => void;
   setEmail: (value: string) => void;
   setPassword: (value: string) => void;
@@ -42,6 +44,7 @@ export function useRegisterForm(): RegisterFormState {
   const [errors, setErrors] = useState<RegisterErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [passwordStrengthValue, setPasswordStrengthValue] = useState(0);
 
   function setFullName(value: string) {
     setFullNameValue(value);
@@ -55,6 +58,7 @@ export function useRegisterForm(): RegisterFormState {
 
   function setPassword(value: string) {
     setPasswordValue(value);
+    setPasswordStrengthValue(passwordStrength(value));
     setErrors((current) => clear(current, "password"));
   }
 
@@ -77,6 +81,17 @@ export function useRegisterForm(): RegisterFormState {
     }
     setSubmitting(true);
     setFormError(null);
+    const taken = readRegisteredAccounts().some(
+      (account) => account.label.trim().toLowerCase() === fullName.trim().toLowerCase(),
+    );
+    if (taken) {
+      setSubmitting(false);
+      setErrors((current) => ({
+        ...current,
+        fullName: "Nama pengguna sudah digunakan. Gunakan nama lain.",
+      }));
+      return;
+    }
     try {
       await register({
         email,
@@ -107,6 +122,7 @@ export function useRegisterForm(): RegisterFormState {
     formError,
     fullName,
     password,
+    passwordStrength: passwordStrengthValue,
     setConsent,
     setEmail,
     setFullName,

@@ -133,6 +133,14 @@ async def register(
     if existing is not None:
         raise ApiError(409, "EMAIL_TAKEN", "Surel sudah terdaftar. Silakan masuk.")
 
+    existing_name = await session.scalar(sa.select(User).where(User.full_name == full_name))
+    if existing_name is not None:
+        raise ApiError(
+            409,
+            "NAME_TAKEN",
+            "Nama pengguna sudah digunakan. Silakan gunakan nama lain.",
+        )
+
     user = User(
         email=email,
         password_hash=hash_password(body.password),

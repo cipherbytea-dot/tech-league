@@ -39,19 +39,50 @@ export interface ValidationResult<TErrors> {
   valid: boolean;
 }
 
-const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 export const MIN_PASSWORD_LENGTH = 8;
 const MAX_NAME_LENGTH = 120;
 
+const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
 function emailError(email: string): string | undefined {
   const trimmed = email.trim();
-  if (!trimmed) {
-    return "Email wajib diisi.";
-  }
-  if (!EMAIL_PATTERN.test(trimmed)) {
-    return "Format email belum valid.";
+  if (!trimmed || !EMAIL_PATTERN.test(trimmed)) {
+    return "Email tidak valid.";
   }
   return undefined;
+}
+
+function passwordError(password: string): string | undefined {
+  if (!password) {
+    return "Kata sandi wajib diisi.";
+  }
+  if (password.length < MIN_PASSWORD_LENGTH) {
+    return `Kata sandi minimal ${MIN_PASSWORD_LENGTH} karakter.`;
+  }
+  const hasSymbol = /[@#$%^&*!]/.test(password);
+  const hasDigit = /\d/.test(password);
+  const hasLetter = /[a-zA-Z]/.test(password);
+  if (!hasSymbol || !hasDigit || !hasLetter) {
+    return "Kata sandi harus mengandung huruf, angka, dan simbol (mis. @, #).";
+  }
+  return undefined;
+}
+
+export function passwordStrength(password: string): number {
+  let score = 0;
+  if (password.length >= MIN_PASSWORD_LENGTH) {
+    score += 25;
+  }
+  if (/[a-zA-Z]/.test(password)) {
+    score += 25;
+  }
+  if (/\d/.test(password)) {
+    score += 25;
+  }
+  if (/[@#$%^&*!]/.test(password)) {
+    score += 25;
+  }
+  return score;
 }
 
 function result<TErrors extends object>(
@@ -80,18 +111,17 @@ export function validateRegister(
   const errors: RegisterErrors = {};
   const fullName = values.fullName.trim();
   if (!fullName) {
-    errors.fullName = "Nama lengkap wajib diisi.";
+    errors.fullName = "Nama pengguna wajib diisi.";
   } else if (fullName.length > MAX_NAME_LENGTH) {
-    errors.fullName = `Nama lengkap maksimal ${MAX_NAME_LENGTH} karakter.`;
+    errors.fullName = `Nama pengguna maksimal ${MAX_NAME_LENGTH} karakter.`;
   }
   const email = emailError(values.email);
   if (email) {
     errors.email = email;
   }
-  if (!values.password) {
-    errors.password = "Kata sandi wajib diisi.";
-  } else if (values.password.length < MIN_PASSWORD_LENGTH) {
-    errors.password = `Kata sandi minimal ${MIN_PASSWORD_LENGTH} karakter.`;
+  const password = passwordError(values.password);
+  if (password) {
+    errors.password = password;
   }
   if (!values.consent) {
     errors.consent = "Persetujuan Kebijakan Privasi wajib dicentang.";

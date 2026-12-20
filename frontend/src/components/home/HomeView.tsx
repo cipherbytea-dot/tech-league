@@ -11,6 +11,7 @@ import { ProjectTable } from "@/components/home/ProjectTable";
 import { ApiError } from "@/lib/api/client";
 import { listProjects } from "@/lib/api/projects";
 import type { ProjectListItem } from "@/lib/api/types";
+import { isTokenValid } from "@/lib/auth/token";
 import { DEMO_PROJECTS } from "@/lib/home/demo";
 import {
   filterProjects,
@@ -37,12 +38,9 @@ export function HomeView({ demo }: HomeViewProps) {
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
-    if (demo) {
-      return;
-    }
-
     let cancelled = false;
     async function load() {
+      setLoading(true);
       try {
         const response = await listProjects({ limit: PROJECT_LIMIT });
         if (!cancelled) {
@@ -62,6 +60,20 @@ export function HomeView({ demo }: HomeViewProps) {
           setLoading(false);
         }
       }
+    }
+
+    // Sesi sungguhan selalu memakai data API, bahkan saat
+    // NEXT_PUBLIC_TRACKING_DEMO=1. Data demo hanya ditampilkan bila belum ada
+    // sesi yang valid (mis. pengunjung demo atau akun baru yang baru daftar).
+    if (isTokenValid()) {
+      void load();
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    if (demo) {
+      return;
     }
 
     void load();
