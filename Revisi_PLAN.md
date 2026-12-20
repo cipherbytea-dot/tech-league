@@ -165,7 +165,7 @@
 | `fix/panel-login-simetris` | `2f37276` | ya | #51 | Menunggu peninjauan TEGUH dan merge; padding kiri panel login |
 | `refactor/peran-peneliti-backend` | `7ec039c` | ya | #52 | Menunggu tinjauan APIP/TEGUH dan merge; Tahap 1 backend peran peneliti dan Persetujuan Final tunggal |
 | `feat/tautan-baca-saja-backend` | `0fcb268` | ya | #53 | Menunggu tinjauan APIP/TEGUH dan merge; Tahap 2 backend tautan baca-saja tanpa login (stacked di atas #52) |
-| `feat/peran-peneliti-frontend` | `57ac33e` | ya | #57 | Menunggu tinjauan APIP/TEGUH dan merge; tambah 4 skema proposal aktif di dropdown pembuatan proyek (PDP-2026, PT-2026, PPS-2026, PD-2026) via `DEMO_RULESETS` dan `upsert_rulesets` di seed demo (PR #56 sudah digabung ke `feat/tautan-baca-saja-backend`) |
+| `feat/peran-peneliti-frontend` | `b3a6b73` | ya | #57 | Menunggu tinjauan APIP/TEGUH dan merge; 4 skema proposal (PDP-2026, PT-2026, PPS-2026, PD-2026) dengan 10 aturan nyata per skema, validasi jenis proposal vs ruleset, opsi "Pilih skema" dihapus (PR #56 sudah digabung ke `feat/tautan-baca-saja-backend`) |
 
 > **Catatan**: Setiap sesi coding wajib berakhir dengan push ke GitHub. Commit lokal saja = pekerjaan belum selesai.
 
