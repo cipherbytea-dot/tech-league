@@ -15,6 +15,10 @@ test("describeAuthError_memetakan_kode_autentikasi", () => {
     /Sudah terdaftar|sudah terdaftar/,
   );
   assert.match(
+    describeAuthError(new ApiError(409, "NAME_TAKEN", "x"), "fallback"),
+    /Nama pengguna sudah digunakan/,
+  );
+  assert.match(
     describeAuthError(new ApiError(400, "INVALID_RESET_TOKEN", "x"), "fallback"),
     /tidak valid atau sudah kedaluwarsa/,
   );
