@@ -21,6 +21,29 @@ import {
 import { PrivacyDialog } from "@/components/layout/PrivacyDialog";
 import { useRegisterForm } from "@/lib/auth/useRegisterForm";
 
+const STRENGTH_LABELS = ["Lemah", "Cukup", "Kuat", "Sangat Kuat"];
+
+function StrengthBar({ value }: { value: number }) {
+  const level = Math.min(Math.floor(value / 25), 4);
+  const width = `${value}%`;
+  return (
+    <div className="mt-1 w-full bg-surface-container-low rounded-full h-1.5 overflow-hidden">
+      <div
+        className={`h-full transition-all duration-200 ease-out ${
+          level <= 1
+            ? "bg-error"
+            : level === 2
+            ? "bg-warning"
+            : level === 3
+            ? "bg-primary-container"
+            : "bg-success"
+        }`}
+        style={{ width }}
+      />
+    </div>
+  );
+}
+
 export function RegisterView() {
   const form = useRegisterForm();
   return (
@@ -56,9 +79,9 @@ export function RegisterView() {
                 error={form.errors.fullName}
                 icon={<IconUser className="size-4" />}
                 id="register-name"
-                label="Nama Lengkap"
+                label="Nama Pengguna"
                 onChange={form.setFullName}
-                placeholder="Nama Lengkap"
+                placeholder="Nama Pengguna"
                 value={form.fullName}
               />
               <UnderlineField
@@ -82,6 +105,14 @@ export function RegisterView() {
                 placeholder="Buat Kata Sandi (min. 8 karakter)"
                 value={form.password}
               />
+              {form.password.length > 0 && (
+                <div className="space-y-1">
+                  <StrengthBar value={form.passwordStrength} />
+                  <p className="text-[10px] leading-[14px] text-on-surface-variant font-medium">
+                    {STRENGTH_LABELS[Math.min(Math.floor(form.passwordStrength / 25), 4)]}
+                  </p>
+                </div>
+              )}
               <div>
                 <div className="flex items-start gap-2.5 text-[11px] leading-[16px] text-on-surface-variant">
                   <input

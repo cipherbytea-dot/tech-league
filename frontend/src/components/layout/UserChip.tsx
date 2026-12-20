@@ -7,7 +7,7 @@ import { LogoutConfirmDialog } from "@/components/auth/LogoutConfirmDialog";
 import { IconLogout } from "@/components/icons";
 import { getCurrentUser } from "@/lib/api/auth";
 import type { AuthUser } from "@/lib/api/types";
-import { clearAccessToken } from "@/lib/auth/token";
+import { clearAccessToken, isTokenValid } from "@/lib/auth/token";
 import { initialsOf } from "@/lib/layout/sidebar";
 
 interface UserChipProps {
@@ -21,27 +21,29 @@ export function UserChip({ demo, compact = false }: UserChipProps) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [user, setUser] = useState<AuthUser | null>(null);
-  const name = demo ? DEMO_NAME : (user?.full_name ?? "akun Anda");
+  const name = user?.full_name ?? (demo ? DEMO_NAME : "akun Anda");
   const roleLabel = "Peneliti";
 
   useEffect(() => {
-    if (demo) {
-      return;
-    }
     let cancelled = false;
-    getCurrentUser()
-      .then((profile) => {
+    async function load() {
+      if (!isTokenValid()) {
+        return;
+      }
+      try {
+        const profile = await getCurrentUser();
         if (!cancelled) {
           setUser(profile);
         }
-      })
-      .catch(() => {
+      } catch {
         // Profil opsional untuk tampilan; galat sesi ditangani penjaga rute.
-      });
+      }
+    }
+    void load();
     return () => {
       cancelled = true;
     };
-  }, [demo]);
+  }, []);
 
   function confirmLogout() {
     clearAccessToken();
@@ -58,7 +60,7 @@ export function UserChip({ demo, compact = false }: UserChipProps) {
             className="flex size-9 items-center justify-center rounded-full border border-outline-variant bg-surface-container-low font-mono text-[11px] font-semibold text-primary"
             title={`${roleLabel} · ${name}`}
           >
-            {initialsOf(demo ? DEMO_NAME : (user?.full_name ?? null))}
+            {initialsOf(user?.full_name ?? null)}
           </span>
           <button
             aria-label="Keluar"
@@ -85,7 +87,7 @@ export function UserChip({ demo, compact = false }: UserChipProps) {
       <div className="flex flex-col gap-2">
         <div className="flex items-center gap-2 rounded-md border border-outline-variant bg-surface-container-low px-3 py-2">
           <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-surface-container font-mono text-[11px] font-semibold text-primary">
-            {initialsOf(demo ? DEMO_NAME : (user?.full_name ?? null))}
+            {initialsOf(user?.full_name ?? null)}
           </span>
           <span className="min-w-0">
             <span className="block text-[11.5px] font-bold leading-5 tracking-[0.2px] text-on-surface-variant">

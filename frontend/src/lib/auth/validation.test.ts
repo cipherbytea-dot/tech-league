@@ -16,24 +16,41 @@ test("validateLogin_menolak_email_dan_sandi_kosong", () => {
 });
 
 test("validateLogin_menolak_format_email_salah", () => {
-  const result = validateLogin({ email: "bukan-email", password: "rahasia123" });
+  const result = validateLogin({ email: "bukan-email", password: "rahasia123!" });
   assert.equal(result.valid, false);
-  assert.match(result.errors.email ?? "", /Format email/);
+  assert.match(result.errors.email ?? "", /simbol @/);
+});
+
+test("validateLogin_menolak_email_tanpa_dot_com", () => {
+  const result = validateLogin({ email: "rina@kampus.ac.id", password: "rahasia123!" });
+  assert.equal(result.valid, false);
+  assert.match(result.errors.email ?? "", /\.com/);
 });
 
 test("validateLogin_menerima_email_dan_sandi_valid", () => {
   const result = validateLogin({
-    email: "rina.kusuma@kampus.ac.id",
-    password: "rahasia123",
+    email: "rina.kusuma@kampus.ac.com",
+    password: "rahasia123!",
   });
   assert.equal(result.valid, true);
   assert.deepEqual(result.errors, {});
 });
 
+test("validateRegister_menolak_sandi_tanpa_simbol", () => {
+  const result = validateRegister({
+    consent: true,
+    email: "rina@kampus.ac.com",
+    fullName: "Dr. Rina Kusuma",
+    password: "rahasia123",
+  });
+  assert.equal(result.valid, false);
+  assert.match(result.errors.password ?? "", /simbol/);
+});
+
 test("validateRegister_menolak_sandi_pendek_dan_persetujuan_kosong", () => {
   const result = validateRegister({
     consent: false,
-    email: "rina@kampus.ac.id",
+    email: "rina@kampus.ac.com",
     fullName: "Dr. Rina Kusuma",
     password: "pendek",
   });
@@ -45,22 +62,23 @@ test("validateRegister_menolak_sandi_pendek_dan_persetujuan_kosong", () => {
 test("validateRegister_menolak_nama_kosong", () => {
   const result = validateRegister({
     consent: true,
-    email: "rina@kampus.ac.id",
+    email: "rina@kampus.ac.com",
     fullName: "   ",
-    password: "rahasia123",
+    password: "rahasia123!",
   });
   assert.equal(result.valid, false);
-  assert.match(result.errors.fullName ?? "", /Nama lengkap/);
+  assert.match(result.errors.fullName ?? "", /Nama pengguna/);
 });
 
 test("validateRegister_menerima_isian_lengkap", () => {
   const result = validateRegister({
     consent: true,
-    email: "rina@kampus.ac.id",
+    email: "rina@kampus.ac.com",
     fullName: "Dr. Rina Kusuma",
-    password: "rahasia123",
+    password: "rahasia123!",
   });
   assert.equal(result.valid, true);
+  assert.deepEqual(result.errors, {});
 });
 
 test("validateResetRequest_menolak_email_tidak_valid", () => {
