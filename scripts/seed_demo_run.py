@@ -33,6 +33,7 @@ from app.db.models import (  # noqa: E402
     Artifact,
     ArtifactKind,
     AuditLog,
+    CheckMethod,
     Document,
     DocumentKind,
     Finding,
@@ -40,16 +41,21 @@ from app.db.models import (  # noqa: E402
     MonitoringAlert,
     MonitoringAlertKind,
     MonitoringJob,
+    ExtractionStrategy,
     Project,
     ProjectStatus,
+    ProposalType,
     Reference,
     ReferenceStatus,
     Revision,
     RevisionStatus,
     Role,
+    Rule,
     Run,
     RunEvent,
     RunStatus,
+    Ruleset,
+    RulesetStatus,
     Severity,
     User,
     VerificationAttempt,
@@ -191,6 +197,90 @@ async def upsert_extra_projects(
         run.started_at = now - timedelta(days=1)
         run.finished_at = now - timedelta(hours=23)
     return len(EXTRA_PROJECTS)
+
+
+DEMO_RULESETS: tuple[dict[str, object], ...] = (
+    {
+        "scheme_code": "PDP-2026",
+        "scheme_name": "Penelitian Dosen Pemula (2026)",
+        "institution": "Kemendikbudristek",
+        "year": 2026,
+        "deadline_days": 12,
+        "rule_count": 24,
+    },
+    {
+        "scheme_code": "PT-2026",
+        "scheme_name": "Penelitian Terapan (2026)",
+        "institution": "Kemendikbudristek",
+        "year": 2026,
+        "deadline_days": 26,
+        "rule_count": 22,
+    },
+    {
+        "scheme_code": "PPS-2026",
+        "scheme_name": "Penelitian Pascasarjana (2026)",
+        "institution": "Kemendikbudristek",
+        "year": 2026,
+        "deadline_days": 26,
+        "rule_count": 26,
+    },
+    {
+        "scheme_code": "PD-2026",
+        "scheme_name": "Penelitian Dasar (2026)",
+        "institution": "Kemendikbudristek",
+        "year": 2026,
+        "deadline_days": -11,
+        "rule_count": 20,
+    },
+)
+
+
+async def upsert_rulesets(session: AsyncSession, now: datetime) -> int:
+    """Buat ruleset aktif untuk setiap skema agar dropdown skema punya banyak opsi."""
+    count = 0
+    for item in DEMO_RULESETS:
+        ruleset_id = demo_id(f"ruleset:{item['scheme_code']}:{item['year']}")
+        ruleset = await session.get(Ruleset, ruleset_id)
+        if ruleset is None:
+            ruleset = Ruleset(id=ruleset_id)
+            session.add(ruleset)
+        ruleset.scheme_code = item["scheme_code"]
+        ruleset.name = item["scheme_name"]
+        ruleset.institution = item["institution"]
+        ruleset.proposal_type = ProposalType.PENELITIAN
+        ruleset.year = item["year"]
+        ruleset.version = 1
+        ruleset.deadline_at = deadline_after_days(now, item["deadline_days"])
+        ruleset.status = RulesetStatus.ACTIVE
+        ruleset.extraction_strategy = ExtractionStrategy.STRUCTURED
+        ruleset.warnings = []
+        count += 1
+
+        await session.flush()
+
+        existing_rules = (
+            await session.execute(
+                select(Rule).where(Rule.ruleset_id == ruleset_id)
+            )
+        ).scalars().all()
+        if existing_rules:
+            continue
+
+        for index in range(1, item["rule_count"] + 1):
+            session.add(
+                Rule(
+                    ruleset_id=ruleset_id,
+                    code=f"{item['scheme_code']}-R{index:03d}",
+                    title=f"Aturan format {index}",
+                    category="format",
+                    requirement=f"Aturan contoh {index} untuk {item['scheme_name']}.",
+                    check_method=CheckMethod.PASTI,
+                    severity=Severity.CATATAN,
+                    guide_page=index % 20 + 1,
+                    params={},
+                )
+            )
+    return count
 
 
 MANIFEST_PATH = ROOT / "fixtures" / "manifest.json"
@@ -929,6 +1019,7 @@ async def seed() -> None:
             )
 
         extra_count = await upsert_extra_projects(session, peneliti, now)
+        ruleset_count = await upsert_rulesets(session, now)
         finding_count = await upsert_demo_findings(session, run_id, now)
         reference_count = await upsert_demo_references(session, project_id, run_id, now)
         history_project_id = await upsert_history_project(
@@ -939,6 +1030,7 @@ async def seed() -> None:
         )
         await session.commit()
         print(f"Proyek demo : {project_id} (+{extra_count} varian status)")
+        print(f"Ruleset     : {ruleset_count} skema aktif")
         print(f"Run demo    : {run_id}")
         print(f"Event       : {len(fixture['events'])}")
         print(f"Temuan      : {finding_count} baris Persetujuan Final")
