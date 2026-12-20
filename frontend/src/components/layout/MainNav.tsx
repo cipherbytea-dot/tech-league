@@ -13,6 +13,7 @@ import {
 } from "@/components/icons";
 import { useDemoEmpty } from "@/lib/home/useDemoEmpty";
 import { DEMO_PROJECT_ID } from "@/lib/tracking/demo";
+import { isTokenValid } from "@/lib/auth/token";
 
 interface NavItem {
   href: string;
@@ -23,7 +24,7 @@ interface NavItem {
 }
 
 function buildNavItems(projectId: string, approvals: number): NavItem[] {
-  return [
+  const items: NavItem[] = [
     {
       href: "/",
       icon: IconHome,
@@ -36,26 +37,33 @@ function buildNavItems(projectId: string, approvals: number): NavItem[] {
       isActive: (pathname) => pathname === "/projects/new",
       label: "Buat Proyek",
     },
-    {
-      href: `/projects/${projectId}/ruang-kerja`,
-      icon: IconSearch,
-      isActive: (pathname) => pathname.includes("/ruang-kerja"),
-      label: "Ruang Kerja",
-    },
-    {
-      badge: approvals,
-      href: `/projects/${projectId}/persetujuan`,
-      icon: IconShield,
-      isActive: (pathname) => pathname.includes("/persetujuan"),
-      label: "Persetujuan",
-    },
-    {
-      href: `/projects/${projectId}/riwayat`,
-      icon: IconClock,
-      isActive: (pathname) => pathname.includes("/riwayat"),
-      label: "Riwayat",
-    },
   ];
+
+  if (projectId) {
+    items.push(
+      {
+        href: `/projects/${projectId}/ruang-kerja`,
+        icon: IconSearch,
+        isActive: (pathname) => pathname.includes("/ruang-kerja"),
+        label: "Ruang Kerja",
+      },
+      {
+        badge: approvals,
+        href: `/projects/${projectId}/persetujuan`,
+        icon: IconShield,
+        isActive: (pathname) => pathname.includes("/persetujuan"),
+        label: "Persetujuan",
+      },
+      {
+        href: `/projects/${projectId}/riwayat`,
+        icon: IconClock,
+        isActive: (pathname) => pathname.includes("/riwayat"),
+        label: "Riwayat",
+      },
+    );
+  }
+
+  return items;
 }
 
 interface MainNavProps {
@@ -65,16 +73,20 @@ interface MainNavProps {
 
 export function MainNav({ collapsed, onNavigate }: MainNavProps) {
   const pathname = usePathname();
-  const demo = process.env.NEXT_PUBLIC_TRACKING_DEMO === "1";
+  const demo = process.env.NEXT_PUBLIC_TRACKING_DEMO === "1" && !isTokenValid();
   const emptyDemo = useDemoEmpty();
   const approvals = demo ? (emptyDemo ? 0 : 2) : 0;
 
   const projectMatch = pathname.match(/^\/projects\/([^/]+)/);
   const routeId = projectMatch?.[1];
-  // "/projects/new" bukan proyek; tautan ruang kerja memakai proyek demo
-  // sampai ada proyek yang dibuka.
+  // Jika tidak ada sesi valid, pakai proyek demo sebagai placeholder. Bila
+  // sudah login tapi belum membuka proyek, jangan paksa ID proyek demo.
   const projectId =
-    routeId && routeId !== "new" ? routeId : DEMO_PROJECT_ID;
+    routeId && routeId !== "new"
+      ? routeId
+      : demo
+      ? DEMO_PROJECT_ID
+      : "";
   const items = buildNavItems(projectId, approvals);
 
   return (
