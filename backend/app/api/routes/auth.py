@@ -158,6 +158,16 @@ async def register(
     return _auth_payload(user, settings)
 
 
+@router.delete("/me", status_code=204)
+async def delete_me(
+    user: CurrentUser,
+    session: SessionDep,
+) -> None:
+    """Hapus akun pengguna yang sedang login dari basis data."""
+    await session.delete(user)
+    await session.commit()
+
+
 @router.post("/login")
 async def login(
     body: LoginRequest,

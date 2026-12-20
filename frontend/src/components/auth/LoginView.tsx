@@ -20,6 +20,8 @@ import {
   IconLock,
   IconUser,
 } from "@/components/icons";
+import { deleteCurrentUser, getCurrentUser } from "@/lib/api/auth";
+import { clearAccessToken } from "@/lib/auth/token";
 import { listLoginAccounts, removeRegisteredAccount, type DemoAccount } from "@/lib/auth/demoAccounts";
 import { useLoginForm } from "@/lib/auth/useLoginForm";
 
@@ -33,6 +35,8 @@ export function LoginView({ next, reset }: LoginViewProps) {
   const locked = form.submitting || form.cooldown > 0;
   const [accountsOpen, setAccountsOpen] = useState(false);
   const [accounts, setAccounts] = useState(() => listLoginAccounts());
+  const [removeTarget, setRemoveTarget] = useState<string | null>(null);
+  const [showRemoveDialog, setShowRemoveDialog] = useState(false);
 
   function pickAccount(account: DemoAccount) {
     form.setCredentials(account.email, account.password);
@@ -40,8 +44,34 @@ export function LoginView({ next, reset }: LoginViewProps) {
   }
 
   function handleRemove(email: string) {
+    setRemoveTarget(email);
+    setShowRemoveDialog(true);
+  }
+
+  async function handleConfirmRemove() {
+    if (!removeTarget) {
+      setShowRemoveDialog(false);
+      return;
+    }
+    const email = removeTarget;
     removeRegisteredAccount(email);
+    try {
+      const current = await getCurrentUser();
+      if (current.email === email) {
+        await deleteCurrentUser();
+        clearAccessToken();
+      }
+    } catch {
+      // Tidak ada sesi saat ini; cukup hapus dari daftar set akun lokal.
+    }
+    setRemoveTarget(null);
+    setShowRemoveDialog(false);
     setAccounts(listLoginAccounts());
+  }
+
+  function handleCancelRemove() {
+    setRemoveTarget(null);
+    setShowRemoveDialog(false);
   }
 
   return (
@@ -162,6 +192,40 @@ export function LoginView({ next, reset }: LoginViewProps) {
         <p className="mt-5 text-center font-mono text-[11px] font-medium leading-[16px] text-on-surface-variant lg:hidden">
           Simpan otomatis 7 hari · Tidak melatih AI
         </p>
+        {showRemoveDialog && removeTarget && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center">
+            <div
+              className="fixed inset-0 bg-black/40 backdrop-blur-sm"
+              onClick={handleCancelRemove}
+            />
+            <div className="relative w-full max-w-sm bg-surface-container-lowest rounded-md border border-outline-variant p-6 shadow-lg">
+              <h3 className="text-body-md font-bold text-on-surface mb-4">
+                Hapus akun?
+              </h3>
+              <p className="text-body-sm text-on-surface-variant mb-6">
+                Akun{" "}
+                <strong className="text-on-surface">{removeTarget}</strong>{" "}
+                akan dihapus dari daftar set akun.
+              </p>
+              <div className="flex gap-3">
+                <button
+                  className="flex-1 rounded-md border border-outline-variant px-4 py-2 text-body-sm text-on-surface-variant hover:bg-surface-container-low"
+                  onClick={handleCancelRemove}
+                  type="button"
+                >
+                  Batal
+                </button>
+                <button
+                  className="flex-1 rounded-md bg-error px-4 py-2 text-body-sm text-on-error hover:bg-error-container"
+                  onClick={handleConfirmRemove}
+                  type="button"
+                >
+                  Ya, hapus
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
     </div>
   );
 }

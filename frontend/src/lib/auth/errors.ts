@@ -2,6 +2,7 @@ import { ApiError } from "@/lib/api/client";
 
 const CODE_MESSAGES: Record<string, string> = {
   EMAIL_TAKEN: "Surel sudah terdaftar. Silakan masuk.",
+  NAME_TAKEN: "Nama pengguna sudah digunakan. Silakan gunakan nama lain.",
   INVALID_CREDENTIALS: "Surel atau kata sandi salah.",
   INVALID_RESET_TOKEN:
     "Tautan pemulihan tidak valid atau sudah kedaluwarsa. Minta tautan baru.",

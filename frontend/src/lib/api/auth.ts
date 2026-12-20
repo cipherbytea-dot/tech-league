@@ -86,3 +86,10 @@ export async function confirmPasswordReset(
     method: "POST",
   });
 }
+
+/** Menghapus akun pengguna yang sedang login dari basis data. */
+export async function deleteCurrentUser(): Promise<void> {
+  await apiFetch<void>("/auth/me", {
+    method: "DELETE",
+  });
+}
