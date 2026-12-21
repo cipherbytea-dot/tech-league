@@ -395,3 +395,26 @@
 **Pengujian**: `backend/tests/test_findings_api.py` (9 uji: bentuk+bukti, urutan, filter, paginasi, `404`, `403`, tunggal) — gagal sebelum, lulus sesudah. Suite backend penuh 370 lulus, 2 dilewati; `make check` hijau (frontend 262 + build); smoke hidup mengembalikan 4 temuan dengan excerpt/keyakinan dan filter+paginasi bekerja.
 
 **Catatan data**: `guide_page`/`draft_page` dapat `null` bila ruleset tidak memuat aturan ber-`guide_page` atau kutipan DOCX (tanpa nomor halaman, §6.5). Frontend menanganinya ("Tidak disebutkan"/"Seluruh draf"); itu kualitas data ruleset, bukan cacat endpoint. `excerpt` hanya ditampilkan ke pemilik; tautan baca-saja tetap menyembunyikannya.
+
+---
+
+## 16. Fase 1 — Pemeriksaan Deterministik Lokal (langkah 1–4)
+
+**Status**: ◐ Berjalan (21 Des 2026). Bertahap 1a–1d, konfirmasi tiap sub-tahap.
+
+**Tujuan**: run baru menjalankan `read_document → measure_format → build_checklist → check_compliance` sehingga langkah plan 1–4 ditandai "selesai" (bersama 5–6 dari Fase 0 → "6 dari 11 selesai"). Deterministik, tanpa jaringan, tanpa model AI.
+
+**Keputusan desain (disetujui)**: D1 `read_document` conformant-minimal (tabel lengkap ditunda); D2 `check_compliance` memetakan aturan format via kode/params ke keluaran `measure_format` (aturan angka/sitasi/model dilewati); D3 `ensure_ruleset` pakai ruleset cache lalu `_latest_guide`, gagal dengan event jujur.
+
+| Sub | Isi | Status |
+|---|---|---|
+| 1a | Alat `read_document` (§6.1) + uji | ✅ Selesai |
+| 1b | Alat `check_compliance` (§6.4) + uji | ☐ Belum |
+| 1c | Node `ensure_ruleset` + `read_and_measure` + graf + penandaan langkah | ☐ Belum |
+| 1d | Uji integrasi (langkah 1–6 done) + smoke hidup | ☐ Belum |
+
+### Sub-tahap 1a — Alat `read_document` (21 Des 2026)
+
+- `backend/app/tools/read_document.py`: `read_document(document_id, session, resolve)` mengembalikan amplop §6.0 dengan data §6.1 (`format`, `page_count`, `text{characters,words}`, `sections[]`, `tables[]`, `headings[]`, `warnings[]`). DOCX via `python-docx` (heading dari gaya, bagian dari `w:sectPr`, `page_count` dari `docProps/app.xml`); PDF via `pdfplumber` (satu bagian per halaman, tanpa heading/tabel + peringatan). Efek samping menyimpan `documents.parsed_json` + `page_count`; identitas non-UUID (uji terisolasi) dilewati tanpa galat.
+- `backend/tests/test_read_document.py`: 9 uji (struktur DOCX, `page_count` dari docprops, deteksi heading berlevel, penyimpanan `parsed_json`/`page_count`, struktur PDF + jumlah halaman, id kosong, berkas hilang, format tak didukung, identitas non-UUID). Tanpa jaringan.
+- **Pengujian**: 9 lulus; suite backend penuh 379 lulus, 2 dilewati; `make check` hijau (frontend 262 + build). Alat baru — uji gagal sebelum ada modul (impor), lulus sesudah.
