@@ -156,3 +156,69 @@ async def persist_findings(
         created.append(finding)
     await session.flush()
     return created
+
+
+def finding_payload(row: Finding) -> dict[str, Any]:
+    """Bentuk objek ``Finding`` sesuai kontrak §5.7 untuk pemilik proyek.
+
+    ``excerpt`` ikut disertakan; hanya tautan baca-saja yang menyembunyikannya.
+    """
+    evidence = row.evidence if isinstance(row.evidence, dict) else {}
+    proposal = row.proposal if isinstance(row.proposal, dict) else None
+    return {
+        "id": str(row.id),
+        "code": row.code,
+        "title": row.title,
+        "description": row.description,
+        "severity": row.severity.value,
+        "confidence": row.confidence.value,
+        "evidence": {
+            "guide_page": evidence.get("guide_page"),
+            "draft_page": evidence.get("draft_page"),
+            "draft_locator": evidence.get("draft_locator"),
+            "excerpt": evidence.get("excerpt"),
+        },
+        "status": row.status.value,
+        "proposal": proposal,
+    }
+
+
+async def load_run_findings(
+    session: AsyncSession,
+    run_id: uuid.UUID,
+    *,
+    severity: Severity | None = None,
+    status: FindingStatus | None = None,
+    confidence: Confidence | None = None,
+    limit: int = 20,
+    offset: int = 0,
+) -> tuple[list[Finding], int]:
+    """Temuan satu run, urut penggugur dulu lalu ``created_at``.
+
+    Mengembalikan ``(baris, total)`` sebelum paginasi; filter opsional mengikuti
+    kontrak §5.7.
+    """
+    filters: list[Any] = [Finding.run_id == run_id]
+    if severity is not None:
+        filters.append(Finding.severity == severity)
+    if status is not None:
+        filters.append(Finding.status == status)
+    if confidence is not None:
+        filters.append(Finding.confidence == confidence)
+    total = int(
+        await session.scalar(sa.select(sa.func.count()).select_from(Finding).where(*filters)) or 0
+    )
+    rows = list(
+        await session.scalars(
+            sa.select(Finding)
+            .where(*filters)
+            .order_by(
+                sa.case((Finding.severity == Severity.PENGGUGUR, 0), else_=1),
+                Finding.created_at,
+                Finding.id,
+            )
+            .offset(offset)
+            .limit(limit)
+        )
+    )
+    return rows, total

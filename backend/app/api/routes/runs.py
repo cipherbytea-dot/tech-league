@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import UTC, datetime
-from typing import Any
+from typing import Annotated, Any
 
 import sqlalchemy as sa
 from fastapi import APIRouter, Header, Query, Request
@@ -20,14 +20,18 @@ from app.api.deps import (
 from app.api.errors import ApiError
 from app.db.models import (
     ACTIVE_RUN_STATUSES,
+    Confidence,
+    FindingStatus,
     Project,
     ProjectStatus,
     Run,
     RunEvent,
     RunStatus,
+    Severity,
     User,
 )
 from app.services.audit import record_audit
+from app.services.finding_store import finding_payload, load_run_findings
 from app.services.run_events import (
     EventRejected,
     event_view,
@@ -40,6 +44,8 @@ router = APIRouter(prefix="/runs", tags=["runs"])
 
 DEFAULT_EVENT_LIMIT = 100
 MAX_EVENT_LIMIT = 500
+DEFAULT_FINDING_LIMIT = 20
+MAX_FINDING_LIMIT = 100
 
 
 async def _load_run(
@@ -66,6 +72,36 @@ async def get_run(
     """Ringkasan run beserta rencana kerja dan skor kesiapan."""
     run, _project = await _load_run(session, run_id, user)
     return run_payload(run)
+
+
+@router.get("/{run_id}/findings")
+async def list_run_findings(
+    run_id: uuid.UUID,
+    session: SessionDep,
+    user: CurrentUser,
+    severity: Annotated[Severity | None, Query()] = None,
+    status: Annotated[FindingStatus | None, Query()] = None,
+    confidence: Annotated[Confidence | None, Query()] = None,
+    limit: Annotated[int, Query(ge=1, le=MAX_FINDING_LIMIT)] = DEFAULT_FINDING_LIMIT,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> dict[str, Any]:
+    """Daftar temuan satu run dengan bukti; urut penggugur dulu (§5.7)."""
+    run, _project = await _load_run(session, run_id, user)
+    rows, total = await load_run_findings(
+        session,
+        run.id,
+        severity=severity,
+        status=status,
+        confidence=confidence,
+        limit=limit,
+        offset=offset,
+    )
+    return {
+        "items": [finding_payload(row) for row in rows],
+        "total": total,
+        "limit": limit,
+        "offset": offset,
+    }
 
 
 @router.get("/{run_id}/events")
