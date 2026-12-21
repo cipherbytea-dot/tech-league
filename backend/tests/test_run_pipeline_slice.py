@@ -40,6 +40,7 @@ MANIFEST = json.loads((FIXTURES / "manifest.json").read_text(encoding="utf-8"))
 RULES = MANIFEST["guide"]["rule_table"]["rules"]
 NUMBER_FIXTURE = FIXTURES / "drafts" / "check_cases" / "number04_durasi_menyimpang.docx"
 CITATION_FIXTURE = FIXTURES / "drafts" / "check_cases" / "citation02_apa_dua_arah.docx"
+LANDSCAPE_FIXTURE = FIXTURES / "drafts" / "format_cases" / "case05_landscape.docx"
 
 
 async def _add_ruleset(
@@ -168,7 +169,11 @@ async def test_irisan_vertikal_menjalankan_cek_menyimpan_temuan_dan_menunggu_per
 
 @pytest.mark.asyncio
 async def test_langkah_alat_yang_jalan_ditandai_done_di_rencana(app: Any) -> None:
-    """Fase 0: alat yang benar-benar jalan harus ``done``, bukan ``Dilewati``."""
+    """Alat yang benar-benar jalan harus ``done``, bukan ``Dilewati``.
+
+    Fase 0 menjamin sitasi+angka; Fase 1 menambah baca, ukur, ruleset, dan
+    kepatuhan. Verifikasi referensi (Fase 2) belum ada sehingga tetap ``skipped``.
+    """
     ruleset = await _add_ruleset(app)
     run_id = await _prepare_queued_run(app, ruleset_id=ruleset.id, fixture=NUMBER_FIXTURE)
 
@@ -178,12 +183,53 @@ async def test_langkah_alat_yang_jalan_ditandai_done_di_rencana(app: Any) -> Non
         run = await session.get(Run, run_id)
     assert run is not None
     plan = {step["action"]: step["status"] for step in (run.plan or [])}
+    assert plan["read_document"] == "done"
+    assert plan["measure_format"] == "done"
+    assert plan["build_checklist"] == "done"
+    assert plan["check_compliance"] == "done"
     assert plan["crosscheck_citations"] == "done"
     assert plan["check_numbers"] == "done"
     assert plan["final_approval"] == "running"
-    # Langkah yang belum dijalankan pada irisan ini tetap jujur ``skipped``.
-    assert plan["read_document"] == "skipped"
-    assert plan["measure_format"] == "skipped"
+    # Langkah verifikasi referensi belum diimplementasi (Fase 2) -> jujur skipped.
+    assert plan["query_crossref"] == "skipped"
+
+
+@pytest.mark.asyncio
+async def test_fase1_menyimpan_temuan_kepatuhan_format(app: Any) -> None:
+    """Fase 1: pelanggaran format (kertas landscape) tersimpan sebagai temuan."""
+    ruleset = await _add_ruleset(app)
+    run_id = await _prepare_queued_run(app, ruleset_id=ruleset.id, fixture=LANDSCAPE_FIXTURE)
+
+    await _invoke(app, run_id)
+
+    async with app.state.session_factory() as session:
+        findings = list(await session.scalars(sa.select(Finding).where(Finding.run_id == run_id)))
+    codes = {item.code for item in findings}
+    assert "PAPER_SIZE" in codes
+    paper = next(item for item in findings if item.code == "PAPER_SIZE")
+    assert paper.severity == Severity.PENGGUGUR
+    assert paper.status.value == "open"
+    # Ukuran halaman tidak punya aksi revisi otomatis; ditinjau manual.
+    assert paper.proposal is None
+
+
+@pytest.mark.asyncio
+async def test_fase1_tanpa_ruleset_langkah_ruleset_dan_kepatuhan_dilewati(app: Any) -> None:
+    """Tanpa ruleset, ``build_checklist`` dan ``check_compliance`` jujur ``skipped``."""
+    run_id = await _prepare_queued_run(app, ruleset_id=None, fixture=CITATION_FIXTURE)
+
+    await _invoke(app, run_id)
+
+    async with app.state.session_factory() as session:
+        run = await session.get(Run, run_id)
+    assert run is not None
+    plan = {step["action"]: step["status"] for step in (run.plan or [])}
+    assert plan["read_document"] == "done"
+    assert plan["measure_format"] == "done"
+    assert plan["build_checklist"] == "skipped"
+    assert plan["check_compliance"] == "skipped"
+    assert plan["crosscheck_citations"] == "done"
+    assert plan["check_numbers"] == "skipped"
 
 
 @pytest.mark.asyncio

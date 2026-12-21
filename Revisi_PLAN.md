@@ -410,8 +410,8 @@
 |---|---|---|
 | 1a | Alat `read_document` (§6.1) + uji | ✅ Selesai |
 | 1b | Alat `check_compliance` (§6.4) + uji | ✅ Selesai |
-| 1c | Node `ensure_ruleset` + `read_and_measure` + graf + penandaan langkah | ☐ Belum |
-| 1d | Uji integrasi (langkah 1–6 done) + smoke hidup | ☐ Belum |
+| 1c | Node `ensure_ruleset` + `read_and_measure` + graf + penandaan langkah | ✅ Selesai |
+| 1d | Uji integrasi (langkah 1–6 done) + smoke hidup | ✅ Selesai (menyertai 1c) |
 
 ### Sub-tahap 1a — Alat `read_document` (21 Des 2026)
 
@@ -426,3 +426,12 @@
 - `backend/tests/test_check_compliance.py`: 14 uji (10 layanan murni + 4 alat). Tanpa jaringan.
 - **Pengujian**: 14 lulus (merah sebelum modul ada, hijau sesudah); suite backend penuh 393 lulus, 2 dilewati; `make check` hijau (frontend 262 + build).
 - **Catatan**: temuan kepatuhan belum dipersisten ke tabel `findings` dan langkah plan belum ditandai — itu tugas 1c (node + graf).
+
+### Sub-tahap 1c + 1d — Node graf + integrasi (21 Des 2026)
+
+- `backend/app/agent/nodes/deterministic.py`: node `ensure_ruleset` (menandai run `running` sekali + langkah `build_checklist`), `read_and_measure` (`read_document` + `measure_format`, meneruskan pengukuran), dan `_run_compliance` (memanggil `check_compliance` dengan pengukuran, mempersist temuan via `compliance_finding_items`). `run_deterministic_checks` kini menjalankan kepatuhan → sitasi → angka. `_begin_run dipecah menjadi `_mark_run_running` + `_load_check_context` agar event `running` tidak ganda.
+- `backend/app/agent/graph.py`: node `ensure_ruleset` → `read_and_measure` → `run_deterministic_checks`; `route_after_plan` (run `queued`) mengarah ke `ensure_ruleset`; state menambah `measurements`. Jalur `awaiting_approval` (resume) tidak berubah.
+- `backend/app/services/finding_store.py`: `compliance_finding_items`.
+- **Hasil terverifikasi (smoke hidup ASGI)**: run nyata mencapai `awaiting_approval` dengan rencana **langkah 1–6 `done`** ("6 dari 11 selesai"), 7–10 `skipped`, 11 `running`; fixture landscape memunculkan temuan `PAPER_SIZE` tergugu tersimpan; readiness 80.
+- **Uji**: `test_run_pipeline_slice.py` diperbarui (langkah 1–4 kini `done`; sebelumnya pada Fase 0 masih `skipped` — perubahan perilaku sah karena 1c menjalankannya) + 2 uji baru (persistensi temuan kepatuhan; tanpa ruleset → `build_checklist`/`check_compliance` `skipped`). Suite backend penuh 395 lulus, 2 dilewati; `make check` hijau.
+- **Penyederhanaan yang dicatat (bukan pengurangan diam-diam)**: `ensure_ruleset` **belum** memanggil alat `build_checklist` untuk membangun ruleset dari panduan. Ruleset yang sudah dipilih saat run dimulai (frontend selalu mengirim `ruleset_id`) ditandai `build_checklist` selesai; tanpa `ruleset_id` langkah ditandai `skipped` dengan jujur. Membangun ruleset dari panduan (`build_checklist` + `_latest_guide`) adalah penyempurnaan susulan.

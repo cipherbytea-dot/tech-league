@@ -24,7 +24,11 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 
-from app.agent.nodes.deterministic import run_deterministic_checks
+from app.agent.nodes.deterministic import (
+    ensure_ruleset,
+    read_and_measure,
+    run_deterministic_checks,
+)
 from app.agent.nodes.triage import triage_run
 from app.config import Settings
 from app.db.models import (
@@ -95,6 +99,7 @@ class AgentGraphState(TypedDict, total=False):
     penggugur_open: int
     catatan_open: int
     readiness_score: int
+    measurements: dict[str, Any] | None
 
 
 def _uuid(value: str | UUID) -> UUID:
@@ -295,12 +300,27 @@ def build_agent_graph(
             await session.commit()
         return {"proposals": [item["proposal"] for item in proposed]}
 
+    async def ensure_ruleset_node(state: AgentGraphState) -> AgentGraphState:
+        """Mulai run dan pastikan ruleset tersedia sebelum pemeriksaan."""
+        await ensure_ruleset(session_factory, _uuid(state["run_id"]))
+        return {}
+
+    async def read_and_measure_node(state: AgentGraphState) -> AgentGraphState:
+        """Baca dokumen dan ukur format; teruskan pengukuran ke kepatuhan."""
+        measurements = await read_and_measure(
+            session_factory,
+            _uuid(state["run_id"]),
+            storage_root=storage_root,
+        )
+        return {"measurements": measurements}
+
     async def deterministic_checks(state: AgentGraphState) -> AgentGraphState:
-        """Jalankan pemeriksaan deterministik irisan vertikal."""
+        """Jalankan kepatuhan format, lintas-cek sitasi, dan konsistensi angka."""
         count = await run_deterministic_checks(
             session_factory,
             _uuid(state["run_id"]),
             storage_root=storage_root,
+            measurements=state.get("measurements"),
         )
         return {"findings_count": count}
 
@@ -579,7 +599,7 @@ def build_agent_graph(
     def route_after_plan(state: AgentGraphState) -> str:
         """Run baru lewat pipeline cek; run persetujuan melewati pipeline."""
         if state.get("status") == RunStatus.QUEUED.value:
-            return "run_deterministic_checks"
+            return "ensure_ruleset"
         return "build_proposals"
 
     def route_after_load(state: AgentGraphState) -> str:
@@ -592,6 +612,8 @@ def build_agent_graph(
     graph = StateGraph(AgentGraphState)
     graph.add_node("load_context", load_context)
     graph.add_node("plan_work", plan_work)
+    graph.add_node("ensure_ruleset", ensure_ruleset_node)
+    graph.add_node("read_and_measure", read_and_measure_node)
     graph.add_node("run_deterministic_checks", deterministic_checks)
     graph.add_node("triage_and_score", triage_and_score_node)
     graph.add_node("build_proposals", build_proposals)
@@ -604,10 +626,12 @@ def build_agent_graph(
         "plan_work",
         route_after_plan,
         {
-            "run_deterministic_checks": "run_deterministic_checks",
+            "ensure_ruleset": "ensure_ruleset",
             "build_proposals": "build_proposals",
         },
     )
+    graph.add_edge("ensure_ruleset", "read_and_measure")
+    graph.add_edge("read_and_measure", "run_deterministic_checks")
     graph.add_edge("run_deterministic_checks", "triage_and_score")
     graph.add_edge("triage_and_score", "build_proposals")
     graph.add_conditional_edges(
