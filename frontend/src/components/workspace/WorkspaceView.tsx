@@ -1,5 +1,7 @@
 "use client";
 
+import { resolveDemoMode } from "@/lib/auth/guards";
+import { isTokenValid } from "@/lib/auth/token";
 import type {
   WorkspaceScenario,
   WorkspaceTab,
@@ -23,7 +25,11 @@ export function WorkspaceView({
   initialTab,
   scenario,
 }: WorkspaceViewProps) {
-  if (demo) {
+  // Sesi valid selalu memakai data API; data demo sintetis hanya untuk
+  // pengunjung tanpa sesi, sama seperti Beranda.
+  const effectiveDemo = resolveDemoMode(demo, isTokenValid());
+
+  if (effectiveDemo) {
     return (
       <DemoAuditWorkspace
         initialTab={initialTab}
