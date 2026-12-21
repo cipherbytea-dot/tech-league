@@ -7,7 +7,7 @@ import { ApiError } from "@/lib/api/client";
 import { uploadDocument } from "@/lib/api/documents";
 import { createProject, getRulesets, postConsent } from "@/lib/api/projects";
 import { startRun } from "@/lib/api/runs";
-import type { RulesetSummary } from "@/lib/api/types";
+import type { ProposalType, RulesetSummary } from "@/lib/api/types";
 import { resolveDemoMode } from "@/lib/auth/guards";
 import { isTokenValid } from "@/lib/auth/token";
 import {
@@ -15,6 +15,10 @@ import {
   createDemoIdempotencyKey,
   DEMO_RULESETS,
 } from "@/lib/new-project/demo";
+import {
+  allowedProposalTypes,
+  resolveProposalType,
+} from "@/lib/new-project/proposalTypes";
 import {
   describeApiError,
   type NewProjectClient,
@@ -53,6 +57,7 @@ export interface UseCreateProjectFormResult {
   values: NewProjectForm;
   rulesets: RulesetSummary[];
   ruleset: RulesetSummary | null;
+  allowedProposalTypes: ProposalType[];
   loadingRulesets: boolean;
   rulesetError: string | null;
   errors: NewProjectErrors;
@@ -149,10 +154,20 @@ export function useCreateProjectForm(
 
   const currentValues = useMemo<NewProjectForm>(() => {
     const fallback = rulesets[0]?.scheme_code ?? "";
-    if (values.schemeCode || !fallback) {
-      return values;
-    }
-    return { ...values, schemeCode: fallback };
+    const withScheme =
+      values.schemeCode || !fallback
+        ? values
+        : { ...values, schemeCode: fallback };
+    // Skema bisa terisi otomatis atau berubah; jenis proposal wajib mengikuti
+    // jenis yang tersedia agar backend tidak menolak RULESET_TYPE_MISMATCH.
+    const allowed = allowedProposalTypes(rulesets, withScheme.schemeCode);
+    const proposalType = resolveProposalType(
+      withScheme.proposalType,
+      allowed,
+    );
+    return proposalType === withScheme.proposalType
+      ? withScheme
+      : { ...withScheme, proposalType };
   }, [rulesets, values]);
 
   const ruleset = useMemo(
@@ -161,6 +176,11 @@ export function useCreateProjectForm(
         (item) => item.scheme_code === currentValues.schemeCode,
       ) ?? null,
     [currentValues.schemeCode, rulesets],
+  );
+
+  const allowedTypes = useMemo(
+    () => allowedProposalTypes(rulesets, currentValues.schemeCode),
+    [rulesets, currentValues.schemeCode],
   );
 
   const canSubmit = useMemo(
@@ -216,6 +236,7 @@ export function useCreateProjectForm(
   }, [createdProjectId, currentValues, effectiveDemo, router, ruleset]);
 
   return {
+    allowedProposalTypes: allowedTypes,
     canSubmit,
     errors,
     loadingRulesets,
