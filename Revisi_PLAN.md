@@ -357,3 +357,19 @@
 - `uv run pytest tests/test_run_pipeline_slice.py tests/test_buat_proyek.py`: lulus.
 - Suite backend penuh: 359 lulus, 2 dilewati.
 - `uv run ruff check .` dan `uv run ruff format --check .`: hijau.
+
+### Fase 0: Perbaikan Status Rencana Kerja (21 Des 2026)
+
+**Gejala**: setelah run irisan selesai, Ruang Kerja menampilkan "0 dari 11 selesai" dan langkah 1–10 berlabel "Dilewati", seolah agen tidak bekerja, padahal temuan tercatat dan run mencapai `awaiting_approval`.
+
+**Akar masalah**: node `run_deterministic_checks` tidak pernah menulis `run.plan`, sehingga langkah alat tidak pernah ditandai `done`; `_finalize_plan` lalu menimpa semua langkah non-`done` menjadi `skipped`.
+
+**Perbaikan**:
+
+- `backend/app/agent/nodes/deterministic.py`: helper `_mark_plan_step` menandai langkah plan saat alat dipanggil (`running`), sukses (`done`), gagal/dilewati (`skipped`), disertai event `plan`. `check_numbers` tanpa `ruleset_id` ditandai `skipped`.
+- `backend/app/agent/nodes/triage.py::_finalize_plan`: mempertahankan langkah `done`/`skipped` yang sudah ditetapkan node; hanya `final_approval` dipaksa `running`.
+- Hasil: langkah `crosscheck_citations` dan `check_numbers` tampil "selesai"; langkah yang belum dijalankan pada irisan ini tetap jujur "Dilewati".
+
+**Pengujian**: `test_langkah_alat_yang_jalan_ditandai_done_di_rencana` dan `test_check_numbers_tanpa_ruleset_ditandai_skipped` (gagal sebelum, lulus sesudah). Suite backend penuh 361 lulus, 2 dilewati; regresi gerbang (final approval, write revision, node AI, buat proyek, triase, memori versi) 84 lulus; `ruff check` + `ruff format --check` hijau; smoke end-to-end via ASGI menampilkan rencana benar.
+
+**Catatan fase**: ini hanya perbaikan tampilan status untuk irisan 2 alat. Pipeline penuh (langkah 1–4, 7–10 benar-benar berjalan) adalah Fase 1–3 yang menyusul setelah konfirmasi.
