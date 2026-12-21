@@ -40,6 +40,7 @@ from app.db.session import (
 from app.middleware.auth_refresh import REFRESHED_TOKEN_HEADER, auth_refresh_middleware
 from app.services.monitoring import build_crossref_client, monitoring_loop
 from app.services.rate_limit import SlidingWindowLimiter
+from app.services.reasoning import build_reasoning_provider
 from app.services.retention import retention_loop
 from app.services.run_events import RunEventBroker
 
@@ -123,6 +124,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         session_factory,
         storage_root=resolved.storage_root or None,
         settings=resolved,
+        reasoning_provider=build_reasoning_provider(resolved),
     )
 
     app.add_middleware(

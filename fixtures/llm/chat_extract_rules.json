@@ -1,0 +1,20 @@
+{
+  "response": {
+    "status": 200,
+    "body": {
+      "id": "chatcmpl-sintetis-0001",
+      "object": "chat.completion",
+      "model": "nvidia/nemotron-sintetis",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "[{\"code\":\"MARGIN_KIRI\",\"requirement\":\"Margin kiri minimal 3 cm.\",\"category\":\"format\",\"check_method\":\"pasti\",\"severity\":\"penggugur\",\"params\":{\"kind\":\"margin_min\",\"side\":\"left\",\"min_cm\":3.0},\"guide_page\":4}]"
+          },
+          "finish_reason": "stop"
+        }
+      ]
+    }
+  }
+}

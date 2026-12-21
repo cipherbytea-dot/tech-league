@@ -1,0 +1,20 @@
+{
+  "response": {
+    "status": 200,
+    "body": {
+      "id": "chatcmpl-sintetis-0003",
+      "object": "chat.completion",
+      "model": "nvidia/nemotron-sintetis",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "{\"labels\":{\"measure_format\":\"Mengukur format naskah\",\"final_approval\":\"Persetujuan Final Peneliti\"}}"
+          },
+          "finish_reason": "stop"
+        }
+      ]
+    }
+  }
+}
