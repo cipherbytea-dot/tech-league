@@ -13,9 +13,10 @@ import uuid
 from pathlib import Path
 from typing import Any
 
+import httpx
 import pytest
 import sqlalchemy as sa
-from conftest import FIXTURES
+from conftest import FIXTURES, mock_client, tape_response
 from docx import Document as DocxDocument
 
 from app.db.models import (
@@ -27,6 +28,7 @@ from app.db.models import (
     RulesetStatus,
     Severity,
 )
+from app.services.reasoning import LLMRuleExtractionProvider, ReasoningProvider
 from app.services.rulesets import extract_rules, load_rules
 from app.tools.build_checklist import build_checklist
 
@@ -450,3 +452,65 @@ async def test_unknown_proposal_type_is_invalid_input(app: Any) -> None:
 
     assert result["ok"] is False
     assert result["error"]["code"] == "INVALID_INPUT"
+
+
+async def _no_sleep(seconds: float) -> None:
+    return None
+
+
+def _llm_provider(client: httpx.AsyncClient) -> LLMRuleExtractionProvider:
+    return LLMRuleExtractionProvider(
+        ReasoningProvider(
+            base_url="https://contoh.test/v1",
+            api_key="kunci-uji",
+            model="model-uji",
+            timeout=60.0,
+            client=client,
+            sleep=_no_sleep,
+        )
+    )
+
+
+@pytest.mark.asyncio
+async def test_llm_extraction_provider_mengisi_draft_model(app: Any) -> None:
+    path = FIXTURES / "drafts" / "format_cases" / "pdf01_bersih.pdf"
+    document = await _add_guide(app, path)
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return tape_response("llm/chat_extract_rules.json")
+
+    async with mock_client(handler) as client:
+        async with app.state.session_factory() as session:
+            result = await build_checklist(
+                session,
+                _payload(document),
+                resolve_guide=lambda _document: path,
+                provider=_llm_provider(client),
+            )
+
+    assert result["ok"] is True
+    assert result["data"]["ruleset"]["extraction_strategy"] == "model"
+    assert result["data"]["ruleset"]["status"] == "draft"
+    assert result["data"]["needs_human_review"] is True
+    assert [rule["code"] for rule in result["data"]["rules"]] == ["MARGIN_KIRI"]
+
+
+@pytest.mark.asyncio
+async def test_llm_extraction_gagal_memetakan_parse_failed(app: Any) -> None:
+    path = FIXTURES / "drafts" / "format_cases" / "pdf01_bersih.pdf"
+    document = await _add_guide(app, path)
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise httpx.ReadTimeout("habis waktu", request=request)
+
+    async with mock_client(handler) as client:
+        async with app.state.session_factory() as session:
+            result = await build_checklist(
+                session,
+                _payload(document),
+                resolve_guide=lambda _document: path,
+                provider=_llm_provider(client),
+            )
+
+    assert result["ok"] is False
+    assert result["error"]["code"] == "PARSE_FAILED"

@@ -13,6 +13,7 @@ API tidak bergantung pada tabel internal checkpointer (kontrak §7.5).
 
 from __future__ import annotations
 
+import json
 import os
 from datetime import UTC, datetime
 from typing import Any, TypedDict
@@ -27,6 +28,8 @@ from app.config import Settings
 from app.db.models import (
     Artifact,
     ArtifactKind,
+    Finding,
+    FindingStatus,
     Project,
     ProjectStatus,
     Revision,
@@ -36,14 +39,38 @@ from app.db.models import (
 from app.services.audit import record_audit
 from app.services.final_approval import (
     FINAL_APPROVAL_GATE,
+    PLAN_ACTION,
     final_approval_complete,
     pending_approvals,
 )
 from app.services.monitoring import schedule_monitoring
 from app.services.package import build_package, save_package_artifact
+from app.services.reasoning import PROPOSAL_SYSTEM_PROMPT, ReasoningProvider
+from app.services.revision_payload import InvalidEditPayload, validate_edit_payload
 from app.services.run_events import record_event
 from app.tools.send_package import send_package
 from app.tools.write_revision import write_revision
+
+CANONICAL_PLAN_STEPS: tuple[tuple[str, str], ...] = (
+    ("read_document", "Membaca dokumen"),
+    ("measure_format", "Mengukur format"),
+    ("build_checklist", "Menyusun daftar periksa"),
+    ("check_compliance", "Memeriksa kepatuhan"),
+    ("crosscheck_citations", "Lintas-cek sitasi"),
+    ("check_numbers", "Memeriksa konsistensi angka"),
+    ("query_crossref", "Menanyakan Crossref"),
+    ("query_openalex", "Menanyakan OpenAlex"),
+    ("query_doaj", "Menanyakan DOAJ"),
+    ("find_replacement", "Mencari pengganti terverifikasi"),
+    (PLAN_ACTION, "Persetujuan Final"),
+)
+MAX_MODEL_LABEL_LENGTH = 120
+PLAN_LABEL_PROMPT = (
+    "Anda menyusun label ringkas rencana kerja pemeriksaan proposal. "
+    'Balas hanya objek JSON {{"labels": {{action: label}}}} tanpa teks lain. '
+    "Action yang tersedia: {actions}. "
+    "Setiap label maksimum 80 karakter dan memakai bahasa Indonesia."
+)
 
 
 class ApprovalRequiredError(RuntimeError):
@@ -60,10 +87,64 @@ class AgentGraphState(TypedDict, total=False):
     approvals_complete: bool
     revision_allowed: bool
     revision_id: str
+    plan: list[dict[str, Any]]
+    proposals: list[dict[str, Any]]
 
 
 def _uuid(value: str | UUID) -> UUID:
     return value if isinstance(value, UUID) else UUID(str(value))
+
+
+def _canonical_plan(run_status: RunStatus) -> list[dict[str, Any]]:
+    """Rencana deterministik; sebelum Persetujuan Final, langkah awal selesai."""
+    awaiting = run_status == RunStatus.AWAITING_APPROVAL
+    plan: list[dict[str, Any]] = []
+    for index, (action, label) in enumerate(CANONICAL_PLAN_STEPS, start=1):
+        if action == PLAN_ACTION:
+            status = "running" if awaiting else "pending"
+        else:
+            status = "done" if awaiting else "pending"
+        plan.append({"step": index, "action": action, "label": label, "status": status})
+    return plan
+
+
+def _apply_model_labels(
+    plan: list[dict[str, Any]],
+    labels: Any,
+) -> list[dict[str, Any]]:
+    """Pakai label model hanya untuk action yang dikenal dan label tidak kosong."""
+    if not isinstance(labels, dict):
+        return plan
+    updated: list[dict[str, Any]] = []
+    for step in plan:
+        raw = labels.get(step["action"])
+        if isinstance(raw, str) and raw.strip():
+            cleaned = " ".join(raw.split())[:MAX_MODEL_LABEL_LENGTH]
+            updated.append({**step, "label": cleaned})
+        else:
+            updated.append(step)
+    return updated
+
+
+def _proposal_prompt(target: dict[str, Any]) -> str:
+    evidence = json.dumps(target["evidence"], ensure_ascii=False, default=str)
+    return (
+        f"Kode temuan: {target['code']}\n"
+        f"Judul: {target['title']}\n"
+        f"Deskripsi: {target['description']}\n"
+        f"Bukti: {evidence}\n"
+        "Susun satu usulan perbaikan terstruktur."
+    )
+
+
+def _valid_proposal(payload: Any) -> dict[str, Any] | None:
+    """Usulan model wajib lolos skema aksi revisi yang sama dengan §6.11."""
+    if not isinstance(payload, dict):
+        return None
+    try:
+        return validate_edit_payload(payload)
+    except InvalidEditPayload:
+        return None
 
 
 async def _final_approval_payload(session: Any, run: Run) -> dict[str, Any]:
@@ -83,6 +164,7 @@ def build_agent_graph(
     checkpointer: Any = None,
     storage_root: str | None = None,
     settings: Settings | None = None,
+    reasoning_provider: ReasoningProvider | None = None,
 ) -> Any:
     """Rakit dan kompilasi graf agen dengan checkpointer.
 
@@ -104,6 +186,108 @@ def build_agent_graph(
                 "pending": pending["findings"],
                 "approvals_complete": complete,
             }
+
+    async def plan_work(state: AgentGraphState) -> AgentGraphState:
+        """Isi ``plan`` kosong; LLM hanya mengusulkan label, struktur tetap deterministik."""
+        run_id = _uuid(state["run_id"])
+        async with session_factory() as session:
+            run = await session.get(Run, run_id)
+            if run is None:
+                raise LookupError("Run tidak ditemukan.")
+            if run.plan:
+                return {"plan": run.plan}
+            run_status = run.status
+        plan = _canonical_plan(run_status)
+        if reasoning_provider is not None:
+            actions = ", ".join(action for action, _ in CANONICAL_PLAN_STEPS)
+            payload = await reasoning_provider.complete_json(
+                PLAN_LABEL_PROMPT.format(actions=actions)
+            )
+            if isinstance(payload, dict):
+                plan = _apply_model_labels(plan, payload.get("labels"))
+        async with session_factory() as session:
+            run = await session.get(Run, run_id)
+            if run is None:
+                raise LookupError("Run tidak ditemukan.")
+            if run.plan:
+                return {"plan": run.plan}
+            run.plan = plan
+            await record_event(
+                session,
+                run,
+                "plan",
+                message="Rencana kerja disusun.",
+                payload={"plan": plan},
+            )
+            await session.commit()
+        return {"plan": plan}
+
+    async def build_proposals(state: AgentGraphState) -> AgentGraphState:
+        """Isi ``proposal`` temuan ``open`` yang masih kosong dari model; tanpa provider no-op."""
+        if reasoning_provider is None:
+            return {"proposals": []}
+        run_id = _uuid(state["run_id"])
+        async with session_factory() as session:
+            run = await session.get(Run, run_id)
+            if run is None:
+                raise LookupError("Run tidak ditemukan.")
+            findings = list(
+                await session.scalars(
+                    sa.select(Finding)
+                    .where(
+                        Finding.run_id == run_id,
+                        Finding.status == FindingStatus.OPEN,
+                    )
+                    .order_by(Finding.created_at, Finding.id)
+                )
+            )
+            targets = [
+                {
+                    "id": finding.id,
+                    "code": finding.code,
+                    "title": finding.title,
+                    "description": finding.description,
+                    "evidence": finding.evidence,
+                }
+                for finding in findings
+                if finding.proposal is None
+            ]
+        if not targets:
+            return {"proposals": []}
+        proposed: list[dict[str, Any]] = []
+        for target in targets:
+            payload = await reasoning_provider.complete_json(
+                _proposal_prompt(target),
+                system=PROPOSAL_SYSTEM_PROMPT,
+            )
+            proposal = _valid_proposal(payload)
+            if proposal is not None:
+                proposed.append({"finding_id": target["id"], "proposal": proposal})
+        now = datetime.now(UTC)
+        async with session_factory() as session:
+            run = await session.get(Run, run_id)
+            if run is None:
+                raise LookupError("Run tidak ditemukan.")
+            for item in proposed:
+                finding = await session.get(Finding, item["finding_id"])
+                if (
+                    finding is None
+                    or finding.proposal is not None
+                    or finding.status != FindingStatus.OPEN
+                ):
+                    continue
+                finding.proposal = item["proposal"]
+                finding.updated_at = now
+            await record_event(
+                session,
+                run,
+                "tool_result",
+                tool_name="build_proposals",
+                message="Usulan perbaikan disusun.",
+                payload={"status": "done", "proposed": len(proposed)},
+            )
+            await session.commit()
+        return {"proposals": [item["proposal"] for item in proposed]}
 
     async def final_approval(state: AgentGraphState) -> AgentGraphState:
         """Jeda LangGraph: berhenti sampai seluruh temuan diputuskan."""
@@ -372,12 +556,16 @@ def build_agent_graph(
 
     graph = StateGraph(AgentGraphState)
     graph.add_node("load_context", load_context)
+    graph.add_node("plan_work", plan_work)
+    graph.add_node("build_proposals", build_proposals)
     graph.add_node("final_approval", final_approval)
     graph.add_node("execute_revisions", execute_revisions)
     graph.add_node("package_and_send", package_and_send)
     graph.add_edge(START, "load_context")
+    graph.add_edge("load_context", "plan_work")
+    graph.add_edge("plan_work", "build_proposals")
     graph.add_conditional_edges(
-        "load_context",
+        "build_proposals",
         route_after_load,
         {"final_approval": "final_approval", "execute_revisions": "execute_revisions"},
     )

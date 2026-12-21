@@ -27,6 +27,7 @@ DEFAULT_MONITORING_POLL_SECONDS = 60.0
 DEFAULT_MAX_UPLOAD_MB = 10
 DEFAULT_DATA_RETENTION_DAYS = 7
 DEFAULT_LLM_DATA_POLICY = "no_training"
+DEFAULT_LLM_TIMEOUT_SECONDS = 60.0
 DEV_JWT_SECRET = "dev-only-change-me-minimal-32-karakter"
 
 
@@ -60,11 +61,20 @@ class Settings:
     max_upload_mb: int = DEFAULT_MAX_UPLOAD_MB
     data_retention_days: int = DEFAULT_DATA_RETENTION_DAYS
     llm_data_policy: str = DEFAULT_LLM_DATA_POLICY
+    llm_base_url: str = ""
+    llm_api_key: str = ""
+    llm_model: str = ""
+    llm_timeout_seconds: float = DEFAULT_LLM_TIMEOUT_SECONDS
     storage_root: str = ""
 
     @property
     def is_production(self) -> bool:
         return self.app_env.lower() == "production"
+
+    @property
+    def llm_enabled(self) -> bool:
+        """Penyedia model aktif hanya bila URL, kunci, dan nama model lengkap."""
+        return bool(self.llm_base_url and self.llm_api_key and self.llm_model)
 
 
 def _split_origins(raw: str) -> tuple[str, ...]:
@@ -131,6 +141,10 @@ def load_settings(environ: dict[str, str] | None = None) -> Settings:
         max_upload_mb=int(source.get("MAX_UPLOAD_MB", DEFAULT_MAX_UPLOAD_MB)),
         data_retention_days=int(source.get("DATA_RETENTION_DAYS", DEFAULT_DATA_RETENTION_DAYS)),
         llm_data_policy=source.get("LLM_DATA_POLICY", DEFAULT_LLM_DATA_POLICY).strip().lower(),
+        llm_base_url=source.get("LLM_BASE_URL", "").strip().rstrip("/"),
+        llm_api_key=source.get("LLM_API_KEY", "").strip(),
+        llm_model=source.get("LLM_MODEL", "").strip(),
+        llm_timeout_seconds=float(source.get("LLM_TIMEOUT_SECONDS", DEFAULT_LLM_TIMEOUT_SECONDS)),
         storage_root=source.get("STORAGE_ROOT", ""),
     )
 
