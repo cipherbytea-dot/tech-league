@@ -24,6 +24,8 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 
+from app.agent.nodes.deterministic import run_deterministic_checks
+from app.agent.nodes.triage import triage_run
 from app.config import Settings
 from app.db.models import (
     Artifact,
@@ -89,6 +91,10 @@ class AgentGraphState(TypedDict, total=False):
     revision_id: str
     plan: list[dict[str, Any]]
     proposals: list[dict[str, Any]]
+    findings_count: int
+    penggugur_open: int
+    catatan_open: int
+    readiness_score: int
 
 
 def _uuid(value: str | UUID) -> UUID:
@@ -288,6 +294,29 @@ def build_agent_graph(
             )
             await session.commit()
         return {"proposals": [item["proposal"] for item in proposed]}
+
+    async def deterministic_checks(state: AgentGraphState) -> AgentGraphState:
+        """Jalankan pemeriksaan deterministik irisan vertikal."""
+        count = await run_deterministic_checks(
+            session_factory,
+            _uuid(state["run_id"]),
+            storage_root=storage_root,
+        )
+        return {"findings_count": count}
+
+    async def triage_and_score_node(state: AgentGraphState) -> AgentGraphState:
+        """Hitung skor kesiapan dan pindah run ke ``awaiting_approval``."""
+        total, penggugur, catatan, score = await triage_run(
+            session_factory,
+            _uuid(state["run_id"]),
+        )
+        return {
+            "findings_count": total,
+            "penggugur_open": penggugur,
+            "catatan_open": catatan,
+            "readiness_score": score,
+            "status": RunStatus.AWAITING_APPROVAL.value,
+        }
 
     async def final_approval(state: AgentGraphState) -> AgentGraphState:
         """Jeda LangGraph: berhenti sampai seluruh temuan diputuskan."""
@@ -547,6 +576,12 @@ def build_agent_graph(
             await session.commit()
         return {}
 
+    def route_after_plan(state: AgentGraphState) -> str:
+        """Run baru lewat pipeline cek; run persetujuan melewati pipeline."""
+        if state.get("status") == RunStatus.QUEUED.value:
+            return "run_deterministic_checks"
+        return "build_proposals"
+
     def route_after_load(state: AgentGraphState) -> str:
         if state.get("status") == RunStatus.AWAITING_APPROVAL.value and not state.get(
             "approvals_complete"
@@ -557,13 +592,24 @@ def build_agent_graph(
     graph = StateGraph(AgentGraphState)
     graph.add_node("load_context", load_context)
     graph.add_node("plan_work", plan_work)
+    graph.add_node("run_deterministic_checks", deterministic_checks)
+    graph.add_node("triage_and_score", triage_and_score_node)
     graph.add_node("build_proposals", build_proposals)
     graph.add_node("final_approval", final_approval)
     graph.add_node("execute_revisions", execute_revisions)
     graph.add_node("package_and_send", package_and_send)
     graph.add_edge(START, "load_context")
     graph.add_edge("load_context", "plan_work")
-    graph.add_edge("plan_work", "build_proposals")
+    graph.add_conditional_edges(
+        "plan_work",
+        route_after_plan,
+        {
+            "run_deterministic_checks": "run_deterministic_checks",
+            "build_proposals": "build_proposals",
+        },
+    )
+    graph.add_edge("run_deterministic_checks", "triage_and_score")
+    graph.add_edge("triage_and_score", "build_proposals")
     graph.add_conditional_edges(
         "build_proposals",
         route_after_load,

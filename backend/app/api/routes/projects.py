@@ -38,6 +38,7 @@ from app.db.models import (
     RunStatus,
     User,
 )
+from app.services.agent_runner import schedule_run_graph
 from app.services.audit import record_audit
 from app.services.project_deletion import delete_project_data
 from app.services.reference_store import counts_by_project
@@ -367,13 +368,18 @@ async def _validate_selected_ruleset(
 async def start_project_run(
     project_id: uuid.UUID,
     body: StartRunRequest,
+    request: Request,
     session: SessionDep,
     user: CurrentUser,
     now: NowDep,
     broker: BrokerDep,
     settings: SettingsDep,
 ) -> dict[str, Any]:
-    """Mulai pemeriksaan baru berstatus queued dan pindahkan proyek ke checking."""
+    """Mulai pemeriksaan baru berstatus queued dan pindahkan proyek ke checking.
+
+    Setelah commit, graf LangGraph dijadwalkan di latar belakang sehingga run
+    berpindah ke ``running`` lalu ``awaiting_approval`` tanpa menunggu respons.
+    """
     project = await _load_project(session, project_id)
     _require_owner(project, user)
     if project.data_consent_at is None:
@@ -441,6 +447,10 @@ async def start_project_run(
             "Sudah ada pemeriksaan aktif untuk proyek ini.",
         ) from error
     broker.publish(run.id, view)
+    graph = getattr(request.app.state, "agent_graph", None)
+    session_factory = getattr(request.app.state, "session_factory", None)
+    if graph is not None and session_factory is not None:
+        schedule_run_graph(request.app.state, graph, session_factory, run.id)
     return {
         "run_id": str(run.id),
         "status": RunStatus.QUEUED.value,

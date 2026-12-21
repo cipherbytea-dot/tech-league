@@ -266,7 +266,7 @@
 - `frontend/src/lib/auth/useRegisterForm.ts`: pendaftaran menyimpan `{email, label}` saja. `LoginView.tsx`/`AccountPicker.tsx` memakai `LoginAccount`; "Set Akun" untuk akun terdaftar hanya mengisi email dan pengguna mengetik kata sandi sendiri. Akun demo dari `NEXT_PUBLIC_DEMO_ACCOUNTS` tetap mengisi keduanya.
 - `frontend/src/components/new-project/RulesetNotice.tsx`: pesan pustaka aturan kosong mengarahkan ke `make seed-demo` (bukan unggah panduan yang melingkar) dan menambah tombol "Muat ulang".
 - Keputusan operasional: seed ruleset wajib. Sebelum menguji Buat Proyek dengan akun baru di lingkungan lokal, jalankan `make seed-demo` agar ruleset aktif tersedia. `make dev` tetap hanya migrasi.
-- Halangan yang tersisa bukan bug akun baru: unggah dokumen ditolak `403 DATA_POLICY_RESTRICTED` saat `LLM_DATA_POLICY=synthetic_only`, dan run baru berhenti `queued` sampai pipeline §7.3 P1–P5 disambungkan.
+- Halangan yang tersisa bukan bug akun baru: unggah dokumen ditolak `403 DATA_POLICY_RESTRICTED` saat `LLM_DATA_POLICY=synthetic_only`. Run baru tidak lagi berhenti di `queued`: irisan vertikal §14 sudah menjalankan `check_numbers` + `crosscheck_citations` lalu berhenti di `awaiting_approval`; node §7.3 lainnya masih menyusul.
 - Uji: `demoAccounts.test.ts` gagal 6/9 sebelum perbaikan; sesudahnya `npm test` 254 lulus, `npm run lint`, `npx tsc --noEmit`, dan `npm run build` hijau.
 
 ### Pemilihan Jenis Proposal lalu Skema (21 Des 2026, PR #69)
@@ -317,7 +317,43 @@
 
 ### Celah yang Diketahui
 
-- Node pemeriksaan §7.3 lainnya (`ensure_ruleset`, `read_and_measure`, `run_deterministic_checks`, `verify_references`, `triage_and_score`, `find_replacement`, `finalize_audit`) belum tersambung ke graf produksi; run baru masih berhenti di `queued`.
+- Node pemeriksaan §7.3 lainnya (`ensure_ruleset`, `read_and_measure`, `verify_references`, `find_replacement`, `finalize_audit`) belum tersambung ke graf produksi. `run_deterministic_checks` dan `triage_and_score` sudah tersambung lewat irisan vertikal §14.
 - `build_checklist` belum memiliki pemanggil produksi; pabrik `build_rule_extraction_provider` adalah titik sambungnya.
 - URL dasar inferensi NVIDIA NIM dan model `qwen/qwen4-35b-a3b` sudah dikonfirmasi lewat smoke test; penyedia berbayar `no_training` untuk data asli masih perlu dipilih.
 - `LLM_DATA_POLICY=synthetic_only` tetap menutup unggahan dokumen; data asli memerlukan penyedia berbayar dengan `no_training`.
+
+---
+
+## 14. Irisan Vertikal Eksekusi Run (pemicu, cek deterministik, triase)
+
+**Status**: ✅ Selesai (21 Des 2026) pada cabang `feat/eksekusi-run-iris-vertikal`.
+
+### Ringkasan Keputusan
+
+- `POST /projects/{id}/runs` tetap mengembalikan `202 queued`, lalu menjadwalkan graf LangGraph di latar belakang (`asyncio.create_task`) setelah commit. Referensi tugas disimpan di `app.state.background_tasks` supaya tidak terkumpul oleh GC.
+- Jalur graf baru: `load_context → plan_work → route_after_plan`. Run baru (`queued`) melewati `run_deterministic_checks → triage_and_score → build_proposals → final_approval`; run `awaiting_approval` (jalur resume/uji) tetap melewati `build_proposals` lama sehingga invarian gerbang tidak berubah.
+- Node `run_deterministic_checks` menjalankan `crosscheck_citations` dan `check_numbers` terhadap draf run, mencatat event `status`, `tool_call`, `tool_result`, dan `finding`, lalu menyimpan keluaran ke tabel `findings` lewat `services/finding_store.py`. Tanpa jaringan dan tanpa model AI.
+- `triage_and_score` dihitung dari temuan di DB (`persist_triage_scores`), memindahkan proyek `checking` ke `needs_revision` bila ada temuan, menutup rencana (`done`/`skipped`, `final_approval` berjalan), lalu memindahkan run ke `awaiting_approval` dan mencatat event `plan`, `status`, dan `gate`.
+- Kegagalan graf dicatat sebagai run `failed` beserta event `error` dan `status` oleh `services/agent_runner.py`; isi proposal tidak pernah ditulis ke log.
+- Risiko yatim: bila proses mati saat tugas latar berjalan, run bisa tertinggal di `running`. Pengawas/worker antrean masih menjadi pekerjaan susulan.
+- Kontrak API tidak berubah; hanya perilaku event dan status run yang sekarang benar-benar terjadi.
+
+### Berkas
+
+| Berkas | Perubahan |
+|---|---|
+| `backend/app/api/routes/projects.py` | Penjadwalan graf setelah commit di `start_project_run` |
+| `backend/app/services/agent_runner.py` | `execute_run_graph`, `mark_run_failed`, `schedule_run_graph` |
+| `backend/app/agent/nodes/deterministic.py` | Node `run_deterministic_checks` + pencatatan event alat/temuan |
+| `backend/app/agent/nodes/triage.py` | `triage_run`, `to_finding_draft`, penutupan rencana |
+| `backend/app/agent/graph.py` | Node dan rute `run_deterministic_checks`, `triage_and_score` |
+| `backend/app/services/finding_store.py` | Persistensi temuan alat ke tabel `findings` |
+| `backend/app/main.py` | `app.state.background_tasks` |
+| `backend/tests/test_run_pipeline_slice.py` | Uji irisan vertikal (pemicu, temuan, triase) |
+| `backend/tests/test_buat_proyek.py` | Penyesuaian uji mulai run ke perilaku baru |
+
+### Pengujian
+
+- `uv run pytest tests/test_run_pipeline_slice.py tests/test_buat_proyek.py`: lulus.
+- Suite backend penuh: 359 lulus, 2 dilewati.
+- `uv run ruff check .` dan `uv run ruff format --check .`: hijau.

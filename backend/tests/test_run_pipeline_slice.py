@@ -1,0 +1,270 @@
+"""Uji irisan vertikal eksekusi run: pemicu, cek deterministik, triase, persistensi.
+
+Deterministik, tanpa jaringan, tanpa model AI. Draf berasal dari fixtures sintetis.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import uuid
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from typing import Any
+
+import pytest
+import sqlalchemy as sa
+from conftest import FIXTURES, auth_headers
+from httpx import AsyncClient
+
+from app.agent.graph import build_agent_graph, graph_config
+from app.db.models import (
+    CheckMethod,
+    CitationStyle,
+    Document,
+    DocumentKind,
+    ExtractionStrategy,
+    Finding,
+    Project,
+    ProjectStatus,
+    Rule,
+    Ruleset,
+    RulesetStatus,
+    Run,
+    RunEvent,
+    RunStatus,
+    Severity,
+)
+
+MANIFEST = json.loads((FIXTURES / "manifest.json").read_text(encoding="utf-8"))
+RULES = MANIFEST["guide"]["rule_table"]["rules"]
+NUMBER_FIXTURE = FIXTURES / "drafts" / "check_cases" / "number04_durasi_menyimpang.docx"
+CITATION_FIXTURE = FIXTURES / "drafts" / "check_cases" / "citation02_apa_dua_arah.docx"
+
+
+async def _add_ruleset(
+    app: Any,
+    *,
+    scheme_code: str = "PDP-2026",
+    institution: str = "Universitas Contoh",
+    year: int = 2026,
+) -> Ruleset:
+    ruleset = Ruleset(
+        id=uuid.uuid4(),
+        scheme_code=scheme_code,
+        institution=institution,
+        year=year,
+        version=1,
+        name="Pustaka Uji Irisan",
+        status=RulesetStatus.ACTIVE,
+        extraction_strategy=ExtractionStrategy.STRUCTURED,
+        warnings=[],
+    )
+    async with app.state.session_factory() as session:
+        session.add(ruleset)
+        await session.flush()
+        for item in RULES:
+            session.add(
+                Rule(
+                    id=uuid.uuid4(),
+                    ruleset_id=ruleset.id,
+                    code=item["code"],
+                    title=item["title"],
+                    category=item["category"],
+                    requirement=item["requirement"],
+                    check_method=CheckMethod(item["check_method"]),
+                    severity=Severity(item["severity"]),
+                    guide_page=item["guide_page"],
+                    params=item["params"],
+                    is_active=True,
+                )
+            )
+        await session.commit()
+    return ruleset
+
+
+async def _prepare_queued_run(
+    app: Any,
+    *,
+    ruleset_id: uuid.UUID,
+    fixture: Path,
+) -> uuid.UUID:
+    dataset = app.state.dataset
+    draft_path = Path(app.state.settings.storage_root) / dataset.draft_doc.storage_key
+    draft_path.parent.mkdir(parents=True, exist_ok=True)
+    draft_path.write_bytes(fixture.read_bytes())
+    async with app.state.session_factory() as session:
+        run = await session.get(Run, dataset.run.id)
+        project = await session.get(Project, dataset.project.id)
+        assert run is not None and project is not None
+        run.status = RunStatus.QUEUED
+        run.plan = None
+        run.ruleset_id = ruleset_id
+        run.base_document_id = dataset.draft_doc.id
+        run.penggugur_open = 0
+        run.catatan_open = 0
+        run.readiness_score = None
+        project.status = ProjectStatus.CHECKING
+        project.citation_style = CitationStyle.AUTO
+        await session.execute(sa.delete(RunEvent).where(RunEvent.run_id == run.id))
+        await session.execute(sa.delete(Finding).where(Finding.run_id == run.id))
+        await session.commit()
+        return run.id
+
+
+async def _invoke(app: Any, run_id: uuid.UUID) -> dict[str, Any]:
+    graph = build_agent_graph(
+        app.state.session_factory,
+        storage_root=app.state.settings.storage_root or None,
+    )
+    return await graph.ainvoke({"run_id": str(run_id)}, graph_config(run_id))
+
+
+@pytest.mark.asyncio
+async def test_irisan_vertikal_menjalankan_cek_menyimpan_temuan_dan_menunggu_persetujuan(
+    app: Any,
+) -> None:
+    ruleset = await _add_ruleset(app)
+    run_id = await _prepare_queued_run(app, ruleset_id=ruleset.id, fixture=NUMBER_FIXTURE)
+
+    result = await _invoke(app, run_id)
+
+    assert "__interrupt__" in result
+    async with app.state.session_factory() as session:
+        run = await session.get(Run, run_id)
+        project = await session.get(Project, app.state.dataset.project.id)
+        findings = list(await session.scalars(sa.select(Finding).where(Finding.run_id == run_id)))
+        events = list(
+            await session.scalars(
+                sa.select(RunEvent).where(RunEvent.run_id == run_id).order_by(RunEvent.seq)
+            )
+        )
+    assert run is not None and project is not None
+    assert run.status == RunStatus.AWAITING_APPROVAL
+    assert project.status == ProjectStatus.NEEDS_REVISION
+    assert {item.code for item in findings} == {
+        "DURATION_INCONSISTENT",
+        "DURATION_OVER_LIMIT",
+    }
+    assert run.penggugur_open == 2
+    assert run.catatan_open == 0
+    assert run.readiness_score == 60
+    assert all(item.status.value == "open" for item in findings)
+    assert all(item.evidence.get("guide_page") for item in findings)
+
+    statuses = [event.payload.get("status") for event in events if event.type.value == "status"]
+    assert "running" in statuses
+    assert "awaiting_approval" in statuses
+    assert any(event.type.value == "gate" and event.payload.get("gate") == 1 for event in events)
+    tool_results = {
+        event.tool_name
+        for event in events
+        if event.type.value == "tool_result" and event.payload.get("status") == "done"
+    }
+    assert {"check_numbers", "crosscheck_citations"} <= tool_results
+    calls = [event.tool_name for event in events if event.type.value == "tool_call"]
+    assert "check_numbers" in calls and "crosscheck_citations" in calls
+
+
+@pytest.mark.asyncio
+async def test_lintas_cek_sitasi_menyimpan_temuan_dua_arah(app: Any) -> None:
+    ruleset = await _add_ruleset(app)
+    run_id = await _prepare_queued_run(app, ruleset_id=ruleset.id, fixture=CITATION_FIXTURE)
+
+    await _invoke(app, run_id)
+
+    async with app.state.session_factory() as session:
+        run = await session.get(Run, run_id)
+        findings = list(await session.scalars(sa.select(Finding).where(Finding.run_id == run_id)))
+    assert run is not None
+    assert run.status == RunStatus.AWAITING_APPROVAL
+    assert {item.code for item in findings} == {
+        "SITASI_TANPA_RUJUKAN",
+        "RUJUKAN_TIDAK_DIKUTIP",
+    }
+    assert run.penggugur_open == 2
+    assert run.readiness_score == 60
+    assert all(item.severity == Severity.PENGGUGUR for item in findings)
+
+
+@pytest.mark.asyncio
+async def test_pemicu_run_menjadwalkan_eksekusi_graf_sampai_temuan_tampil(
+    app: Any,
+    client: AsyncClient,
+) -> None:
+    owner = app.state.dataset.owner
+    now = datetime.now(UTC)
+    ruleset = await _add_ruleset(app, year=now.year)
+    project = Project(
+        id=uuid.uuid4(),
+        owner_id=owner.id,
+        title="Proposal Uji Pemicu",
+        scheme_code="PDP-2026",
+        scheme_name="Penelitian Dosen Pemula",
+        institution="Universitas Contoh",
+        deadline_at=now + timedelta(days=10),
+        status=ProjectStatus.DRAFT,
+        goal=None,
+        data_consent_at=now - timedelta(hours=1),
+        retention_expires_at=now + timedelta(days=7),
+        citation_style=CitationStyle.AUTO,
+        created_at=now,
+        updated_at=now,
+    )
+    storage_key = f"projects/{project.id}/draft/proposal_v1.docx"
+    draft_path = Path(app.state.settings.storage_root) / storage_key
+    draft_path.parent.mkdir(parents=True, exist_ok=True)
+    draft_path.write_bytes((FIXTURES / "drafts" / "proposal_fiktif_v1.docx").read_bytes())
+    document = Document(
+        id=uuid.uuid4(),
+        project_id=project.id,
+        kind=DocumentKind.DRAFT,
+        version_label="v1",
+        original_filename="proposal_v1.docx",
+        mime_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        size_bytes=draft_path.stat().st_size,
+        sha256="b" * 64,
+        storage_key=storage_key,
+        page_count=10,
+        uploaded_by=owner.id,
+        created_at=now,
+    )
+    async with app.state.session_factory() as session:
+        session.add(project)
+        await session.flush()
+        session.add(document)
+        await session.commit()
+
+    response = await client.post(
+        f"/api/v1/projects/{project.id}/runs",
+        json={
+            "goal": "Periksa proposal saya.",
+            "ruleset_id": str(ruleset.id),
+            "draft_document_id": str(document.id),
+        },
+        headers=auth_headers(app, owner),
+    )
+
+    assert response.status_code == 202
+    run_id = response.json()["run_id"]
+    tasks = list(getattr(app.state, "background_tasks", set()))
+    if tasks:
+        await asyncio.gather(*tasks)
+
+    headers = auth_headers(app, owner)
+    detail = await client.get(f"/api/v1/runs/{run_id}", headers=headers)
+    events = await client.get(f"/api/v1/runs/{run_id}/events", headers=headers)
+    approvals = await client.get(f"/api/v1/runs/{run_id}/approvals", headers=headers)
+    assert detail.status_code == 200
+    assert detail.json()["status"] == "awaiting_approval"
+    assert detail.json()["penggugur_open"] > 0
+    assert detail.json()["readiness_score"] < 100
+    assert approvals.status_code == 200
+    assert (
+        len(approvals.json()["findings"])
+        == detail.json()["penggugur_open"] + detail.json()["catatan_open"]
+    )
+    event_types = [item["type"] for item in events.json()["items"]]
+    assert "tool_call" in event_types and "tool_result" in event_types
+    assert "gate" in event_types
+    assert events.json()["items"][0]["payload"]["status"] == "queued"
