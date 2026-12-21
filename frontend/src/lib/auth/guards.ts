@@ -30,6 +30,14 @@ export function isDemoMode(): boolean {
   return process.env.NEXT_PUBLIC_TRACKING_DEMO === "1";
 }
 
+/**
+ * Mode demo sintetis hanya berlaku tanpa sesi valid. Pengguna yang sudah masuk
+ * selalu memakai data API, bahkan saat `NEXT_PUBLIC_TRACKING_DEMO=1`.
+ */
+export function resolveDemoMode(envDemo: boolean, hasSession: boolean): boolean {
+  return envDemo && !hasSession;
+}
+
 /** Beranda dan rute proyek membutuhkan sesi masuk. */
 export function requiresAuth(pathname: string): boolean {
   return pathname === "/" || isProtectedRoute(pathname);
