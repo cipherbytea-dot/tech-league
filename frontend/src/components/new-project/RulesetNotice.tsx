@@ -44,10 +44,21 @@ export function RulesetNotice({ form }: RulesetNoticeProps) {
     return (
       <div className={PANEL_CLASS}>
         <IconAlertCircle className="mt-0.5 size-5 shrink-0 text-warning" />
-        <p className="text-body-md text-on-surface">
-          Aturan untuk skema ini belum tersimpan. Unggah panduan proposal agar
-          Telisik menyusunnya.
-        </p>
+        <div>
+          <p className="text-body-md text-on-surface">
+            Pustaka aturan belum tersedia. Pada lingkungan lokal, jalankan{" "}
+            <code className="font-mono text-mono-sm">make seed-demo</code> untuk
+            memuat aturan contoh, lalu muat ulang.
+          </p>
+          <button
+            className="mt-2 inline-flex items-center gap-1.5 text-label-md text-primary underline decoration-outline-variant underline-offset-4 hover:decoration-primary"
+            onClick={reloadRulesets}
+            type="button"
+          >
+            <IconRefresh className="size-4" />
+            Muat ulang
+          </button>
+        </div>
       </div>
     );
   }
