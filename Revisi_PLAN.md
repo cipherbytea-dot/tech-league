@@ -171,6 +171,7 @@
 | `fix/uji-monitoring-run-now` | `5ca575f` | ya | #65 | Sudah digabung ke `main` (uji `run-now` pemantauan memakai retensi relatif terhadap jam nyata agar tidak kedaluwarsa) |
 | `chore/penyedia-qwen4` | `89bdfab` | ya | #66 | Sudah digabung ke `main` (`.env.example` memakai `qwen/qwen4-35b-a3b`, policy contoh `synthetic_only`, kunci contoh dikosongkan) |
 | `fix/akun-baru-ruleset-localstorage` | `34b5280` | ya | #67 | Menunggu tinjauan TEGUH/APIP dan merge; akun terdaftar tidak menyimpan kata sandi di localStorage, data lama dibersihkan, pesan ruleset kosong mengarah ke `make seed-demo` (§12) |
+| `fix/pilih-jenis-lalu-skema` | `ae4f485` | ya | #69 | Menunggu tinjauan TEGUH/APIP dan merge; jenis proposal dipilih dulu lalu skema disaring per jenis; menggantikan pendekatan #68 (§12) |
 
 > **Catatan**: Setiap sesi coding wajib berakhir dengan push ke GitHub. Commit lokal saja = pekerjaan belum selesai.
 
@@ -267,6 +268,15 @@
 - Keputusan operasional: seed ruleset wajib. Sebelum menguji Buat Proyek dengan akun baru di lingkungan lokal, jalankan `make seed-demo` agar ruleset aktif tersedia. `make dev` tetap hanya migrasi.
 - Halangan yang tersisa bukan bug akun baru: unggah dokumen ditolak `403 DATA_POLICY_RESTRICTED` saat `LLM_DATA_POLICY=synthetic_only`, dan run baru berhenti `queued` sampai pipeline §7.3 P1–P5 disambungkan.
 - Uji: `demoAccounts.test.ts` gagal 6/9 sebelum perbaikan; sesudahnya `npm test` 254 lulus, `npm run lint`, `npx tsc --noEmit`, dan `npm run build` hijau.
+
+### Pemilihan Jenis Proposal lalu Skema (21 Des 2026, PR #69)
+
+- Mengganti alur #68 yang membatasi jenis mengikuti skema. Pengguna sekarang memilih **Jenis Proposal** lebih dulu; dropdown **Skema Proposal** hanya menampilkan skema untuk jenis tersebut. Memilih skema tidak lagi mengubah jenis.
+- Modul murni `frontend/src/lib/new-project/proposalTypes.ts`: `schemesForProposalType(rulesets, proposalType)` menyaring skema per jenis; `availableProposalTypes(rulesets)` mengembalikan jenis yang punya minimal satu skema dalam urutan baku; `resolveSchemeCode(current, schemes)` mempertahankan skema yang cocok, memilih skema pertama bila jenis berganti, atau string kosong bila tidak ada skema.
+- `useCreateProjectForm` menurunkan `schemeCode` dari `values.proposalType` dan daftar skema terfilter, mengekspos `schemes` serta `availableProposalTypes`, dan tidak pernah menimpa `proposalType` saat skema dipilih.
+- `ProjectInfoSection`: dropdown Jenis hanya menampilkan jenis yang punya skema (jenis terpilih saat ini tetap ditampilkan agar dropdown tidak macet); dropdown Skema memakai `schemes`; jika kosong tampil opsi nonaktif "Belum ada skema untuk jenis ini". `RulesetNotice` membedakan pustaka aturan kosong (arahkan ke `make seed-demo`) dari jenis tanpa skema (catatan "Belum ada skema untuk jenis proposal yang dipilih").
+- Uji: `proposalTypes.test.ts` gagal sebelum modul ada; sesudahnya 8 uji lulus, total `npm test` 262 lulus, `npm run lint`, `npx tsc --noEmit`, dan `npm run build` hijau.
+- Tidak ada perubahan kontrak API maupun backend.
 
 ---
 
