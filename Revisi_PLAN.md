@@ -165,7 +165,7 @@
 | `fix/panel-login-simetris` | `2f37276` | ya | #51 | Menunggu peninjauan TEGUH dan merge; padding kiri panel login |
 | `refactor/peran-peneliti-backend` | `7ec039c` | ya | #52 | Menunggu tinjauan APIP/TEGUH dan merge; Tahap 1 backend peran peneliti dan Persetujuan Final tunggal |
 | `feat/tautan-baca-saja-backend` | `0fcb268` | ya | #53 | Menunggu tinjauan APIP/TEGUH dan merge; Tahap 2 backend tautan baca-saja tanpa login (stacked di atas #52) |
-| `feat/peran-peneliti-frontend` | `50aa6b2` | ya | #60 | Menunggu tinjauan APIP/TEGUH dan merge; 4 skema proposal dengan 10 aturan nyata, validasi jenis proposal vs ruleset, opsi "Pilih skema" dihapus, hapus teks tenggat skema, validasi sign-up (nama pengguna unik, email umum "Email tidak valid", sandi kombinasi + progress bar, konfirmasi hapus + truly delete akun dari set akun, pisahkan pesan nama vs email), beranda/sidebar gunakan data asli saat sesi valid (akun baru kosong; PR #56 sudah digabung ke `feat/tautan-baca-saja-backend`) |
+| `feat/peran-peneliti-frontend` | `9f58cb9` | ya | #60 | Menunggu tinjauan APIP/TEGUH dan merge; 4 skema proposal dengan 10 aturan nyata, validasi jenis proposal vs ruleset, opsi "Pilih skema" dihapus, hapus teks tenggat skema, validasi sign-up (nama pengguna unik, email umum "Email tidak valid", sandi kombinasi + progress bar, konfirmasi hapus + truly delete akun dari set akun, pisahkan pesan nama vs email), beranda/sidebar gunakan data asli saat sesi valid (akun baru kosong), Ruang Kerja kosong untuk akun baru (§12; PR #56 sudah digabung ke `feat/tautan-baca-saja-backend`) |
 
 > **Catatan**: Setiap sesi coding wajib berakhir dengan push ke GitHub. Commit lokal saja = pekerjaan belum selesai.
 
@@ -222,3 +222,30 @@
 - Galat: `404 NOT_FOUND` untuk token tidak ada/kedaluwarsa, `410 GONE` untuk tautan dicabut, `429 RATE_LIMITED` dengan `Retry-After` per token (`SHARE_RATE_LIMIT_PER_MINUTE`, default 60).
 - Audit `share.created` dan `share.revoked` tanpa token asli; tautan ikut terhapus saat proyek dihapus atau retensi berakhir.
 - URL publik memakai `PUBLIC_APP_URL` (fallback `FRONTEND_URL`, default `http://localhost:3000`). Kontrak API naik ke 1.0.24.
+
+---
+
+## 12. Ruang Kerja Kosong untuk Akun Baru
+
+**Status**: ✅ Selesai (21 Des 2026).
+
+### Ringkasan Keputusan
+
+- Sesi valid selalu memakai data API; data demo sintetis hanya untuk pengunjung tanpa sesi (`resolveDemoMode(envDemo, hasSession)` di `lib/auth/guards.ts`), konsisten dengan perbaikan Beranda (commit `989bc8f`).
+- `WorkspaceView` dan `useCreateProjectForm` memakai mode efektif tersebut: pengguna masuk tidak lagi melihat temuan/pustaka sintetis di Ruang Kerja, dan proyek yang dibuat benar-benar tersimpan di backend (sebelumnya diarahkan ke `demo-pdp-2026`).
+- `MainNav` tidak lagi jatuh ke `DEMO_PROJECT_ID` untuk pengguna masuk: tautan memakai proyek pada route, lalu proyek terakhir milik pengguna (`listProjects({ limit: 1 })`); tanpa proyek menuju `/ruang-kerja`. Badge Persetujuan palsu (angka 2) dihapus untuk sesi valid.
+- Rute baru `/ruang-kerja` menampilkan empty state "Belum Ada Proyek" dengan satu CTA ke `/projects/new`; sudah terlindungi middleware dan `PROTECTED_PREFIXES`.
+- `ApprovalView`, `HistoryView`, dan `LiveTrackingView` masih memakai pola demo lama untuk pengguna yang sudah punya proyek — follow-up satu baris per layar memakai helper yang sama.
+- Kontrak API tidak berubah (murni frontend).
+
+### Berkas
+
+| Berkas | Perubahan |
+|---|---|
+| `frontend/src/lib/auth/guards.ts` | Tambah `resolveDemoMode` |
+| `frontend/src/components/workspace/WorkspaceView.tsx` | Mode efektif untuk Ruang Kerja |
+| `frontend/src/lib/new-project/useCreateProjectForm.ts` | Klien nyata untuk sesi valid |
+| `frontend/src/lib/layout/nav.ts` | Helper murni target tautan sidebar |
+| `frontend/src/components/layout/MainNav.tsx` | Tautan sesi-aware + proyek terakhir |
+| `frontend/src/app/ruang-kerja/page.tsx`, `frontend/src/components/workspace/EmptyWorkspaceView.tsx` | Empty state Ruang Kerja |
+| `frontend/src/lib/auth/guards.test.ts`, `frontend/src/lib/layout/nav.test.ts` | Uji baru (gagal sebelum, lulus sesudah) |
