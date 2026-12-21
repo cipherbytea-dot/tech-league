@@ -373,3 +373,25 @@
 **Pengujian**: `test_langkah_alat_yang_jalan_ditandai_done_di_rencana` dan `test_check_numbers_tanpa_ruleset_ditandai_skipped` (gagal sebelum, lulus sesudah). Suite backend penuh 361 lulus, 2 dilewati; regresi gerbang (final approval, write revision, node AI, buat proyek, triase, memori versi) 84 lulus; `ruff check` + `ruff format --check` hijau; smoke end-to-end via ASGI menampilkan rencana benar.
 
 **Catatan fase**: ini hanya perbaikan tampilan status untuk irisan 2 alat. Pipeline penuh (langkah 1–4, 7–10 benar-benar berjalan) adalah Fase 1–3 yang menyusul setelah konfirmasi.
+
+---
+
+## 15. Endpoint Temuan §5.7 (rincian bukti di Ruang Kerja)
+
+**Status**: ✅ Selesai (21 Des 2026). Tugas terpisah dari Fase 1–3; bukan bagian pipeline agen.
+
+**Gejala**: kartu temuan di Ruang Kerja menampilkan "Ringkasan persetujuan · rincian bukti belum tersedia" alih-alih halaman bukti dan label keyakinan.
+
+**Akar masalah**: backend belum mengimplementasikan `GET /runs/{id}/findings` dan `GET /findings/{id}` (kontrak §5.7 sudah ada). Frontend (`loadLiveFindings`) mencoba endpoint itu; saat `404` ia jatuh ke ringkasan `GET /runs/{id}/approvals`.
+
+**Perbaikan (backend saja; frontend tidak berubah)**:
+
+- `backend/app/services/finding_store.py`: `finding_payload(row)` (bentuk §5.7, `excerpt` ikut untuk pemilik) dan `load_run_findings(...)` dengan filter `severity`/`status`/`confidence`, paginasi, dan urutan penggugur-dulu lalu `created_at`.
+- `backend/app/api/routes/runs.py`: `GET /runs/{run_id}/findings` (akses pemilik via `_load_run`/`ensure_run_access`; parameter kueri bergaya `Annotated` agar lolos ruff B008).
+- `backend/app/api/routes/findings.py` (baru): `GET /findings/{finding_id}` (akses pemilik temuan→run→proyek; `404` bila tak ada).
+- `backend/app/main.py`: mendaftarkan router `findings`.
+- Begitu endpoint hidup, fallback frontend otomatis hilang tanpa perubahan kode frontend.
+
+**Pengujian**: `backend/tests/test_findings_api.py` (9 uji: bentuk+bukti, urutan, filter, paginasi, `404`, `403`, tunggal) — gagal sebelum, lulus sesudah. Suite backend penuh 370 lulus, 2 dilewati; `make check` hijau (frontend 262 + build); smoke hidup mengembalikan 4 temuan dengan excerpt/keyakinan dan filter+paginasi bekerja.
+
+**Catatan data**: `guide_page`/`draft_page` dapat `null` bila ruleset tidak memuat aturan ber-`guide_page` atau kutipan DOCX (tanpa nomor halaman, §6.5). Frontend menanganinya ("Tidak disebutkan"/"Seluruh draf"); itu kualitas data ruleset, bukan cacat endpoint. `excerpt` hanya ditampilkan ke pemilik; tautan baca-saja tetap menyembunyikannya.
