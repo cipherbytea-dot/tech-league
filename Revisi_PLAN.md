@@ -409,7 +409,7 @@
 | Sub | Isi | Status |
 |---|---|---|
 | 1a | Alat `read_document` (§6.1) + uji | ✅ Selesai |
-| 1b | Alat `check_compliance` (§6.4) + uji | ☐ Belum |
+| 1b | Alat `check_compliance` (§6.4) + uji | ✅ Selesai |
 | 1c | Node `ensure_ruleset` + `read_and_measure` + graf + penandaan langkah | ☐ Belum |
 | 1d | Uji integrasi (langkah 1–6 done) + smoke hidup | ☐ Belum |
 
@@ -418,3 +418,11 @@
 - `backend/app/tools/read_document.py`: `read_document(document_id, session, resolve)` mengembalikan amplop §6.0 dengan data §6.1 (`format`, `page_count`, `text{characters,words}`, `sections[]`, `tables[]`, `headings[]`, `warnings[]`). DOCX via `python-docx` (heading dari gaya, bagian dari `w:sectPr`, `page_count` dari `docProps/app.xml`); PDF via `pdfplumber` (satu bagian per halaman, tanpa heading/tabel + peringatan). Efek samping menyimpan `documents.parsed_json` + `page_count`; identitas non-UUID (uji terisolasi) dilewati tanpa galat.
 - `backend/tests/test_read_document.py`: 9 uji (struktur DOCX, `page_count` dari docprops, deteksi heading berlevel, penyimpanan `parsed_json`/`page_count`, struktur PDF + jumlah halaman, id kosong, berkas hilang, format tak didukung, identitas non-UUID). Tanpa jaringan.
 - **Pengujian**: 9 lulus; suite backend penuh 379 lulus, 2 dilewati; `make check` hijau (frontend 262 + build). Alat baru — uji gagal sebelum ada modul (impor), lulus sesudah.
+
+### Sub-tahap 1b — Alat `check_compliance` (21 Des 2026)
+
+- `backend/app/services/compliance.py`: `check_format_compliance(rules, measurements)` membandingkan aturan berkategori `format` dengan keluaran `measure_format`. Aturan `model` dan non-format (angka/sitasi/administratif) dilewati beserta alasan; `MAX_TITLE_WORDS` belum didukung (butuh judul). Satu aturan → maksimal satu temuan. Temuan format memakai `evidence.excerpt=None` dan `draft_locator` menunjuk bagian; proposal isi bila ada aksi revisi padan (`set_margin`/`set_font_family`/`set_font_size`/`set_line_spacing`), `None` untuk ukuran halaman/jumlah halaman.
+- `backend/app/tools/check_compliance.py`: `check_compliance(document_id, ruleset_id, session, resolve, measurements=None)` — muat aturan, pakai `measurements` yang disuntik atau panggil `measure_format` internal (via thread), amplop §6.0.
+- `backend/tests/test_check_compliance.py`: 14 uji (10 layanan murni + 4 alat). Tanpa jaringan.
+- **Pengujian**: 14 lulus (merah sebelum modul ada, hijau sesudah); suite backend penuh 393 lulus, 2 dilewati; `make check` hijau (frontend 262 + build).
+- **Catatan**: temuan kepatuhan belum dipersisten ke tabel `findings` dan langkah plan belum ditandai — itu tugas 1c (node + graf).
