@@ -1,5 +1,15 @@
 /** Tujuan tautan proyek saat pengguna belum punya proyek sama sekali. */
 export const EMPTY_WORKSPACE_HREF = "/ruang-kerja";
+export const EMPTY_APPROVALS_HREF = "/persetujuan";
+export const EMPTY_HISTORY_HREF = "/riwayat";
+
+type ProjectNavPath = "ruang-kerja" | "persetujuan" | "riwayat";
+
+const EMPTY_HREFS: Record<ProjectNavPath, string> = {
+  "ruang-kerja": EMPTY_WORKSPACE_HREF,
+  persetujuan: EMPTY_APPROVALS_HREF,
+  riwayat: EMPTY_HISTORY_HREF,
+};
 
 /**
  * Proyek yang dipakai tautan sidebar: proyek pada route bila ada, lalu proyek
@@ -15,10 +25,10 @@ export function sidebarProjectId(
   return latestProjectId ?? null;
 }
 
-/** Tautan item sidebar; tanpa proyek kembali ke empty state Ruang Kerja. */
+/** Tautan item sidebar; tanpa proyek menuju empty state layar itu sendiri. */
 export function projectNavHref(
   projectId: string | null,
-  path: "ruang-kerja" | "persetujuan" | "riwayat",
+  path: ProjectNavPath,
 ): string {
-  return projectId ? `/projects/${projectId}/${path}` : EMPTY_WORKSPACE_HREF;
+  return projectId ? `/projects/${projectId}/${path}` : EMPTY_HREFS[path];
 }

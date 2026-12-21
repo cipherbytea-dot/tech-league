@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { LiveTrackingView } from "@/components/tracking/LiveTrackingView";
+import { hasValidServerSession } from "@/lib/auth/server-session";
 
 export const metadata: Metadata = {
   title: "Pelacakan Pemeriksaan",
@@ -17,7 +18,9 @@ export default async function TrackingPage({
 }: TrackingPageProps) {
   const { projectId } = await params;
   const { run } = await searchParams;
-  const demo = process.env.NEXT_PUBLIC_TRACKING_DEMO === "1";
+  const demo =
+    process.env.NEXT_PUBLIC_TRACKING_DEMO === "1" &&
+    !(await hasValidServerSession());
 
   return (
     <LiveTrackingView demo={demo} projectId={projectId} runId={run ?? null} />

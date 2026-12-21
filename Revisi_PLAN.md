@@ -165,7 +165,8 @@
 | `fix/panel-login-simetris` | `2f37276` | ya | #51 | Menunggu peninjauan TEGUH dan merge; padding kiri panel login |
 | `refactor/peran-peneliti-backend` | `7ec039c` | ya | #52 | Menunggu tinjauan APIP/TEGUH dan merge; Tahap 1 backend peran peneliti dan Persetujuan Final tunggal |
 | `feat/tautan-baca-saja-backend` | `0fcb268` | ya | #53 | Menunggu tinjauan APIP/TEGUH dan merge; Tahap 2 backend tautan baca-saja tanpa login (stacked di atas #52) |
-| `feat/peran-peneliti-frontend` | `9f58cb9` | ya | #60 | Menunggu tinjauan APIP/TEGUH dan merge; 4 skema proposal dengan 10 aturan nyata, validasi jenis proposal vs ruleset, opsi "Pilih skema" dihapus, hapus teks tenggat skema, validasi sign-up (nama pengguna unik, email umum "Email tidak valid", sandi kombinasi + progress bar, konfirmasi hapus + truly delete akun dari set akun, pisahkan pesan nama vs email), beranda/sidebar gunakan data asli saat sesi valid (akun baru kosong), Ruang Kerja kosong untuk akun baru (§12; PR #56 sudah digabung ke `feat/tautan-baca-saja-backend`) |
+| `feat/peran-peneliti-frontend` | `ef9d742` | ya | #61 | Sudah digabung ke `main` (halaman project tidak lagi paksa konten demo saat sesi login valid; PR #60 dan #61) |
+| `fix/ruang-kerja-akun-baru-kosong` | `9c2b959` | ya | #62 | Menunggu tinjauan TEGUH/APIP; Ruang Kerja, Persetujuan, dan Riwayat kosong untuk akun baru (§12): item sidebar tetap tampil dan menaut ke proyek sendiri atau empty state layar masing-masing (`/ruang-kerja`, `/persetujuan`, `/riwayat`), proyek terakhir diambil dari API, badge demo dihapus untuk sesi valid, Buat Proyek memakai backend nyata untuk sesi valid |
 
 > **Catatan**: Setiap sesi coding wajib berakhir dengan push ke GitHub. Commit lokal saja = pekerjaan belum selesai.
 
@@ -231,11 +232,12 @@
 
 ### Ringkasan Keputusan
 
-- Sesi valid selalu memakai data API; data demo sintetis hanya untuk pengunjung tanpa sesi (`resolveDemoMode(envDemo, hasSession)` di `lib/auth/guards.ts`), konsisten dengan perbaikan Beranda (commit `989bc8f`).
+- Sesi valid selalu memakai data API; data demo sintetis hanya untuk pengunjung tanpa sesi (`resolveDemoMode(envDemo, hasSession)` di `lib/auth/guards.ts`), konsisten dengan perbaikan Beranda (commit `989bc8f`) dan gating server-side `hasValidServerSession` dari #61.
 - `WorkspaceView` dan `useCreateProjectForm` memakai mode efektif tersebut: pengguna masuk tidak lagi melihat temuan/pustaka sintetis di Ruang Kerja, dan proyek yang dibuat benar-benar tersimpan di backend (sebelumnya diarahkan ke `demo-pdp-2026`).
-- `MainNav` tidak lagi jatuh ke `DEMO_PROJECT_ID` untuk pengguna masuk: tautan memakai proyek pada route, lalu proyek terakhir milik pengguna (`listProjects({ limit: 1 })`); tanpa proyek menuju `/ruang-kerja`. Badge Persetujuan palsu (angka 2) dihapus untuk sesi valid.
-- Rute baru `/ruang-kerja` menampilkan empty state "Belum Ada Proyek" dengan satu CTA ke `/projects/new`; sudah terlindungi middleware dan `PROTECTED_PREFIXES`.
-- `ApprovalView`, `HistoryView`, dan `LiveTrackingView` masih memakai pola demo lama untuk pengguna yang sudah punya proyek — follow-up satu baris per layar memakai helper yang sama.
+- `MainNav` tidak lagi jatuh ke `DEMO_PROJECT_ID` untuk pengguna masuk. Item Ruang Kerja/Persetujuan/Riwayat **tetap tampil** (menggantikan perilaku #61 yang menyembunyikannya saat belum ada proyek): tautan memakai proyek pada route, lalu proyek terakhir milik pengguna (`listProjects({ limit: 1 })`); tanpa proyek menuju empty state layar itu sendiri. Badge Persetujuan palsu (angka 2) dihapus untuk sesi valid.
+- Tanpa proyek, tiap item sidebar punya tujuan empty state sendiri: Ruang Kerja ke `/ruang-kerja`, Persetujuan ke `/persetujuan`, Riwayat ke `/riwayat`. Sebelumnya ketiganya jatuh ke `/ruang-kerja`, sehingga klik Persetujuan/Riwayat mendarat di Ruang Kerja.
+- Rute baru `/ruang-kerja`, `/persetujuan`, dan `/riwayat` memakai kartu bersama `EmptyStatePanel` dengan satu CTA ke `/projects/new`; semuanya sudah terlindungi middleware dan `PROTECTED_PREFIXES`.
+- `ApprovalView`, `HistoryView`, dan `LiveTrackingView` sudah tidak memaksa demo lewat gating server-side #61; tidak diubah lagi di sini.
 - Kontrak API tidak berubah (murni frontend).
 
 ### Berkas
@@ -248,4 +250,7 @@
 | `frontend/src/lib/layout/nav.ts` | Helper murni target tautan sidebar |
 | `frontend/src/components/layout/MainNav.tsx` | Tautan sesi-aware + proyek terakhir |
 | `frontend/src/app/ruang-kerja/page.tsx`, `frontend/src/components/workspace/EmptyWorkspaceView.tsx` | Empty state Ruang Kerja |
+| `frontend/src/components/empty/EmptyStatePanel.tsx` | Kartu empty state bersama |
+| `frontend/src/app/persetujuan/page.tsx`, `frontend/src/components/approvals/EmptyApprovalsState.tsx` | Empty state Persetujuan |
+| `frontend/src/app/riwayat/page.tsx`, `frontend/src/components/history/EmptyHistoryState.tsx` | Empty state Riwayat |
 | `frontend/src/lib/auth/guards.test.ts`, `frontend/src/lib/layout/nav.test.ts` | Uji baru (gagal sebelum, lulus sesudah) |

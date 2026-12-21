@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { CompareView } from "@/components/history/CompareView";
+import { hasValidServerSession } from "@/lib/auth/server-session";
 
 export const metadata: Metadata = {
   title: "Bandingkan Versi",
@@ -19,7 +20,9 @@ export default async function ComparePage({
 }: ComparePageProps) {
   const { projectId } = await params;
   const { revision } = await searchParams;
-  const demo = process.env.NEXT_PUBLIC_TRACKING_DEMO === "1";
+  const demo =
+    process.env.NEXT_PUBLIC_TRACKING_DEMO === "1" &&
+    !(await hasValidServerSession());
 
   return (
     <CompareView

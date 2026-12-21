@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { EMPTY_WORKSPACE_HREF, projectNavHref, sidebarProjectId } from "@/lib/layout/nav";
+import {
+  EMPTY_APPROVALS_HREF,
+  EMPTY_HISTORY_HREF,
+  EMPTY_WORKSPACE_HREF,
+  projectNavHref,
+  sidebarProjectId,
+} from "@/lib/layout/nav";
 
 test("sidebarProjectId_memakai_proyek_dari_route", () => {
   assert.equal(sidebarProjectId("proyek-1", null), "proyek-1");
@@ -37,7 +43,9 @@ test("projectNavHref_membangun_rute_proyek", () => {
 
 test("projectNavHref_kembali_ke_empty_state_tanpa_proyek", () => {
   assert.equal(projectNavHref(null, "ruang-kerja"), EMPTY_WORKSPACE_HREF);
-  assert.equal(projectNavHref(null, "persetujuan"), EMPTY_WORKSPACE_HREF);
-  assert.equal(projectNavHref(null, "riwayat"), EMPTY_WORKSPACE_HREF);
+  assert.equal(projectNavHref(null, "persetujuan"), EMPTY_APPROVALS_HREF);
+  assert.equal(projectNavHref(null, "riwayat"), EMPTY_HISTORY_HREF);
   assert.equal(EMPTY_WORKSPACE_HREF, "/ruang-kerja");
+  assert.equal(EMPTY_APPROVALS_HREF, "/persetujuan");
+  assert.equal(EMPTY_HISTORY_HREF, "/riwayat");
 });
