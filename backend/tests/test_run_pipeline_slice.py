@@ -86,7 +86,7 @@ async def _add_ruleset(
 async def _prepare_queued_run(
     app: Any,
     *,
-    ruleset_id: uuid.UUID,
+    ruleset_id: uuid.UUID | None,
     fixture: Path,
 ) -> uuid.UUID:
     dataset = app.state.dataset
@@ -164,6 +164,41 @@ async def test_irisan_vertikal_menjalankan_cek_menyimpan_temuan_dan_menunggu_per
     assert {"check_numbers", "crosscheck_citations"} <= tool_results
     calls = [event.tool_name for event in events if event.type.value == "tool_call"]
     assert "check_numbers" in calls and "crosscheck_citations" in calls
+
+
+@pytest.mark.asyncio
+async def test_langkah_alat_yang_jalan_ditandai_done_di_rencana(app: Any) -> None:
+    """Fase 0: alat yang benar-benar jalan harus ``done``, bukan ``Dilewati``."""
+    ruleset = await _add_ruleset(app)
+    run_id = await _prepare_queued_run(app, ruleset_id=ruleset.id, fixture=NUMBER_FIXTURE)
+
+    await _invoke(app, run_id)
+
+    async with app.state.session_factory() as session:
+        run = await session.get(Run, run_id)
+    assert run is not None
+    plan = {step["action"]: step["status"] for step in (run.plan or [])}
+    assert plan["crosscheck_citations"] == "done"
+    assert plan["check_numbers"] == "done"
+    assert plan["final_approval"] == "running"
+    # Langkah yang belum dijalankan pada irisan ini tetap jujur ``skipped``.
+    assert plan["read_document"] == "skipped"
+    assert plan["measure_format"] == "skipped"
+
+
+@pytest.mark.asyncio
+async def test_check_numbers_tanpa_ruleset_ditandai_skipped(app: Any) -> None:
+    """Tanpa ruleset, langkah ``check_numbers`` tidak dijalankan dan ditandai ``skipped``."""
+    run_id = await _prepare_queued_run(app, ruleset_id=None, fixture=CITATION_FIXTURE)
+
+    await _invoke(app, run_id)
+
+    async with app.state.session_factory() as session:
+        run = await session.get(Run, run_id)
+    assert run is not None
+    plan = {step["action"]: step["status"] for step in (run.plan or [])}
+    assert plan["check_numbers"] == "skipped"
+    assert plan["crosscheck_citations"] == "done"
 
 
 @pytest.mark.asyncio

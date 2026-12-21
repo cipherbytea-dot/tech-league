@@ -124,15 +124,22 @@ async def persist_triage_scores(
 
 
 def _finalize_plan(plan: list[dict[str, Any]] | None) -> list[dict[str, Any]] | None:
-    """Tutup rencana: langkah berjalan selesai, sisanya dilewati, final berjalan."""
+    """Tutup rencana tanpa menghapus pekerjaan yang sudah tercatat.
+
+    Langkah ``done``/``skipped`` yang sudah ditetapkan node sebelumnya dipertahankan
+    agar alat yang benar-benar dijalankan tidak tampak "Dilewati". Hanya langkah
+    Persetujuan Final yang dipaksa ``running``; langkah ``pending`` yang tersisa
+    (seharusnya tidak ada) ditutup sebagai ``skipped``.
+    """
     if not plan:
         return plan
     updated: list[dict[str, Any]] = []
     for step in plan:
         action = step.get("action")
+        status = step.get("status")
         if action == FINAL_APPROVAL_ACTION:
             updated.append({**step, "status": "running"})
-        elif step.get("status") == "done":
+        elif status in ("done", "skipped"):
             updated.append(step)
         else:
             updated.append({**step, "status": "skipped"})

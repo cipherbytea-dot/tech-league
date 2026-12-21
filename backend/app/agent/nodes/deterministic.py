@@ -41,6 +41,41 @@ def _uuid(value: str | uuid.UUID) -> uuid.UUID:
     return value if isinstance(value, uuid.UUID) else uuid.UUID(str(value))
 
 
+def _mark_plan_step(run: Run, action: str, status: str) -> bool:
+    """Tandai satu langkah rencana kerja; kembalikan ``True`` bila status berubah.
+
+    Rencana adalah sumber kebenaran status langkah di Ruang Kerja. Alat yang
+    benar-benar dijalankan wajib ditandai ``done`` agar tidak tampak "Dilewati".
+    """
+    if not run.plan:
+        return False
+    updated: list[dict[str, Any]] = []
+    changed = False
+    for step in run.plan:
+        if step.get("action") == action and step.get("status") != status:
+            updated.append({**step, "status": status})
+            changed = True
+        else:
+            updated.append(step)
+    if changed:
+        run.plan = updated
+    return changed
+
+
+async def _record_plan_change(
+    session: AsyncSession,
+    run: Run,
+) -> None:
+    """Pancarkan event ``plan`` bila rencana baru saja berubah (pemanggil commit)."""
+    await record_event(
+        session,
+        run,
+        "plan",
+        message="Rencana kerja diperbarui.",
+        payload={"plan": run.plan},
+    )
+
+
 async def _begin_run(
     session_factory: async_sessionmaker[AsyncSession],
     run_id: uuid.UUID,
@@ -104,6 +139,8 @@ async def _tool_call(
             message=message,
             payload={"status": "running"},
         )
+        if _mark_plan_step(run, tool_name, "running"):
+            await _record_plan_change(session, run)
         await session.commit()
 
 
@@ -168,6 +205,10 @@ async def _finish_tool(
                     "confidence": finding.confidence.value,
                 },
             )
+        # Alat yang benar-benar dijalankan ditandai selesai; yang gagal dilewati.
+        plan_status = "done" if result.get("ok") else "skipped"
+        if _mark_plan_step(run, tool_name, plan_status):
+            await _record_plan_change(session, run)
         await session.commit()
         return len(created)
 
@@ -216,6 +257,11 @@ async def _run_numbers(
     run_id = context["run_id"]
     if context["ruleset_id"] is None:
         logger.info("Pemeriksaan angka dilewati: ruleset_id kosong.")
+        async with session_factory() as session:
+            run = await session.get(Run, run_id)
+            if run is not None and _mark_plan_step(run, CHECK_NUMBERS, "skipped"):
+                await _record_plan_change(session, run)
+                await session.commit()
         return 0
     await _tool_call(
         session_factory,
