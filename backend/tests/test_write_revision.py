@@ -8,7 +8,7 @@ from __future__ import annotations
 import hashlib
 import uuid
 import zipfile
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -86,8 +86,10 @@ async def _prepare_findings(
             }
         ]
         findings = []
-        for code, proposal, severity in specs:
+        base_time = datetime.now(UTC)
+        for index, (code, proposal, severity) in enumerate(specs):
             finding = _finding(run.id, code, proposal, severity=severity)
+            finding.created_at = base_time + timedelta(microseconds=index)
             session.add(finding)
             findings.append(finding)
         await session.commit()
@@ -124,8 +126,10 @@ async def _seed_direct_decisions(
         run = await session.get(Run, app.state.dataset.run.id)
         run.status = RunStatus.RUNNING
         findings = []
-        for code, proposal, decision in specs:
+        base_time = datetime.now(UTC)
+        for index, (code, proposal, decision) in enumerate(specs):
             finding = _finding(run.id, code, proposal)
+            finding.created_at = base_time + timedelta(microseconds=index)
             finding.status = {
                 "accept": FindingStatus.ACCEPTED,
                 "edit": FindingStatus.EDITED,
