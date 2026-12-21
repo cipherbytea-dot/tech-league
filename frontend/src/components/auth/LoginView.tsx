@@ -22,7 +22,7 @@ import {
 } from "@/components/icons";
 import { deleteCurrentUser, getCurrentUser } from "@/lib/api/auth";
 import { clearAccessToken } from "@/lib/auth/token";
-import { listLoginAccounts, removeRegisteredAccount, type DemoAccount } from "@/lib/auth/demoAccounts";
+import { listLoginAccounts, removeRegisteredAccount, type LoginAccount } from "@/lib/auth/demoAccounts";
 import { useLoginForm } from "@/lib/auth/useLoginForm";
 
 interface LoginViewProps {
@@ -38,8 +38,8 @@ export function LoginView({ next, reset }: LoginViewProps) {
   const [removeTarget, setRemoveTarget] = useState<string | null>(null);
   const [showRemoveDialog, setShowRemoveDialog] = useState(false);
 
-  function pickAccount(account: DemoAccount) {
-    form.setCredentials(account.email, account.password);
+  function pickAccount(account: LoginAccount) {
+    form.setCredentials(account.email, account.password ?? "");
     setAccountsOpen(false);
   }
 

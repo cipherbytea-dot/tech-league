@@ -4,15 +4,20 @@
  * Hanya untuk mempermudah pengujian lokal. Kata sandi akun demo dibaca dari
  * variabel lingkungan `NEXT_PUBLIC_DEMO_ACCOUNTS` (JSON) agar tidak ada
  * kredensial yang masuk ke repositori. Akun yang didaftarkan lewat form daftar
- * disimpan di localStorage peramban penguji.
+ * disimpan di localStorage peramban penguji tanpa kata sandi; pengguna tetap
+ * mengetik kata sandi sendiri saat masuk.
  */
 
 import type { TokenStorage } from "@/lib/auth/token";
 
-export interface DemoAccount {
+export interface LoginAccount {
   email: string;
-  password: string;
   label: string;
+  password?: string;
+}
+
+export interface DemoAccount extends LoginAccount {
+  password: string;
 }
 
 export const REGISTERED_ACCOUNTS_KEY = "telisik.registered_accounts";
@@ -42,11 +47,34 @@ function isAccount(value: unknown): value is Record<string, unknown> {
   );
 }
 
+function isRegisteredAccount(
+  value: unknown,
+): value is Record<string, unknown> {
+  if (!value || typeof value !== "object") {
+    return false;
+  }
+  const record = value as Record<string, unknown>;
+  return (
+    typeof record.email === "string" && record.email.trim().length > 0
+  );
+}
+
 function toAccount(value: Record<string, unknown>): DemoAccount {
   const email = normalizeEmail(String(value.email));
   return {
     email,
     password: String(value.password),
+    label:
+      typeof value.label === "string" && value.label.trim()
+        ? value.label.trim()
+        : email,
+  };
+}
+
+function toRegisteredAccount(value: Record<string, unknown>): LoginAccount {
+  const email = normalizeEmail(String(value.email));
+  return {
+    email,
     label:
       typeof value.label === "string" && value.label.trim()
         ? value.label.trim()
@@ -71,10 +99,15 @@ export function readDemoAccounts(): DemoAccount[] {
   }
 }
 
-/** Akun yang didaftarkan lewat form daftar di peramban ini. */
+/**
+ * Akun yang didaftarkan lewat form daftar di peramban ini.
+ *
+ * Kata sandi tidak pernah dibaca maupun dikembalikan. Data lama yang masih
+ * memuat kata sandi dibersihkan dan ditulis ulang tanpa kata sandi.
+ */
 export function readRegisteredAccounts(
   storage: TokenStorage | null = defaultStorage(),
-): DemoAccount[] {
+): LoginAccount[] {
   if (!storage) {
     return [];
   }
@@ -82,27 +115,38 @@ export function readRegisteredAccounts(
   if (!raw) {
     return [];
   }
+  let parsed: unknown;
   try {
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) {
-      return [];
-    }
-    return parsed.filter(isAccount).map(toAccount);
+    parsed = JSON.parse(raw);
   } catch {
     return [];
   }
+  if (!Array.isArray(parsed)) {
+    return [];
+  }
+  const records = parsed.filter(isRegisteredAccount);
+  const accounts = records
+    .map(toRegisteredAccount)
+    .slice(0, MAX_REGISTERED_ACCOUNTS);
+  const hasLegacyPassword = records.some(
+    (record) => "password" in record,
+  );
+  if (hasLegacyPassword) {
+    storage.setItem(REGISTERED_ACCOUNTS_KEY, JSON.stringify(accounts));
+  }
+  return accounts;
 }
 
-/** Simpan akun terdaftar; email yang sama diperbarui, bukan diduplikasi. */
+/** Simpan akun terdaftar tanpa kata sandi; email yang sama diperbarui. */
 export function saveRegisteredAccount(
-  account: DemoAccount,
+  account: Pick<LoginAccount, "email" | "label">,
   storage: TokenStorage | null = defaultStorage(),
 ): void {
   if (!storage) {
     return;
   }
   const email = normalizeEmail(account.email);
-  if (!email || !account.password) {
+  if (!email) {
     return;
   }
   const next = readRegisteredAccounts(storage).filter(
@@ -110,7 +154,6 @@ export function saveRegisteredAccount(
   );
   next.unshift({
     email,
-    password: account.password,
     label: account.label.trim() || email,
   });
   storage.setItem(
@@ -137,7 +180,7 @@ export function removeRegisteredAccount(
 /** Gabungan akun demo dan akun terdaftar untuk ditampilkan di form masuk. */
 export function listLoginAccounts(
   storage: TokenStorage | null = defaultStorage(),
-): { demo: DemoAccount[]; registered: DemoAccount[] } {
+): { demo: DemoAccount[]; registered: LoginAccount[] } {
   const registered = readRegisteredAccounts(storage);
   const demo = readDemoAccounts().filter(
     (account) => !registered.some((item) => item.email === account.email),

@@ -1,12 +1,12 @@
 "use client";
 
 import { IconChevronRight, IconTrash, IconUser } from "@/components/icons";
-import type { DemoAccount } from "@/lib/auth/demoAccounts";
+import type { LoginAccount } from "@/lib/auth/demoAccounts";
 
 interface AccountPickerProps {
-  demo: DemoAccount[];
-  registered: DemoAccount[];
-  onPick: (account: DemoAccount) => void;
+  demo: LoginAccount[];
+  registered: LoginAccount[];
+  onPick: (account: LoginAccount) => void;
   onRemove: (email: string) => void;
   onClose: () => void;
 }
@@ -67,8 +67,8 @@ function AccountGroup({
   removable = false,
 }: {
   label: string;
-  accounts: DemoAccount[];
-  onPick: (account: DemoAccount) => void;
+  accounts: LoginAccount[];
+  onPick: (account: LoginAccount) => void;
   onRemove?: (email: string) => void;
   removable?: boolean;
 }) {

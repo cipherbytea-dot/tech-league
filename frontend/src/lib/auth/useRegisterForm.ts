@@ -99,10 +99,10 @@ export function useRegisterForm(): RegisterFormState {
         password,
       });
       // Simpan hanya di peramban penguji agar akun baru muncul di "Set Akun".
+      // Kata sandi tidak disimpan; pengguna mengetiknya sendiri saat masuk.
       saveRegisteredAccount({
         email,
         label: fullName,
-        password,
       });
       router.replace("/");
       router.refresh();

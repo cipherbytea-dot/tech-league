@@ -169,7 +169,8 @@
 | `fix/ruang-kerja-akun-baru-kosong` | `9c2b959` | ya | #62 | Menunggu tinjauan TEGUH/APIP; Ruang Kerja, Persetujuan, dan Riwayat kosong untuk akun baru (§12): item sidebar tetap tampil dan menaut ke proyek sendiri atau empty state layar masing-masing (`/ruang-kerja`, `/persetujuan`, `/riwayat`), proyek terakhir diambil dari API, badge demo dihapus untuk sesi valid, Buat Proyek memakai backend nyata untuk sesi valid |
 | `feat/integrasi-model-ai` | `667a71e` | ya | #64 | Sudah digabung ke `main` (integrasi `ReasoningProvider`, ekstraksi aturan model, node `plan_work` dan `build_proposals`; §13) |
 | `fix/uji-monitoring-run-now` | `5ca575f` | ya | #65 | Sudah digabung ke `main` (uji `run-now` pemantauan memakai retensi relatif terhadap jam nyata agar tidak kedaluwarsa) |
-| `chore/penyedia-qwen4` | `89bdfab` | ya | #66 | Menunggu tinjauan APIP/TEGUH dan merge; `.env.example` memakai `qwen/qwen4-35b-a3b`, policy contoh `synthetic_only`, dan kunci contoh dikosongkan |
+| `chore/penyedia-qwen4` | `89bdfab` | ya | #66 | Sudah digabung ke `main` (`.env.example` memakai `qwen/qwen4-35b-a3b`, policy contoh `synthetic_only`, kunci contoh dikosongkan) |
+| `fix/akun-baru-ruleset-localstorage` | `34b5280` | ya | #67 | Menunggu tinjauan TEGUH/APIP dan merge; akun terdaftar tidak menyimpan kata sandi di localStorage, data lama dibersihkan, pesan ruleset kosong mengarah ke `make seed-demo` (§12) |
 
 > **Catatan**: Setiap sesi coding wajib berakhir dengan push ke GitHub. Commit lokal saja = pekerjaan belum selesai.
 
@@ -257,6 +258,15 @@
 | `frontend/src/app/persetujuan/page.tsx`, `frontend/src/components/approvals/EmptyApprovalsState.tsx` | Empty state Persetujuan |
 | `frontend/src/app/riwayat/page.tsx`, `frontend/src/components/history/EmptyHistoryState.tsx` | Empty state Riwayat |
 | `frontend/src/lib/auth/guards.test.ts`, `frontend/src/lib/layout/nav.test.ts` | Uji baru (gagal sebelum, lulus sesudah) |
+
+### Perbaikan Halangan Akun Baru (21 Des 2026, PR #67)
+
+- `frontend/src/lib/auth/demoAccounts.ts`: tipe dipisah menjadi `LoginAccount` (email, label, tanpa kata sandi) dan `DemoAccount` (dengan kata sandi dari env). `saveRegisteredAccount` tidak menerima kata sandi; `readRegisteredAccounts` membuang kata sandi warisan dari localStorage dan menulis ulang data bersih. `listLoginAccounts` mengembalikan akun terdaftar tanpa kata sandi.
+- `frontend/src/lib/auth/useRegisterForm.ts`: pendaftaran menyimpan `{email, label}` saja. `LoginView.tsx`/`AccountPicker.tsx` memakai `LoginAccount`; "Set Akun" untuk akun terdaftar hanya mengisi email dan pengguna mengetik kata sandi sendiri. Akun demo dari `NEXT_PUBLIC_DEMO_ACCOUNTS` tetap mengisi keduanya.
+- `frontend/src/components/new-project/RulesetNotice.tsx`: pesan pustaka aturan kosong mengarahkan ke `make seed-demo` (bukan unggah panduan yang melingkar) dan menambah tombol "Muat ulang".
+- Keputusan operasional: seed ruleset wajib. Sebelum menguji Buat Proyek dengan akun baru di lingkungan lokal, jalankan `make seed-demo` agar ruleset aktif tersedia. `make dev` tetap hanya migrasi.
+- Halangan yang tersisa bukan bug akun baru: unggah dokumen ditolak `403 DATA_POLICY_RESTRICTED` saat `LLM_DATA_POLICY=synthetic_only`, dan run baru berhenti `queued` sampai pipeline §7.3 P1–P5 disambungkan.
+- Uji: `demoAccounts.test.ts` gagal 6/9 sebelum perbaikan; sesudahnya `npm test` 254 lulus, `npm run lint`, `npx tsc --noEmit`, dan `npm run build` hijau.
 
 ---
 
