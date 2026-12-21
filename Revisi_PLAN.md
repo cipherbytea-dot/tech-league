@@ -168,7 +168,8 @@
 | `feat/peran-peneliti-frontend` | `ef9d742` | ya | #61 | Sudah digabung ke `main` (halaman project tidak lagi paksa konten demo saat sesi login valid; PR #60 dan #61) |
 | `fix/ruang-kerja-akun-baru-kosong` | `9c2b959` | ya | #62 | Menunggu tinjauan TEGUH/APIP; Ruang Kerja, Persetujuan, dan Riwayat kosong untuk akun baru (§12): item sidebar tetap tampil dan menaut ke proyek sendiri atau empty state layar masing-masing (`/ruang-kerja`, `/persetujuan`, `/riwayat`), proyek terakhir diambil dari API, badge demo dihapus untuk sesi valid, Buat Proyek memakai backend nyata untuk sesi valid |
 | `feat/integrasi-model-ai` | `667a71e` | ya | #64 | Sudah digabung ke `main` (integrasi `ReasoningProvider`, ekstraksi aturan model, node `plan_work` dan `build_proposals`; §13) |
-| `fix/uji-monitoring-run-now` | `5ca575f` | ya | #65 | Menunggu tinjauan APIP/TEGUH dan merge; uji `run-now` pemantauan memakai retensi relatif terhadap jam nyata agar tidak kedaluwarsa |
+| `fix/uji-monitoring-run-now` | `5ca575f` | ya | #65 | Sudah digabung ke `main` (uji `run-now` pemantauan memakai retensi relatif terhadap jam nyata agar tidak kedaluwarsa) |
+| `chore/penyedia-qwen4` | `89bdfab` | ya | #66 | Menunggu tinjauan APIP/TEGUH dan merge; `.env.example` memakai `qwen/qwen4-35b-a3b`, policy contoh `synthetic_only`, dan kunci contoh dikosongkan |
 
 > **Catatan**: Setiap sesi coding wajib berakhir dengan push ke GitHub. Commit lokal saja = pekerjaan belum selesai.
 
@@ -261,11 +262,12 @@
 
 ## 13. Integrasi Model AI (ReasoningProvider, plan_work, build_proposals)
 
-**Status**: ✅ Selesai untuk Tahap 1+2 (21 Des 2026); PR #64 menunggu tinjauan APIP/TEGUH.
+**Status**: ✅ Selesai untuk Tahap 1+2 (21 Des 2026); PR #64 sudah digabung. Finalisasi penyedia Qwen4 35B-A3B (21 Des 2026) pada cabang `chore/penyedia-qwen4`.
 
 ### Ringkasan Keputusan
 
-- Lapisan `ReasoningProvider` di `backend/app/services/reasoning.py` memanggil penyedia kompatibel OpenAI (`{LLM_BASE_URL}/chat/completions`) lewat `httpx` langsung, tanpa dependensi SDK baru. Penyedia tahap gratis yang dipilih: NVIDIA NIM (`LLM_DATA_POLICY=synthetic_only` untuk data dummy; data asli menunggu penyedia berbayar `no_training`).
+- Lapisan `ReasoningProvider` di `backend/app/services/reasoning.py` memanggil penyedia kompatibel OpenAI (`{LLM_BASE_URL}/chat/completions`) lewat `httpx` langsung, tanpa dependensi SDK baru. Penyedia tahap gratis yang dipilih: NVIDIA NIM dengan model `qwen/qwen4-35b-a3b` pada `LLM_BASE_URL=https://integrate.api.nvidia.com/v1`; `LLM_DATA_POLICY=synthetic_only` untuk data dummy, data asli menunggu penyedia berbayar `no_training`.
+- Smoke test 21 Des 2026 memakai kunci uji lokal: panggilan aritmetika mengembalikan jawaban benar dan `complete_json` mengembalikan objek JSON yang valid. Kunci tidak pernah dicetak, di-commit, atau ditulis ke log.
 - `ReasoningProvider.complete` mengembalikan `None` saat transport/HTTP gagal dan tidak pernah menulis isi pesan ke log; `complete_json` melepas pagar kode dan mem-parse JSON. Pabrik `build_reasoning_provider(settings)` dan `build_rule_extraction_provider(settings)` mengembalikan `None` bila `LLM_BASE_URL`/`LLM_API_KEY`/`LLM_MODEL` belum lengkap.
 - `post_json` ditambahkan di `app/services/http.py` dan memakai ulang aturan coba ulang, `Retry-After`, serta pemetaan `UpstreamError` yang sama dengan `request_json`.
 - `LLMRuleExtractionProvider` menjadi adaptor `RuleExtractionProvider` untuk `build_checklist`; validasi baris tetap memakai `_rules_from_provider_rows` (kode `^[A-Z][A-Z0-9_]{2,63}$`, kategori/metode/severity enum, `params` objek, `guide_page` int atau null). Kegagalan transport/JSON dipetakan ke `ToolError(PARSE_FAILED)`; daftar kosong menghasilkan `[]`.
@@ -297,5 +299,5 @@
 
 - Node pemeriksaan §7.3 lainnya (`ensure_ruleset`, `read_and_measure`, `run_deterministic_checks`, `verify_references`, `triage_and_score`, `find_replacement`, `finalize_audit`) belum tersambung ke graf produksi; run baru masih berhenti di `queued`.
 - `build_checklist` belum memiliki pemanggil produksi; pabrik `build_rule_extraction_provider` adalah titik sambungnya.
-- URL dasar inferensi NVIDIA NIM dan nama model di `.env.example` masih perlu dikonfirmasi saat kunci diisi.
+- URL dasar inferensi NVIDIA NIM dan model `qwen/qwen4-35b-a3b` sudah dikonfirmasi lewat smoke test; penyedia berbayar `no_training` untuk data asli masih perlu dipilih.
 - `LLM_DATA_POLICY=synthetic_only` tetap menutup unggahan dokumen; data asli memerlukan penyedia berbayar dengan `no_training`.
