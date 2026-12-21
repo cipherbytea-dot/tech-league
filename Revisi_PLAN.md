@@ -167,6 +167,7 @@
 | `feat/tautan-baca-saja-backend` | `0fcb268` | ya | #53 | Menunggu tinjauan APIP/TEGUH dan merge; Tahap 2 backend tautan baca-saja tanpa login (stacked di atas #52) |
 | `feat/peran-peneliti-frontend` | `ef9d742` | ya | #61 | Sudah digabung ke `main` (halaman project tidak lagi paksa konten demo saat sesi login valid; PR #60 dan #61) |
 | `fix/ruang-kerja-akun-baru-kosong` | `9c2b959` | ya | #62 | Menunggu tinjauan TEGUH/APIP; Ruang Kerja, Persetujuan, dan Riwayat kosong untuk akun baru (§12): item sidebar tetap tampil dan menaut ke proyek sendiri atau empty state layar masing-masing (`/ruang-kerja`, `/persetujuan`, `/riwayat`), proyek terakhir diambil dari API, badge demo dihapus untuk sesi valid, Buat Proyek memakai backend nyata untuk sesi valid |
+| `feat/integrasi-model-ai` | `667a71e` | ya | #64 | Menunggu tinjauan APIP/TEGUH dan merge; integrasi `ReasoningProvider` (NVIDIA NIM kompatibel OpenAI), ekstraksi aturan model, node `plan_work` dan `build_proposals` (§13); dokumentasi menyusul di cabang yang sama |
 
 > **Catatan**: Setiap sesi coding wajib berakhir dengan push ke GitHub. Commit lokal saja = pekerjaan belum selesai.
 
@@ -254,3 +255,46 @@
 | `frontend/src/app/persetujuan/page.tsx`, `frontend/src/components/approvals/EmptyApprovalsState.tsx` | Empty state Persetujuan |
 | `frontend/src/app/riwayat/page.tsx`, `frontend/src/components/history/EmptyHistoryState.tsx` | Empty state Riwayat |
 | `frontend/src/lib/auth/guards.test.ts`, `frontend/src/lib/layout/nav.test.ts` | Uji baru (gagal sebelum, lulus sesudah) |
+
+---
+
+## 13. Integrasi Model AI (ReasoningProvider, plan_work, build_proposals)
+
+**Status**: ✅ Selesai untuk Tahap 1+2 (21 Des 2026); PR #64 menunggu tinjauan APIP/TEGUH.
+
+### Ringkasan Keputusan
+
+- Lapisan `ReasoningProvider` di `backend/app/services/reasoning.py` memanggil penyedia kompatibel OpenAI (`{LLM_BASE_URL}/chat/completions`) lewat `httpx` langsung, tanpa dependensi SDK baru. Penyedia tahap gratis yang dipilih: NVIDIA NIM (`LLM_DATA_POLICY=synthetic_only` untuk data dummy; data asli menunggu penyedia berbayar `no_training`).
+- `ReasoningProvider.complete` mengembalikan `None` saat transport/HTTP gagal dan tidak pernah menulis isi pesan ke log; `complete_json` melepas pagar kode dan mem-parse JSON. Pabrik `build_reasoning_provider(settings)` dan `build_rule_extraction_provider(settings)` mengembalikan `None` bila `LLM_BASE_URL`/`LLM_API_KEY`/`LLM_MODEL` belum lengkap.
+- `post_json` ditambahkan di `app/services/http.py` dan memakai ulang aturan coba ulang, `Retry-After`, serta pemetaan `UpstreamError` yang sama dengan `request_json`.
+- `LLMRuleExtractionProvider` menjadi adaptor `RuleExtractionProvider` untuk `build_checklist`; validasi baris tetap memakai `_rules_from_provider_rows` (kode `^[A-Z][A-Z0-9_]{2,63}$`, kategori/metode/severity enum, `params` objek, `guide_page` int atau null). Kegagalan transport/JSON dipetakan ke `ToolError(PARSE_FAILED)`; daftar kosong menghasilkan `[]`.
+- Node `plan_work` bersifat fill-only: hanya menulis `Run.plan` bila masih kosong/null, dengan struktur deterministik `{step, action, label, status}` dari langkah kanonik §7.3. Model hanya boleh mengusulkan label untuk action yang dikenal; label kosong/tidak valid diabaikan. Event `plan` membawa payload `{"plan": [...]}`.
+- Node `build_proposals` bersifat fill-only untuk temuan `open` yang `proposal`-nya masih kosong; usulan model wajib lolos `validate_edit_payload` (lima aksi §6.11) atau dibiarkan kosong. Tanpa provider, node no-op. Node tidak menulis `approvals` maupun audit.
+- Graf menjadi `load_context → plan_work → build_proposals → route_after_load`; cabang `final_approval` (interrupt) dan `execute_revisions` tidak berubah. Seluruh uji gerbang Persetujuan Final tetap lulus tanpa modifikasi.
+- Tidak ada perubahan kontrak API dan tidak ada perubahan frontend.
+
+### Berkas
+
+| Berkas | Perubahan |
+|---|---|
+| `backend/app/config.py` | Medan `llm_base_url`, `llm_api_key`, `llm_model`, `llm_timeout_seconds`; properti `llm_enabled` |
+| `backend/app/services/http.py` | `post_json` dan pembantu `_request_json`/`_send_request` |
+| `backend/app/services/reasoning.py` | `ReasoningProvider`, `parse_json_content`, `LLMRuleExtractionProvider`, pabrik provider |
+| `backend/app/agent/graph.py` | Node `plan_work`, `build_proposals`; parameter `reasoning_provider`; state `plan`, `proposals` |
+| `backend/app/main.py` | Menyuntikkan `build_reasoning_provider(resolved)` ke graf |
+| `backend/.env.example` | `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`, `LLM_TIMEOUT_SECONDS` |
+| `fixtures/llm/` | Tiga rekaman respons chat completions sintetis |
+| `backend/tests/test_reasoning.py`, `test_agent_ai_nodes.py`, `test_http.py`, `test_build_checklist.py` | Uji deterministik tanpa jaringan |
+
+### Pengujian
+
+- Uji target gabungan (gerbang, revisi, kirim, run API, reasoning, http, checklist, node AI): 98 lulus.
+- Suite backend penuh: 355 lulus, 2 dilewati, 1 gagal pre-existing di `tests/test_monitoring.py::test_run_now_membuat_alert_dan_mengembalikan_angka` (tidak terkait perubahan ini).
+- `uv run ruff check .` dan `uv run ruff format --check .`: hijau.
+
+### Celah yang Diketahui
+
+- Node pemeriksaan §7.3 lainnya (`ensure_ruleset`, `read_and_measure`, `run_deterministic_checks`, `verify_references`, `triage_and_score`, `find_replacement`, `finalize_audit`) belum tersambung ke graf produksi; run baru masih berhenti di `queued`.
+- `build_checklist` belum memiliki pemanggil produksi; pabrik `build_rule_extraction_provider` adalah titik sambungnya.
+- URL dasar inferensi NVIDIA NIM dan nama model di `.env.example` masih perlu dikonfirmasi saat kunci diisi.
+- `LLM_DATA_POLICY=synthetic_only` tetap menutup unggahan dokumen; data asli memerlukan penyedia berbayar dengan `no_training`.
