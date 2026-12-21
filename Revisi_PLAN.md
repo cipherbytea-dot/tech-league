@@ -171,6 +171,7 @@
 | `fix/uji-monitoring-run-now` | `5ca575f` | ya | #65 | Sudah digabung ke `main` (uji `run-now` pemantauan memakai retensi relatif terhadap jam nyata agar tidak kedaluwarsa) |
 | `chore/penyedia-qwen4` | `89bdfab` | ya | #66 | Sudah digabung ke `main` (`.env.example` memakai `qwen/qwen4-35b-a3b`, policy contoh `synthetic_only`, kunci contoh dikosongkan) |
 | `fix/akun-baru-ruleset-localstorage` | `34b5280` | ya | #67 | Menunggu tinjauan TEGUH/APIP dan merge; akun terdaftar tidak menyimpan kata sandi di localStorage, data lama dibersihkan, pesan ruleset kosong mengarah ke `make seed-demo` (§12) |
+| `fix/jenis-proposal-skema` | `9c0c877` | ya | #68 | Menunggu tinjauan TEGUH/APIP dan merge (bertumpuk di atas #67); jenis proposal diselaraskan dengan skema terpilih dan dropdown dibatasi (§12) |
 
 > **Catatan**: Setiap sesi coding wajib berakhir dengan push ke GitHub. Commit lokal saja = pekerjaan belum selesai.
 
@@ -267,6 +268,15 @@
 - Keputusan operasional: seed ruleset wajib. Sebelum menguji Buat Proyek dengan akun baru di lingkungan lokal, jalankan `make seed-demo` agar ruleset aktif tersedia. `make dev` tetap hanya migrasi.
 - Halangan yang tersisa bukan bug akun baru: unggah dokumen ditolak `403 DATA_POLICY_RESTRICTED` saat `LLM_DATA_POLICY=synthetic_only`, dan run baru berhenti `queued` sampai pipeline §7.3 P1–P5 disambungkan.
 - Uji: `demoAccounts.test.ts` gagal 6/9 sebelum perbaikan; sesudahnya `npm test` 254 lulus, `npm run lint`, `npx tsc --noEmit`, dan `npm run build` hijau.
+
+### Penyelarasan Jenis Proposal dengan Skema (21 Des 2026, PR #68)
+
+- Gejala: akun baru membuat proyek ditolak `VALIDATION_ERROR` "Jenis proposal tidak cocok dengan skema yang dipilih". Penyebab: saat form dimuat, `schemeCode` diisi otomatis dari `rulesets[0]` (`PD-2026`, tipe `pendidikan`), sementara `proposalType` tetap default `penelitian`; sinkronisasi hanya terjadi pada `onChange` skema. Dropdown juga menampilkan ketiga tipe tanpa melihat skema.
+- `frontend/src/lib/new-project/proposalTypes.ts`: `allowedProposalTypes(rulesets, schemeCode)` mengembalikan gabungan `proposal_type` dari ruleset pada skema yang sama tanpa duplikat; `resolveProposalType(current, allowed)` mempertahankan tipe yang valid, mengoreksi ke tipe pertama yang diizinkan, dan mempertahankan nilai bila daftar kosong (aturan belum dimuat).
+- `useCreateProjectForm`: `currentValues` kini mengoreksi `proposalType` secara turunan (tanpa `setState` di effect, sesuai aturan eslint `react-hooks/set-state-in-effect`), sehingga kasus skema terisi otomatis ikut terkoreksi; hasilnya diekspos sebagai `allowedProposalTypes`.
+- `ProjectInfoSection`: opsi dropdown "Jenis Proposal" disaring ke `allowedProposalTypes`; saat daftar kosong tetap menampilkan semua opsi sampai ruleset dimuat.
+- Uji: `proposalTypes.test.ts` gagal sebelum modul ada; sesudahnya 8 uji lulus, total `npm test` 262 lulus, `npm run lint`, `npx tsc --noEmit`, `npm run build` hijau.
+- Catatan uji lokal: `backend/.env` (tidak di-commit) diset sementara ke `LLM_DATA_POLICY=no_training` agar unggahan fixture sintetis lolos; kembalikan ke `synthetic_only` setelah uji selesai.
 
 ---
 

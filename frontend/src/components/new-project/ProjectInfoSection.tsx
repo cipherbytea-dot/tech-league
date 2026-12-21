@@ -26,7 +26,13 @@ const SELECT_ICON_CLASS =
   "pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 rotate-90 text-on-surface-variant";
 
 export function ProjectInfoSection({ form }: ProjectInfoSectionProps) {
-  const { errors, rulesets, setField, values } = form;
+  const { allowedProposalTypes: allowedTypes, errors, rulesets, setField, values } = form;
+  const typeOptions =
+    allowedTypes.length > 0
+      ? PROPOSAL_TYPE_OPTIONS.filter((option) =>
+          allowedTypes.includes(option.value),
+        )
+      : PROPOSAL_TYPE_OPTIONS;
 
   return (
     <NewProjectSection
@@ -73,7 +79,7 @@ export function ProjectInfoSection({ form }: ProjectInfoSectionProps) {
               }
               value={values.proposalType}
             >
-              {PROPOSAL_TYPE_OPTIONS.map((option) => (
+              {typeOptions.map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}
                 </option>
