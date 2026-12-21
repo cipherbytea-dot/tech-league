@@ -18,7 +18,8 @@ from app.services.document_text import TextBlock
 
 MATCH_THRESHOLD = 90
 BIBLIOGRAPHY_HEADING = re.compile(
-    r"^(?:daftar\s+pustaka|daftar\s+rujukan|referensi|references?|bibliography)\s*:?\s*$",
+    r"^(?:(?:\d+(?:\.\d+)*|[IVXLC]+)[.)]?\s+)?"
+    r"(?:daftar\s+pustaka|daftar\s+rujukan|referensi|references?|bibliography)\s*:?\s*$",
     re.IGNORECASE,
 )
 PARENTHETICAL = re.compile(r"\(([^()]{1,240})\)")
