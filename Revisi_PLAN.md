@@ -166,7 +166,7 @@
 | `refactor/peran-peneliti-backend` | `7ec039c` | ya | #52 | Menunggu tinjauan APIP/TEGUH dan merge; Tahap 1 backend peran peneliti dan Persetujuan Final tunggal |
 | `feat/tautan-baca-saja-backend` | `0fcb268` | ya | #53 | Menunggu tinjauan APIP/TEGUH dan merge; Tahap 2 backend tautan baca-saja tanpa login (stacked di atas #52) |
 | `feat/peran-peneliti-frontend` | `ef9d742` | ya | #61 | Sudah digabung ke `main` (halaman project tidak lagi paksa konten demo saat sesi login valid; PR #60 dan #61) |
-| `fix/ruang-kerja-akun-baru-kosong` | `ddb9e78` | ya | — | Menunggu tinjauan TEGUH/APIP; Ruang Kerja kosong untuk akun baru (§12): item sidebar tetap tampil dan menaut ke proyek sendiri atau empty state `/ruang-kerja`, proyek terakhir diambil dari API, badge demo dihapus untuk sesi valid, Buat Proyek memakai backend nyata untuk sesi valid |
+| `fix/ruang-kerja-akun-baru-kosong` | `59fc7a8` | ya | #62 | Menunggu tinjauan TEGUH/APIP; Ruang Kerja kosong untuk akun baru (§12): item sidebar tetap tampil dan menaut ke proyek sendiri atau empty state `/ruang-kerja`, proyek terakhir diambil dari API, badge demo dihapus untuk sesi valid, Buat Proyek memakai backend nyata untuk sesi valid |
 
 > **Catatan**: Setiap sesi coding wajib berakhir dengan push ke GitHub. Commit lokal saja = pekerjaan belum selesai.
 
