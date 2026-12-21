@@ -26,7 +26,21 @@ const SELECT_ICON_CLASS =
   "pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 rotate-90 text-on-surface-variant";
 
 export function ProjectInfoSection({ form }: ProjectInfoSectionProps) {
-  const { errors, rulesets, setField, values } = form;
+  const {
+    availableProposalTypes: availableTypes,
+    errors,
+    schemes,
+    setField,
+    values,
+  } = form;
+  const typeOptions =
+    availableTypes.length > 0
+      ? PROPOSAL_TYPE_OPTIONS.filter(
+          (option) =>
+            availableTypes.includes(option.value) ||
+            option.value === values.proposalType,
+        )
+      : PROPOSAL_TYPE_OPTIONS;
 
   return (
     <NewProjectSection
@@ -73,7 +87,7 @@ export function ProjectInfoSection({ form }: ProjectInfoSectionProps) {
               }
               value={values.proposalType}
             >
-              {PROPOSAL_TYPE_OPTIONS.map((option) => (
+              {typeOptions.map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}
                 </option>
@@ -94,24 +108,22 @@ export function ProjectInfoSection({ form }: ProjectInfoSectionProps) {
                   errors.schemeCode ? INPUT_INVALID_CLASS : ""
                 }`}
                 id="project-scheme"
-                onChange={(event) => {
-                  const schemeCode = event.target.value;
-                  setField("schemeCode", schemeCode);
-                  // Skema menentukan jenis proposal; samakan agar tidak ditolak backend.
-                  const selected = rulesets.find(
-                    (item) => item.scheme_code === schemeCode,
-                  );
-                  if (selected?.proposal_type) {
-                    setField("proposalType", selected.proposal_type);
-                  }
-                }}
+                onChange={(event) =>
+                  setField("schemeCode", event.target.value)
+                }
                 value={values.schemeCode}
               >
-                {rulesets.map((item) => (
-                  <option key={item.id} value={item.scheme_code}>
-                    {item.name}
+                {schemes.length === 0 ? (
+                  <option disabled value="">
+                    Belum ada skema untuk jenis ini
                   </option>
-                ))}
+                ) : (
+                  schemes.map((item) => (
+                    <option key={item.id} value={item.scheme_code}>
+                      {item.name}
+                    </option>
+                  ))
+                )}
               </select>
               <IconChevronRight className={SELECT_ICON_CLASS} />
             </div>
