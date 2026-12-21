@@ -8,6 +8,8 @@ import { uploadDocument } from "@/lib/api/documents";
 import { createProject, getRulesets, postConsent } from "@/lib/api/projects";
 import { startRun } from "@/lib/api/runs";
 import type { RulesetSummary } from "@/lib/api/types";
+import { resolveDemoMode } from "@/lib/auth/guards";
+import { isTokenValid } from "@/lib/auth/token";
 import {
   createDemoClient,
   createDemoIdempotencyKey,
@@ -81,11 +83,14 @@ export function useCreateProjectForm(
   demo: boolean,
 ): UseCreateProjectFormResult {
   const router = useRouter();
+  // Sesi valid selalu memakai backend nyata; klien demo hanya untuk pengunjung
+  // tanpa sesi agar proyek yang dibuat benar-benar ada di server.
+  const effectiveDemo = resolveDemoMode(demo, isTokenValid());
   const [values, setValues] = useState<NewProjectForm>(INITIAL_VALUES);
   const [rulesets, setRulesets] = useState<RulesetSummary[]>(
-    demo ? DEMO_RULESETS : [],
+    effectiveDemo ? DEMO_RULESETS : [],
   );
-  const [loadingRulesets, setLoadingRulesets] = useState(!demo);
+  const [loadingRulesets, setLoadingRulesets] = useState(!effectiveDemo);
   const [rulesetError, setRulesetError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [errors, setErrors] = useState<NewProjectErrors>({});
@@ -94,7 +99,7 @@ export function useCreateProjectForm(
   const [createdProjectId, setCreatedProjectId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (demo) {
+    if (effectiveDemo) {
       return;
     }
 
@@ -125,7 +130,7 @@ export function useCreateProjectForm(
     return () => {
       cancelled = true;
     };
-  }, [demo, reloadKey]);
+  }, [effectiveDemo, reloadKey]);
 
   const setField = useCallback(
     <K extends keyof NewProjectForm>(field: K, value: NewProjectForm[K]) => {
@@ -188,8 +193,8 @@ export function useCreateProjectForm(
         currentValues,
         ruleset,
         {
-          client: demo ? DEMO_CLIENT : LIVE_CLIENT,
-          makeIdempotencyKey: demo
+          client: effectiveDemo ? DEMO_CLIENT : LIVE_CLIENT,
+          makeIdempotencyKey: effectiveDemo
             ? makeDemoKey
             : () => crypto.randomUUID(),
           onProjectCreated: setCreatedProjectId,
@@ -208,7 +213,7 @@ export function useCreateProjectForm(
     } finally {
       setSubmitting(false);
     }
-  }, [createdProjectId, currentValues, demo, router, ruleset]);
+  }, [createdProjectId, currentValues, effectiveDemo, router, ruleset]);
 
   return {
     canSubmit,

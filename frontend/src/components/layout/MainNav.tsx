@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ComponentType, SVGProps } from "react";
+import { useEffect, useState, type ComponentType, type SVGProps } from "react";
 
 import {
   IconClock,
@@ -11,9 +11,12 @@ import {
   IconSearch,
   IconShield,
 } from "@/components/icons";
-import { useDemoEmpty } from "@/lib/home/useDemoEmpty";
-import { DEMO_PROJECT_ID } from "@/lib/tracking/demo";
+import { listProjects } from "@/lib/api/projects";
+import { resolveDemoMode } from "@/lib/auth/guards";
 import { isTokenValid } from "@/lib/auth/token";
+import { useDemoEmpty } from "@/lib/home/useDemoEmpty";
+import { projectNavHref, sidebarProjectId } from "@/lib/layout/nav";
+import { DEMO_PROJECT_ID } from "@/lib/tracking/demo";
 
 interface NavItem {
   href: string;
@@ -23,8 +26,8 @@ interface NavItem {
   badge?: number;
 }
 
-function buildNavItems(projectId: string, approvals: number): NavItem[] {
-  const items: NavItem[] = [
+function buildNavItems(projectId: string | null, approvals: number): NavItem[] {
+  return [
     {
       href: "/",
       icon: IconHome,
@@ -37,33 +40,26 @@ function buildNavItems(projectId: string, approvals: number): NavItem[] {
       isActive: (pathname) => pathname === "/projects/new",
       label: "Buat Proyek",
     },
+    {
+      href: projectNavHref(projectId, "ruang-kerja"),
+      icon: IconSearch,
+      isActive: (pathname) => pathname.includes("/ruang-kerja"),
+      label: "Ruang Kerja",
+    },
+    {
+      badge: approvals,
+      href: projectNavHref(projectId, "persetujuan"),
+      icon: IconShield,
+      isActive: (pathname) => pathname.includes("/persetujuan"),
+      label: "Persetujuan",
+    },
+    {
+      href: projectNavHref(projectId, "riwayat"),
+      icon: IconClock,
+      isActive: (pathname) => pathname.includes("/riwayat"),
+      label: "Riwayat",
+    },
   ];
-
-  if (projectId) {
-    items.push(
-      {
-        href: `/projects/${projectId}/ruang-kerja`,
-        icon: IconSearch,
-        isActive: (pathname) => pathname.includes("/ruang-kerja"),
-        label: "Ruang Kerja",
-      },
-      {
-        badge: approvals,
-        href: `/projects/${projectId}/persetujuan`,
-        icon: IconShield,
-        isActive: (pathname) => pathname.includes("/persetujuan"),
-        label: "Persetujuan",
-      },
-      {
-        href: `/projects/${projectId}/riwayat`,
-        icon: IconClock,
-        isActive: (pathname) => pathname.includes("/riwayat"),
-        label: "Riwayat",
-      },
-    );
-  }
-
-  return items;
 }
 
 interface MainNavProps {
@@ -73,20 +69,41 @@ interface MainNavProps {
 
 export function MainNav({ collapsed, onNavigate }: MainNavProps) {
   const pathname = usePathname();
-  const demo = process.env.NEXT_PUBLIC_TRACKING_DEMO === "1" && !isTokenValid();
+  const demo = process.env.NEXT_PUBLIC_TRACKING_DEMO === "1";
+  const effectiveDemo = resolveDemoMode(demo, isTokenValid());
   const emptyDemo = useDemoEmpty();
-  const approvals = demo ? (emptyDemo ? 0 : 2) : 0;
+  const approvals = effectiveDemo ? (emptyDemo ? 0 : 2) : 0;
 
   const projectMatch = pathname.match(/^\/projects\/([^/]+)/);
-  const routeId = projectMatch?.[1];
-  // Jika tidak ada sesi valid, pakai proyek demo sebagai placeholder. Bila
-  // sudah login tapi belum membuka proyek, jangan paksa ID proyek demo.
-  const projectId =
-    routeId && routeId !== "new"
-      ? routeId
-      : demo
-      ? DEMO_PROJECT_ID
-      : "";
+  const routeId = projectMatch?.[1] ?? null;
+  const [latestProjectId, setLatestProjectId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (effectiveDemo || (routeId && routeId !== "new")) {
+      return;
+    }
+    let cancelled = false;
+    async function load() {
+      try {
+        const response = await listProjects({ limit: 1 });
+        if (!cancelled) {
+          setLatestProjectId(response.items[0]?.id ?? null);
+        }
+      } catch {
+        // Tanpa daftar proyek, tautan jatuh ke empty state Ruang Kerja.
+      }
+    }
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [effectiveDemo, routeId]);
+
+  // Proyek demo hanya untuk pengunjung tanpa sesi; pengguna yang masuk selalu
+  // diarahkan ke proyeknya sendiri atau empty state Ruang Kerja.
+  const projectId = effectiveDemo
+    ? DEMO_PROJECT_ID
+    : sidebarProjectId(routeId, latestProjectId);
   const items = buildNavItems(projectId, approvals);
 
   return (
@@ -96,7 +113,7 @@ export function MainNav({ collapsed, onNavigate }: MainNavProps) {
           const active = item.isActive(pathname);
           const showBadge = item.badge !== undefined && item.badge > 0;
           return (
-            <li key={item.href}>
+            <li key={item.label}>
               <Link
                 aria-current={active ? "page" : undefined}
                 aria-label={
