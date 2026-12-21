@@ -266,7 +266,7 @@
 - `frontend/src/lib/auth/useRegisterForm.ts`: pendaftaran menyimpan `{email, label}` saja. `LoginView.tsx`/`AccountPicker.tsx` memakai `LoginAccount`; "Set Akun" untuk akun terdaftar hanya mengisi email dan pengguna mengetik kata sandi sendiri. Akun demo dari `NEXT_PUBLIC_DEMO_ACCOUNTS` tetap mengisi keduanya.
 - `frontend/src/components/new-project/RulesetNotice.tsx`: pesan pustaka aturan kosong mengarahkan ke `make seed-demo` (bukan unggah panduan yang melingkar) dan menambah tombol "Muat ulang".
 - Keputusan operasional: seed ruleset wajib. Sebelum menguji Buat Proyek dengan akun baru di lingkungan lokal, jalankan `make seed-demo` agar ruleset aktif tersedia. `make dev` tetap hanya migrasi.
-- Halangan yang tersisa bukan bug akun baru: unggah dokumen ditolak `403 DATA_POLICY_RESTRICTED` saat `LLM_DATA_POLICY=synthetic_only`, dan run baru berhenti `queued` sampai pipeline §7.3 P1–P5 disambungkan.
+- Halangan yang tersisa bukan bug akun baru: unggah dokumen ditolak `403 DATA_POLICY_RESTRICTED` saat `LLM_DATA_POLICY=synthetic_only`. Run baru tidak lagi berhenti di `queued`: irisan vertikal §14 sudah menjalankan `check_numbers` + `crosscheck_citations` lalu berhenti di `awaiting_approval`; node §7.3 lainnya masih menyusul.
 - Uji: `demoAccounts.test.ts` gagal 6/9 sebelum perbaikan; sesudahnya `npm test` 254 lulus, `npm run lint`, `npx tsc --noEmit`, dan `npm run build` hijau.
 
 ### Pemilihan Jenis Proposal lalu Skema (21 Des 2026, PR #69)
@@ -317,7 +317,104 @@
 
 ### Celah yang Diketahui
 
-- Node pemeriksaan §7.3 lainnya (`ensure_ruleset`, `read_and_measure`, `run_deterministic_checks`, `verify_references`, `triage_and_score`, `find_replacement`, `finalize_audit`) belum tersambung ke graf produksi; run baru masih berhenti di `queued`.
+- Node pemeriksaan §7.3 lainnya (`ensure_ruleset`, `read_and_measure`, `verify_references`, `find_replacement`, `finalize_audit`) belum tersambung ke graf produksi. `run_deterministic_checks` dan `triage_and_score` sudah tersambung lewat irisan vertikal §14.
 - `build_checklist` belum memiliki pemanggil produksi; pabrik `build_rule_extraction_provider` adalah titik sambungnya.
 - URL dasar inferensi NVIDIA NIM dan model `qwen/qwen4-35b-a3b` sudah dikonfirmasi lewat smoke test; penyedia berbayar `no_training` untuk data asli masih perlu dipilih.
 - `LLM_DATA_POLICY=synthetic_only` tetap menutup unggahan dokumen; data asli memerlukan penyedia berbayar dengan `no_training`.
+
+---
+
+## 14. Irisan Vertikal Eksekusi Run (pemicu, cek deterministik, triase)
+
+**Status**: ✅ Selesai (21 Des 2026) pada cabang `feat/eksekusi-run-iris-vertikal`.
+
+### Ringkasan Keputusan
+
+- `POST /projects/{id}/runs` tetap mengembalikan `202 queued`, lalu menjadwalkan graf LangGraph di latar belakang (`asyncio.create_task`) setelah commit. Referensi tugas disimpan di `app.state.background_tasks` supaya tidak terkumpul oleh GC.
+- Jalur graf baru: `load_context → plan_work → route_after_plan`. Run baru (`queued`) melewati `run_deterministic_checks → triage_and_score → build_proposals → final_approval`; run `awaiting_approval` (jalur resume/uji) tetap melewati `build_proposals` lama sehingga invarian gerbang tidak berubah.
+- Node `run_deterministic_checks` menjalankan `crosscheck_citations` dan `check_numbers` terhadap draf run, mencatat event `status`, `tool_call`, `tool_result`, dan `finding`, lalu menyimpan keluaran ke tabel `findings` lewat `services/finding_store.py`. Tanpa jaringan dan tanpa model AI.
+- `triage_and_score` dihitung dari temuan di DB (`persist_triage_scores`), memindahkan proyek `checking` ke `needs_revision` bila ada temuan, menutup rencana (`done`/`skipped`, `final_approval` berjalan), lalu memindahkan run ke `awaiting_approval` dan mencatat event `plan`, `status`, dan `gate`.
+- Kegagalan graf dicatat sebagai run `failed` beserta event `error` dan `status` oleh `services/agent_runner.py`; isi proposal tidak pernah ditulis ke log.
+- Risiko yatim: bila proses mati saat tugas latar berjalan, run bisa tertinggal di `running`. Pengawas/worker antrean masih menjadi pekerjaan susulan.
+- Kontrak API tidak berubah; hanya perilaku event dan status run yang sekarang benar-benar terjadi.
+
+### Berkas
+
+| Berkas | Perubahan |
+|---|---|
+| `backend/app/api/routes/projects.py` | Penjadwalan graf setelah commit di `start_project_run` |
+| `backend/app/services/agent_runner.py` | `execute_run_graph`, `mark_run_failed`, `schedule_run_graph` |
+| `backend/app/agent/nodes/deterministic.py` | Node `run_deterministic_checks` + pencatatan event alat/temuan |
+| `backend/app/agent/nodes/triage.py` | `triage_run`, `to_finding_draft`, penutupan rencana |
+| `backend/app/agent/graph.py` | Node dan rute `run_deterministic_checks`, `triage_and_score` |
+| `backend/app/services/finding_store.py` | Persistensi temuan alat ke tabel `findings` |
+| `backend/app/main.py` | `app.state.background_tasks` |
+| `backend/tests/test_run_pipeline_slice.py` | Uji irisan vertikal (pemicu, temuan, triase) |
+| `backend/tests/test_buat_proyek.py` | Penyesuaian uji mulai run ke perilaku baru |
+
+### Pengujian
+
+- `uv run pytest tests/test_run_pipeline_slice.py tests/test_buat_proyek.py`: lulus.
+- Suite backend penuh: 359 lulus, 2 dilewati.
+- `uv run ruff check .` dan `uv run ruff format --check .`: hijau.
+
+### Fase 0: Perbaikan Status Rencana Kerja (21 Des 2026)
+
+**Gejala**: setelah run irisan selesai, Ruang Kerja menampilkan "0 dari 11 selesai" dan langkah 1–10 berlabel "Dilewati", seolah agen tidak bekerja, padahal temuan tercatat dan run mencapai `awaiting_approval`.
+
+**Akar masalah**: node `run_deterministic_checks` tidak pernah menulis `run.plan`, sehingga langkah alat tidak pernah ditandai `done`; `_finalize_plan` lalu menimpa semua langkah non-`done` menjadi `skipped`.
+
+**Perbaikan**:
+
+- `backend/app/agent/nodes/deterministic.py`: helper `_mark_plan_step` menandai langkah plan saat alat dipanggil (`running`), sukses (`done`), gagal/dilewati (`skipped`), disertai event `plan`. `check_numbers` tanpa `ruleset_id` ditandai `skipped`.
+- `backend/app/agent/nodes/triage.py::_finalize_plan`: mempertahankan langkah `done`/`skipped` yang sudah ditetapkan node; hanya `final_approval` dipaksa `running`.
+- Hasil: langkah `crosscheck_citations` dan `check_numbers` tampil "selesai"; langkah yang belum dijalankan pada irisan ini tetap jujur "Dilewati".
+
+**Pengujian**: `test_langkah_alat_yang_jalan_ditandai_done_di_rencana` dan `test_check_numbers_tanpa_ruleset_ditandai_skipped` (gagal sebelum, lulus sesudah). Suite backend penuh 361 lulus, 2 dilewati; regresi gerbang (final approval, write revision, node AI, buat proyek, triase, memori versi) 84 lulus; `ruff check` + `ruff format --check` hijau; smoke end-to-end via ASGI menampilkan rencana benar.
+
+**Catatan fase**: ini hanya perbaikan tampilan status untuk irisan 2 alat. Pipeline penuh (langkah 1–4, 7–10 benar-benar berjalan) adalah Fase 1–3 yang menyusul setelah konfirmasi.
+
+---
+
+## 15. Endpoint Temuan §5.7 (rincian bukti di Ruang Kerja)
+
+**Status**: ✅ Selesai (21 Des 2026). Tugas terpisah dari Fase 1–3; bukan bagian pipeline agen.
+
+**Gejala**: kartu temuan di Ruang Kerja menampilkan "Ringkasan persetujuan · rincian bukti belum tersedia" alih-alih halaman bukti dan label keyakinan.
+
+**Akar masalah**: backend belum mengimplementasikan `GET /runs/{id}/findings` dan `GET /findings/{id}` (kontrak §5.7 sudah ada). Frontend (`loadLiveFindings`) mencoba endpoint itu; saat `404` ia jatuh ke ringkasan `GET /runs/{id}/approvals`.
+
+**Perbaikan (backend saja; frontend tidak berubah)**:
+
+- `backend/app/services/finding_store.py`: `finding_payload(row)` (bentuk §5.7, `excerpt` ikut untuk pemilik) dan `load_run_findings(...)` dengan filter `severity`/`status`/`confidence`, paginasi, dan urutan penggugur-dulu lalu `created_at`.
+- `backend/app/api/routes/runs.py`: `GET /runs/{run_id}/findings` (akses pemilik via `_load_run`/`ensure_run_access`; parameter kueri bergaya `Annotated` agar lolos ruff B008).
+- `backend/app/api/routes/findings.py` (baru): `GET /findings/{finding_id}` (akses pemilik temuan→run→proyek; `404` bila tak ada).
+- `backend/app/main.py`: mendaftarkan router `findings`.
+- Begitu endpoint hidup, fallback frontend otomatis hilang tanpa perubahan kode frontend.
+
+**Pengujian**: `backend/tests/test_findings_api.py` (9 uji: bentuk+bukti, urutan, filter, paginasi, `404`, `403`, tunggal) — gagal sebelum, lulus sesudah. Suite backend penuh 370 lulus, 2 dilewati; `make check` hijau (frontend 262 + build); smoke hidup mengembalikan 4 temuan dengan excerpt/keyakinan dan filter+paginasi bekerja.
+
+**Catatan data**: `guide_page`/`draft_page` dapat `null` bila ruleset tidak memuat aturan ber-`guide_page` atau kutipan DOCX (tanpa nomor halaman, §6.5). Frontend menanganinya ("Tidak disebutkan"/"Seluruh draf"); itu kualitas data ruleset, bukan cacat endpoint. `excerpt` hanya ditampilkan ke pemilik; tautan baca-saja tetap menyembunyikannya.
+
+---
+
+## 16. Fase 1 — Pemeriksaan Deterministik Lokal (langkah 1–4)
+
+**Status**: ◐ Berjalan (21 Des 2026). Bertahap 1a–1d, konfirmasi tiap sub-tahap.
+
+**Tujuan**: run baru menjalankan `read_document → measure_format → build_checklist → check_compliance` sehingga langkah plan 1–4 ditandai "selesai" (bersama 5–6 dari Fase 0 → "6 dari 11 selesai"). Deterministik, tanpa jaringan, tanpa model AI.
+
+**Keputusan desain (disetujui)**: D1 `read_document` conformant-minimal (tabel lengkap ditunda); D2 `check_compliance` memetakan aturan format via kode/params ke keluaran `measure_format` (aturan angka/sitasi/model dilewati); D3 `ensure_ruleset` pakai ruleset cache lalu `_latest_guide`, gagal dengan event jujur.
+
+| Sub | Isi | Status |
+|---|---|---|
+| 1a | Alat `read_document` (§6.1) + uji | ✅ Selesai |
+| 1b | Alat `check_compliance` (§6.4) + uji | ☐ Belum |
+| 1c | Node `ensure_ruleset` + `read_and_measure` + graf + penandaan langkah | ☐ Belum |
+| 1d | Uji integrasi (langkah 1–6 done) + smoke hidup | ☐ Belum |
+
+### Sub-tahap 1a — Alat `read_document` (21 Des 2026)
+
+- `backend/app/tools/read_document.py`: `read_document(document_id, session, resolve)` mengembalikan amplop §6.0 dengan data §6.1 (`format`, `page_count`, `text{characters,words}`, `sections[]`, `tables[]`, `headings[]`, `warnings[]`). DOCX via `python-docx` (heading dari gaya, bagian dari `w:sectPr`, `page_count` dari `docProps/app.xml`); PDF via `pdfplumber` (satu bagian per halaman, tanpa heading/tabel + peringatan). Efek samping menyimpan `documents.parsed_json` + `page_count`; identitas non-UUID (uji terisolasi) dilewati tanpa galat.
+- `backend/tests/test_read_document.py`: 9 uji (struktur DOCX, `page_count` dari docprops, deteksi heading berlevel, penyimpanan `parsed_json`/`page_count`, struktur PDF + jumlah halaman, id kosong, berkas hilang, format tak didukung, identitas non-UUID). Tanpa jaringan.
+- **Pengujian**: 9 lulus; suite backend penuh 379 lulus, 2 dilewati; `make check` hijau (frontend 262 + build). Alat baru — uji gagal sebelum ada modul (impor), lulus sesudah.

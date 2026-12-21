@@ -22,6 +22,7 @@ from app.api.routes import (
     audit,
     auth,
     documents,
+    findings,
     meta,
     monitoring,
     projects,
@@ -120,6 +121,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.crossref = crossref
     app.state.login_limiter = login_limiter
     app.state.share_limiter = share_limiter
+    app.state.background_tasks = set()
     app.state.agent_graph = build_agent_graph(
         session_factory,
         storage_root=resolved.storage_root or None,
@@ -174,6 +176,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         references.router,
         monitoring.router,
         runs.router,
+        findings.router,
         rulesets.router,
         share.router,
         meta.router,
