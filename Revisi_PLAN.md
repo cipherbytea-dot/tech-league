@@ -167,7 +167,8 @@
 | `feat/tautan-baca-saja-backend` | `0fcb268` | ya | #53 | Menunggu tinjauan APIP/TEGUH dan merge; Tahap 2 backend tautan baca-saja tanpa login (stacked di atas #52) |
 | `feat/peran-peneliti-frontend` | `ef9d742` | ya | #61 | Sudah digabung ke `main` (halaman project tidak lagi paksa konten demo saat sesi login valid; PR #60 dan #61) |
 | `fix/ruang-kerja-akun-baru-kosong` | `9c2b959` | ya | #62 | Menunggu tinjauan TEGUH/APIP; Ruang Kerja, Persetujuan, dan Riwayat kosong untuk akun baru (§12): item sidebar tetap tampil dan menaut ke proyek sendiri atau empty state layar masing-masing (`/ruang-kerja`, `/persetujuan`, `/riwayat`), proyek terakhir diambil dari API, badge demo dihapus untuk sesi valid, Buat Proyek memakai backend nyata untuk sesi valid |
-| `feat/integrasi-model-ai` | `667a71e` | ya | #64 | Menunggu tinjauan APIP/TEGUH dan merge; integrasi `ReasoningProvider` (NVIDIA NIM kompatibel OpenAI), ekstraksi aturan model, node `plan_work` dan `build_proposals` (§13); dokumentasi menyusul di cabang yang sama |
+| `feat/integrasi-model-ai` | `667a71e` | ya | #64 | Sudah digabung ke `main` (integrasi `ReasoningProvider`, ekstraksi aturan model, node `plan_work` dan `build_proposals`; §13) |
+| `fix/uji-monitoring-run-now` | `5ca575f` | ya | #65 | Menunggu tinjauan APIP/TEGUH dan merge; uji `run-now` pemantauan memakai retensi relatif terhadap jam nyata agar tidak kedaluwarsa |
 
 > **Catatan**: Setiap sesi coding wajib berakhir dengan push ke GitHub. Commit lokal saja = pekerjaan belum selesai.
 
