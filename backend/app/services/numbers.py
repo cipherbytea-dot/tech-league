@@ -122,6 +122,9 @@ def _budget(
         if claimed is None and any(keyword in lowered for keyword in CLAIMED):
             claimed, claimed_block = amount, block
             continue
+        if len(RUPIAH.findall(block.text)) > 1:
+            # Baris ringkasan memuat beberapa nominal; rincian item dibaca per baris.
+            continue
         before_rupiah = block.text.split("Rp", 1)[0]
         if ":" in before_rupiah:
             items.append(block)

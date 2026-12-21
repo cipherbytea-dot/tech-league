@@ -200,6 +200,30 @@ def test_rupiah_formats_are_parsed(text: str, expected: int) -> None:
     assert result["extracted"]["budget_total"] == expected
 
 
+def test_budget_summary_line_with_multiple_amounts_is_not_itemized() -> None:
+    blocks = [
+        TextBlock("Rincian anggaran bahan habis pakai: Rp24.500.000", 0, None, 0),
+        TextBlock("Rincian anggaran perjalanan dinas: Rp18.000.000", 1, None, 0),
+        TextBlock(
+            "Rincian: bahan habis pakai Rp24.500.000; perjalanan dinas Rp18.000.000; "
+            "lain-lain Rp18.500.000",
+            2,
+            None,
+            0,
+        ),
+        TextBlock("Total anggaran yang diajukan adalah Rp62.500.000.", 3, None, 0),
+    ]
+
+    result = check_number_blocks(blocks, _limits())
+
+    assert result["extracted"]["budget_total"] == 62_500_000
+    assert result["extracted"]["budget_itemized_total"] == 42_500_000
+    assert [item["code"] for item in result["findings"]] == [
+        "BUDGET_OVER_CEILING",
+        "BUDGET_ITEM_MISMATCH",
+    ]
+
+
 def test_member_below_minimum_is_a_finding() -> None:
     limits = NumberLimits(
         budget_ceiling=None,
