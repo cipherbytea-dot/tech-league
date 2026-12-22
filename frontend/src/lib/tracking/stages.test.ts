@@ -11,11 +11,13 @@ import {
   formatWibTime,
 } from "@/lib/tracking/format";
 import {
+  estimateLabel,
   etaProgressLabel,
   referencesProgressLabel,
   stageDurationMs,
   stageNote,
   summarizePlan,
+  totalEstimatedMs,
 } from "@/lib/tracking/stages";
 import type { TraceEntry } from "@/lib/tracking/reducer";
 
@@ -130,5 +132,25 @@ test("label progres hanya muncul bila angka dari agen tersedia", () => {
   assert.equal(
     etaProgressLabel({ ...empty, etaSeconds: 20 }),
     "Estimasi sisa waktu: ~20 detik",
+  );
+});
+
+test("estimateLabel memformat perkiraan durasi secara manusiawi", () => {
+  assert.equal(estimateLabel(null), null);
+  assert.equal(estimateLabel(500), "500 md");
+  assert.equal(estimateLabel(8000), "8 dtk");
+  assert.equal(estimateLabel(65000), "1 mnt 5 dtk");
+  assert.equal(estimateLabel(120000), "2 mnt");
+});
+
+test("totalEstimatedMs menjumlahkan estimated_ms yang tersedia", () => {
+  assert.equal(totalEstimatedMs(PLAN), null);
+  assert.equal(
+    totalEstimatedMs([
+      { ...(PLAN[0] as PlanStep), estimated_ms: 5000 },
+      { ...(PLAN[1] as PlanStep), estimated_ms: 15000 },
+      PLAN[2] as PlanStep,
+    ]),
+    20000,
   );
 });

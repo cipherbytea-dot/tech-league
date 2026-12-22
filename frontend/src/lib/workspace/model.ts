@@ -34,6 +34,7 @@ export interface FindingView {
   suggestedAction: string | null;
   source: FindingSource;
   revisionNotePrefill: string | null;
+  aiNote: string | null;
 }
 
 export interface FindingGroups {

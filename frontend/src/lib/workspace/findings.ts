@@ -147,15 +147,18 @@ export function findingDetailNote(view: FindingView): string {
   return "Temuan ini perlu ditinjau manual; tidak ada usulan otomatis.";
 }
 
-export interface FindingViewInput extends Omit<FindingView, "source" | "suggestedAction"> {
+export interface FindingViewInput
+  extends Omit<FindingView, "source" | "suggestedAction" | "aiNote"> {
   source?: FindingSource;
   suggestedAction?: string | null;
+  aiNote?: string | null;
 }
 
 /** Menyusun tampilan temuan dari data sintetis atau adaptor API. */
 export function makeFindingView(input: FindingViewInput): FindingView {
   return {
     ...input,
+    aiNote: input.aiNote ?? null,
     source: input.source ?? "findings",
     suggestedAction: input.suggestedAction ?? null,
   };
@@ -184,6 +187,7 @@ export function fromFinding(finding: Finding): FindingView {
     suggestedAction: null,
     source: "findings",
     revisionNotePrefill: null,
+    aiNote: finding.ai_note ?? null,
   };
 }
 
@@ -209,6 +213,7 @@ export function fromApprovalFinding(approval: ApprovalFinding): FindingView {
     suggestedAction: approval.suggested_action,
     source: "approvals",
     revisionNotePrefill: null,
+    aiNote: null,
   };
 }
 

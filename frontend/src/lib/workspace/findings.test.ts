@@ -112,6 +112,7 @@ test("fromFinding_memetakan_halaman_bukti_dan_proposal", () => {
     severity: "penggugur",
     status: "open",
     title: "Margin kiri kurang",
+    ai_note: "Margin yang konsisten memudahkan penilaian format.",
   };
   const view = fromFinding(finding);
   assert.equal(view.source, "findings");
@@ -120,6 +121,7 @@ test("fromFinding_memetakan_halaman_bukti_dan_proposal", () => {
   assert.equal(view.excerpt, "Margin 2,54 cm");
   assert.equal(view.proposalAction, "set_margin");
   assert.equal(view.confidence, "pasti");
+  assert.equal(view.aiNote, "Margin yang konsisten memudahkan penilaian format.");
 });
 
 test("makeFindingView_mengisi_nilai_bawaan_yang_aman", () => {
@@ -145,4 +147,5 @@ test("makeFindingView_mengisi_nilai_bawaan_yang_aman", () => {
   });
   assert.equal(view.source, "findings");
   assert.equal(view.suggestedAction, null);
+  assert.equal(view.aiNote, null);
 });

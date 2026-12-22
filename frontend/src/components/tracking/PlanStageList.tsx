@@ -5,7 +5,12 @@ import {
   PLAN_STATUS_TONES,
 } from "@/lib/tracking/labels";
 import type { TraceEntry } from "@/lib/tracking/reducer";
-import { stageDurationMs, stageNote, summarizePlan } from "@/lib/tracking/stages";
+import {
+  estimateLabel,
+  stageDurationMs,
+  stageNote,
+  summarizePlan,
+} from "@/lib/tracking/stages";
 
 import { PlanStepIcon } from "./PlanStepIcon";
 import { StatusBadge } from "./StatusBadge";
@@ -43,6 +48,7 @@ export function PlanStageList({ plan, trace, tools }: PlanStageListProps) {
             const duration = formatDurationMs(
               stageDurationMs(trace, step.action),
             );
+            const estimate = estimateLabel(step.estimated_ms ?? null);
             return (
               <li
                 className="flex flex-col gap-2 border-b border-outline-variant px-gutter-md py-gutter-md last:border-b-0 sm:flex-row sm:items-start sm:px-gutter-lg"
@@ -59,6 +65,11 @@ export function PlanStageList({ plan, trace, tools }: PlanStageListProps) {
                   <p className="mt-0.5 text-body-md text-on-surface-variant">
                     {stageNote(step, trace, tools)}
                   </p>
+                  {estimate ? (
+                    <p className="mt-0.5 text-label-sm text-on-surface-variant">
+                      Perkiraan durasi: ~{estimate}
+                    </p>
+                  ) : null}
                 </div>
                 <div className="flex shrink-0 items-center gap-gutter-md sm:flex-col sm:items-end sm:gap-1">
                   <StatusBadge tone={PLAN_STATUS_TONES[step.status]}>

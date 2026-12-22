@@ -80,3 +80,41 @@ export function etaProgressLabel(progress: RunProgress): string | null {
   const eta = formatEta(progress.etaSeconds);
   return eta ? `Estimasi sisa waktu: ${eta}` : null;
 }
+
+export function estimateLabel(value: number | null): string | null {
+  if (value === null || value < 0) {
+    return null;
+  }
+  if (value < 1000) {
+    return `${Math.round(value)} md`;
+  }
+
+  const totalSeconds = Math.round(value / 1000);
+  if (totalSeconds < 60) {
+    return `${totalSeconds} dtk`;
+  }
+
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  if (minutes < 60) {
+    return seconds > 0 ? `${minutes} mnt ${seconds} dtk` : `${minutes} mnt`;
+  }
+
+  const hours = Math.floor(minutes / 60);
+  const restMinutes = minutes % 60;
+  return restMinutes > 0
+    ? `${hours} jam ${restMinutes} mnt`
+    : `${hours} jam`;
+}
+
+export function totalEstimatedMs(plan: PlanStep[]): number | null {
+  let total = 0;
+  let found = false;
+  for (const step of plan) {
+    if (typeof step.estimated_ms === "number" && step.estimated_ms >= 0) {
+      total += step.estimated_ms;
+      found = true;
+    }
+  }
+  return found ? total : null;
+}

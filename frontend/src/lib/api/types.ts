@@ -36,6 +36,7 @@ export interface PlanStep {
   label: string;
   status: PlanStepStatus;
   reason?: string;
+  estimated_ms?: number;
 }
 
 export interface RunEvent {
@@ -292,6 +293,7 @@ export interface Finding {
   evidence: FindingEvidence;
   status: FindingStatus;
   proposal: FindingProposal | null;
+  ai_note?: string | null;
 }
 
 export type ReferenceStatus = "verified" | "review" | "problem";

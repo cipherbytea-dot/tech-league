@@ -90,6 +90,18 @@ test("normalizePlan mempertahankan reason aditif bila ada", () => {
   assert.equal("reason" in (plan[1] ?? {}), false);
 });
 
+test("normalizePlan mempertahankan estimated_ms aditif yang valid", () => {
+  const plan = normalizePlan([
+    { action: "a", label: "A", estimated_ms: 8000, status: "pending", step: 1 },
+    { action: "b", label: "B", estimated_ms: -1, status: "pending", step: 2 },
+    { action: "c", label: "C", estimated_ms: "cepat", status: "pending", step: 3 },
+  ]);
+
+  assert.equal(plan[0]?.estimated_ms, 8000);
+  assert.equal("estimated_ms" in (plan[1] ?? {}), false);
+  assert.equal("estimated_ms" in (plan[2] ?? {}), false);
+});
+
 test("event plan delta hanya mengubah langkah yang disebut", () => {
   const state = trackingReducer(reset(), {
     event: makeEvent(1, "plan", { status: "running", step: 2 }),
