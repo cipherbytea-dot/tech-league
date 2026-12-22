@@ -209,6 +209,7 @@ def reference_payload(row: Reference) -> dict[str, Any]:
         "verified_via": row.verified_via.value if row.verified_via else None,
         "metadata_match": row.metadata_match,
         "retraction_note": row.retraction_note,
+        "replacement": row.replacement,
         "checked_at": _iso_z(row.checked_at),
     }
 

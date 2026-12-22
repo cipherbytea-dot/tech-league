@@ -13,6 +13,7 @@ import asyncio
 import logging
 import uuid
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -20,6 +21,7 @@ from typing import Any
 import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.config import Settings
 from app.db.models import Document, DocumentKind, Project, Run, RunStatus
 from app.services.finding_store import (
     citation_finding_items,
@@ -27,14 +29,16 @@ from app.services.finding_store import (
     number_finding_items,
     persist_findings,
 )
-from app.services.rulesets import load_rules
-from app.services.run_events import record_event
+from app.services.reasoning import build_rule_extraction_provider
+from app.services.rulesets import RuleExtractionProvider, load_rules
+from app.services.run_events import emit_thought, record_event
 from app.services.run_view import WIB, as_utc
 from app.services.storage import resolve_storage_path
 from app.tools.build_checklist import build_checklist
 from app.tools.check_compliance import check_compliance
 from app.tools.check_numbers import check_numbers
 from app.tools.crosscheck_citations import crosscheck_citations
+from app.tools.envelope import PARSE_FAILED, RULESET_NOT_FOUND
 from app.tools.measure_format import measure_format
 from app.tools.read_document import read_document
 
@@ -47,6 +51,20 @@ CHECK_NUMBERS = "check_numbers"
 CROSSCHECK_CITATIONS = "crosscheck_citations"
 CITATION_RULE_CODE = "CITATION_TWO_WAY"
 DOCUMENT_RESOLVER = Callable[[str], Path]
+EXTRACTION_TABLE = "table"
+EXTRACTION_MODEL = "model"
+EXTRACTION_FALLBACK = "fallback"
+NO_GUIDE_CODE = "NO_GUIDE"
+
+
+@dataclass(frozen=True)
+class RulesetBuild:
+    """Hasil upaya membangun ruleset beserta jalur ekstraksi yang terlihat."""
+
+    ruleset_id: uuid.UUID | None
+    result: dict[str, Any]
+    extraction: str
+    reason: str | None
 
 
 def _uuid(value: str | uuid.UUID) -> uuid.UUID:
@@ -179,14 +197,18 @@ def _result_payload(
     *,
     findings: int = 0,
     progress: dict[str, Any] | None = None,
+    extra: dict[str, Any] | None = None,
+    status: str | None = None,
 ) -> dict[str, Any]:
     payload: dict[str, Any] = {
-        "status": "done" if result.get("ok") else "error",
+        "status": status or ("done" if result.get("ok") else "error"),
         "duration_ms": (result.get("meta") or {}).get("duration_ms"),
         "findings": findings,
     }
     if progress is not None:
         payload["progress"] = progress
+    if extra:
+        payload.update(extra)
     return payload
 
 
@@ -198,6 +220,9 @@ async def _finish_tool(
     *,
     items: list[dict[str, Any]] | None = None,
     progress: dict[str, Any] | None = None,
+    extra: dict[str, Any] | None = None,
+    status: str | None = None,
+    message: str | None = None,
 ) -> int:
     """Catat hasil alat dan temuan yang baru tersimpan."""
     async with session_factory() as session:
@@ -211,15 +236,16 @@ async def _finish_tool(
             result,
             findings=len(created),
             progress=progress,
+            extra=extra,
+            status=status,
         )
         await record_event(
             session,
             run,
             "tool_result",
             tool_name=tool_name,
-            message=(
-                "Pemeriksaan selesai." if result.get("ok") else "Pemeriksaan gagal dijalankan."
-            ),
+            message=message
+            or ("Pemeriksaan selesai." if result.get("ok") else "Pemeriksaan gagal dijalankan."),
             payload=payload,
         )
         for finding in created:
@@ -332,21 +358,63 @@ async def _latest_guide(
     )
 
 
-async def _build_ruleset(
-    session: AsyncSession,
-    project: Project,
-    storage_root: str | None,
-) -> uuid.UUID | None:
-    """Bangun/pilih ruleset dari panduan proyek lewat ``build_checklist``.
+def _no_guide_result() -> dict[str, Any]:
+    return {
+        "ok": False,
+        "tool": BUILD_CHECKLIST,
+        "data": None,
+        "error": {
+            "code": NO_GUIDE_CODE,
+            "message": "Panduan proyek belum diunggah.",
+            "retryable": False,
+        },
+        "meta": {"duration_ms": 0, "cached": False},
+    }
 
-    Ekstraksi deterministik dari tabel aturan panduan; tanpa model AI. ``None``
-    bila tidak ada panduan atau pembangunan gagal — pemanggil menandai langkah
-    ``build_checklist`` sebagai ``skipped`` dengan jujur.
-    """
-    guide = await _latest_guide(session, project.id)
-    if guide is None:
-        return None
-    payload = {
+
+def _extraction_kind(ruleset: dict[str, Any], *, needs_review: bool) -> str:
+    strategy = str(ruleset.get("extraction_strategy") or "")
+    if strategy == "model" or (strategy == "cached" and needs_review):
+        return EXTRACTION_MODEL
+    return EXTRACTION_TABLE
+
+
+def _fallback_reason(code: str, provider_present: bool) -> str:
+    if code == RULESET_NOT_FOUND:
+        return "no_valid_rules" if provider_present else "provider_not_configured"
+    if code == PARSE_FAILED:
+        return "model_call_failed" if provider_present else "parse_failed"
+    if code == "UNSUPPORTED_FORMAT":
+        return "unsupported_format"
+    return "extraction_failed"
+
+
+async def _emit_rule_thought(
+    session_factory: async_sessionmaker[AsyncSession],
+    run_id: uuid.UUID,
+    *,
+    provider_present: bool,
+) -> None:
+    async with session_factory() as session:
+        run = await session.get(Run, run_id)
+        if run is None:
+            raise LookupError("Run tidak ditemukan.")
+        await emit_thought(
+            session,
+            run,
+            source=BUILD_CHECKLIST,
+            summary=(
+                "Ekstraksi aturan memakai model bila panduan tidak memuat tabel aturan."
+                if provider_present
+                else "LLM tidak dikonfigurasi; ekstraksi aturan memakai jalur deterministik."
+            ),
+            planner="model" if provider_present else "fallback_deterministic",
+        )
+        await session.commit()
+
+
+def _ruleset_request(project: Project, guide: Document) -> dict[str, Any]:
+    return {
         "scheme_code": project.scheme_code,
         "institution": project.institution,
         "year": as_utc(project.deadline_at).astimezone(WIB).year,
@@ -354,17 +422,124 @@ async def _build_ruleset(
         "guide_document_id": str(guide.id),
         "force_refresh": False,
     }
-    resolver = lambda document: resolve_storage_path(  # noqa: E731
-        document.storage_key, storage_root
-    )
-    result = await build_checklist(session, payload, resolve_guide=resolver)
+
+
+def _guide_resolver(storage_root: str | None) -> Callable[[Document], Path]:
+    return lambda document: resolve_storage_path(document.storage_key, storage_root)
+
+
+def _interpret_ruleset_result(
+    result: dict[str, Any],
+    *,
+    provider_present: bool,
+) -> RulesetBuild:
     if not result.get("ok"):
-        error = result.get("error") or {}
-        logger.info("build_checklist gagal membangun ruleset: %s", error.get("code"))
-        return None
-    ruleset = (result.get("data") or {}).get("ruleset") or {}
+        code = str((result.get("error") or {}).get("code") or "INTERNAL")
+        logger.info("build_checklist gagal membangun ruleset: %s", code)
+        return RulesetBuild(
+            None,
+            result,
+            EXTRACTION_FALLBACK,
+            _fallback_reason(code, provider_present),
+        )
+    data = result.get("data") or {}
+    ruleset = data.get("ruleset") or {}
     ruleset_id = ruleset.get("id")
-    return uuid.UUID(ruleset_id) if ruleset_id else None
+    extraction = _extraction_kind(
+        ruleset,
+        needs_review=bool(data.get("needs_human_review")),
+    )
+    return RulesetBuild(
+        uuid.UUID(ruleset_id) if ruleset_id else None,
+        result,
+        extraction,
+        None,
+    )
+
+
+async def _build_ruleset(
+    session: AsyncSession,
+    project: Project,
+    storage_root: str | None,
+    *,
+    provider: RuleExtractionProvider | None = None,
+) -> RulesetBuild:
+    """Bangun/pilih ruleset dari panduan lewat ``build_checklist``."""
+    guide = await _latest_guide(session, project.id)
+    if guide is None:
+        return RulesetBuild(None, _no_guide_result(), EXTRACTION_FALLBACK, "no_guide")
+    result = await build_checklist(
+        session,
+        _ruleset_request(project, guide),
+        resolve_guide=_guide_resolver(storage_root),
+        provider=provider,
+    )
+    return _interpret_ruleset_result(result, provider_present=provider is not None)
+
+
+async def _ruleset_already_ready(
+    session_factory: async_sessionmaker[AsyncSession],
+    run_id: uuid.UUID,
+) -> bool:
+    async with session_factory() as session:
+        run = await session.get(Run, run_id)
+        if run is None:
+            raise LookupError("Run tidak ditemukan.")
+        if run.ruleset_id is None:
+            return False
+        if _mark_plan_step(run, BUILD_CHECKLIST, "done"):
+            await _record_plan_change(session, run)
+        await session.commit()
+        return True
+
+
+async def _run_ruleset_build(
+    session_factory: async_sessionmaker[AsyncSession],
+    run_id: uuid.UUID,
+    storage_root: str | None,
+    provider: RuleExtractionProvider | None,
+) -> RulesetBuild:
+    async with session_factory() as session:
+        run = await session.get(Run, run_id)
+        if run is None:
+            raise LookupError("Run tidak ditemukan.")
+        project = await session.get(Project, run.project_id)
+        if project is None:
+            raise LookupError("Proyek tidak ditemukan.")
+        build = await _build_ruleset(session, project, storage_root, provider=provider)
+        if build.ruleset_id is not None:
+            run = await session.get(Run, run_id)
+            if run is not None:
+                run.ruleset_id = build.ruleset_id
+                await session.commit()
+    return build
+
+
+async def _record_ruleset_build(
+    session_factory: async_sessionmaker[AsyncSession],
+    run_id: uuid.UUID,
+    build: RulesetBuild,
+    *,
+    provider_present: bool,
+) -> None:
+    extra: dict[str, Any] = {"extraction": build.extraction}
+    if build.reason:
+        extra["reason"] = build.reason
+    if build.result.get("ok"):
+        status, message = "done", "Pustaka aturan siap."
+    elif build.extraction == EXTRACTION_FALLBACK and not provider_present:
+        status, message = "skipped", "Pustaka aturan belum tersedia; langkah dilewati."
+    else:
+        status, message = "error", "Penyusunan pustaka aturan gagal."
+    await _finish_tool(
+        session_factory,
+        run_id,
+        BUILD_CHECKLIST,
+        build.result,
+        extra=extra,
+        status=status,
+        message=message,
+    )
 
 
 async def ensure_ruleset(
@@ -372,29 +547,41 @@ async def ensure_ruleset(
     run_id: str | uuid.UUID,
     *,
     storage_root: str | None = None,
+    settings: Settings | None = None,
+    provider: RuleExtractionProvider | None = None,
 ) -> None:
     """Node pertama pipeline: mulai run dan pastikan ruleset tersedia.
 
-    Ruleset yang sudah dipilih saat run dimulai (frontend mengirim ``ruleset_id``)
-    langsung dipakai. Bila kosong, ``build_checklist`` membangun/memilih ruleset
-    dari panduan proyek (ekstraksi tabel deterministik). Tanpa ruleset dan tanpa
-    panduan, langkah ``build_checklist`` ditandai ``skipped``.
+    Provider model diteruskan dari graf dan hanya dipakai bila panduan tidak
+    memuat tabel aturan; tanpa panduan/ruleset langkah ditandai ``skipped``.
     """
     identifier = _uuid(run_id)
     await _mark_run_running(session_factory, identifier)
-    async with session_factory() as session:
-        run = await session.get(Run, identifier)
-        if run is None:
-            raise LookupError("Run tidak ditemukan.")
-        project = await session.get(Project, run.project_id)
-        if project is None:
-            raise LookupError("Proyek tidak ditemukan.")
-        if run.ruleset_id is None:
-            run.ruleset_id = await _build_ruleset(session, project, storage_root)
-        status = "done" if run.ruleset_id is not None else "skipped"
-        if _mark_plan_step(run, BUILD_CHECKLIST, status):
-            await _record_plan_change(session, run)
-        await session.commit()
+    if await _ruleset_already_ready(session_factory, identifier):
+        return
+    resolved_provider = provider
+    if resolved_provider is None and settings is not None:
+        resolved_provider = build_rule_extraction_provider(settings)
+    provider_present = resolved_provider is not None
+    await _emit_rule_thought(session_factory, identifier, provider_present=provider_present)
+    await _tool_call(
+        session_factory,
+        identifier,
+        BUILD_CHECKLIST,
+        "Menyusun daftar periksa dari panduan.",
+    )
+    build = await _run_ruleset_build(
+        session_factory,
+        identifier,
+        storage_root,
+        resolved_provider,
+    )
+    await _record_ruleset_build(
+        session_factory,
+        identifier,
+        build,
+        provider_present=provider_present,
+    )
 
 
 async def read_and_measure(

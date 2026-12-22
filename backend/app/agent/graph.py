@@ -29,6 +29,9 @@ from app.agent.nodes.deterministic import (
     read_and_measure,
     run_deterministic_checks,
 )
+from app.agent.nodes.find_replacement import find_replacements
+from app.agent.nodes.plan import plan_work as build_plan
+from app.agent.nodes.plan import resolve_goal
 from app.agent.nodes.references import verify_references
 from app.agent.nodes.triage import triage_run
 from app.config import Settings
@@ -48,39 +51,21 @@ from app.services.crossref import CrossrefClient
 from app.services.doaj import DoajClient
 from app.services.final_approval import (
     FINAL_APPROVAL_GATE,
-    PLAN_ACTION,
     final_approval_complete,
     pending_approvals,
 )
 from app.services.monitoring import schedule_monitoring
 from app.services.openalex import OpenAlexClient
 from app.services.package import build_package, save_package_artifact
-from app.services.reasoning import PROPOSAL_SYSTEM_PROMPT, ReasoningProvider
+from app.services.reasoning import (
+    PROPOSAL_SYSTEM_PROMPT,
+    ReasoningProvider,
+)
 from app.services.revision_payload import InvalidEditPayload, validate_edit_payload
+from app.services.rulesets import RuleExtractionProvider
 from app.services.run_events import emit_thought, record_event
 from app.tools.send_package import send_package
 from app.tools.write_revision import write_revision
-
-CANONICAL_PLAN_STEPS: tuple[tuple[str, str], ...] = (
-    ("read_document", "Membaca dokumen"),
-    ("measure_format", "Mengukur format"),
-    ("build_checklist", "Menyusun daftar periksa"),
-    ("check_compliance", "Memeriksa kepatuhan"),
-    ("crosscheck_citations", "Lintas-cek sitasi"),
-    ("check_numbers", "Memeriksa konsistensi angka"),
-    ("query_crossref", "Menanyakan Crossref"),
-    ("query_openalex", "Menanyakan OpenAlex"),
-    ("query_doaj", "Menanyakan DOAJ"),
-    ("find_replacement", "Mencari pengganti terverifikasi"),
-    (PLAN_ACTION, "Persetujuan Final"),
-)
-MAX_MODEL_LABEL_LENGTH = 120
-PLAN_LABEL_PROMPT = (
-    "Anda menyusun label ringkas rencana kerja pemeriksaan proposal. "
-    'Balas hanya objek JSON {{"labels": {{action: label}}}} tanpa teks lain. '
-    "Action yang tersedia: {actions}. "
-    "Setiap label maksimum 80 karakter dan memakai bahasa Indonesia."
-)
 
 
 class ApprovalRequiredError(RuntimeError):
@@ -92,6 +77,7 @@ class AgentGraphState(TypedDict, total=False):
 
     run_id: str
     project_id: str
+    goal: str
     status: str
     pending: list[dict[str, Any]]
     approvals_complete: bool
@@ -108,37 +94,6 @@ class AgentGraphState(TypedDict, total=False):
 
 def _uuid(value: str | UUID) -> UUID:
     return value if isinstance(value, UUID) else UUID(str(value))
-
-
-def _canonical_plan(run_status: RunStatus) -> list[dict[str, Any]]:
-    """Rencana deterministik; sebelum Persetujuan Final, langkah awal selesai."""
-    awaiting = run_status == RunStatus.AWAITING_APPROVAL
-    plan: list[dict[str, Any]] = []
-    for index, (action, label) in enumerate(CANONICAL_PLAN_STEPS, start=1):
-        if action == PLAN_ACTION:
-            status = "running" if awaiting else "pending"
-        else:
-            status = "done" if awaiting else "pending"
-        plan.append({"step": index, "action": action, "label": label, "status": status})
-    return plan
-
-
-def _apply_model_labels(
-    plan: list[dict[str, Any]],
-    labels: Any,
-) -> list[dict[str, Any]]:
-    """Pakai label model hanya untuk action yang dikenal dan label tidak kosong."""
-    if not isinstance(labels, dict):
-        return plan
-    updated: list[dict[str, Any]] = []
-    for step in plan:
-        raw = labels.get(step["action"])
-        if isinstance(raw, str) and raw.strip():
-            cleaned = " ".join(raw.split())[:MAX_MODEL_LABEL_LENGTH]
-            updated.append({**step, "label": cleaned})
-        else:
-            updated.append(step)
-    return updated
 
 
 def _proposal_prompt(target: dict[str, Any]) -> str:
@@ -170,6 +125,7 @@ async def _final_approval_payload(session: Any, run: Run) -> dict[str, Any]:
         "run_id": str(run.id),
         "findings": pending["findings"],
         "revisions_preview": pending["revisions_preview"],
+        "replacement_proposals": pending["replacement_proposals"],
     }
 
 
@@ -180,6 +136,7 @@ def build_agent_graph(
     storage_root: str | None = None,
     settings: Settings | None = None,
     reasoning_provider: ReasoningProvider | None = None,
+    rule_extraction_provider: RuleExtractionProvider | None = None,
     crossref: CrossrefClient | None = None,
     openalex: OpenAlexClient | None = None,
     doaj: DoajClient | None = None,
@@ -196,61 +153,26 @@ def build_agent_graph(
             run = await session.get(Run, _uuid(state["run_id"]))
             if run is None:
                 raise LookupError("Run tidak ditemukan.")
+            project = await session.get(Project, run.project_id)
             pending = await pending_approvals(session, run)
             complete = await final_approval_complete(session, run.id)
             return {
                 "project_id": str(run.project_id),
+                "goal": resolve_goal(run.goal, project.goal if project else None),
                 "status": run.status.value,
                 "pending": pending["findings"],
                 "approvals_complete": complete,
             }
 
     async def plan_work(state: AgentGraphState) -> AgentGraphState:
-        """Isi ``plan`` kosong; LLM mengusulkan label, struktur tetap deterministik."""
-        run_id = _uuid(state["run_id"])
-        async with session_factory() as session:
-            run = await session.get(Run, run_id)
-            if run is None:
-                raise LookupError("Run tidak ditemukan.")
-            if run.plan:
-                return {"plan": run.plan}
-            run_status = run.status
-        plan = _canonical_plan(run_status)
-        planner = "fallback_deterministic"
-        thought_summary = "Rencana kanonik deterministik dipakai; model tidak dikonfigurasi."
-        if reasoning_provider is not None:
-            actions = ", ".join(action for action, _ in CANONICAL_PLAN_STEPS)
-            payload = await reasoning_provider.complete_json(
-                PLAN_LABEL_PROMPT.format(actions=actions)
-            )
-            if isinstance(payload, dict):
-                plan = _apply_model_labels(plan, payload.get("labels"))
-                planner = "model"
-                thought_summary = "Label rencana kerja diperbarui dari keluaran model."
-            else:
-                thought_summary = "Model tidak mengembalikan label valid; rencana kanonik dipakai."
-        async with session_factory() as session:
-            run = await session.get(Run, run_id)
-            if run is None:
-                raise LookupError("Run tidak ditemukan.")
-            if run.plan:
-                return {"plan": run.plan}
-            await emit_thought(
-                session,
-                run,
-                source="plan_work",
-                summary=thought_summary,
-                planner=planner,
-            )
-            run.plan = plan
-            await record_event(
-                session,
-                run,
-                "plan",
-                message="Rencana kerja disusun.",
-                payload={"plan": plan},
-            )
-            await session.commit()
+        """Susun rencana kerja dari goal; fallback deterministik terlihat."""
+        plan = await build_plan(
+            session_factory,
+            _uuid(state["run_id"]),
+            goal=state.get("goal"),
+            reasoning_provider=reasoning_provider,
+            storage_root=storage_root,
+        )
         return {"plan": plan}
 
     async def build_proposals(state: AgentGraphState) -> AgentGraphState:
@@ -349,6 +271,8 @@ def build_agent_graph(
             session_factory,
             _uuid(state["run_id"]),
             storage_root=storage_root,
+            settings=settings,
+            provider=rule_extraction_provider,
         )
         return {}
 
@@ -382,6 +306,16 @@ def build_agent_graph(
             openalex=openalex,
             doaj=doaj,
             storage_root=storage_root,
+        )
+        return {}
+
+    async def find_replacement_node(state: AgentGraphState) -> AgentGraphState:
+        """Cari pengganti hanya untuk referensi problem; selain itu skipped."""
+        await find_replacements(
+            session_factory,
+            _uuid(state["run_id"]),
+            crossref=crossref,
+            openalex=openalex,
         )
         return {}
 
@@ -678,6 +612,7 @@ def build_agent_graph(
     graph.add_node("run_deterministic_checks", deterministic_checks)
     graph.add_node("verify_references", verify_references_node)
     graph.add_node("triage_and_score", triage_and_score_node)
+    graph.add_node("find_replacement", find_replacement_node)
     graph.add_node("build_proposals", build_proposals)
     graph.add_node("final_approval", final_approval)
     graph.add_node("execute_revisions", execute_revisions)
@@ -696,7 +631,8 @@ def build_agent_graph(
     graph.add_edge("read_and_measure", "run_deterministic_checks")
     graph.add_edge("run_deterministic_checks", "verify_references")
     graph.add_edge("verify_references", "triage_and_score")
-    graph.add_edge("triage_and_score", "build_proposals")
+    graph.add_edge("triage_and_score", "find_replacement")
+    graph.add_edge("find_replacement", "build_proposals")
     graph.add_conditional_edges(
         "build_proposals",
         route_after_load,

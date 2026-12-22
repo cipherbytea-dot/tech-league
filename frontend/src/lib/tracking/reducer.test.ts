@@ -80,6 +80,16 @@ test("normalizePlan membuang entri tanpa aksi atau nomor", () => {
   ]);
 });
 
+test("normalizePlan mempertahankan reason aditif bila ada", () => {
+  const plan = normalizePlan([
+    { action: "a", label: "A", reason: "Alasan langkah", status: "pending", step: 1 },
+    { action: "b", label: "B", reason: "   ", status: "pending", step: 2 },
+  ]);
+
+  assert.equal(plan[0]?.reason, "Alasan langkah");
+  assert.equal("reason" in (plan[1] ?? {}), false);
+});
+
 test("event plan delta hanya mengubah langkah yang disebut", () => {
   const state = trackingReducer(reset(), {
     event: makeEvent(1, "plan", { status: "running", step: 2 }),

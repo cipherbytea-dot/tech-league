@@ -172,7 +172,10 @@
 | `chore/penyedia-qwen4` | `89bdfab` | ya | #66 | Sudah digabung ke `main` (`.env.example` memakai `qwen/qwen4-35b-a3b`, policy contoh `synthetic_only`, kunci contoh dikosongkan) |
 | `fix/akun-baru-ruleset-localstorage` | `34b5280` | ya | #67 | Menunggu tinjauan TEGUH/APIP dan merge; akun terdaftar tidak menyimpan kata sandi di localStorage, data lama dibersihkan, pesan ruleset kosong mengarah ke `make seed-demo` (§12) |
 | `fix/pilih-jenis-lalu-skema` | `ae4f485` | ya | #69 | Menunggu tinjauan TEGUH/APIP dan merge; jenis proposal dipilih dulu lalu skema disaring per jenis; menggantikan pendekatan #68 (§12) |
-| `feat/tambah-event-thought` | `88aae7f` | ya | #72 | Menunggu tinjauan APIP/TEGUH dan merge; Tugas 4 Fase 3: event `thought` aditif (backend + frontend + demo + uji; kontrak 1.0.25) |
+| `feat/tambah-event-thought` | `918edff` | ya | #72 | Menunggu tinjauan APIP/TEGUH dan merge; Tugas 4 Fase 3: event `thought` aditif (backend + frontend + demo + uji; kontrak 1.0.25) |
+| `feat/rencana-kerja-berbasis-goal` | `797d5c9` | ya | #73 | Menunggu tinjauan APIP/TEGUH dan merge; stacked di atas #72; Tugas 1 Fase 3: rencana kerja berbasis `goal` dengan validasi model, fallback beralasan, dan `PlanStep.reason` (kontrak 1.0.26) |
+| `feat/find-replacement` | `5a19a0c` | ya | #74 | Menunggu tinjauan APIP/TEGUH dan merge; stacked di atas #73; Tugas 2 Fase 3: alat dan node `find_replacement`, usulan aditif `references.replacement` + `replacement_proposals`, kode galat `REFERENCE_NOT_FOUND` (kontrak 1.0.27) |
+| `feat/rule-extraction-model` | `8be2e24` | ya | #75 | Menunggu tinjauan APIP/TEGUH dan merge; stacked di atas #74; Tugas 3 Fase 3: provider ekstraksi aturan diteruskan ke `build_checklist`, aturan model dipaksa `model`/`catatan`, event `thought` + `tool_result` `build_checklist` `extraction`/`reason` (kontrak 1.0.28) |
 
 > **Catatan**: Setiap sesi coding wajib berakhir dengan push ke GitHub. Commit lokal saja = pekerjaan belum selesai.
 
@@ -517,10 +520,43 @@
 - **Uji**: `test_agent_ai_nodes.py` +3 uji (thought sebelum plan, fallback tanpa provider, thought build_proposals); `reducer.test.ts` +1 uji (thought tanpa crash). Suite backend 427 lulus, 2 dilewati; frontend 263 lulus; `make check` hijau.
 - **Kontrak**: 1.0.25 (aditif) di `docs/KONTRAK_API.md` §3, §5.6, §13.
 
+### Tugas 1 — Rencana kerja berbasis `goal` (22 Des 2026)
+
+- `backend/app/tools/__init__.py`: katalog 12 alat (`TOOL_CATALOG`, `TOOL_NAMES`) berisi nama, label, deskripsi satu kalimat, sifat deterministik/jaringan/berkas.
+- `backend/app/agent/prompts/plan_prompt.py`: prompt perencanaan baru dengan slot `goal`, `proposal_type`, `draft_format`, `deadline_wib`, `ruleset_summary`, `tool_catalog`, dan status pustaka; format JSON `steps` + `notes`.
+- `backend/app/agent/utils/plan_validator.py`: validasi murni langkah model — action wajib anggota katalog atau `final_approval`, tanpa duplikat, `read_document` sebelum `measure_format`/pemeriksaan isi, `build_checklist` sebelum `check_compliance`, `query_*`/`find_replacement` hanya bila ada pustaka, `write_revision` setelah `final_approval`, `send_package` terakhir; langkah tidak valid dibuang dengan kode alasan.
+- `backend/app/agent/nodes/plan.py`: node `plan_work` dipindah dari `graph.py`; memuat `goal` (`runs.goal` → `projects.goal` → default netral), deteksi pustaka dari referensi tersimpan atau daftar pustaka draf, memanggil model bila ada, fallback ke `CANONICAL_PLAN_STEPS` dengan event `plan` `{plan, planner: "fallback_deterministic", reason: "<kode>"}`; `PlanStep.reason` terisi alasan model dan kosong untuk fallback.
+- `backend/app/agent/graph.py`: `AgentGraphState` memuat `goal`; `load_context` memuat goal; node `plan_work` memanggil modul baru.
+- `backend/app/agent/state/__init__.py`: `PlanStep.reason` aditif.
+- Frontend: `PlanStep.reason?: string` dan `normalizePlan` mempertahankan `reason` bila ada; uji reducer +1.
+- `fixtures/llm/chat_plan.json`: rekaman respons rencana model format baru.
+- **Uji**: `test_agent_ai_nodes.py` +4 uji dan 1 uji fallback diperluas (rencana model valid diterima, langkah tidak valid dibuang + log, tanpa provider fallback + event alasan, goal masuk prompt, urutan sumber goal). Semua tanpa jaringan/model AI.
+- **Kontrak**: 1.0.26 (aditif) di `docs/KONTRAK_API.md` §3, §5.6, §7.1, §7.3, §13.
+
+### Tugas 2 — Alat dan node `find_replacement` (22 Des 2026)
+
+- `backend/app/tools/find_replacement.py`: alat §6.10 dengan amplop §6.0. Input `{reference_id, reason: not_found|retracted, limit 1–20 (default 5)}`; mencari Crossref (`mode=search`) dan OpenAlex (kueri judul) paralel dalam batas 20 detik total; kegagalan satu sumber ditoleransi; kandidat ditarik, duplikat, dan artikel asal dibuang; skor `metadata_match_score` 0–100 dari rapidfuzz (judul 70, penulis 10, jurnal 10, tahun 10); `none_found: true` saat kosong; tidak pernah mengarang sitasi.
+- `backend/app/tools/envelope.py`: kode galat aditif `REFERENCE_NOT_FOUND`.
+- `backend/app/db/models.py` + migrasi `0014_replacement_candidates.py`: kolom `references.replacement` JSONB nullable (usulan aditif, bukan perubahan identitas referensi).
+- `backend/app/services/reference_store.py`: `reference_payload` mengekspos `replacement`.
+- `backend/app/agent/nodes/find_replacement.py`: hanya memproses referensi `problem`; tanpa target atau tanpa klien metadata menandai langkah `skipped` dengan event `tool_result` jujur tanpa jaringan; menyimpan usulan per referensi tanpa mengubah `status`/`doi`/`raw_text`.
+- `backend/app/agent/graph.py`: node `find_replacement` disisipkan antara `triage_and_score` dan `build_proposals`; `pending_approvals` dan payload interrupt Persetujuan Final membawa `replacement_proposals` aditif (informatif, bukan target keputusan/gerbang baru).
+- **Uji**: `test_find_replacement.py` (5 uji: gabung dua sumber, `none_found`, buang ditarik, toleransi satu sumber gagal, masukan tidak valid/referensi tidak ada) dan `test_find_replacement_node.py` (4 uji: simpan usulan tanpa mengubah referensi, skip tanpa target, skip tanpa klien, payload Persetujuan Final). Semua tanpa jaringan/model AI.
+- **Kontrak**: 1.0.27 (aditif) di `docs/KONTRAK_API.md` §3, §5.8, §5.9, §6.0, §6.10, §7.4, §13.
+
+### Tugas 3 — Ekstraksi aturan via model (22 Des 2026)
+
+- `backend/app/agent/nodes/deterministic.py`: `ensure_ruleset`/`_build_ruleset` meneruskan provider ekstraksi aturan ke `build_checklist`; provider dibuat dari `build_rule_extraction_provider(settings)` atau disuntik untuk uji. Hanya dipakai bila panduan tanpa tabel aturan.
+- `backend/app/agent/graph.py`: `build_agent_graph` menerima `rule_extraction_provider` opsional (default dibangun dari `settings` di node) dan meneruskan `settings`/provider ke `ensure_ruleset`.
+- `backend/app/services/rulesets.py`: aturan hasil model selalu dipaksa `check_method=model` dan `severity=catatan`; status `draft` dan `needs_human_review=true` dipertahankan.
+- Event: `thought` sebelum `tool_call`; `tool_result` `build_checklist` membawa `extraction: "table" | "model" | "fallback"` dan `reason` saat fallback (`provider_not_configured`, `no_guide`, `model_call_failed`, `no_valid_rules`).
+- **Uji**: `test_rule_extraction_node.py` (4 uji: jalur model, fallback tanpa provider, panduan bertabel tidak memanggil model, provider dibangun dari settings), `test_build_checklist.py` diperkuat (aturan model dipaksa model/catatan), `test_run_pipeline_slice.py` +1 uji penerusan settings/provider lewat graf. Semua tanpa jaringan/model AI.
+- **Kontrak**: 1.0.28 (aditif) di `docs/KONTRAK_API.md` §6.3, §5.6 (payload event), §7.3, §13.
+
 | Sub | Isi | Status |
 |---|---|---|
 | 4 | Event `thought` (backend + frontend + demo + uji) | ✅ Selesai (22 Des) |
-| 1 | Rencana kerja berbasis `goal` | ⬜ Belum |
-| 2 | Alat `find_replacement` | ⬜ Belum |
-| 3 | Sambungkan ekstraksi aturan via model | ⬜ Belum |
+| 1 | Rencana kerja berbasis `goal` | ✅ Selesai (22 Des) |
+| 2 | Alat `find_replacement` | ✅ Selesai (22 Des) |
+| 3 | Sambungkan ekstraksi aturan via model | ✅ Selesai (22 Des) |
 | 5 | Rapikan state & kesenjangan kontrak | ⬜ Belum |
