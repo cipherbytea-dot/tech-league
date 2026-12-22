@@ -39,7 +39,7 @@ from app.db.session import (
     enable_sqlite_foreign_keys,
 )
 from app.middleware.auth_refresh import REFRESHED_TOKEN_HEADER, auth_refresh_middleware
-from app.services.monitoring import build_crossref_client, monitoring_loop
+from app.services.monitoring import build_metadata_clients, monitoring_loop
 from app.services.rate_limit import SlidingWindowLimiter
 from app.services.reasoning import build_reasoning_provider
 from app.services.retention import retention_loop
@@ -73,7 +73,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     enable_sqlite_foreign_keys(engine)
     session_factory = build_session_factory(engine)
     broker = RunEventBroker()
-    crossref = build_crossref_client(resolved)
+    crossref, openalex, doaj = build_metadata_clients(resolved)
     login_limiter = SlidingWindowLimiter(
         resolved.login_rate_limit_per_minute,
         RATE_LIMIT_WINDOW_SECONDS,
@@ -111,6 +111,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             with suppress(asyncio.CancelledError):
                 await task
         await crossref.aclose()
+        await openalex.aclose()
+        await doaj.aclose()
         await engine.dispose()
 
     app = FastAPI(title="Telisik API", version="0.1.0", lifespan=lifespan)
@@ -119,6 +121,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.session_factory = session_factory
     app.state.broker = broker
     app.state.crossref = crossref
+    app.state.openalex = openalex
+    app.state.doaj = doaj
     app.state.login_limiter = login_limiter
     app.state.share_limiter = share_limiter
     app.state.background_tasks = set()
@@ -127,6 +131,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         storage_root=resolved.storage_root or None,
         settings=resolved,
         reasoning_provider=build_reasoning_provider(resolved),
+        crossref=crossref,
+        openalex=openalex,
+        doaj=doaj,
     )
 
     app.add_middleware(

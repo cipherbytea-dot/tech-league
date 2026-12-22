@@ -462,7 +462,7 @@
 |---|---|---|
 | 2a | Config OpenAlex + builder klien metadata + alat `query_*` + uji unit (klien mock/tape) | ✅ Selesai (22 Des) |
 | 2b | Ingest bibliography + adapter alat→`verify_reference` + node `verify_references` | ✅ Selesai (22 Des) |
-| 2c | Wiring graf `run_deterministic_checks → verify_references → triage_and_score` + injeksi klien | ❌ Belum |
+| 2c | Wiring graf `run_deterministic_checks → verify_references → triage_and_score` + injeksi klien | ✅ Selesai (22 Des) |
 | 2d | Uji integrasi (tape fixtures) + smoke + `make check` | ❌ Belum |
 
 ### Sub-tahap 2a — Alat `query_crossref`/`query_openalex`/`query_doaj` (22 Des 2026)
@@ -482,3 +482,9 @@
 - **Uji**: `test_reference_ingest.py` (4), `test_reference_tools.py` (4), `test_verify_references_node.py` (4, memakai rekaman `fixtures/api/references/responses.json` lewat transport palsu). Kasus ditutup: hanya Crossref → OpenAlex/DOAJ `skipped`; rantai penuh DOI yang fallback ke DOAJ; artikel ditarik `problem`; tidak ditemukan `review`; tanpa pustaka semua `skipped`.
 - **Catatan keterbatasan (jujur)**: entri pustaka hasil lintas-cek tanpa DOI hanya punya judul; rantai tetap mencoba Crossref → OpenAlex → DOAJ. Jurnal diekstrak heuristik dari teks setelah judul, sehingga bila format entri tidak lazim, status konservatif `review`.
 - **Pengujian**: suite backend penuh 420 lulus, 2 dilewati; `ruff check`/`ruff format --check` hijau.
+
+### Sub-tahap 2c — Wiring graf dan injeksi klien metadata (22 Des 2026)
+
+- `backend/app/agent/graph.py`: node `verify_references_node` di antara `run_deterministic_checks` dan `triage_and_score`. `build_agent_graph` menerima parameter opsional `crossref`, `openalex`, `doaj`; bila salah satu tidak diinjeksi, node tidak memanggil jaringan dan langkah 7–9 ditutup jujur `skipped` oleh triase.
+- `backend/app/main.py`: memakai `build_metadata_clients(resolved)` untuk Crossref, OpenAlex, dan DOAJ; menaruh ketiganya di `app.state`; menginjeksikannya ke `build_agent_graph`; menutup ketiga klien saat shutdown.
+- **Uji**: `test_aplikasi_membangun_kelengkapan_klien_metadata` dan `test_graf_meneruskan_klien_metadata_ke_verifikasi_referensi` di `tests/test_run_pipeline_slice.py` (palsu, tanpa jaringan). Suite backend penuh 422 lulus, 2 dilewati; `ruff check`/`ruff format --check` hijau.

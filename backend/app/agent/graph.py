@@ -29,6 +29,7 @@ from app.agent.nodes.deterministic import (
     read_and_measure,
     run_deterministic_checks,
 )
+from app.agent.nodes.references import verify_references
 from app.agent.nodes.triage import triage_run
 from app.config import Settings
 from app.db.models import (
@@ -43,6 +44,8 @@ from app.db.models import (
     RunStatus,
 )
 from app.services.audit import record_audit
+from app.services.crossref import CrossrefClient
+from app.services.doaj import DoajClient
 from app.services.final_approval import (
     FINAL_APPROVAL_GATE,
     PLAN_ACTION,
@@ -50,6 +53,7 @@ from app.services.final_approval import (
     pending_approvals,
 )
 from app.services.monitoring import schedule_monitoring
+from app.services.openalex import OpenAlexClient
 from app.services.package import build_package, save_package_artifact
 from app.services.reasoning import PROPOSAL_SYSTEM_PROMPT, ReasoningProvider
 from app.services.revision_payload import InvalidEditPayload, validate_edit_payload
@@ -176,6 +180,9 @@ def build_agent_graph(
     storage_root: str | None = None,
     settings: Settings | None = None,
     reasoning_provider: ReasoningProvider | None = None,
+    crossref: CrossrefClient | None = None,
+    openalex: OpenAlexClient | None = None,
+    doaj: DoajClient | None = None,
 ) -> Any:
     """Rakit dan kompilasi graf agen dengan checkpointer.
 
@@ -327,6 +334,20 @@ def build_agent_graph(
             measurements=state.get("measurements"),
         )
         return {"findings_count": count}
+
+    async def verify_references_node(state: AgentGraphState) -> AgentGraphState:
+        """Verifikasi pustaka bila ketiga klien metadata tersedia."""
+        if crossref is None or openalex is None or doaj is None:
+            return {}
+        await verify_references(
+            session_factory,
+            _uuid(state["run_id"]),
+            crossref=crossref,
+            openalex=openalex,
+            doaj=doaj,
+            storage_root=storage_root,
+        )
+        return {}
 
     async def triage_and_score_node(state: AgentGraphState) -> AgentGraphState:
         """Hitung skor kesiapan dan pindah run ke ``awaiting_approval``."""
@@ -619,6 +640,7 @@ def build_agent_graph(
     graph.add_node("ensure_ruleset", ensure_ruleset_node)
     graph.add_node("read_and_measure", read_and_measure_node)
     graph.add_node("run_deterministic_checks", deterministic_checks)
+    graph.add_node("verify_references", verify_references_node)
     graph.add_node("triage_and_score", triage_and_score_node)
     graph.add_node("build_proposals", build_proposals)
     graph.add_node("final_approval", final_approval)
@@ -636,7 +658,8 @@ def build_agent_graph(
     )
     graph.add_edge("ensure_ruleset", "read_and_measure")
     graph.add_edge("read_and_measure", "run_deterministic_checks")
-    graph.add_edge("run_deterministic_checks", "triage_and_score")
+    graph.add_edge("run_deterministic_checks", "verify_references")
+    graph.add_edge("verify_references", "triage_and_score")
     graph.add_edge("triage_and_score", "build_proposals")
     graph.add_conditional_edges(
         "build_proposals",

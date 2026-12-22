@@ -35,6 +35,9 @@ from app.db.models import (
     RunStatus,
     Severity,
 )
+from app.services.crossref import CrossrefClient
+from app.services.doaj import DoajClient
+from app.services.openalex import OpenAlexClient
 from app.services.run_view import WIB, as_utc
 
 MANIFEST = json.loads((FIXTURES / "manifest.json").read_text(encoding="utf-8"))
@@ -120,6 +123,49 @@ async def _invoke(app: Any, run_id: uuid.UUID) -> dict[str, Any]:
         storage_root=app.state.settings.storage_root or None,
     )
     return await graph.ainvoke({"run_id": str(run_id)}, graph_config(run_id))
+
+
+@pytest.mark.asyncio
+async def test_aplikasi_membangun_kelengkapan_klien_metadata(app: Any) -> None:
+    assert isinstance(app.state.crossref, CrossrefClient)
+    assert isinstance(app.state.openalex, OpenAlexClient)
+    assert isinstance(app.state.doaj, DoajClient)
+
+
+@pytest.mark.asyncio
+async def test_graf_meneruskan_klien_metadata_ke_verifikasi_referensi(
+    app: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls: list[tuple[Any, Any, Any, Any]] = []
+
+    async def fake_verify(
+        _session_factory: Any,
+        run_id: Any,
+        *,
+        crossref: Any,
+        openalex: Any,
+        doaj: Any,
+        storage_root: str | None = None,
+    ) -> int:
+        calls.append((run_id, crossref, openalex, doaj))
+        return 0
+
+    monkeypatch.setattr("app.agent.graph.verify_references", fake_verify)
+    ruleset = await _add_ruleset(app)
+    run_id = await _prepare_queued_run(app, ruleset_id=ruleset.id, fixture=NUMBER_FIXTURE)
+    crossref, openalex, doaj = object(), object(), object()
+    graph = build_agent_graph(
+        app.state.session_factory,
+        storage_root=app.state.settings.storage_root or None,
+        crossref=crossref,
+        openalex=openalex,
+        doaj=doaj,
+    )
+
+    await graph.ainvoke({"run_id": str(run_id)}, graph_config(run_id))
+
+    assert calls == [(run_id, crossref, openalex, doaj)]
 
 
 @pytest.mark.asyncio
