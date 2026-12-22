@@ -29,9 +29,13 @@ from app.db.models import (
 from app.db.models import Reference as ReferenceRecord
 from app.services.document_text import detect_format
 from app.services.final_approval import PLAN_ACTION
-from app.services.reasoning import ReasoningProvider
+from app.services.reasoning import (
+    INVALID_RESPONSE,
+    PROVIDER_NOT_CONFIGURED,
+    ReasoningProvider,
+)
 from app.services.rulesets import load_rules
-from app.services.run_events import emit_thought, record_event
+from app.services.run_events import emit_thought, record_event, record_llm_degraded
 from app.services.run_view import deadline_label
 from app.services.storage import resolve_storage_path
 from app.tools import TOOL_CATALOG
@@ -42,7 +46,7 @@ logger = logging.getLogger("telisik.agent.plan")
 
 DEFAULT_GOAL = "Pemeriksaan kepatuhan proposal terhadap panduan"
 MAX_NOTES_LENGTH = 240
-REASON_PROVIDER_MISSING = "provider_not_configured"
+REASON_PROVIDER_MISSING = PROVIDER_NOT_CONFIGURED
 REASON_MODEL_FAILED = "model_call_failed"
 REASON_INVALID_PAYLOAD = "invalid_plan_payload"
 REASON_EMPTY_PLAN = "no_valid_steps"
@@ -182,9 +186,9 @@ async def _request_model_plan(
     *,
     has_references: bool,
     reasoning_provider: ReasoningProvider | None,
-) -> tuple[list[dict[str, str]] | None, str, str | None]:
+) -> tuple[list[dict[str, str]] | None, str, str | None, str | None]:
     if reasoning_provider is None or not getattr(reasoning_provider, "available", True):
-        return None, "", REASON_PROVIDER_MISSING
+        return None, "", REASON_PROVIDER_MISSING, REASON_PROVIDER_MISSING
     prompt = build_plan_prompt(
         goal=context["goal"],
         proposal_type=context["proposal_type"],
@@ -194,17 +198,21 @@ async def _request_model_plan(
         tool_catalog=TOOL_CATALOG,
         has_references=has_references,
     )
-    payload = await reasoning_provider.complete_json(prompt, system=PLAN_SYSTEM_PROMPT)
-    if payload is None:
-        return None, "", REASON_MODEL_FAILED
+    result = await reasoning_provider.complete_json_result(
+        prompt,
+        system=PLAN_SYSTEM_PROMPT,
+    )
+    if not result.ok:
+        return None, "", REASON_MODEL_FAILED, result.error_code or INVALID_RESPONSE
+    payload = result.value
     if not isinstance(payload, dict) or not isinstance(payload.get("steps"), list):
-        return None, "", REASON_INVALID_PAYLOAD
+        return None, "", REASON_INVALID_PAYLOAD, INVALID_RESPONSE
     validation = validate_model_plan(payload, has_references=has_references)
     for entry in validation.dropped:
         logger.info("Langkah rencana model dibuang: %s", entry)
     if not validation.steps:
-        return None, "", REASON_EMPTY_PLAN
-    return validation.steps, _clean_notes(payload.get("notes")), None
+        return None, "", REASON_EMPTY_PLAN, REASON_EMPTY_PLAN
+    return validation.steps, _clean_notes(payload.get("notes")), None, None
 
 
 def _with_statuses(
@@ -257,7 +265,7 @@ async def plan_work(
         return existing
     assert context is not None
     has_references = await _detect_references(context, storage_root)
-    model_steps, notes, reason_code = await _request_model_plan(
+    model_steps, notes, reason_code, llm_error_code = await _request_model_plan(
         context,
         has_references=has_references,
         reasoning_provider=reasoning_provider,
@@ -283,6 +291,12 @@ async def plan_work(
             summary=summary,
             planner=planner,
         )
+        if planner == "fallback_deterministic":
+            await record_llm_degraded(
+                session,
+                run,
+                code=llm_error_code or reason_code or INVALID_RESPONSE,
+            )
         run.plan = plan
         payload: dict[str, Any] = {"plan": plan, "planner": planner}
         if reason_code is not None:

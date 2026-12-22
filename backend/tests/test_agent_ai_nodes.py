@@ -323,10 +323,78 @@ def test_resolve_goal_memakai_urutan_run_proyek_default() -> None:
 
 
 @pytest.mark.asyncio
-async def test_build_proposals_mengisi_proposal_kosong_dari_model(app: Any) -> None:
+async def test_plan_work_provider_gagal_mencatat_degradasi(app: Any) -> None:
     ids = await _prepare_run(
         app,
         plan=None,
+        findings=[("MARGIN_KIRI", MARGIN_PROPOSAL)],
+    )
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise httpx.ReadTimeout("habis waktu", request=request)
+
+    async with mock_client(handler) as client:
+        result = await _invoke(app, ids["run_id"], reasoning=_reasoning(client))
+
+    assert "__interrupt__" in result
+    async with app.state.session_factory() as session:
+        run = await session.get(Run, ids["run_id"])
+        events = list(
+            await session.scalars(
+                sa.select(RunEvent).where(
+                    RunEvent.run_id == ids["run_id"],
+                    RunEvent.type == "status",
+                )
+            )
+        )
+    degraded = [event for event in events if (event.payload or {}).get("kind") == "llm_degraded"]
+    assert run is not None and run.plan is not None
+    assert run.plan[0]["action"] == "read_document"
+    assert len(degraded) == 1
+    assert degraded[0].payload["degraded"] is True
+    assert degraded[0].payload["code"] == "UPSTREAM_TIMEOUT"
+
+
+@pytest.mark.asyncio
+async def test_plan_work_provider_benar_tidak_mencatat_degradasi(app: Any) -> None:
+    ids = await _prepare_run(
+        app,
+        plan=None,
+        findings=[("MARGIN_KIRI", MARGIN_PROPOSAL)],
+    )
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return tape_response("llm/chat_plan.json")
+
+    async with mock_client(handler) as client:
+        await _invoke(app, ids["run_id"], reasoning=_reasoning(client))
+
+    async with app.state.session_factory() as session:
+        events = list(
+            await session.scalars(
+                sa.select(RunEvent).where(
+                    RunEvent.run_id == ids["run_id"],
+                    RunEvent.type == "status",
+                )
+            )
+        )
+    assert [event for event in events if (event.payload or {}).get("kind") == "llm_degraded"] == []
+
+
+@pytest.mark.asyncio
+async def test_build_proposals_mengisi_proposal_kosong_dari_model(app: Any) -> None:
+    existing_plan = [
+        {"step": 1, "action": "check_compliance", "label": "Periksa", "status": "done"},
+        {
+            "step": 2,
+            "action": "final_approval",
+            "label": "Persetujuan Final",
+            "status": "running",
+        },
+    ]
+    ids = await _prepare_run(
+        app,
+        plan=existing_plan,
         findings=[("MARGIN_KIRI", None), ("UKURAN_HURUF", FONT_PROPOSAL)],
     )
 
@@ -353,7 +421,58 @@ async def test_build_proposals_mengisi_proposal_kosong_dari_model(app: Any) -> N
     }
     assert existing.proposal == FONT_PROPOSAL
     assert event is not None
+    assert event.message == "Usulan perbaikan disusun."
     assert event.payload["proposed"] == 1
+    async with app.state.session_factory() as session:
+        degraded = await session.scalar(
+            sa.select(sa.func.count())
+            .select_from(RunEvent)
+            .where(
+                RunEvent.run_id == ids["run_id"],
+                RunEvent.type == "status",
+            )
+        )
+    assert degraded == 0
+
+
+@pytest.mark.asyncio
+async def test_build_proposals_model_gagal_mencatat_degradasi_dan_tetap_selesai(
+    app: Any,
+) -> None:
+    existing = [
+        {"step": 1, "action": "check_compliance", "label": "Periksa", "status": "done"},
+        {
+            "step": 2,
+            "action": "final_approval",
+            "label": "Persetujuan Final",
+            "status": "running",
+        },
+    ]
+    ids = await _prepare_run(app, plan=existing, findings=[("MARGIN_KIRI", None)])
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise httpx.ReadTimeout("habis waktu", request=request)
+
+    async with mock_client(handler) as client:
+        result = await _invoke(app, ids["run_id"], reasoning=_reasoning(client))
+
+    assert "__interrupt__" in result
+    async with app.state.session_factory() as session:
+        finding = await session.get(Finding, ids["finding_ids"][0])
+        events = list(
+            await session.scalars(sa.select(RunEvent).where(RunEvent.run_id == ids["run_id"]))
+        )
+    degraded = [event for event in events if (event.payload or {}).get("kind") == "llm_degraded"]
+    proposal_event = next(
+        event
+        for event in events
+        if event.type == "tool_result" and event.tool_name == "build_proposals"
+    )
+    assert finding is not None and finding.proposal is None
+    assert len(degraded) == 1
+    assert degraded[0].payload["code"] == "UPSTREAM_TIMEOUT"
+    assert proposal_event.message == "Usulan perbaikan disusun."
+    assert proposal_event.payload["proposed"] == 0
 
 
 @pytest.mark.asyncio

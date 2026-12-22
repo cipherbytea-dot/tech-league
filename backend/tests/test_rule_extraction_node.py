@@ -30,6 +30,7 @@ from app.db.models import (
     Severity,
 )
 from app.services.rulesets import load_rules
+from app.tools.envelope import PARSE_FAILED, ToolError
 
 MANIFEST = json.loads((FIXTURES / "manifest.json").read_text(encoding="utf-8"))
 TABLE_GUIDE = FIXTURES / MANIFEST["guide"]["path"]
@@ -179,6 +180,44 @@ async def test_ensure_ruleset_tanpa_provider_menandai_fallback_jujur(app: Any) -
     assert results[-1].payload["reason"] == "provider_not_configured"
     thoughts = [event for event in events if event.type.value == "thought"]
     assert thoughts[-1].payload["planner"] == "fallback_deterministic"
+    degraded = [
+        event
+        for event in events
+        if event.type.value == "status" and (event.payload or {}).get("kind") == "llm_degraded"
+    ]
+    assert len(degraded) == 1
+    assert degraded[0].payload["code"] == "provider_not_configured"
+
+
+async def test_ensure_ruleset_model_gagal_mencatat_kode_degradasi(app: Any) -> None:
+    run_id = await _prepare_run(app, PROSE_GUIDE)
+
+    class FailingProvider:
+        last_error = "UPSTREAM_TIMEOUT"
+
+        async def extract_rules(
+            self,
+            text: str,
+            *,
+            source_name: str,
+        ) -> list[dict[str, Any]]:
+            raise ToolError(PARSE_FAILED, "Ekstraksi aturan dengan model gagal.")
+
+    await ensure_ruleset(
+        app.state.session_factory,
+        run_id,
+        storage_root=app.state.settings.storage_root or None,
+        provider=FailingProvider(),
+    )
+
+    events = await _events(app, run_id)
+    degraded = [
+        event
+        for event in events
+        if event.type.value == "status" and (event.payload or {}).get("kind") == "llm_degraded"
+    ]
+    assert len(degraded) == 1
+    assert degraded[0].payload["code"] == "UPSTREAM_TIMEOUT"
 
 
 async def test_ensure_ruleset_panduan_bertabel_tidak_memanggil_model(app: Any) -> None:

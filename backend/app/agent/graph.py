@@ -58,12 +58,14 @@ from app.services.monitoring import schedule_monitoring
 from app.services.openalex import OpenAlexClient
 from app.services.package import build_package, save_package_artifact
 from app.services.reasoning import (
+    INVALID_RESPONSE,
     PROPOSAL_SYSTEM_PROMPT,
+    PROVIDER_NOT_CONFIGURED,
     ReasoningProvider,
 )
 from app.services.revision_payload import InvalidEditPayload, validate_edit_payload
 from app.services.rulesets import RuleExtractionProvider
-from app.services.run_events import emit_thought, record_event
+from app.services.run_events import emit_thought, record_event, record_llm_degraded
 from app.tools.send_package import send_package
 from app.tools.write_revision import write_revision
 
@@ -189,6 +191,11 @@ def build_agent_graph(
                         summary="LLM tidak dikonfigurasi; usulan perbaikan dilewati.",
                         planner="fallback_deterministic",
                     )
+                    await record_llm_degraded(
+                        session,
+                        run,
+                        code=PROVIDER_NOT_CONFIGURED,
+                    )
                     await session.commit()
             return {"proposals": []}
         async with session_factory() as session:
@@ -231,14 +238,20 @@ def build_agent_graph(
             )
             await session.commit()
         proposed: list[dict[str, Any]] = []
+        first_error: str | None = None
         for target in targets:
-            payload = await reasoning_provider.complete_json(
+            result = await reasoning_provider.complete_json_result(
                 _proposal_prompt(target),
                 system=PROPOSAL_SYSTEM_PROMPT,
             )
-            proposal = _valid_proposal(payload)
-            if proposal is not None:
-                proposed.append({"finding_id": target["id"], "proposal": proposal})
+            if not result.ok:
+                first_error = first_error or result.error_code or INVALID_RESPONSE
+                continue
+            proposal = _valid_proposal(result.value)
+            if proposal is None:
+                first_error = first_error or INVALID_RESPONSE
+                continue
+            proposed.append({"finding_id": target["id"], "proposal": proposal})
         now = datetime.now(UTC)
         async with session_factory() as session:
             run = await session.get(Run, run_id)
@@ -254,6 +267,8 @@ def build_agent_graph(
                     continue
                 finding.proposal = item["proposal"]
                 finding.updated_at = now
+            if first_error is not None:
+                await record_llm_degraded(session, run, code=first_error)
             await record_event(
                 session,
                 run,
