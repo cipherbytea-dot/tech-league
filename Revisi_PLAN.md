@@ -504,7 +504,7 @@
 
 ## 18. Fase 3 — Beri Otak pada Agen (event `thought`, rencana berbasis goal, `find_replacement`, ekstraksi model)
 
-**Status**: ◐ Berjalan (22 Des 2026). Dieksekusi per tugas: Tugas 4 → 1 → 2 → 3 → 5 (satu PR per tugas).
+**Status**: ✅ Selesai (22 Des 2026). Dieksekusi per tugas: Tugas 4 → 1 → 2 → 3 → 5 (satu PR per tugas).
 
 **Tujuan**: memindahkan titik keputusan ke LLM tanpa mengubah sifat deterministik alat, tanpa menembus gerbang Persetujuan Final, dan dengan fallback deterministik yang terlihat.
 
@@ -553,10 +553,18 @@
 - **Uji**: `test_rule_extraction_node.py` (4 uji: jalur model, fallback tanpa provider, panduan bertabel tidak memanggil model, provider dibangun dari settings), `test_build_checklist.py` diperkuat (aturan model dipaksa model/catatan), `test_run_pipeline_slice.py` +1 uji penerusan settings/provider lewat graf. Semua tanpa jaringan/model AI.
 - **Kontrak**: 1.0.28 (aditif) di `docs/KONTRAK_API.md` §6.3, §5.6 (payload event), §7.3, §13.
 
+### Tugas 5 — Rapikan state & kesenjangan kontrak (22 Des 2026)
+
+- `backend/app/agent/nodes/triage.py`: hapus fungsi mati `triage_and_score(state: AgentState)`; `triage_run` tetap satu-satunya jalur triase hidup.
+- `backend/app/agent/nodes/__init__.py`: hapus ekspor `triage_and_score`.
+- `backend/tests/test_triage.py`: 4 uji `triage_and_score` dipindah ke `triage_run` (skor 40, 45, 100, clamp 0; status `awaiting_approval`; event `plan`/`status`/`gate`); tambah uji `AgentState` sumber kebenaran dan `AgentGraphState` memuat `goal`.
+- **Keputusan**: `finalize_audit` dan checkpointer PostgreSQL tidak diimplementasikan karena waktu terbatas. Graf memakai `InMemorySaver` dalam proses; tabel domain `runs`, `findings`, `references`, `approvals` adalah sumber kebenaran state dan keputusan. Kontrak §7.2/§7.3/§7.5 diselaraskan dengan kode.
+- **Kontrak**: 1.0.29 di `docs/KONTRAK_API.md` §7.1, §7.2, §7.3, §7.5, §13.
+
 | Sub | Isi | Status |
 |---|---|---|
 | 4 | Event `thought` (backend + frontend + demo + uji) | ✅ Selesai (22 Des) |
 | 1 | Rencana kerja berbasis `goal` | ✅ Selesai (22 Des) |
 | 2 | Alat `find_replacement` | ✅ Selesai (22 Des) |
 | 3 | Sambungkan ekstraksi aturan via model | ✅ Selesai (22 Des) |
-| 5 | Rapikan state & kesenjangan kontrak | ⬜ Belum |
+| 5 | Rapikan state & kesenjangan kontrak | ✅ Selesai (22 Des) |

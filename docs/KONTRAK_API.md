@@ -4,11 +4,11 @@ Kontrak teknis antara backend, agen, dan frontend: skema basis data, kontrak ant
 
 | Atribut | Nilai |
 |---|---|
-| Versi kontrak | 1.0.28 |
+| Versi kontrak | 1.0.29 |
 | Tanggal | 22 Desember 2026 |
 | Subfase PLAN | 1.2–1.3, 2.1–2.5, 2.7–2.10, 3.1, 3.5–3.7, 4.1–4.5 (Fase 1–4) |
 | Pemilik | APIP (backend/agen) + TEGUH (frontend), sesuai `PLAN.md` §2 |
-| Status | ✅ Disetujui APIP dan TEGUH (1.0.0); 1.0.1–1.0.5 berisi perbaikan non-breaking. 1.0.6–1.0.12 menambah rincian pustaka aturan 2.3, pemeriksaan sitasi/angka 2.4–2.5, medan daftar proyek 2.7, rantai verifikasi referensi 3.1, medan pembuatan proyek 2.8, serta linimasa dan memori antarversi 4.4, pemantauan pascapengajuan 4.5, dan pelacak tenggat 3.5. 1.0.13–1.0.18 memperjelas pemantauan, Gerbang Persetujuan 3.6, eksekusi revisi 4.1, dan pengetatan Gerbang 2; 1.0.18 disetujui APIP/TEGUH pada 17 Des 2026. 1.0.19 menambah kontrak Riwayat 3.7 secara aditif; 1.0.20 menambah `proposal_type` tiga jenis proposal; 1.0.21 melengkapi rincian autentikasi & akun 2.10; 1.0.22 menetapkan sesi geser 60 menit dengan header `X-Refreshed-Token`; 1.0.23 menghapus peran peninjau dan Gerbang 2, mengganti Gerbang 1 dengan Persetujuan Final tunggal untuk peneliti, dan menetapkan masa berlaku tautan baca-saja 1–30 hari (default 7); 1.0.24 mencatat implementasi backend tautan baca-saja tanpa login (Tahap 2); 1.0.25 menambah event `thought` aditif untuk penalaran model; 1.0.26 menambah rencana kerja berbasis `goal` dengan medan aditif `PlanStep.reason` dan payload `plan` `planner`/`reason`; 1.0.27 menambah usulan pengganti aditif `references.replacement`, `replacement_proposals` pada Persetujuan Final, dan kode galat `REFERENCE_NOT_FOUND`; 1.0.28 menyambungkan ekstraksi aturan model di graf, memaksa aturan model `check_method=model`/`severity=catatan`, dan menambah payload `tool_result` `build_checklist` medan `extraction`/`reason` |
+| Status | ✅ Disetujui APIP dan TEGUH (1.0.0); 1.0.1–1.0.5 berisi perbaikan non-breaking. 1.0.6–1.0.12 menambah rincian pustaka aturan 2.3, pemeriksaan sitasi/angka 2.4–2.5, medan daftar proyek 2.7, rantai verifikasi referensi 3.1, medan pembuatan proyek 2.8, serta linimasa dan memori antarversi 4.4, pemantauan pascapengajuan 4.5, dan pelacak tenggat 3.5. 1.0.13–1.0.18 memperjelas pemantauan, Gerbang Persetujuan 3.6, eksekusi revisi 4.1, dan pengetatan Gerbang 2; 1.0.18 disetujui APIP/TEGUH pada 17 Des 2026. 1.0.19 menambah kontrak Riwayat 3.7 secara aditif; 1.0.20 menambah `proposal_type` tiga jenis proposal; 1.0.21 melengkapi rincian autentikasi & akun 2.10; 1.0.22 menetapkan sesi geser 60 menit dengan header `X-Refreshed-Token`; 1.0.23 menghapus peran peninjau dan Gerbang 2, mengganti Gerbang 1 dengan Persetujuan Final tunggal untuk peneliti, dan menetapkan masa berlaku tautan baca-saja 1–30 hari (default 7); 1.0.24 mencatat implementasi backend tautan baca-saja tanpa login (Tahap 2); 1.0.25 menambah event `thought` aditif untuk penalaran model; 1.0.26 menambah rencana kerja berbasis `goal` dengan medan aditif `PlanStep.reason` dan payload `plan` `planner`/`reason`; 1.0.27 menambah usulan pengganti aditif `references.replacement`, `replacement_proposals` pada Persetujuan Final, dan kode galat `REFERENCE_NOT_FOUND`; 1.0.28 menyambungkan ekstraksi aturan model di graf, memaksa aturan model `check_method=model`/`severity=catatan`, dan menambah payload `tool_result` `build_checklist` medan `extraction`/`reason`; 1.0.29 merapikan state agen dan menyelaraskan kontrak graf/checkpointer dengan kode (`finalize_audit` dihapus dari kontrak, `InMemorySaver` + tabel domain sebagai sumber kebenaran) |
 | Sumber aturan | `AGENTS.md`, `PLAN.md`, `PONDASI_PROYEK.md`, `DESIGN.md` |
 
 **Sifat dokumen.** Dokumen ini normatif untuk penamaan, enum, bentuk payload, dan semantik. Detail implementasi internal (struktur kelas, ORM, antrean) tidak mengikat. Selama `docs/KONTRAK_API.md` belum berubah, frontend dan backend wajib mengikuti dokumen ini.
@@ -2029,6 +2029,8 @@ State minimal (wajib, sesuai `AGENTS.md` §3):
 
 Medan operasional tambahan: `run_id`, `document_ids` (`guide`, `draft`), `status`, `error`, `monitor_refs`.
 
+**Catatan implementasi 1.0.29.** `AgentState` di `backend/app/agent/state/__init__.py` adalah sumber kebenaran state minimal. `AgentGraphState` di `backend/app/agent/graph.py` adalah subset operasional graf LangGraph yang memuat `goal` dan medan yang dipakai node.
+
 `PlanStep`: `{ "step": 1, "action": "measure_format", "label": "Mengukur format draf", "status": "pending|running|done|skipped", "reason": "alasan langkah dari model (opsional, kosong untuk fallback)" }`.
 
 ### 7.2 Graf
@@ -2055,7 +2057,6 @@ flowchart TD
   O --> P[[final_approval interrupt]]
   P --> Q[execute_revisions]
   Q --> S[package_and_send]
-  S --> T[finalize_audit]
 ```
 
 ### 7.3 Node
@@ -2068,13 +2069,12 @@ flowchart TD
 | `read_and_measure` | Membaca dan mengukur dokumen | `read_document`, `measure_format` |
 | `run_deterministic_checks` | Kepatuhan, sitasi, angka | `check_compliance`, `crosscheck_citations`, `check_numbers` |
 | `verify_references` | Rantai fallback tiga sumber + kecocokan + retraksi | `query_crossref`, `query_openalex`, `query_doaj` |
-| `triage_and_score` | Pisahkan penggugur/catatan, hitung skor | — |
+| `triage_and_score` | Pisahkan penggugur/catatan, hitung skor lewat `triage_run` | — |
 | `find_replacement` | Cari pengganti hanya bila ada penggugur terkait | `find_replacement` |
 | `build_proposals` | Susun usulan perbaikan | `ReasoningProvider` opsional |
 | `final_approval` | **Interrupt** menunggu Persetujuan Final peneliti | — |
 | `execute_revisions` | Tulis berkas baru | `write_revision` |
 | `package_and_send` | Paket + surel | `send_package` |
-| `finalize_audit` | Tutup run, hitung skor akhir | — |
 
 ### 7.4 Percabangan adaptif
 
@@ -2092,11 +2092,11 @@ Percabangan `find_replacement` ditegakkan di dalam node: bila proyek tidak memil
 ### 7.5 Checkpointer dan resume
 
 - `thread_id` = `run_id`.
-- Checkpointer: PostgreSQL (`langgraph-checkpoint-postgres`) untuk dev/produksi; SQLite/InMemory untuk uji.
-- State domain tetap ditulis ke tabel `runs`, `findings`, `references`, `approvals` agar API tidak bergantung pada tabel internal checkpointer.
-- Resume dilakukan setelah endpoint Persetujuan Final menyimpan keputusan dan mengubah status run.
+- Checkpointer graf saat ini `InMemorySaver` dalam proses; saver PostgreSQL belum dipasang.
+- Tabel domain `runs`, `findings`, `references`, `approvals` adalah sumber kebenaran state dan keputusan. API tidak bergantung pada tabel internal checkpointer.
+- Resume setelah Persetujuan Final dilakukan dari tabel domain: endpoint menyimpan keputusan dan mengubah status run, lalu graf melanjutkan dari `run_id`.
 
-Status implementasi 4.2: graf Persetujuan Final memakai `InMemorySaver` dalam proses. Keputusan manusia dan status run tetap di tabel domain, jadi proses baru dapat melanjutkan dari basis data. Saver PostgreSQL wajib dipasang sebelum demo (subfase 4.6) agar jeda bertahan lintas proses deployment; keputusan itu tercatat di `PLAN.md` §4.
+Status implementasi: keputusan manusia, status run, temuan, dan referensi tersimpan di tabel domain, sehingga proses baru dapat melanjutkan dari basis data. Checkpointer `InMemorySaver` hanya menyimpan jeda dalam proses; `finalize_audit` dan saver PostgreSQL tidak diimplementasikan. Keputusan ini tercatat di `Revisi_PLAN.md` §18.
 
 ---
 
@@ -2280,6 +2280,7 @@ GET  /revisions/{id}/diff              → changes
 | 1.0.26 | 22 Des 2026 | Rencana kerja berbasis `goal`: `plan_work` memuat `goal` (`runs.goal` → `projects.goal` → default netral), `proposal_type`, format draf, tenggat WIB, ringkasan ruleset, katalog 12 alat; validasi langkah model (action dikenal, dependensi keras, tanpa duplikat) dan buang langkah tidak valid; fallback ke rencana kanonik + event `plan` berisi `planner`/`reason`; medan aditif `PlanStep.reason` | APIP (draf agent, menunggu tinjauan) |
 | 1.0.27 | 22 Des 2026 | Usulan pengganti aditif: kolom `references.replacement`, medan `replacement` pada objek referensi, `replacement_proposals` pada `GET /runs/{run_id}/approvals` dan payload interrupt Persetujuan Final, kode galat `REFERENCE_NOT_FOUND`, catatan implementasi `find_replacement` (batas 20 detik, skor 0–100, buang kandidat ditarik/duplikat/asal, skip jujur tanpa target) | APIP (draf agent, menunggu tinjauan) |
 | 1.0.28 | 22 Des 2026 | Ekstraksi aturan via model: graf meneruskan provider ke `build_checklist` (hanya dipakai bila panduan tanpa tabel); aturan model dipaksa `check_method=model` dan `severity=catatan`, tetap `draft` + `needs_human_review=true`; event `thought` sebelum `tool_call`; payload aditif `tool_result` `build_checklist` `extraction` (`table`/`model`/`fallback`) dan `reason` | APIP (draf agent, menunggu tinjauan) |
+| 1.0.29 | 22 Des 2026 | Rapikan state & kontrak: `AgentState` sumber kebenaran, `AgentGraphState` subset operasional dengan `goal`; hapus `finalize_audit` dari diagram/tabel node; §7.5 jujur menyebut `InMemorySaver` + tabel domain sebagai sumber kebenaran (tanpa saver PostgreSQL) | APIP (draf agent, menunggu tinjauan) |
 
 | Peran | Nama | Status | Tanggal |
 |---|---|---|---|

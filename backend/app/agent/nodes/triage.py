@@ -6,14 +6,13 @@ sesuai kontrak KONTRAK_API.md §9.1.
 
 from __future__ import annotations
 
-from dataclasses import replace
 from typing import Any
 from uuid import UUID
 
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.agent.state import AgentState, Evidence, FindingDraft, Proposal
+from app.agent.state import Evidence, FindingDraft, Proposal
 from app.db.models import Finding, Project, ProjectStatus, Run, RunStatus
 from app.services.run_events import record_event
 from app.services.version_memory import mark_fixed_findings
@@ -66,34 +65,6 @@ async def _persist_scores(
         await session.commit()
 
 
-def triage_and_score(state: AgentState) -> AgentState:
-    """Node triase: hitung penggugur_open, catatan_open, readiness_score.
-
-    Rumus kontrak §9.1:
-    readiness_score = clamp(0, 100, 100 - 20*penggugur_open - 5*catatan_open)
-    """
-    # Di state agen, semua findings dianggap "open" (belum ada keputusan Persetujuan Final)
-    penggugur_open = _count_open(state.findings, "penggugur")
-    catatan_open = _count_open(state.findings, "catatan")
-
-    raw = (
-        100
-        - (READINESS_WEIGHT_PENGGUGUR * penggugur_open)
-        - (READINESS_WEIGHT_CATATAN * catatan_open)
-    )
-    _ = max(0, min(100, raw))
-
-    # Update state untuk UI pelacakan: tandai langkah triase selesai
-    updated_plan = [
-        replace(step, status="done" if step.action == "triage_and_score" else step.status)
-        for step in state.plan
-    ]
-
-    # Skor disimpan ke state opsional (misalnya via metadata) untuk finalize_audit
-    return replace(state, plan=updated_plan)
-
-
-# Fungsi helper untuk dipanggil dari finalize_audit atau run hook
 async def persist_triage_scores(
     run_id: UUID,
     findings: list[FindingDraft],
@@ -237,6 +208,5 @@ __all__ = [
     "READINESS_WEIGHT_PENGGUGUR",
     "persist_triage_scores",
     "to_finding_draft",
-    "triage_and_score",
     "triage_run",
 ]
