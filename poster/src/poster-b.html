@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <title>Telisik — Poster B: Rantai Bukti</title>
+  <link rel="stylesheet" href="poster.css">
+</head>
+<body>
+<div class="poster poster-b" id="poster">
+  <header class="topbar">
+    <div class="brand">
+      <img class="logo" src="../../logo-telisik.svg" alt="Logo Telisik">
+      <div>
+        <span class="brand-name">Telisik</span>
+        <span class="brand-sub">Cek Proposal</span>
+      </div>
+    </div>
+    <div class="identity">
+      <div class="identity-team">TIM BESOQ AZA</div>
+      <div class="identity-event">TECH LEAGUE 2026 · SOFTWARE DEVELOPMENT</div>
+    </div>
+  </header>
+
+  <section class="hero-b">
+    <div class="eyebrow">Alur pemeriksaan agen · human-in-the-loop</div>
+    <h1 class="title-b">Agen memeriksa.<br>Anda yang memutuskan.</h1>
+    <p class="lede-b">Lima tahap pemeriksaan, dua belas alat kanonik, satu jeda persetujuan sebelum berkas ditulis ulang.</p>
+  </section>
+
+  <section class="arch-panel">
+    <div class="arch-head">
+      <span class="arch-kicker">GRAF LANGGRAPH · 12 ALAT KANONIK</span>
+      <span class="arch-stack">Next.js · FastAPI · LangGraph · PostgreSQL</span>
+    </div>
+    <div class="arch-flow">
+      <div class="arch-step">
+        <div class="arch-num">01</div>
+        <div class="arch-title">Aturan skema</div>
+        <div class="arch-tool">build_checklist</div>
+        <div class="arch-desc">Ruleset per jenis: Penelitian, Pengabdian, Pendidikan.</div>
+      </div>
+      <div class="arch-step">
+        <div class="arch-num">02</div>
+        <div class="arch-title">Ukur format</div>
+        <div class="arch-tool">read_document<br>measure_format</div>
+        <div class="arch-desc">Margin, huruf, spasi: DOCX pasti, PDF perkiraan.</div>
+      </div>
+      <div class="arch-step">
+        <div class="arch-num">03</div>
+        <div class="arch-title">Angka &amp; sitasi</div>
+        <div class="arch-tool">check_numbers<br>crosscheck_citations</div>
+        <div class="arch-desc">Konsistensi anggaran, durasi, dan sitasi dua arah.</div>
+      </div>
+      <div class="arch-step">
+        <div class="arch-num">04</div>
+        <div class="arch-title">Verifikasi pustaka</div>
+        <div class="arch-tool">query_crossref →<br>query_openalex →<br>query_doaj</div>
+        <div class="arch-desc">Kecocokan metadata dan artikel ditarik penerbit.</div>
+      </div>
+      <div class="arch-step arch-gate">
+        <div class="arch-num">05</div>
+        <div class="arch-title">Persetujuan Final</div>
+        <div class="arch-tool">interrupt()</div>
+        <div class="arch-desc">Agen berhenti di sini. Menunggu keputusan Anda.</div>
+      </div>
+    </div>
+    <div class="arch-after">
+      <div class="arch-arrow"><span>▼</span><span>SETELAH ANDA MENYETUJUI</span></div>
+      <div class="arch-actions">
+        <div class="arch-action"><b>write_revision</b> · tulis berkas versi baru, asli tidak ditimpa</div>
+        <div class="arch-action"><b>send_package</b> · paket akhir + surel</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="window window-b">
+    <div class="window-bar">
+      <span class="window-path">TELISIK / PERSETUJUAN FINAL</span>
+      <span class="window-note"><span class="dot dot-green"></span>DATA DEMO SINTETIS</span>
+    </div>
+    <img class="shot" src="../screenshots/crops/crop-c-diff.png" alt="Tangkapan layar perbandingan berkas lama dan baru">
+  </section>
+
+  <section class="under-window">
+    <div class="under-item"><span class="under-dot"></span>Ukur format DOCX (pasti) &amp; PDF (perkiraan)</div>
+    <div class="under-item"><span class="under-dot"></span>Lintas-cek sitasi dua arah &amp; konsistensi angka</div>
+    <div class="under-item"><span class="under-dot"></span>Verifikasi pustaka 3 sumber &amp; deteksi retraksi</div>
+    <div class="under-item"><span class="under-dot"></span>Riwayat v1–v3 &amp; pemantauan pascakirim</div>
+  </section>
+
+  <aside class="side-col">
+    <div class="side-card">
+      <div class="side-label">TIGA STATUS REFERENSI</div>
+      <div class="status-row">
+        <span class="badge badge-success">Terverifikasi</span>
+        <span>Cocok di Crossref, OpenAlex, atau DOAJ.</span>
+      </div>
+      <div class="status-row">
+        <span class="badge badge-warning">Perlu Ditinjau</span>
+        <span>Belum ditemukan atau metadata berbeda.</span>
+      </div>
+      <div class="status-row">
+        <span class="badge badge-error">Bermasalah</span>
+        <span>Ditarik penerbit atau tidak cocok.</span>
+      </div>
+    </div>
+    <div class="side-card">
+      <div class="side-label">KENDALI &amp; PRIVASI</div>
+      <ul class="side-list">
+        <li>Persetujuan pemrosesan data eksplisit</li>
+        <li>Masa simpan 7 hari, hapus otomatis</li>
+        <li>Log tanpa isi proposal dan data pribadi</li>
+        <li>Tautan baca-saja tanpa login (1–30 hari)</li>
+      </ul>
+    </div>
+    <div class="side-card types-card">
+      <div class="side-label">TIGA JENIS PROPOSAL</div>
+      <div class="chip-row">
+        <span class="chip">Penelitian</span>
+        <span class="chip">Pengabdian</span>
+        <span class="chip">Pendidikan</span>
+      </div>
+    </div>
+  </aside>
+
+  <footer class="footer footer-paper">
+    <div class="footer-main">
+      <div class="qr-tile"><img class="qr" src="qr-contoh.svg" alt="QR contoh pratinjau"></div>
+      <div class="preview-text">
+        <div class="preview-title">Pindai pratinjau tanpa login</div>
+        <div class="preview-url">telisik.example/pratinjau</div>
+        <div class="preview-meta">Tautan contoh · ganti dengan URL final<br>Aktif minimal s.d. 19 Jan 2027</div>
+      </div>
+      <div class="team-block">
+        <div class="team-label">TIM BESOQ AZA</div>
+        <div class="team-names">M. Afif Al Falah · Teguh Muhamad Said<br>M. Fadhil Akhtar Luthfallah<br>Ahmad Baaits Abdillah</div>
+        <div class="team-affil">Universitas Kuningan · Universitas Terbuka</div>
+      </div>
+    </div>
+    <div class="disclaimer">Hasil Telisik adalah alat bantu pemeriksaan awal, bukan keputusan resmi lembaga pemberi proposal. · Data demo sintetis.</div>
+  </footer>
+</div>
+</body>
+</html>
