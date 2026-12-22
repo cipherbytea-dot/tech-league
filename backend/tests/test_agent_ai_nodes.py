@@ -261,3 +261,70 @@ async def test_build_proposals_tanpa_provider_tidak_menyentuh_proposal(app: Any)
         finding = await session.get(Finding, ids["finding_ids"][0])
     assert finding is not None
     assert finding.proposal is None
+
+
+@pytest.mark.asyncio
+async def test_plan_work_memancarkan_thought_sebelum_plan(app: Any) -> None:
+    ids = await _prepare_run(app, plan=None, findings=[("MARGIN_KIRI", MARGIN_PROPOSAL)])
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return tape_response("llm/chat_plan.json")
+
+    async with mock_client(handler) as client:
+        await _invoke(app, ids["run_id"], reasoning=_reasoning(client))
+
+    async with app.state.session_factory() as session:
+        events = list(
+            await session.scalars(
+                sa.select(RunEvent).where(RunEvent.run_id == ids["run_id"]).order_by(RunEvent.seq)
+            )
+        )
+    thought = next(event for event in events if event.type == "thought")
+    plan = next(event for event in events if event.type == "plan")
+    assert thought.seq < plan.seq
+    assert thought.payload["source"] == "plan_work"
+    assert thought.payload["planner"] == "model"
+    assert isinstance(thought.payload["summary"], str)
+    assert "Proposal" not in thought.payload["summary"]
+
+
+@pytest.mark.asyncio
+async def test_plan_work_tanpa_provider_memancarkan_thought_fallback(app: Any) -> None:
+    ids = await _prepare_run(app, plan=None, findings=[("MARGIN_KIRI", MARGIN_PROPOSAL)])
+
+    await _invoke(app, ids["run_id"])
+
+    async with app.state.session_factory() as session:
+        thought = await session.scalar(
+            sa.select(RunEvent).where(
+                RunEvent.run_id == ids["run_id"],
+                RunEvent.type == "thought",
+            )
+        )
+    assert thought is not None
+    assert thought.payload["source"] == "plan_work"
+    assert thought.payload["planner"] == "fallback_deterministic"
+
+
+@pytest.mark.asyncio
+async def test_build_proposals_memancarkan_thought_sebelum_usulan(app: Any) -> None:
+    ids = await _prepare_run(app, plan=None, findings=[("MARGIN_KIRI", None)])
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return tape_response("llm/chat_proposal.json")
+
+    async with mock_client(handler) as client:
+        await _invoke(app, ids["run_id"], reasoning=_reasoning(client))
+
+    async with app.state.session_factory() as session:
+        thought = await session.scalar(
+            sa.select(RunEvent)
+            .where(
+                RunEvent.run_id == ids["run_id"],
+                RunEvent.type == "thought",
+            )
+            .order_by(RunEvent.seq.desc())
+        )
+    assert thought is not None
+    assert thought.payload["source"] == "build_proposals"
+    assert thought.payload["planner"] == "model"

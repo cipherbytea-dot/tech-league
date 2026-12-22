@@ -57,7 +57,7 @@ from app.services.openalex import OpenAlexClient
 from app.services.package import build_package, save_package_artifact
 from app.services.reasoning import PROPOSAL_SYSTEM_PROMPT, ReasoningProvider
 from app.services.revision_payload import InvalidEditPayload, validate_edit_payload
-from app.services.run_events import record_event
+from app.services.run_events import emit_thought, record_event
 from app.tools.send_package import send_package
 from app.tools.write_revision import write_revision
 
@@ -206,7 +206,7 @@ def build_agent_graph(
             }
 
     async def plan_work(state: AgentGraphState) -> AgentGraphState:
-        """Isi ``plan`` kosong; LLM hanya mengusulkan label, struktur tetap deterministik."""
+        """Isi ``plan`` kosong; LLM mengusulkan label, struktur tetap deterministik."""
         run_id = _uuid(state["run_id"])
         async with session_factory() as session:
             run = await session.get(Run, run_id)
@@ -216,6 +216,8 @@ def build_agent_graph(
                 return {"plan": run.plan}
             run_status = run.status
         plan = _canonical_plan(run_status)
+        planner = "fallback_deterministic"
+        thought_summary = "Rencana kanonik deterministik dipakai; model tidak dikonfigurasi."
         if reasoning_provider is not None:
             actions = ", ".join(action for action, _ in CANONICAL_PLAN_STEPS)
             payload = await reasoning_provider.complete_json(
@@ -223,12 +225,23 @@ def build_agent_graph(
             )
             if isinstance(payload, dict):
                 plan = _apply_model_labels(plan, payload.get("labels"))
+                planner = "model"
+                thought_summary = "Label rencana kerja diperbarui dari keluaran model."
+            else:
+                thought_summary = "Model tidak mengembalikan label valid; rencana kanonik dipakai."
         async with session_factory() as session:
             run = await session.get(Run, run_id)
             if run is None:
                 raise LookupError("Run tidak ditemukan.")
             if run.plan:
                 return {"plan": run.plan}
+            await emit_thought(
+                session,
+                run,
+                source="plan_work",
+                summary=thought_summary,
+                planner=planner,
+            )
             run.plan = plan
             await record_event(
                 session,
@@ -242,9 +255,20 @@ def build_agent_graph(
 
     async def build_proposals(state: AgentGraphState) -> AgentGraphState:
         """Isi ``proposal`` temuan ``open`` yang masih kosong dari model; tanpa provider no-op."""
-        if reasoning_provider is None:
-            return {"proposals": []}
         run_id = _uuid(state["run_id"])
+        if reasoning_provider is None:
+            async with session_factory() as session:
+                run = await session.get(Run, run_id)
+                if run is not None:
+                    await emit_thought(
+                        session,
+                        run,
+                        source="build_proposals",
+                        summary="LLM tidak dikonfigurasi; usulan perbaikan dilewati.",
+                        planner="fallback_deterministic",
+                    )
+                    await session.commit()
+            return {"proposals": []}
         async with session_factory() as session:
             run = await session.get(Run, run_id)
             if run is None:
@@ -272,6 +296,18 @@ def build_agent_graph(
             ]
         if not targets:
             return {"proposals": []}
+        async with session_factory() as session:
+            run = await session.get(Run, run_id)
+            if run is None:
+                raise LookupError("Run tidak ditemukan.")
+            await emit_thought(
+                session,
+                run,
+                source="build_proposals",
+                summary=f"Menyusun usulan perbaikan untuk {len(targets)} temuan.",
+                planner="model",
+            )
+            await session.commit()
         proposed: list[dict[str, Any]] = []
         for target in targets:
             payload = await reasoning_provider.complete_json(
