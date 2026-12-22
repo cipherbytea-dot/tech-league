@@ -531,10 +531,21 @@
 - **Uji**: `test_agent_ai_nodes.py` +4 uji dan 1 uji fallback diperluas (rencana model valid diterima, langkah tidak valid dibuang + log, tanpa provider fallback + event alasan, goal masuk prompt, urutan sumber goal). Semua tanpa jaringan/model AI.
 - **Kontrak**: 1.0.26 (aditif) di `docs/KONTRAK_API.md` §3, §5.6, §7.1, §7.3, §13.
 
+### Tugas 2 — Alat dan node `find_replacement` (22 Des 2026)
+
+- `backend/app/tools/find_replacement.py`: alat §6.10 dengan amplop §6.0. Input `{reference_id, reason: not_found|retracted, limit 1–20 (default 5)}`; mencari Crossref (`mode=search`) dan OpenAlex (kueri judul) paralel dalam batas 20 detik total; kegagalan satu sumber ditoleransi; kandidat ditarik, duplikat, dan artikel asal dibuang; skor `metadata_match_score` 0–100 dari rapidfuzz (judul 70, penulis 10, jurnal 10, tahun 10); `none_found: true` saat kosong; tidak pernah mengarang sitasi.
+- `backend/app/tools/envelope.py`: kode galat aditif `REFERENCE_NOT_FOUND`.
+- `backend/app/db/models.py` + migrasi `0014_replacement_candidates.py`: kolom `references.replacement` JSONB nullable (usulan aditif, bukan perubahan identitas referensi).
+- `backend/app/services/reference_store.py`: `reference_payload` mengekspos `replacement`.
+- `backend/app/agent/nodes/find_replacement.py`: hanya memproses referensi `problem`; tanpa target atau tanpa klien metadata menandai langkah `skipped` dengan event `tool_result` jujur tanpa jaringan; menyimpan usulan per referensi tanpa mengubah `status`/`doi`/`raw_text`.
+- `backend/app/agent/graph.py`: node `find_replacement` disisipkan antara `triage_and_score` dan `build_proposals`; `pending_approvals` dan payload interrupt Persetujuan Final membawa `replacement_proposals` aditif (informatif, bukan target keputusan/gerbang baru).
+- **Uji**: `test_find_replacement.py` (5 uji: gabung dua sumber, `none_found`, buang ditarik, toleransi satu sumber gagal, masukan tidak valid/referensi tidak ada) dan `test_find_replacement_node.py` (4 uji: simpan usulan tanpa mengubah referensi, skip tanpa target, skip tanpa klien, payload Persetujuan Final). Semua tanpa jaringan/model AI.
+- **Kontrak**: 1.0.27 (aditif) di `docs/KONTRAK_API.md` §3, §5.8, §5.9, §6.0, §6.10, §7.4, §13.
+
 | Sub | Isi | Status |
 |---|---|---|
 | 4 | Event `thought` (backend + frontend + demo + uji) | ✅ Selesai (22 Des) |
 | 1 | Rencana kerja berbasis `goal` | ✅ Selesai (22 Des) |
-| 2 | Alat `find_replacement` | ⬜ Belum |
+| 2 | Alat `find_replacement` | ✅ Selesai (22 Des) |
 | 3 | Sambungkan ekstraksi aturan via model | ⬜ Belum |
 | 5 | Rapikan state & kesenjangan kontrak | ⬜ Belum |

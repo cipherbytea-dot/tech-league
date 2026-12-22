@@ -29,6 +29,7 @@ from app.agent.nodes.deterministic import (
     read_and_measure,
     run_deterministic_checks,
 )
+from app.agent.nodes.find_replacement import find_replacements
 from app.agent.nodes.plan import plan_work as build_plan
 from app.agent.nodes.plan import resolve_goal
 from app.agent.nodes.references import verify_references
@@ -120,6 +121,7 @@ async def _final_approval_payload(session: Any, run: Run) -> dict[str, Any]:
         "run_id": str(run.id),
         "findings": pending["findings"],
         "revisions_preview": pending["revisions_preview"],
+        "replacement_proposals": pending["replacement_proposals"],
     }
 
 
@@ -297,6 +299,16 @@ def build_agent_graph(
             openalex=openalex,
             doaj=doaj,
             storage_root=storage_root,
+        )
+        return {}
+
+    async def find_replacement_node(state: AgentGraphState) -> AgentGraphState:
+        """Cari pengganti hanya untuk referensi problem; selain itu skipped."""
+        await find_replacements(
+            session_factory,
+            _uuid(state["run_id"]),
+            crossref=crossref,
+            openalex=openalex,
         )
         return {}
 
@@ -593,6 +605,7 @@ def build_agent_graph(
     graph.add_node("run_deterministic_checks", deterministic_checks)
     graph.add_node("verify_references", verify_references_node)
     graph.add_node("triage_and_score", triage_and_score_node)
+    graph.add_node("find_replacement", find_replacement_node)
     graph.add_node("build_proposals", build_proposals)
     graph.add_node("final_approval", final_approval)
     graph.add_node("execute_revisions", execute_revisions)
@@ -611,7 +624,8 @@ def build_agent_graph(
     graph.add_edge("read_and_measure", "run_deterministic_checks")
     graph.add_edge("run_deterministic_checks", "verify_references")
     graph.add_edge("verify_references", "triage_and_score")
-    graph.add_edge("triage_and_score", "build_proposals")
+    graph.add_edge("triage_and_score", "find_replacement")
+    graph.add_edge("find_replacement", "build_proposals")
     graph.add_conditional_edges(
         "build_proposals",
         route_after_load,
