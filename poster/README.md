@@ -44,6 +44,28 @@ Berkas pendukung:
 - `src/shoot.mjs` — mengambil `screenshots/*.png` dari aplikasi live (`localhost:3000`, `localhost:8000`).
 - `screenshots/crops/` — potongan yang dipakai poster (`crop-a-wide.png`, `crop-c-diff.png`, `crop-c-one.png`).
 
+## Tangkapan layar mentah antarmuka
+
+`mentahan/` berisi tangkapan layar halaman penuh tanpa potongan dan tanpa tempelan poster,
+diambil dari aplikasi live pada 2x (desktop lebar 2880 px, seluler lebar 780 px):
+
+| Berkas | Layar |
+|---|---|
+| `01-masuk.png` | Halaman masuk |
+| `02-beranda.png` | Beranda Proposal Saya |
+| `03-buat-proyek.png` | Form Buat Proyek + panel Yang Akan Diperiksa |
+| `04-ruang-kerja.png` | Ruang Kerja proyek demo (3 penggugur, 5 catatan) |
+| `05-persetujuan.png` | Persetujuan Final dengan 8 temuan dan diff v1→v2 |
+| `06-riwayat.png` | Riwayat versi & pemantauan proyek demo |
+| `07-bandingkan.png` | Perbandingan versi v2 → v3 |
+| `08-ruang-kerja-lima-temuan.png` | Ruang Kerja proyek demo lain (5 temuan) |
+| `09-riwayat-terkirim.png` | Riwayat proyek terkirim (v1–v3, progres skor) |
+| `10-ruang-kerja-seluler.png` | Ruang Kerja di layar seluler 390 px |
+| `11-pratinjau-publik.png` | Halaman pratinjau baca-saja `/share/{token}` |
+| `00-kontak-semua-layar.png` | Lembar kontak semua layar di atas |
+
+Ambil ulang dengan `node poster/src/shoot-mentahan.mjs <token> <share-token>`.
+
 ## Catatan
 
 - QR contoh memakai domain `telisik.example` (bukan domain nyata).
