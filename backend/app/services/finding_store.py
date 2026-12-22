@@ -189,6 +189,7 @@ def finding_payload(row: Finding) -> dict[str, Any]:
         },
         "status": row.status.value,
         "proposal": proposal,
+        "ai_note": row.ai_note,
     }
 
 

@@ -180,6 +180,23 @@ async def test_temuan_tunggal_mengembalikan_bukti(app: Any, client: AsyncClient)
     assert body["code"] == "TUNGGAL"
     assert body["evidence"]["excerpt"] == "potongan bukti TUNGGAL"
     assert body["evidence"]["guide_page"] == 3
+    assert body["ai_note"] is None
+
+
+@pytest.mark.asyncio
+async def test_temuan_tunggal_menyertakan_ai_note(app: Any, client: AsyncClient) -> None:
+    run = app.state.dataset.run
+    finding = _finding(run.id, "CATATAN_AI", index=1)
+    finding.ai_note = "Penjelasan model untuk temuan ini."
+    await _seed(app, [finding])
+
+    response = await client.get(
+        f"/api/v1/findings/{finding.id}",
+        headers=auth_headers(app, app.state.dataset.owner),
+    )
+
+    assert response.status_code == 200
+    assert response.json()["ai_note"] == "Penjelasan model untuk temuan ini."
 
 
 @pytest.mark.asyncio

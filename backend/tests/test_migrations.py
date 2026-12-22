@@ -26,6 +26,7 @@ def test_migrasi_penuh_dari_database_kosong(
     try:
         project_columns = {row[1] for row in connection.execute("pragma table_info(projects)")}
         run_columns = {row[1] for row in connection.execute("pragma table_info(runs)")}
+        finding_columns = {row[1] for row in connection.execute("pragma table_info(findings)")}
         tables = {
             row[0]
             for row in connection.execute("select name from sqlite_master where type='table'")
@@ -34,6 +35,7 @@ def test_migrasi_penuh_dari_database_kosong(
         connection.close()
     assert "citation_style" in project_columns
     assert "base_document_id" in run_columns
+    assert "ai_note" in finding_columns
     assert {
         "revisions",
         "artifacts",
