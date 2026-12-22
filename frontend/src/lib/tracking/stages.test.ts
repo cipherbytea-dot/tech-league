@@ -110,6 +110,25 @@ test("stageNote memakai pesan hasil terakhir untuk langkah berjalan", () => {
   );
 });
 
+test("stageNote menampilkan skip_reason pada langkah dilewati", () => {
+  const skipped: PlanStep = {
+    action: "query_crossref",
+    label: "Crossref",
+    skip_reason: "Tidak ada daftar pustaka yang dapat diekstrak dari dokumen",
+    status: "skipped",
+    step: 4,
+  };
+
+  assert.equal(
+    stageNote(skipped, TRACE, []),
+    "Tidak ada daftar pustaka yang dapat diekstrak dari dokumen",
+  );
+  assert.equal(
+    stageNote({ ...skipped, skip_reason: undefined }, TRACE, []),
+    "Dilewati pada pemeriksaan ini",
+  );
+});
+
 test("stageDurationMs menjumlahkan durasi alat yang sama", () => {
   const trace = [
     ...TRACE,

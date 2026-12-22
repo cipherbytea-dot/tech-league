@@ -102,6 +102,28 @@ test("normalizePlan mempertahankan estimated_ms aditif yang valid", () => {
   assert.equal("estimated_ms" in (plan[2] ?? {}), false);
 });
 
+test("normalizePlan mempertahankan skip_reason aditif bila ada", () => {
+  const plan = normalizePlan([
+    {
+      action: "query_crossref",
+      label: "Crossref",
+      skip_reason: "Tidak ada daftar pustaka",
+      status: "skipped",
+      step: 1,
+    },
+    {
+      action: "query_openalex",
+      label: "OpenAlex",
+      skip_reason: "   ",
+      status: "skipped",
+      step: 2,
+    },
+  ]);
+
+  assert.equal(plan[0]?.skip_reason, "Tidak ada daftar pustaka");
+  assert.equal("skip_reason" in (plan[1] ?? {}), false);
+});
+
 test("event plan delta hanya mengubah langkah yang disebut", () => {
   const state = trackingReducer(reset(), {
     event: makeEvent(1, "plan", { status: "running", step: 2 }),
