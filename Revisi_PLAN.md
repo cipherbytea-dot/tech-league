@@ -569,3 +569,24 @@
 | 2 | Alat `find_replacement` | ✅ Selesai (22 Des) |
 | 3 | Sambungkan ekstraksi aturan via model | ✅ Selesai (22 Des) |
 | 5 | Rapikan state & kesenjangan kontrak | ✅ Selesai (22 Des) |
+
+---
+
+## 19. Bagian A — Diagnosa dan Degradasi Model AI (22 Des 2026)
+
+**Status**: ✅ Selesai (22 Des 2026).
+
+**Keputusan**:
+- `GET /api/v1/meta/llm` tanpa autentikasi dan `Cache-Control: no-store`; hanya memuat `configured`, `reachable`, `last_error`, `checked_at`.
+- Health-check startup hanya bila provider tersedia: prompt `ping`, `max_tokens=1`, timeout maksimum 5 detik, tanpa retry.
+- Panggilan model memakai timeout koneksi maksimum 5 detik, gagal cepat saat DNS/koneksi gagal, timeout baca `LLM_TIMEOUT_SECONDS`, dan maksimal 2 percobaan dengan jeda retry 1 detik.
+- Degradasi dicatat sebagai event `status` aditif `{kind: "llm_degraded", degraded: true, code: ...}` tanpa medan `status`, idempoten satu kali per run. Kode galat hanya kode aman; prompt, isi respons, dan kunci API tidak pernah ditulis ke log/event.
+- Badge frontend "Mode tanpa model AI" menyala saat event degradasi diterima atau provider tidak dikonfigurasi, dan hilang saat reset run berikutnya.
+
+| Sub | Isi | Status |
+|---|---|---|
+| A1 | Health-check startup + endpoint `GET /meta/llm` | ✅ Selesai (22 Des) |
+| A2 | Timeout koneksi terpisah, gagal cepat, retry model ≤ 2 | ✅ Selesai (22 Des) |
+| A3 | Event degradasi non-fatal di plan/proposal/ruleset + uji | ✅ Selesai (22 Des) |
+| A4 | Reducer `llmDegraded` + badge "Mode tanpa model AI" + uji | ✅ Selesai (22 Des) |
+| A5 | Dokumentasi README, `.env.example`, kontrak 1.0.30 | ✅ Selesai (22 Des) |
