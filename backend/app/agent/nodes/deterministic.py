@@ -65,6 +65,7 @@ class RulesetBuild:
     result: dict[str, Any]
     extraction: str
     reason: str | None
+    supplementary_error: str | None = None
 
 
 def _uuid(value: str | uuid.UUID) -> uuid.UUID:
@@ -404,7 +405,8 @@ async def _emit_rule_thought(
             run,
             source=BUILD_CHECKLIST,
             summary=(
-                "Ekstraksi aturan memakai model bila panduan tidak memuat tabel aturan."
+                "Ekstraksi aturan memakai model untuk aturan pelengkap catatan "
+                "atau saat panduan tidak memuat tabel."
                 if provider_present
                 else "LLM tidak dikonfigurasi; ekstraksi aturan memakai jalur deterministik."
             ),
@@ -454,6 +456,7 @@ def _interpret_ruleset_result(
         result,
         extraction,
         None,
+        data.get("supplementary_error"),
     )
 
 
@@ -527,6 +530,9 @@ async def _record_ruleset_build(
         extra["reason"] = build.reason
     if build.result.get("ok"):
         status, message = "done", "Pustaka aturan siap."
+        supplementary = (build.result.get("data") or {}).get("supplementary_ruleset")
+        if supplementary:
+            extra["supplementary_ruleset_id"] = supplementary.get("id")
     elif build.extraction == EXTRACTION_FALLBACK and not provider_present:
         status, message = "skipped", "Pustaka aturan belum tersedia; langkah dilewati."
     else:
@@ -556,6 +562,8 @@ async def _record_rule_degradation(
         code = "provider_not_configured"
     elif build.reason == "model_call_failed":
         code = getattr(provider, "last_error", None) or "model_call_failed"
+    elif build.supplementary_error:
+        code = getattr(provider, "last_error", None) or build.supplementary_error
     if code is None:
         return
     async with session_factory() as session:
