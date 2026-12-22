@@ -444,3 +444,31 @@
 - `backend/tests/test_run_pipeline_slice.py`: uji pemicu run memakai tahun ruleset dari tahun tenggat (WIB), bukan tahun jam sekarang — uji lama gagal saat tenggat melewati pergantian tahun (bukan akibat perubahan ini).
 - **Pengujian**: suite backend penuh 396 lulus, 2 dilewati; `ruff check`/`ruff format --check` hijau.
 - **Status Fase 1**: ✅ Selesai. Celah wiring `build_checklist` tertutup.
+
+---
+
+## 17. Fase 2 — Verifikasi Referensi (langkah 7–9)
+
+**Status**: ◐ Berjalan (22 Des 2026). Dieksekusi bertahap 2a–2d, konfirmasi tiap sub-bagian.
+
+**Tujuan**: langkah 7–9 (`crosscheck_citations` sudah ada; verifikasi referensi) berjalan nyata lewat tiga alat metadata `query_crossref`/`query_openalex`/`query_doaj` (§6.7–6.9), ingest daftar pustaka, lalu penandaan langkah plan berdasarkan sumber yang benar-benar ditanya (D2). Data sintetis/fiktif menghasilkan status `review` (tidak ditemukan bukan palsu).
+
+**Keputusan (terkunci)**:
+- **D1**: alat §6.7–6.9 dibangun sebagai pembungkus amplop §6.0 di atas klien metadata; rantai `verify_reference` memakai alat lewat adapter.
+- **D2**: `query_crossref` → langkah 7 `done` (selalu dicoba); `query_openalex`/`query_doaj` `done` hanya bila ada referensi yang perlu lanjut, else `skipped`.
+- **D3**: node `verify_references` menurunkan ulang bibliography via `crosscheck_citations` agar mandiri.
+
+| Sub | Isi | Status |
+|---|---|---|
+| 2a | Config OpenAlex + builder klien metadata + alat `query_*` + uji unit (klien mock/tape) | ✅ Selesai (22 Des) |
+| 2b | Ingest bibliography + adapter alat→`verify_reference` + node `verify_references` | ❌ Belum |
+| 2c | Wiring graf `run_deterministic_checks → verify_references → triage_and_score` + injeksi klien | ❌ Belum |
+| 2d | Uji integrasi (tape fixtures) + smoke + `make check` | ❌ Belum |
+
+### Sub-tahap 2a — Alat `query_crossref`/`query_openalex`/`query_doaj` (22 Des 2026)
+
+- `backend/app/config.py`: membaca `OPENALEX_MAILTO` dan `OPENALEX_API_KEY` (sudah ada di `.env.example`).
+- `backend/app/services/monitoring.py`: `build_openalex_client`, `build_doaj_client`, `build_metadata_clients` (cache metadata bersama lewat `build_default_cache`).
+- `backend/app/tools/query_crossref.py`, `query_openalex.py`, `query_doaj.py`: pembungkus amplop §6.0 di atas klien; memvalidasi objek payload, memfilter kunci yang dikenal per sumber, memetakan `UpstreamError` ke kode kontrak (`UPSTREAM_*`, `retryable`) dan `ValueError` ke `INVALID_INPUT`.
+- `backend/tests/test_query_tools.py`: 12 uji tanpa jaringan (builder merangkai mailto/kunci/cache; sukses DOI ketiga sumber lewat tape fixtures; input invalid; gangguan upstream terpetakan).
+- **Pengujian**: suite backend penuh 408 lulus, 2 dilewati; `ruff check`/`ruff format --check` hijau.

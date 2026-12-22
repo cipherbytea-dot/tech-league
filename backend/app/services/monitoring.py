@@ -32,7 +32,9 @@ from app.db.models import (
 from app.services.audit import record_audit
 from app.services.cache import build_default_cache
 from app.services.crossref import CrossrefClient
+from app.services.doaj import DoajClient
 from app.services.http import UpstreamError
+from app.services.openalex import OpenAlexClient
 from app.services.reference_verification import (
     AUTHORS_THRESHOLD,
     JOURNAL_THRESHOLD,
@@ -385,6 +387,31 @@ def build_crossref_client(settings: Settings) -> CrossrefClient:
     return CrossrefClient(
         mailto=settings.crossref_mailto,
         cache=build_default_cache(settings.metadata_cache_dir or None),
+    )
+
+
+def build_openalex_client(settings: Settings) -> OpenAlexClient:
+    """Klien OpenAlex aplikasi: mailto + kunci API opsional, cache metadata 7 hari."""
+    return OpenAlexClient(
+        mailto=settings.openalex_mailto,
+        api_key=settings.openalex_api_key or None,
+        cache=build_default_cache(settings.metadata_cache_dir or None),
+    )
+
+
+def build_doaj_client(settings: Settings) -> DoajClient:
+    """Klien DOAJ aplikasi: cache metadata 7 hari."""
+    return DoajClient(
+        cache=build_default_cache(settings.metadata_cache_dir or None),
+    )
+
+
+def build_metadata_clients(settings: Settings) -> tuple[CrossrefClient, OpenAlexClient, DoajClient]:
+    """Bangun ketiga klien metadata sekaligus untuk injeksi ke graf."""
+    return (
+        build_crossref_client(settings),
+        build_openalex_client(settings),
+        build_doaj_client(settings),
     )
 
 
