@@ -31,6 +31,12 @@ from app.tools.find_replacement import find_replacement as run_find_replacement
 logger = logging.getLogger("telisik.agent.replacement")
 ACTION = "find_replacement"
 SKIPPED_MESSAGE = "Pencarian pengganti terverifikasi dilewati."
+SKIP_REASONS: dict[str, str] = {
+    "no_problem_references": ("Tidak ada referensi bermasalah yang perlu dicari penggantinya"),
+    "clients_unavailable": "Klien metadata tidak tersedia",
+    "metadata_errors": "Pencarian pengganti gagal karena galat layanan metadata",
+    "no_verified_candidates": ("Tidak ada kandidat pengganti terverifikasi ditemukan"),
+}
 
 
 def _uuid(value: str | uuid.UUID) -> uuid.UUID:
@@ -56,6 +62,22 @@ async def _problem_references(
         return list(rows)
 
 
+async def _mark_plan(
+    session_factory: async_sessionmaker[AsyncSession],
+    run_id: uuid.UUID,
+    status: str,
+    *,
+    skip_reason: str | None = None,
+) -> None:
+    async with session_factory() as session:
+        run = await session.get(Run, run_id)
+        if run is None:
+            raise LookupError("Run tidak ditemukan.")
+        if _mark_plan_step(run, ACTION, status, skip_reason=skip_reason):
+            await _record_plan_change(session, run)
+            await session.commit()
+
+
 async def _skip(
     session_factory: async_sessionmaker[AsyncSession],
     run_id: uuid.UUID,
@@ -73,7 +95,8 @@ async def _skip(
             message=SKIPPED_MESSAGE,
             payload={"status": "skipped", "reason": reason},
         )
-        if _mark_plan_step(run, ACTION, "skipped"):
+        skip_reason = SKIP_REASONS.get(reason, reason)
+        if _mark_plan_step(run, ACTION, "skipped", skip_reason=skip_reason):
             await _record_plan_change(session, run)
         await session.commit()
 
@@ -151,6 +174,20 @@ async def find_replacements(
             "errors": len(errors),
         },
     )
+    if processed == 0:
+        await _mark_plan(
+            session_factory,
+            identifier,
+            "skipped",
+            skip_reason=SKIP_REASONS["metadata_errors"],
+        )
+    elif candidates == 0:
+        await _mark_plan(
+            session_factory,
+            identifier,
+            "skipped",
+            skip_reason=SKIP_REASONS["no_verified_candidates"],
+        )
     logger.info(
         "Pencarian pengganti selesai: %d referensi, %d kandidat, %d galat.",
         processed,

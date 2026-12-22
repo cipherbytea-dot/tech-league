@@ -312,9 +312,7 @@ def build_agent_graph(
         return {"findings_count": count}
 
     async def verify_references_node(state: AgentGraphState) -> AgentGraphState:
-        """Verifikasi pustaka bila ketiga klien metadata tersedia."""
-        if crossref is None or openalex is None or doaj is None:
-            return {}
+        """Verifikasi pustaka; klien yang tidak tersedia ditandai jujur."""
         await verify_references(
             session_factory,
             _uuid(state["run_id"]),
