@@ -1,9 +1,10 @@
-"""Node irisan vertikal: pemeriksaan deterministik tanpa model AI.
+"""Node pipeline deterministik run tanpa model AI.
 
-Menjalankan ``crosscheck_citations`` dan ``check_numbers``, menyimpan keluaran
-ke tabel ``findings``, lalu mencatat event ``tool_call``/``tool_result`` dan
-``finding`` agar Ruang Kerja menampilkan aktivitas agen. Seluruh fungsi murni
-terhadap berkas dan basis data: tanpa jaringan dan tanpa model AI.
+Merangkai ``ensure_ruleset`` -> ``read_and_measure`` -> pemeriksaan
+``check_compliance``, ``crosscheck_citations``, dan ``check_numbers``. Keluaran
+pemeriksaan disimpan ke tabel ``findings``; event ``tool_call``/``tool_result``
+dan ``finding`` dicatat agar Ruang Kerja menampilkan aktivitas agen. Seluruh
+fungsi murni terhadap berkas dan basis data: tanpa jaringan, tanpa model AI.
 """
 
 from __future__ import annotations
@@ -16,21 +17,32 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.db.models import Document, Project, Run, RunStatus
+from app.db.models import Document, DocumentKind, Project, Run, RunStatus
 from app.services.finding_store import (
     citation_finding_items,
+    compliance_finding_items,
     number_finding_items,
     persist_findings,
 )
 from app.services.rulesets import load_rules
 from app.services.run_events import record_event
+from app.services.run_view import WIB, as_utc
 from app.services.storage import resolve_storage_path
+from app.tools.build_checklist import build_checklist
+from app.tools.check_compliance import check_compliance
 from app.tools.check_numbers import check_numbers
 from app.tools.crosscheck_citations import crosscheck_citations
+from app.tools.measure_format import measure_format
+from app.tools.read_document import read_document
 
 logger = logging.getLogger("telisik.agent.deterministic")
+READ_DOCUMENT = "read_document"
+MEASURE_FORMAT = "measure_format"
+BUILD_CHECKLIST = "build_checklist"
+CHECK_COMPLIANCE = "check_compliance"
 CHECK_NUMBERS = "check_numbers"
 CROSSCHECK_CITATIONS = "crosscheck_citations"
 CITATION_RULE_CODE = "CITATION_TWO_WAY"
@@ -76,11 +88,39 @@ async def _record_plan_change(
     )
 
 
-async def _begin_run(
+async def _mark_run_running(
+    session_factory: async_sessionmaker[AsyncSession],
+    run_id: uuid.UUID,
+) -> None:
+    """Tandai run ``running`` sekali saat pipeline dimulai (dipanggil node pertama).
+
+    Hanya transisi dari ``queued`` yang mencatat event status agar tidak ada
+    event ``running`` ganda saat node berikutnya melanjutkan run yang sama.
+    """
+    async with session_factory() as session:
+        run = await session.get(Run, run_id)
+        if run is None:
+            raise LookupError("Run tidak ditemukan.")
+        if run.status != RunStatus.QUEUED:
+            return
+        run.status = RunStatus.RUNNING
+        if run.started_at is None:
+            run.started_at = datetime.now(UTC)
+        await record_event(
+            session,
+            run,
+            "status",
+            message="Pemeriksaan dimulai.",
+            payload={"status": RunStatus.RUNNING.value},
+        )
+        await session.commit()
+
+
+async def _load_check_context(
     session_factory: async_sessionmaker[AsyncSession],
     run_id: uuid.UUID,
 ) -> dict[str, Any]:
-    """Tandai run berjalan dan kembalikan konteks pemeriksaan irisan ini."""
+    """Muat konteks pemeriksaan: draf, ruleset, gaya sitasi, dan halaman panduan."""
     async with session_factory() as session:
         run = await session.get(Run, run_id)
         if run is None:
@@ -100,19 +140,9 @@ async def _begin_run(
             (rule.guide_page for rule in rules if rule.code == CITATION_RULE_CODE),
             None,
         )
-        run.status = RunStatus.RUNNING
-        if run.started_at is None:
-            run.started_at = datetime.now(UTC)
-        await record_event(
-            session,
-            run,
-            "status",
-            message="Pemeriksaan dimulai.",
-            payload={"status": RunStatus.RUNNING.value},
-        )
-        await session.commit()
         return {
             "run_id": run.id,
+            "project_id": run.project_id,
             "document_id": str(document.id),
             "storage_key": document.storage_key,
             "ruleset_id": run.ruleset_id,
@@ -286,25 +316,192 @@ async def _run_numbers(
     )
 
 
+async def _latest_guide(
+    session: AsyncSession,
+    project_id: uuid.UUID,
+) -> Document | None:
+    """Dokumen panduan terbaru proyek; fallback saat ruleset belum dipilih."""
+    return await session.scalar(
+        sa.select(Document)
+        .where(
+            Document.project_id == project_id,
+            Document.kind == DocumentKind.GUIDE,
+        )
+        .order_by(Document.created_at.desc(), Document.id.desc())
+        .limit(1)
+    )
+
+
+async def _build_ruleset(
+    session: AsyncSession,
+    project: Project,
+    storage_root: str | None,
+) -> uuid.UUID | None:
+    """Bangun/pilih ruleset dari panduan proyek lewat ``build_checklist``.
+
+    Ekstraksi deterministik dari tabel aturan panduan; tanpa model AI. ``None``
+    bila tidak ada panduan atau pembangunan gagal — pemanggil menandai langkah
+    ``build_checklist`` sebagai ``skipped`` dengan jujur.
+    """
+    guide = await _latest_guide(session, project.id)
+    if guide is None:
+        return None
+    payload = {
+        "scheme_code": project.scheme_code,
+        "institution": project.institution,
+        "year": as_utc(project.deadline_at).astimezone(WIB).year,
+        "proposal_type": project.proposal_type.value,
+        "guide_document_id": str(guide.id),
+        "force_refresh": False,
+    }
+    resolver = lambda document: resolve_storage_path(  # noqa: E731
+        document.storage_key, storage_root
+    )
+    result = await build_checklist(session, payload, resolve_guide=resolver)
+    if not result.get("ok"):
+        error = result.get("error") or {}
+        logger.info("build_checklist gagal membangun ruleset: %s", error.get("code"))
+        return None
+    ruleset = (result.get("data") or {}).get("ruleset") or {}
+    ruleset_id = ruleset.get("id")
+    return uuid.UUID(ruleset_id) if ruleset_id else None
+
+
+async def ensure_ruleset(
+    session_factory: async_sessionmaker[AsyncSession],
+    run_id: str | uuid.UUID,
+    *,
+    storage_root: str | None = None,
+) -> None:
+    """Node pertama pipeline: mulai run dan pastikan ruleset tersedia.
+
+    Ruleset yang sudah dipilih saat run dimulai (frontend mengirim ``ruleset_id``)
+    langsung dipakai. Bila kosong, ``build_checklist`` membangun/memilih ruleset
+    dari panduan proyek (ekstraksi tabel deterministik). Tanpa ruleset dan tanpa
+    panduan, langkah ``build_checklist`` ditandai ``skipped``.
+    """
+    identifier = _uuid(run_id)
+    await _mark_run_running(session_factory, identifier)
+    async with session_factory() as session:
+        run = await session.get(Run, identifier)
+        if run is None:
+            raise LookupError("Run tidak ditemukan.")
+        project = await session.get(Project, run.project_id)
+        if project is None:
+            raise LookupError("Proyek tidak ditemukan.")
+        if run.ruleset_id is None:
+            run.ruleset_id = await _build_ruleset(session, project, storage_root)
+        status = "done" if run.ruleset_id is not None else "skipped"
+        if _mark_plan_step(run, BUILD_CHECKLIST, status):
+            await _record_plan_change(session, run)
+        await session.commit()
+
+
+async def read_and_measure(
+    session_factory: async_sessionmaker[AsyncSession],
+    run_id: str | uuid.UUID,
+    *,
+    storage_root: str | None = None,
+) -> dict[str, Any] | None:
+    """Baca isi dokumen lalu ukur format; kembalikan pengukuran untuk kepatuhan."""
+    identifier = _uuid(run_id)
+    async with session_factory() as session:
+        run = await session.get(Run, identifier)
+        if run is None:
+            raise LookupError("Run tidak ditemukan.")
+        document = (
+            await session.get(Document, run.base_document_id)
+            if run.base_document_id is not None
+            else None
+        )
+        if document is None:
+            raise LookupError("Dokumen draf pemeriksaan tidak ditemukan.")
+        document_id = str(document.id)
+        storage_key = document.storage_key
+    resolver = lambda doc_id: resolve_storage_path(  # noqa: E731
+        storage_key, storage_root
+    )
+
+    await _tool_call(session_factory, identifier, READ_DOCUMENT, "Membaca isi dokumen proposal.")
+    async with session_factory() as session:
+        read_result = await read_document(document_id, session, resolver)
+    await _finish_tool(session_factory, identifier, READ_DOCUMENT, read_result)
+
+    await _tool_call(session_factory, identifier, MEASURE_FORMAT, "Mengukur format naskah.")
+    measure_result = await asyncio.to_thread(measure_format, document_id, resolver)
+    await _finish_tool(session_factory, identifier, MEASURE_FORMAT, measure_result)
+
+    if measure_result.get("ok"):
+        return measure_result.get("data") or {}
+    return None
+
+
+async def _run_compliance(
+    session_factory: async_sessionmaker[AsyncSession],
+    context: dict[str, Any],
+    resolver: DOCUMENT_RESOLVER,
+    measurements: dict[str, Any] | None,
+) -> int:
+    run_id = context["run_id"]
+    if context["ruleset_id"] is None:
+        logger.info("Pemeriksaan kepatuhan dilewati: ruleset_id kosong.")
+        async with session_factory() as session:
+            run = await session.get(Run, run_id)
+            if run is not None and _mark_plan_step(run, CHECK_COMPLIANCE, "skipped"):
+                await _record_plan_change(session, run)
+                await session.commit()
+        return 0
+    await _tool_call(
+        session_factory,
+        run_id,
+        CHECK_COMPLIANCE,
+        "Memeriksa kepatuhan format terhadap panduan.",
+    )
+    async with session_factory() as session:
+        result = await check_compliance(
+            context["document_id"],
+            str(context["ruleset_id"]),
+            session,
+            resolver,
+            measurements=measurements,
+        )
+    items = compliance_finding_items(result.get("data") or {}) if result.get("ok") else []
+    return await _finish_tool(
+        session_factory,
+        run_id,
+        CHECK_COMPLIANCE,
+        result,
+        items=items,
+    )
+
+
 async def run_deterministic_checks(
     session_factory: async_sessionmaker[AsyncSession],
     run_id: str | uuid.UUID,
     *,
     storage_root: str | None = None,
+    measurements: dict[str, Any] | None = None,
 ) -> int:
-    """Jalankan dua alat deterministik dan kembalikan jumlah temuan tersimpan."""
+    """Jalankan kepatuhan + sitasi + angka; kembalikan jumlah temuan tersimpan."""
     identifier = _uuid(run_id)
-    context = await _begin_run(session_factory, identifier)
+    context = await _load_check_context(session_factory, identifier)
     resolver = lambda document_id: resolve_storage_path(  # noqa: E731
         context["storage_key"], storage_root
     )
+    compliance = await _run_compliance(session_factory, context, resolver, measurements)
     citations = await _run_citations(session_factory, context, resolver)
     numbers = await _run_numbers(session_factory, context, resolver)
-    return citations + numbers
+    return compliance + citations + numbers
 
 
 __all__ = [
+    "BUILD_CHECKLIST",
+    "CHECK_COMPLIANCE",
     "CHECK_NUMBERS",
     "CROSSCHECK_CITATIONS",
+    "MEASURE_FORMAT",
+    "READ_DOCUMENT",
+    "ensure_ruleset",
+    "read_and_measure",
     "run_deterministic_checks",
 ]

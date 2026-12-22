@@ -54,6 +54,8 @@ class Settings:
     share_rate_limit_per_minute: int = DEFAULT_SHARE_RATE_LIMIT
     public_app_url: str = DEFAULT_PUBLIC_APP_URL
     crossref_mailto: str = ""
+    openalex_mailto: str = ""
+    openalex_api_key: str = ""
     metadata_cache_dir: str = ""
     monitoring_enabled: bool = False
     monitoring_interval_hours: float = DEFAULT_MONITORING_INTERVAL_HOURS
@@ -130,6 +132,8 @@ def load_settings(environ: dict[str, str] | None = None) -> Settings:
             or DEFAULT_PUBLIC_APP_URL
         ),
         crossref_mailto=source.get("CROSSREF_MAILTO", ""),
+        openalex_mailto=source.get("OPENALEX_MAILTO", ""),
+        openalex_api_key=source.get("OPENALEX_API_KEY", ""),
         metadata_cache_dir=source.get("METADATA_CACHE_DIR", ""),
         monitoring_enabled=_env_bool(source.get("MONITORING_ENABLED", "false")),
         monitoring_interval_hours=float(

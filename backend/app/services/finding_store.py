@@ -46,6 +46,15 @@ def number_finding_items(data: dict[str, Any]) -> list[dict[str, Any]]:
     return [dict(item) for item in data.get("findings") or [] if isinstance(item, dict)]
 
 
+def compliance_finding_items(data: dict[str, Any]) -> list[dict[str, Any]]:
+    """Temuan keluaran ``check_compliance`` siap disimpan apa adanya.
+
+    Keluaran alat sudah berbentuk temuan lengkap (kode, severity, bukti, dan
+    proposal aksi revisi bila ada), sehingga dinormalkan tanpa pemetaan ulang.
+    """
+    return [dict(item) for item in data.get("findings") or [] if isinstance(item, dict)]
+
+
 def citation_finding_items(
     data: dict[str, Any],
     *,

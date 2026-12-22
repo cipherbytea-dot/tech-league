@@ -400,7 +400,7 @@
 
 ## 16. Fase 1 — Pemeriksaan Deterministik Lokal (langkah 1–4)
 
-**Status**: ◐ Berjalan (21 Des 2026). Bertahap 1a–1d, konfirmasi tiap sub-tahap.
+**Status**: ✅ Selesai (22 Des 2026). Bertahap 1a–1d, konfirmasi tiap sub-tahap. Celah wiring `build_checklist` ditutup pada 22 Des 2026.
 
 **Tujuan**: run baru menjalankan `read_document → measure_format → build_checklist → check_compliance` sehingga langkah plan 1–4 ditandai "selesai" (bersama 5–6 dari Fase 0 → "6 dari 11 selesai"). Deterministik, tanpa jaringan, tanpa model AI.
 
@@ -409,12 +409,89 @@
 | Sub | Isi | Status |
 |---|---|---|
 | 1a | Alat `read_document` (§6.1) + uji | ✅ Selesai |
-| 1b | Alat `check_compliance` (§6.4) + uji | ☐ Belum |
-| 1c | Node `ensure_ruleset` + `read_and_measure` + graf + penandaan langkah | ☐ Belum |
-| 1d | Uji integrasi (langkah 1–6 done) + smoke hidup | ☐ Belum |
+| 1b | Alat `check_compliance` (§6.4) + uji | ✅ Selesai |
+| 1c | Node `ensure_ruleset` + `read_and_measure` + graf + penandaan langkah | ✅ Selesai |
+| 1d | Uji integrasi (langkah 1–6 done) + smoke hidup | ✅ Selesai (menyertai 1c) |
 
 ### Sub-tahap 1a — Alat `read_document` (21 Des 2026)
 
 - `backend/app/tools/read_document.py`: `read_document(document_id, session, resolve)` mengembalikan amplop §6.0 dengan data §6.1 (`format`, `page_count`, `text{characters,words}`, `sections[]`, `tables[]`, `headings[]`, `warnings[]`). DOCX via `python-docx` (heading dari gaya, bagian dari `w:sectPr`, `page_count` dari `docProps/app.xml`); PDF via `pdfplumber` (satu bagian per halaman, tanpa heading/tabel + peringatan). Efek samping menyimpan `documents.parsed_json` + `page_count`; identitas non-UUID (uji terisolasi) dilewati tanpa galat.
 - `backend/tests/test_read_document.py`: 9 uji (struktur DOCX, `page_count` dari docprops, deteksi heading berlevel, penyimpanan `parsed_json`/`page_count`, struktur PDF + jumlah halaman, id kosong, berkas hilang, format tak didukung, identitas non-UUID). Tanpa jaringan.
 - **Pengujian**: 9 lulus; suite backend penuh 379 lulus, 2 dilewati; `make check` hijau (frontend 262 + build). Alat baru — uji gagal sebelum ada modul (impor), lulus sesudah.
+
+### Sub-tahap 1b — Alat `check_compliance` (21 Des 2026)
+
+- `backend/app/services/compliance.py`: `check_format_compliance(rules, measurements)` membandingkan aturan berkategori `format` dengan keluaran `measure_format`. Aturan `model` dan non-format (angka/sitasi/administratif) dilewati beserta alasan; `MAX_TITLE_WORDS` belum didukung (butuh judul). Satu aturan → maksimal satu temuan. Temuan format memakai `evidence.excerpt=None` dan `draft_locator` menunjuk bagian; proposal isi bila ada aksi revisi padan (`set_margin`/`set_font_family`/`set_font_size`/`set_line_spacing`), `None` untuk ukuran halaman/jumlah halaman.
+- `backend/app/tools/check_compliance.py`: `check_compliance(document_id, ruleset_id, session, resolve, measurements=None)` — muat aturan, pakai `measurements` yang disuntik atau panggil `measure_format` internal (via thread), amplop §6.0.
+- `backend/tests/test_check_compliance.py`: 14 uji (10 layanan murni + 4 alat). Tanpa jaringan.
+- **Pengujian**: 14 lulus (merah sebelum modul ada, hijau sesudah); suite backend penuh 393 lulus, 2 dilewati; `make check` hijau (frontend 262 + build).
+- **Catatan**: temuan kepatuhan belum dipersisten ke tabel `findings` dan langkah plan belum ditandai — itu tugas 1c (node + graf).
+
+### Sub-tahap 1c + 1d — Node graf + integrasi (21 Des 2026)
+
+- `backend/app/agent/nodes/deterministic.py`: node `ensure_ruleset` (menandai run `running` sekali + langkah `build_checklist`), `read_and_measure` (`read_document` + `measure_format`, meneruskan pengukuran), dan `_run_compliance` (memanggil `check_compliance` dengan pengukuran, mempersist temuan via `compliance_finding_items`). `run_deterministic_checks` kini menjalankan kepatuhan → sitasi → angka. `_begin_run dipecah menjadi `_mark_run_running` + `_load_check_context` agar event `running` tidak ganda.
+- `backend/app/agent/graph.py`: node `ensure_ruleset` → `read_and_measure` → `run_deterministic_checks`; `route_after_plan` (run `queued`) mengarah ke `ensure_ruleset`; state menambah `measurements`. Jalur `awaiting_approval` (resume) tidak berubah.
+- `backend/app/services/finding_store.py`: `compliance_finding_items`.
+- **Hasil terverifikasi (smoke hidup ASGI)**: run nyata mencapai `awaiting_approval` dengan rencana **langkah 1–6 `done`** ("6 dari 11 selesai"), 7–10 `skipped`, 11 `running`; fixture landscape memunculkan temuan `PAPER_SIZE` tergugu tersimpan; readiness 80.
+- **Uji**: `test_run_pipeline_slice.py` diperbarui (langkah 1–4 kini `done`; sebelumnya pada Fase 0 masih `skipped` — perubahan perilaku sah karena 1c menjalankannya) + 2 uji baru (persistensi temuan kepatuhan; tanpa ruleset → `build_checklist`/`check_compliance` `skipped`). Suite backend penuh 395 lulus, 2 dilewati; `make check` hijau.
+- **Penyederhanaan yang dicatat (bukan pengurangan diam-diam)**: `ensure_ruleset` **belum** memanggil alat `build_checklist` untuk membangun ruleset dari panduan. Ruleset yang sudah dipilih saat run dimulai (frontend selalu mengirim `ruleset_id`) ditandai `build_checklist` selesai; tanpa `ruleset_id` langkah ditandai `skipped` dengan jujur. Membangun ruleset dari panduan (`build_checklist` + `_latest_guide`) adalah penyempurnaan susulan.
+
+### Penutup celah `build_checklist` (22 Des 2026)
+
+- `backend/app/agent/nodes/deterministic.py`: `_latest_guide` memilih dokumen `guide` terbaru proyek; `_build_ruleset` menyusun payload `build_checklist` (skema, institusi, tahun WIB dari tenggat, jenis proposal, `guide_document_id`) dan menyelesaikan path panduan lewat `resolve_storage_path`. `ensure_ruleset` memanggilnya hanya bila `run.ruleset_id` kosong; gagal/tanpa panduan tetap `skipped` dengan jujur. Ekstraksi tabel deterministik, tanpa model AI.
+- `backend/app/agent/graph.py`: node `ensure_ruleset` meneruskan `storage_root` agar panduan dapat dibaca.
+- `backend/tests/test_buat_proyek.py`: uji `test_mulai_run_tanpa_ruleset_membangun_ruleset_dari_panduan` — run tanpa `ruleset_id` membangun ruleset dari panduan; `build_checklist` + `check_compliance` `done`.
+- `backend/tests/test_run_pipeline_slice.py`: uji pemicu run memakai tahun ruleset dari tahun tenggat (WIB), bukan tahun jam sekarang — uji lama gagal saat tenggat melewati pergantian tahun (bukan akibat perubahan ini).
+- **Pengujian**: suite backend penuh 396 lulus, 2 dilewati; `ruff check`/`ruff format --check` hijau.
+- **Status Fase 1**: ✅ Selesai. Celah wiring `build_checklist` tertutup.
+
+---
+
+## 17. Fase 2 — Verifikasi Referensi (langkah 7–9)
+
+**Status**: ◐ Berjalan (22 Des 2026). Dieksekusi bertahap 2a–2d, konfirmasi tiap sub-bagian.
+
+**Tujuan**: langkah 7–9 (`crosscheck_citations` sudah ada; verifikasi referensi) berjalan nyata lewat tiga alat metadata `query_crossref`/`query_openalex`/`query_doaj` (§6.7–6.9), ingest daftar pustaka, lalu penandaan langkah plan berdasarkan sumber yang benar-benar ditanya (D2). Data sintetis/fiktif menghasilkan status `review` (tidak ditemukan bukan palsu).
+
+**Keputusan (terkunci)**:
+- **D1**: alat §6.7–6.9 dibangun sebagai pembungkus amplop §6.0 di atas klien metadata; rantai `verify_reference` memakai alat lewat adapter.
+- **D2**: `query_crossref` → langkah 7 `done` (selalu dicoba); `query_openalex`/`query_doaj` `done` hanya bila ada referensi yang perlu lanjut, else `skipped`.
+- **D3**: node `verify_references` menurunkan ulang bibliography via `crosscheck_citations` agar mandiri.
+
+| Sub | Isi | Status |
+|---|---|---|
+| 2a | Config OpenAlex + builder klien metadata + alat `query_*` + uji unit (klien mock/tape) | ✅ Selesai (22 Des) |
+| 2b | Ingest bibliography + adapter alat→`verify_reference` + node `verify_references` | ✅ Selesai (22 Des) |
+| 2c | Wiring graf `run_deterministic_checks → verify_references → triage_and_score` + injeksi klien | ✅ Selesai (22 Des) |
+| 2d | Uji integrasi (tape fixtures) + smoke + `make check` | ✅ Selesai (22 Des) |
+
+### Sub-tahap 2a — Alat `query_crossref`/`query_openalex`/`query_doaj` (22 Des 2026)
+
+- `backend/app/config.py`: membaca `OPENALEX_MAILTO` dan `OPENALEX_API_KEY` (sudah ada di `.env.example`).
+- `backend/app/services/monitoring.py`: `build_openalex_client`, `build_doaj_client`, `build_metadata_clients` (cache metadata bersama lewat `build_default_cache`).
+- `backend/app/tools/query_crossref.py`, `query_openalex.py`, `query_doaj.py`: pembungkus amplop §6.0 di atas klien; memvalidasi objek payload, memfilter kunci yang dikenal per sumber, memetakan `UpstreamError` ke kode kontrak (`UPSTREAM_*`, `retryable`) dan `ValueError` ke `INVALID_INPUT`.
+- `backend/tests/test_query_tools.py`: 12 uji tanpa jaringan (builder merangkai mailto/kunci/cache; sukses DOI ketiga sumber lewat tape fixtures; input invalid; gangguan upstream terpetakan).
+- **Pengujian**: suite backend penuh 408 lulus, 2 dilewati; `ruff check`/`ruff format --check` hijau.
+
+### Sub-tahap 2b — Ingest, adaptor alat, node `verify_references` (22 Des 2026)
+
+- `backend/app/services/reference_ingest.py`: `queries_from_bibliography` murni — memetakan entri `bibliography` §6.5 ke `ReferenceQuery` (authors digabung, tahun non-bulat/boolean ditolak, journal eksplisit didahulukan atau diambil dari sisa teks setelah judul sebelum koma/volume; entri tanpa teks dilewati). Tanpa jaringan/database.
+- `backend/app/services/reference_tools.py`: `ToolSourceClient` membuka amplop §6.0 alat `query_*` lewat alat (bukan klien langsung) dan memetakan galat ke `UpstreamError`; `build_source_clients` menautkan ketiga alat ke klien masing-masing via `functools.partial`.
+- `backend/app/agent/nodes/references.py`: node `verify_references` menurunkan ulang pustaka lewat `crosscheck_citations` (D3), menjalankan `verify_reference` dengan adaptor alat, menyimpan hasil via `save_outcome` (dedupe DOI/hash), mencatat event `tool_call`/`tool_result` per sumber yang benar-benar ditanya, dan menandai langkah 7–9: sumber yang ditanya `done`, lainnya `skipped` (D2). Tanpa pustaka → semua langkah `skipped` jujur.
+- `backend/app/agent/nodes/deterministic.py`: `_load_check_context` mengembalikan `project_id` untuk penyimpanan referensi.
+- **Uji**: `test_reference_ingest.py` (4), `test_reference_tools.py` (4), `test_verify_references_node.py` (4, memakai rekaman `fixtures/api/references/responses.json` lewat transport palsu). Kasus ditutup: hanya Crossref → OpenAlex/DOAJ `skipped`; rantai penuh DOI yang fallback ke DOAJ; artikel ditarik `problem`; tidak ditemukan `review`; tanpa pustaka semua `skipped`.
+- **Catatan keterbatasan (jujur)**: entri pustaka hasil lintas-cek tanpa DOI hanya punya judul; rantai tetap mencoba Crossref → OpenAlex → DOAJ. Jurnal diekstrak heuristik dari teks setelah judul, sehingga bila format entri tidak lazim, status konservatif `review`.
+- **Pengujian**: suite backend penuh 420 lulus, 2 dilewati; `ruff check`/`ruff format --check` hijau.
+
+### Sub-tahap 2c — Wiring graf dan injeksi klien metadata (22 Des 2026)
+
+- `backend/app/agent/graph.py`: node `verify_references_node` di antara `run_deterministic_checks` dan `triage_and_score`. `build_agent_graph` menerima parameter opsional `crossref`, `openalex`, `doaj`; bila salah satu tidak diinjeksi, node tidak memanggil jaringan dan langkah 7–9 ditutup jujur `skipped` oleh triase.
+- `backend/app/main.py`: memakai `build_metadata_clients(resolved)` untuk Crossref, OpenAlex, dan DOAJ; menaruh ketiganya di `app.state`; menginjeksikannya ke `build_agent_graph`; menutup ketiga klien saat shutdown.
+- **Uji**: `test_aplikasi_membangun_kelengkapan_klien_metadata` dan `test_graf_meneruskan_klien_metadata_ke_verifikasi_referensi` di `tests/test_run_pipeline_slice.py` (palsu, tanpa jaringan). Suite backend penuh 422 lulus, 2 dilewati; `ruff check`/`ruff format --check` hijau.
+
+### Sub-tahap 2d — Uji integrasi graf + smoke end-to-end (22 Des 2026)
+
+- `backend/tests/test_verify_references_node.py` menambah dua uji integrasi graf penuh (tape `fixtures/api/references/responses.json` lewat transport palsu):
+  - `test_graf_verifikasi_referensi_crossref_saja_menghentikan_di_persetujuan`: run queued → pipeline lengkap berhenti di Persetujuan Final; referensi DOI terverifikasi via Crossref; rencana `query_crossref` `done`, `query_openalex`/`query_doaj` `skipped`, `final_approval` `running`.
+  - `test_graf_verifikasi_referensi_rantai_penuh_menandai_semua_sumber`: tiga referensi dengan hasil `verified` via DOAJ, `problem` (artikel ditarik), `review` (tidak ditemukan); ketiga langkah sumber `done`.
+- **Pengujian**: suite backend penuh `424 passed, 2 skipped`; `ruff check`/`ruff format --check` hijau; `make check` hijau. Semua uji tanpa jaringan/model AI.
