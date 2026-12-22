@@ -172,7 +172,7 @@
 | `chore/penyedia-qwen4` | `89bdfab` | ya | #66 | Sudah digabung ke `main` (`.env.example` memakai `qwen/qwen4-35b-a3b`, policy contoh `synthetic_only`, kunci contoh dikosongkan) |
 | `fix/akun-baru-ruleset-localstorage` | `34b5280` | ya | #67 | Menunggu tinjauan TEGUH/APIP dan merge; akun terdaftar tidak menyimpan kata sandi di localStorage, data lama dibersihkan, pesan ruleset kosong mengarah ke `make seed-demo` (§12) |
 | `fix/pilih-jenis-lalu-skema` | `ae4f485` | ya | #69 | Menunggu tinjauan TEGUH/APIP dan merge; jenis proposal dipilih dulu lalu skema disaring per jenis; menggantikan pendekatan #68 (§12) |
-| `feat/tambah-event-thought` | _(menunggu commit)_ | belum | belum | Tugas 4 Fase 3: event `thought` aditif (backend + frontend + demo + uji; kontrak 1.0.25) |
+| `feat/tambah-event-thought` | `88aae7f` | ya | #72 | Menunggu tinjauan APIP/TEGUH dan merge; Tugas 4 Fase 3: event `thought` aditif (backend + frontend + demo + uji; kontrak 1.0.25) |
 
 > **Catatan**: Setiap sesi coding wajib berakhir dengan push ke GitHub. Commit lokal saja = pekerjaan belum selesai.
 
