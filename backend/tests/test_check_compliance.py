@@ -131,9 +131,7 @@ def test_model_rule_is_skipped_and_recorded() -> None:
 
     assert outcome["checked_rules"] == 0
     assert outcome["findings"] == []
-    assert outcome["skipped_rules"] == [
-        {"code": "SITASI_IEEE", "reason": "check_method=model"}
-    ]
+    assert outcome["skipped_rules"] == [{"code": "SITASI_IEEE", "reason": "check_method=model"}]
 
 
 def test_pdf_measurement_marks_findings_as_perkiraan() -> None:
@@ -212,9 +210,7 @@ async def test_tool_measures_internally_when_measurements_are_null(app: Any) -> 
     checked = data["checked_rules"]
     skipped = data["skipped_rules"]
     assert checked + len(skipped) == len(GUIDE_RULES)
-    assert all(
-        item["reason"] in {"check_method=model", "unsupported_rule"} for item in skipped
-    )
+    assert all(item["reason"] in {"check_method=model", "unsupported_rule"} for item in skipped)
     assert data["findings"]
     assert all(item["evidence"]["draft_locator"] for item in data["findings"])
 

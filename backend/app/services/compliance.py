@@ -291,8 +291,7 @@ def _eval_margin(rule: Rule, params: dict[str, Any], ctx: ComplianceContext) -> 
         label = MARGIN_LABELS[side]
         locator, page = _section_locator(ctx, index)
         excerpt = (
-            f"Margin {label} bagian {index + 1}: {_fmt(value)} cm; "
-            f"minimal {_fmt(threshold)} cm."
+            f"Margin {label} bagian {index + 1}: {_fmt(value)} cm; minimal {_fmt(threshold)} cm."
         )
         params_out = {"side": side, "cm": round(threshold, 2)}
         return _finding(
@@ -340,16 +339,14 @@ def _eval_page_size(rule: Rule, params: dict[str, Any], ctx: ComplianceContext) 
             continue
         actual = sorted((width, height))
         if all(
-            abs(a - b) <= PAGE_SIZE_TOLERANCE
-            for a, b in zip(actual, want_sorted, strict=False)
+            abs(a - b) <= PAGE_SIZE_TOLERANCE for a, b in zip(actual, want_sorted, strict=False)
         ):
             continue
         section_index = _int_number(section.get("index"))
         index = section_index if section_index is not None else position
         locator, page = _section_locator(ctx, index)
         excerpt = (
-            f"Ukuran halaman bagian {index + 1}: {_fmt(width)} x {_fmt(height)} cm; "
-            f"wajib {label}."
+            f"Ukuran halaman bagian {index + 1}: {_fmt(width)} x {_fmt(height)} cm; wajib {label}."
         )
         return _finding(
             rule,
@@ -574,12 +571,8 @@ def _eval_line_spacing(rule: Rule, params: dict[str, Any], ctx: ComplianceContex
         section_index = _int_number(entry.get("section_index")) or 0
         target = exact if exact is not None else (low if too_small else high)
         locator, page = _section_locator(ctx, section_index)
-        requirement = (
-            _fmt(exact) if exact is not None else _spacing_range_label(low, high)
-        )
-        excerpt = (
-            f"Spasi baris bagian {section_index + 1}: {_fmt(value)}; wajib {requirement}."
-        )
+        requirement = _fmt(exact) if exact is not None else _spacing_range_label(low, high)
+        excerpt = f"Spasi baris bagian {section_index + 1}: {_fmt(value)}; wajib {requirement}."
         proposal = (
             _valid_proposal("set_line_spacing", {"value": round(target, 2)})
             if target is not None
