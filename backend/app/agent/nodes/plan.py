@@ -63,6 +63,20 @@ CANONICAL_PLAN_STEPS: tuple[tuple[str, str], ...] = (
     ("find_replacement", "Mencari pengganti terverifikasi"),
     (PLAN_ACTION, "Persetujuan Final"),
 )
+CANONICAL_ESTIMATED_MS: dict[str, int] = {
+    "read_document": 5000,
+    "measure_format": 8000,
+    "build_checklist": 10000,
+    "check_compliance": 15000,
+    "crosscheck_citations": 20000,
+    "check_numbers": 10000,
+    "query_crossref": 15000,
+    "query_openalex": 15000,
+    "query_doaj": 10000,
+    "find_replacement": 12000,
+    PLAN_ACTION: 0,
+}
+CANONICAL_ACTIONS: frozenset[str] = frozenset(action for action, _ in CANONICAL_PLAN_STEPS)
 
 
 def _uuid(value: str | uuid.UUID) -> uuid.UUID:
@@ -186,7 +200,7 @@ async def _request_model_plan(
     *,
     has_references: bool,
     reasoning_provider: ReasoningProvider | None,
-) -> tuple[list[dict[str, str]] | None, str, str | None, str | None]:
+) -> tuple[list[dict[str, Any]] | None, str, str | None, str | None]:
     if reasoning_provider is None or not getattr(reasoning_provider, "available", True):
         return None, "", REASON_PROVIDER_MISSING, REASON_PROVIDER_MISSING
     prompt = build_plan_prompt(
@@ -210,13 +224,19 @@ async def _request_model_plan(
     validation = validate_model_plan(payload, has_references=has_references)
     for entry in validation.dropped:
         logger.info("Langkah rencana model dibuang: %s", entry)
-    if not validation.steps:
+    canonical_steps: list[dict[str, Any]] = []
+    for step in validation.steps:
+        if step["action"] not in CANONICAL_ACTIONS:
+            logger.info("Langkah rencana model bukan langkah kanonik: %s", step["action"])
+            continue
+        canonical_steps.append(step)
+    if not canonical_steps:
         return None, "", REASON_EMPTY_PLAN, REASON_EMPTY_PLAN
-    return validation.steps, _clean_notes(payload.get("notes")), None, None
+    return canonical_steps, _clean_notes(payload.get("notes")), None, None
 
 
 def _with_statuses(
-    steps: list[dict[str, str]],
+    steps: list[dict[str, Any]],
     run_status: RunStatus,
 ) -> list[dict[str, Any]]:
     awaiting = run_status == RunStatus.AWAITING_APPROVAL
@@ -232,22 +252,43 @@ def _with_statuses(
                 status = "done"
             elif index == final_index:
                 status = "running"
+        action = step["action"]
         plan.append(
             {
                 "step": index + 1,
-                "action": step["action"],
+                "action": action,
                 "label": step["label"],
                 "status": status,
                 "reason": step.get("reason", ""),
+                "estimated_ms": step.get(
+                    "estimated_ms",
+                    CANONICAL_ESTIMATED_MS.get(action, 0),
+                ),
             }
         )
     return plan
 
 
-def _canonical_steps() -> list[dict[str, str]]:
-    return [
-        {"action": action, "label": label, "reason": ""} for action, label in CANONICAL_PLAN_STEPS
-    ]
+def _canonical_steps(
+    model_steps: list[dict[str, Any]] | None = None,
+) -> list[dict[str, Any]]:
+    """Struktur 11 tahap kanonik; model hanya mengisi label/estimasi per aksi."""
+    overrides = {step["action"]: step for step in (model_steps or [])}
+    steps: list[dict[str, Any]] = []
+    for action, default_label in CANONICAL_PLAN_STEPS:
+        override = overrides.get(action, {})
+        steps.append(
+            {
+                "action": action,
+                "label": override.get("label") or default_label,
+                "reason": override.get("reason", ""),
+                "estimated_ms": override.get(
+                    "estimated_ms",
+                    CANONICAL_ESTIMATED_MS.get(action, 0),
+                ),
+            }
+        )
+    return steps
 
 
 async def plan_work(
@@ -272,7 +313,7 @@ async def plan_work(
     )
     if model_steps is not None:
         planner = "model"
-        plan = _with_statuses(model_steps, context["run_status"])
+        plan = _with_statuses(_canonical_steps(model_steps), context["run_status"])
         summary = notes or "Rencana kerja disusun model berdasarkan goal pengguna."
     else:
         planner = "fallback_deterministic"
