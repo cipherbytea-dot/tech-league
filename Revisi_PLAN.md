@@ -463,7 +463,7 @@
 | 2a | Config OpenAlex + builder klien metadata + alat `query_*` + uji unit (klien mock/tape) | ✅ Selesai (22 Des) |
 | 2b | Ingest bibliography + adapter alat→`verify_reference` + node `verify_references` | ✅ Selesai (22 Des) |
 | 2c | Wiring graf `run_deterministic_checks → verify_references → triage_and_score` + injeksi klien | ✅ Selesai (22 Des) |
-| 2d | Uji integrasi (tape fixtures) + smoke + `make check` | ❌ Belum |
+| 2d | Uji integrasi (tape fixtures) + smoke + `make check` | ✅ Selesai (22 Des) |
 
 ### Sub-tahap 2a — Alat `query_crossref`/`query_openalex`/`query_doaj` (22 Des 2026)
 
@@ -488,3 +488,10 @@
 - `backend/app/agent/graph.py`: node `verify_references_node` di antara `run_deterministic_checks` dan `triage_and_score`. `build_agent_graph` menerima parameter opsional `crossref`, `openalex`, `doaj`; bila salah satu tidak diinjeksi, node tidak memanggil jaringan dan langkah 7–9 ditutup jujur `skipped` oleh triase.
 - `backend/app/main.py`: memakai `build_metadata_clients(resolved)` untuk Crossref, OpenAlex, dan DOAJ; menaruh ketiganya di `app.state`; menginjeksikannya ke `build_agent_graph`; menutup ketiga klien saat shutdown.
 - **Uji**: `test_aplikasi_membangun_kelengkapan_klien_metadata` dan `test_graf_meneruskan_klien_metadata_ke_verifikasi_referensi` di `tests/test_run_pipeline_slice.py` (palsu, tanpa jaringan). Suite backend penuh 422 lulus, 2 dilewati; `ruff check`/`ruff format --check` hijau.
+
+### Sub-tahap 2d — Uji integrasi graf + smoke end-to-end (22 Des 2026)
+
+- `backend/tests/test_verify_references_node.py` menambah dua uji integrasi graf penuh (tape `fixtures/api/references/responses.json` lewat transport palsu):
+  - `test_graf_verifikasi_referensi_crossref_saja_menghentikan_di_persetujuan`: run queued → pipeline lengkap berhenti di Persetujuan Final; referensi DOI terverifikasi via Crossref; rencana `query_crossref` `done`, `query_openalex`/`query_doaj` `skipped`, `final_approval` `running`.
+  - `test_graf_verifikasi_referensi_rantai_penuh_menandai_semua_sumber`: tiga referensi dengan hasil `verified` via DOAJ, `problem` (artikel ditarik), `review` (tidak ditemukan); ketiga langkah sumber `done`.
+- **Pengujian**: suite backend penuh `424 passed, 2 skipped`; `ruff check`/`ruff format --check` hijau; `make check` hijau. Semua uji tanpa jaringan/model AI.
