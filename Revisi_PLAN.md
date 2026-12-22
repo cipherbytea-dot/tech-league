@@ -543,10 +543,19 @@
 - **Uji**: `test_find_replacement.py` (5 uji: gabung dua sumber, `none_found`, buang ditarik, toleransi satu sumber gagal, masukan tidak valid/referensi tidak ada) dan `test_find_replacement_node.py` (4 uji: simpan usulan tanpa mengubah referensi, skip tanpa target, skip tanpa klien, payload Persetujuan Final). Semua tanpa jaringan/model AI.
 - **Kontrak**: 1.0.27 (aditif) di `docs/KONTRAK_API.md` §3, §5.8, §5.9, §6.0, §6.10, §7.4, §13.
 
+### Tugas 3 — Ekstraksi aturan via model (22 Des 2026)
+
+- `backend/app/agent/nodes/deterministic.py`: `ensure_ruleset`/`_build_ruleset` meneruskan provider ekstraksi aturan ke `build_checklist`; provider dibuat dari `build_rule_extraction_provider(settings)` atau disuntik untuk uji. Hanya dipakai bila panduan tanpa tabel aturan.
+- `backend/app/agent/graph.py`: `build_agent_graph` menerima `rule_extraction_provider` opsional (default dibangun dari `settings` di node) dan meneruskan `settings`/provider ke `ensure_ruleset`.
+- `backend/app/services/rulesets.py`: aturan hasil model selalu dipaksa `check_method=model` dan `severity=catatan`; status `draft` dan `needs_human_review=true` dipertahankan.
+- Event: `thought` sebelum `tool_call`; `tool_result` `build_checklist` membawa `extraction: "table" | "model" | "fallback"` dan `reason` saat fallback (`provider_not_configured`, `no_guide`, `model_call_failed`, `no_valid_rules`).
+- **Uji**: `test_rule_extraction_node.py` (4 uji: jalur model, fallback tanpa provider, panduan bertabel tidak memanggil model, provider dibangun dari settings), `test_build_checklist.py` diperkuat (aturan model dipaksa model/catatan), `test_run_pipeline_slice.py` +1 uji penerusan settings/provider lewat graf. Semua tanpa jaringan/model AI.
+- **Kontrak**: 1.0.28 (aditif) di `docs/KONTRAK_API.md` §6.3, §5.6 (payload event), §7.3, §13.
+
 | Sub | Isi | Status |
 |---|---|---|
 | 4 | Event `thought` (backend + frontend + demo + uji) | ✅ Selesai (22 Des) |
 | 1 | Rencana kerja berbasis `goal` | ✅ Selesai (22 Des) |
 | 2 | Alat `find_replacement` | ✅ Selesai (22 Des) |
-| 3 | Sambungkan ekstraksi aturan via model | ⬜ Belum |
+| 3 | Sambungkan ekstraksi aturan via model | ✅ Selesai (22 Des) |
 | 5 | Rapikan state & kesenjangan kontrak | ⬜ Belum |
