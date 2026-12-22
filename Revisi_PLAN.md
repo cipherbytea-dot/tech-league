@@ -591,3 +591,25 @@
 | A3 | Event degradasi non-fatal di plan/proposal/ruleset + uji | ✅ Selesai (22 Des) |
 | A4 | Reducer `llmDegraded` + badge "Mode tanpa model AI" + uji | ✅ Selesai (22 Des) |
 | A5 | Dokumentasi README, `.env.example`, kontrak 1.0.30 | ✅ Selesai (22 Des) |
+
+---
+
+## 20. Bagian B — Penalaran Model pada Alur Agen (22 Des 2026)
+
+**Status**: ✅ Selesai (22 Des 2026).
+
+**Keputusan**:
+- Ekstraksi aturan pelengkap: bila panduan memuat tabel dan provider tersedia, ruleset tabel tetap menjadi ruleset utama `active`/`structured`; aturan model disimpan sebagai ruleset pelengkap terpisah `draft`/`model` dengan `check_method=model` dan `severity=catatan`. Kegagalan model pelengkap tidak menggagalkan pemeriksaan; kode aman dicatat sebagai `llm_degraded`.
+- `interpret_findings` disisipkan setelah `verify_references` dan sebelum `triage_and_score`. Hanya temuan `catatan` berstatus `open` yang diproses. Model menulis satu kalimat bahasa Indonesia ke `findings.ai_note`; status, bukti, keparahan, dan proposal tidak diubah. Kegagalan/ketiadaan provider membiarkan `ai_note` kosong dan dicatat non-fatal.
+- `plan_work` mempertahankan 11 langkah kanonik dan urutannya. Model hanya boleh mengisi label, alasan, dan `estimated_ms` opsional (bilangan bulat 0–3.600.000); nilai tidak valid dibuang dan fallback memakai perkiraan deterministik per aksi.
+- Setiap panggilan model baru memakai `ReasoningProvider`, memiliki fallback deterministik, dan merekam `thought`, `tool_call`, `tool_result` dengan nama alat jelas. Prompt, isi respons, dan kunci API tidak pernah ditulis ke log/event.
+- Tidak ada perubahan pada gerbang Persetujuan Final, 12 alat kanonik, dependensi, atau berkas asli pengguna.
+
+| Sub | Isi | Status |
+|---|---|---|
+| B1 | Ruleset pelengkap model pada `ensure_ruleset`/`build_checklist` + uji | ✅ Selesai (22 Des) |
+| B2 | Kolom `findings.ai_note` + migrasi `0015_finding_ai_note` + uji | ✅ Selesai (22 Des) |
+| B3 | Node `interpret_findings` + wiring graf + uji sukses/gagal/JSON rusak | ✅ Selesai (22 Des) |
+| B4 | `PlanStep.estimated_ms` opsional + fallback deterministik + uji | ✅ Selesai (22 Des) |
+| B5 | Tampilan `ai_note` dan estimasi durasi di frontend + uji | ✅ Selesai (22 Des) |
+| B6 | Kontrak 1.0.31, dokumentasi, `make check` hijau | ✅ Selesai (22 Des) |

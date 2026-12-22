@@ -90,6 +90,8 @@ curl -i "$LLM_BASE_URL/chat/completions" \
 
 Saat startup, backend menjalankan satu health-check singkat tanpa retry. Hasilnya dapat dibaca tanpa login di `GET /api/v1/meta/llm` (contoh: `curl -s http://localhost:8000/api/v1/meta/llm`). Endpoint hanya mengembalikan `configured`, `reachable`, `last_error`, dan `checked_at`; tidak pernah prompt, isi respons, atau kunci API.
 
+Bila model tersedia, agen juga menambah aturan pelengkap `catatan` dari panduan bertabel, menulis penjelasan singkat (`ai_note`) untuk temuan `catatan`, dan mengisi perkiraan durasi tiap langkah rencana. Semua fitur ini opsional dan jatuh kembali ke jalur deterministik saat model gagal atau tidak dikonfigurasi.
+
 ## Akun Demo
 
 | Atribut | Nilai |
