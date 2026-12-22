@@ -178,7 +178,7 @@
 | `feat/rule-extraction-model` | `8be2e24` | ya | #75 | Digabung ke `main` melalui PR #76 (stacked; Tugas 3 Fase 3: provider ekstraksi aturan diteruskan ke `build_checklist`, aturan model dipaksa `model`/`catatan`, event `thought` + `tool_result` `build_checklist` `extraction`/`reason`; kontrak 1.0.28) |
 | `feat/rapikan-state-kontrak` | `012f5a4` | ya | #76 | Digabung ke `main`; Fase 3 lengkap: Tugas 4, 1, 2, 3, 5 (kontrak 1.0.25–1.0.29; `InMemorySaver` + tabel domain sebagai sumber kebenaran) |
 | `fix/llm-healthcheck-degradasi` | `bc64589` | ya | #77 | Menunggu tinjauan APIP/TEGUH dan merge; Bagian A: health-check `GET /meta/llm`, timeout koneksi 5 detik, retry model ≤ 2, event degradasi `llm_degraded`, badge "Mode tanpa model AI", kontrak 1.0.30 |
-| `feat/bagian-b-model-reasoning` | `5c2ff87` | ya | #78 | Menunggu tinjauan APIP/TEGUH dan merge; stacked di atas #77; Bagian B: ruleset pelengkap model, node `interpret_findings` + `findings.ai_note`, `PlanStep.estimated_ms`, UI `ai_note`/estimasi durasi, kontrak 1.0.31 (§20) |
+| `feat/bagian-b-model-reasoning` | `62afd48` | ya | #78 | Menunggu tinjauan APIP/TEGUH dan merge; stacked di atas #77; Bagian B: ruleset pelengkap model, node `interpret_findings` + `findings.ai_note`, `PlanStep.estimated_ms`, UI `ai_note`/estimasi durasi, kontrak 1.0.31 (§20) |
 
 > **Catatan**: Setiap sesi coding wajib berakhir dengan push ke GitHub. Commit lokal saja = pekerjaan belum selesai.
 
@@ -614,3 +614,23 @@
 | B4 | `PlanStep.estimated_ms` opsional + fallback deterministik + uji | ✅ Selesai (22 Des) |
 | B5 | Tampilan `ai_note` dan estimasi durasi di frontend + uji | ✅ Selesai (22 Des) |
 | B6 | Kontrak 1.0.31, dokumentasi, `make check` hijau | ✅ Selesai (22 Des) |
+
+---
+
+## 21. Bagian C — Alasan "Dilewati" Jujur dan Terlihat (22 Des 2026)
+
+**Status**: ✅ Selesai (22 Des 2026).
+
+**Keputusan**:
+- `PlanStep` mendapat medan aditif `skip_reason` yang hanya diisi saat status `skipped`. `_mark_plan_step` menulis alasan pada payload `plan` dan membersihkannya saat langkah kembali bukan `skipped`.
+- `verify_references` selalu dipanggil graf, termasuk saat klien metadata `None`, agar langkah 7–9 tetap mendapat status eksplisit: `skipped` dengan alasan "Tidak ada daftar pustaka yang dapat diekstrak dari dokumen", "Klien metadata tidak tersedia", atau "Sumber tidak ditanya karena referensi sudah cocok di sumber sebelumnya".
+- Langkah 10 `find_replacement` selalu berstatus eksplisit: `done` saat ada kandidat pengganti terverifikasi, atau `skipped` + `skip_reason` saat tanpa referensi bermasalah, tanpa klien, galat layanan metadata, atau kandidat kosong.
+- Frontend menormalkan `skip_reason`, menampilkannya sebagai catatan tahap, dan memberi tipografi italic `text-on-surface-variant` pada baris tahap `skipped`. Teks lama "Dilewati pada pemeriksaan ini" tetap menjadi fallback bila alasan tidak tersedia.
+- Tidak ada perubahan pada 11 tahap, urutan graf, gerbang Persetujuan Final, 12 alat kanonik, dependensi, atau berkas asli pengguna.
+
+| Sub | Isi | Status |
+|---|---|---|
+| C1 | `skip_reason` di helper rencana + `verify_references` + `find_replacement` | ✅ Selesai (22 Des) |
+| C2 | Uji dokumen dengan/tanpa pustaka, klien tidak tersedia, kandidat kosong | ✅ Selesai (22 Des) |
+| C3 | Normalisasi + tampilan `skip_reason` italic di `PlanStageList` + uji | ✅ Selesai (22 Des) |
+| C4 | Kontrak 1.0.32, dokumentasi, `make check` hijau | ✅ Selesai (22 Des) |
