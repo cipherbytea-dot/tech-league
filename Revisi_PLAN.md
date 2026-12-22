@@ -177,6 +177,7 @@
 | `feat/find-replacement` | `5a19a0c` | ya | #74 | Digabung ke `main` melalui PR #76 (stacked; Tugas 2 Fase 3: alat dan node `find_replacement`, usulan aditif `references.replacement` + `replacement_proposals`, kode galat `REFERENCE_NOT_FOUND`; kontrak 1.0.27) |
 | `feat/rule-extraction-model` | `8be2e24` | ya | #75 | Digabung ke `main` melalui PR #76 (stacked; Tugas 3 Fase 3: provider ekstraksi aturan diteruskan ke `build_checklist`, aturan model dipaksa `model`/`catatan`, event `thought` + `tool_result` `build_checklist` `extraction`/`reason`; kontrak 1.0.28) |
 | `feat/rapikan-state-kontrak` | `012f5a4` | ya | #76 | Digabung ke `main`; Fase 3 lengkap: Tugas 4, 1, 2, 3, 5 (kontrak 1.0.25–1.0.29; `InMemorySaver` + tabel domain sebagai sumber kebenaran) |
+| `fix/llm-healthcheck-degradasi` | `bc64589` | ya | #77 | Menunggu tinjauan APIP/TEGUH dan merge; Bagian A: health-check `GET /meta/llm`, timeout koneksi 5 detik, retry model ≤ 2, event degradasi `llm_degraded`, badge "Mode tanpa model AI", kontrak 1.0.30 |
 
 > **Catatan**: Setiap sesi coding wajib berakhir dengan push ke GitHub. Commit lokal saja = pekerjaan belum selesai.
 
