@@ -142,6 +142,7 @@ async def _load_check_context(
         )
         return {
             "run_id": run.id,
+            "project_id": run.project_id,
             "document_id": str(document.id),
             "storage_key": document.storage_key,
             "ruleset_id": run.ruleset_id,

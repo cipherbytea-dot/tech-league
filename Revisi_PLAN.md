@@ -461,7 +461,7 @@
 | Sub | Isi | Status |
 |---|---|---|
 | 2a | Config OpenAlex + builder klien metadata + alat `query_*` + uji unit (klien mock/tape) | ✅ Selesai (22 Des) |
-| 2b | Ingest bibliography + adapter alat→`verify_reference` + node `verify_references` | ❌ Belum |
+| 2b | Ingest bibliography + adapter alat→`verify_reference` + node `verify_references` | ✅ Selesai (22 Des) |
 | 2c | Wiring graf `run_deterministic_checks → verify_references → triage_and_score` + injeksi klien | ❌ Belum |
 | 2d | Uji integrasi (tape fixtures) + smoke + `make check` | ❌ Belum |
 
@@ -472,3 +472,13 @@
 - `backend/app/tools/query_crossref.py`, `query_openalex.py`, `query_doaj.py`: pembungkus amplop §6.0 di atas klien; memvalidasi objek payload, memfilter kunci yang dikenal per sumber, memetakan `UpstreamError` ke kode kontrak (`UPSTREAM_*`, `retryable`) dan `ValueError` ke `INVALID_INPUT`.
 - `backend/tests/test_query_tools.py`: 12 uji tanpa jaringan (builder merangkai mailto/kunci/cache; sukses DOI ketiga sumber lewat tape fixtures; input invalid; gangguan upstream terpetakan).
 - **Pengujian**: suite backend penuh 408 lulus, 2 dilewati; `ruff check`/`ruff format --check` hijau.
+
+### Sub-tahap 2b — Ingest, adaptor alat, node `verify_references` (22 Des 2026)
+
+- `backend/app/services/reference_ingest.py`: `queries_from_bibliography` murni — memetakan entri `bibliography` §6.5 ke `ReferenceQuery` (authors digabung, tahun non-bulat/boolean ditolak, journal eksplisit didahulukan atau diambil dari sisa teks setelah judul sebelum koma/volume; entri tanpa teks dilewati). Tanpa jaringan/database.
+- `backend/app/services/reference_tools.py`: `ToolSourceClient` membuka amplop §6.0 alat `query_*` lewat alat (bukan klien langsung) dan memetakan galat ke `UpstreamError`; `build_source_clients` menautkan ketiga alat ke klien masing-masing via `functools.partial`.
+- `backend/app/agent/nodes/references.py`: node `verify_references` menurunkan ulang pustaka lewat `crosscheck_citations` (D3), menjalankan `verify_reference` dengan adaptor alat, menyimpan hasil via `save_outcome` (dedupe DOI/hash), mencatat event `tool_call`/`tool_result` per sumber yang benar-benar ditanya, dan menandai langkah 7–9: sumber yang ditanya `done`, lainnya `skipped` (D2). Tanpa pustaka → semua langkah `skipped` jujur.
+- `backend/app/agent/nodes/deterministic.py`: `_load_check_context` mengembalikan `project_id` untuk penyimpanan referensi.
+- **Uji**: `test_reference_ingest.py` (4), `test_reference_tools.py` (4), `test_verify_references_node.py` (4, memakai rekaman `fixtures/api/references/responses.json` lewat transport palsu). Kasus ditutup: hanya Crossref → OpenAlex/DOAJ `skipped`; rantai penuh DOI yang fallback ke DOAJ; artikel ditarik `problem`; tidak ditemukan `review`; tanpa pustaka semua `skipped`.
+- **Catatan keterbatasan (jujur)**: entri pustaka hasil lintas-cek tanpa DOI hanya punya judul; rantai tetap mencoba Crossref → OpenAlex → DOAJ. Jurnal diekstrak heuristik dari teks setelah judul, sehingga bila format entri tidak lazim, status konservatif `review`.
+- **Pengujian**: suite backend penuh 420 lulus, 2 dilewati; `ruff check`/`ruff format --check` hijau.
