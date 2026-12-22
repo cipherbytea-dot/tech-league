@@ -400,7 +400,7 @@
 
 ## 16. Fase 1 — Pemeriksaan Deterministik Lokal (langkah 1–4)
 
-**Status**: ◐ Berjalan (21 Des 2026). Bertahap 1a–1d, konfirmasi tiap sub-tahap.
+**Status**: ✅ Selesai (22 Des 2026). Bertahap 1a–1d, konfirmasi tiap sub-tahap. Celah wiring `build_checklist` ditutup pada 22 Des 2026.
 
 **Tujuan**: run baru menjalankan `read_document → measure_format → build_checklist → check_compliance` sehingga langkah plan 1–4 ditandai "selesai" (bersama 5–6 dari Fase 0 → "6 dari 11 selesai"). Deterministik, tanpa jaringan, tanpa model AI.
 
@@ -435,3 +435,12 @@
 - **Hasil terverifikasi (smoke hidup ASGI)**: run nyata mencapai `awaiting_approval` dengan rencana **langkah 1–6 `done`** ("6 dari 11 selesai"), 7–10 `skipped`, 11 `running`; fixture landscape memunculkan temuan `PAPER_SIZE` tergugu tersimpan; readiness 80.
 - **Uji**: `test_run_pipeline_slice.py` diperbarui (langkah 1–4 kini `done`; sebelumnya pada Fase 0 masih `skipped` — perubahan perilaku sah karena 1c menjalankannya) + 2 uji baru (persistensi temuan kepatuhan; tanpa ruleset → `build_checklist`/`check_compliance` `skipped`). Suite backend penuh 395 lulus, 2 dilewati; `make check` hijau.
 - **Penyederhanaan yang dicatat (bukan pengurangan diam-diam)**: `ensure_ruleset` **belum** memanggil alat `build_checklist` untuk membangun ruleset dari panduan. Ruleset yang sudah dipilih saat run dimulai (frontend selalu mengirim `ruleset_id`) ditandai `build_checklist` selesai; tanpa `ruleset_id` langkah ditandai `skipped` dengan jujur. Membangun ruleset dari panduan (`build_checklist` + `_latest_guide`) adalah penyempurnaan susulan.
+
+### Penutup celah `build_checklist` (22 Des 2026)
+
+- `backend/app/agent/nodes/deterministic.py`: `_latest_guide` memilih dokumen `guide` terbaru proyek; `_build_ruleset` menyusun payload `build_checklist` (skema, institusi, tahun WIB dari tenggat, jenis proposal, `guide_document_id`) dan menyelesaikan path panduan lewat `resolve_storage_path`. `ensure_ruleset` memanggilnya hanya bila `run.ruleset_id` kosong; gagal/tanpa panduan tetap `skipped` dengan jujur. Ekstraksi tabel deterministik, tanpa model AI.
+- `backend/app/agent/graph.py`: node `ensure_ruleset` meneruskan `storage_root` agar panduan dapat dibaca.
+- `backend/tests/test_buat_proyek.py`: uji `test_mulai_run_tanpa_ruleset_membangun_ruleset_dari_panduan` — run tanpa `ruleset_id` membangun ruleset dari panduan; `build_checklist` + `check_compliance` `done`.
+- `backend/tests/test_run_pipeline_slice.py`: uji pemicu run memakai tahun ruleset dari tahun tenggat (WIB), bukan tahun jam sekarang — uji lama gagal saat tenggat melewati pergantian tahun (bukan akibat perubahan ini).
+- **Pengujian**: suite backend penuh 396 lulus, 2 dilewati; `ruff check`/`ruff format --check` hijau.
+- **Status Fase 1**: ✅ Selesai. Celah wiring `build_checklist` tertutup.

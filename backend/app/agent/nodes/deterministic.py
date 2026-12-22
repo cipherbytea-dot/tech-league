@@ -17,9 +17,10 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.db.models import Document, Project, Run, RunStatus
+from app.db.models import Document, DocumentKind, Project, Run, RunStatus
 from app.services.finding_store import (
     citation_finding_items,
     compliance_finding_items,
@@ -28,7 +29,9 @@ from app.services.finding_store import (
 )
 from app.services.rulesets import load_rules
 from app.services.run_events import record_event
+from app.services.run_view import WIB, as_utc
 from app.services.storage import resolve_storage_path
+from app.tools.build_checklist import build_checklist
 from app.tools.check_compliance import check_compliance
 from app.tools.check_numbers import check_numbers
 from app.tools.crosscheck_citations import crosscheck_citations
@@ -312,16 +315,69 @@ async def _run_numbers(
     )
 
 
+async def _latest_guide(
+    session: AsyncSession,
+    project_id: uuid.UUID,
+) -> Document | None:
+    """Dokumen panduan terbaru proyek; fallback saat ruleset belum dipilih."""
+    return await session.scalar(
+        sa.select(Document)
+        .where(
+            Document.project_id == project_id,
+            Document.kind == DocumentKind.GUIDE,
+        )
+        .order_by(Document.created_at.desc(), Document.id.desc())
+        .limit(1)
+    )
+
+
+async def _build_ruleset(
+    session: AsyncSession,
+    project: Project,
+    storage_root: str | None,
+) -> uuid.UUID | None:
+    """Bangun/pilih ruleset dari panduan proyek lewat ``build_checklist``.
+
+    Ekstraksi deterministik dari tabel aturan panduan; tanpa model AI. ``None``
+    bila tidak ada panduan atau pembangunan gagal — pemanggil menandai langkah
+    ``build_checklist`` sebagai ``skipped`` dengan jujur.
+    """
+    guide = await _latest_guide(session, project.id)
+    if guide is None:
+        return None
+    payload = {
+        "scheme_code": project.scheme_code,
+        "institution": project.institution,
+        "year": as_utc(project.deadline_at).astimezone(WIB).year,
+        "proposal_type": project.proposal_type.value,
+        "guide_document_id": str(guide.id),
+        "force_refresh": False,
+    }
+    resolver = lambda document: resolve_storage_path(  # noqa: E731
+        document.storage_key, storage_root
+    )
+    result = await build_checklist(session, payload, resolve_guide=resolver)
+    if not result.get("ok"):
+        error = result.get("error") or {}
+        logger.info("build_checklist gagal membangun ruleset: %s", error.get("code"))
+        return None
+    ruleset = (result.get("data") or {}).get("ruleset") or {}
+    ruleset_id = ruleset.get("id")
+    return uuid.UUID(ruleset_id) if ruleset_id else None
+
+
 async def ensure_ruleset(
     session_factory: async_sessionmaker[AsyncSession],
     run_id: str | uuid.UUID,
+    *,
+    storage_root: str | None = None,
 ) -> None:
-    """Node pertama pipeline: mulai run dan tandai kesiapan ruleset.
+    """Node pertama pipeline: mulai run dan pastikan ruleset tersedia.
 
-    Ruleset biasanya sudah dipilih saat run dimulai (frontend mengirim
-    ``ruleset_id``), sehingga langkah ``build_checklist`` ditandai selesai bila
-    ruleset tersedia. Membangun ruleset dari panduan adalah penyempurnaan
-    susulan; tanpa ruleset langkah ditandai ``skipped`` dengan jujur.
+    Ruleset yang sudah dipilih saat run dimulai (frontend mengirim ``ruleset_id``)
+    langsung dipakai. Bila kosong, ``build_checklist`` membangun/memilih ruleset
+    dari panduan proyek (ekstraksi tabel deterministik). Tanpa ruleset dan tanpa
+    panduan, langkah ``build_checklist`` ditandai ``skipped``.
     """
     identifier = _uuid(run_id)
     await _mark_run_running(session_factory, identifier)
@@ -329,8 +385,11 @@ async def ensure_ruleset(
         run = await session.get(Run, identifier)
         if run is None:
             raise LookupError("Run tidak ditemukan.")
+        project = await session.get(Project, run.project_id)
+        if project is None:
+            raise LookupError("Proyek tidak ditemukan.")
         if run.ruleset_id is None:
-            logger.info("build_checklist dilewati: ruleset_id kosong.")
+            run.ruleset_id = await _build_ruleset(session, project, storage_root)
         status = "done" if run.ruleset_id is not None else "skipped"
         if _mark_plan_step(run, BUILD_CHECKLIST, status):
             await _record_plan_change(session, run)

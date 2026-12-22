@@ -35,6 +35,7 @@ from app.db.models import (
     RunStatus,
     Severity,
 )
+from app.services.run_view import WIB, as_utc
 
 MANIFEST = json.loads((FIXTURES / "manifest.json").read_text(encoding="utf-8"))
 RULES = MANIFEST["guide"]["rule_table"]["rules"]
@@ -275,7 +276,10 @@ async def test_pemicu_run_menjadwalkan_eksekusi_graf_sampai_temuan_tampil(
 ) -> None:
     owner = app.state.dataset.owner
     now = datetime.now(UTC)
-    ruleset = await _add_ruleset(app, year=now.year)
+    # Tenggat menentukan tahun proyek (WIB); ruleset harus memakai tahun yang sama
+    # agar tetap cocok walau tenggat melewati pergantian tahun.
+    deadline_at = now + timedelta(days=10)
+    ruleset = await _add_ruleset(app, year=as_utc(deadline_at).astimezone(WIB).year)
     project = Project(
         id=uuid.uuid4(),
         owner_id=owner.id,
@@ -283,7 +287,7 @@ async def test_pemicu_run_menjadwalkan_eksekusi_graf_sampai_temuan_tampil(
         scheme_code="PDP-2026",
         scheme_name="Penelitian Dosen Pemula",
         institution="Universitas Contoh",
-        deadline_at=now + timedelta(days=10),
+        deadline_at=deadline_at,
         status=ProjectStatus.DRAFT,
         goal=None,
         data_consent_at=now - timedelta(hours=1),

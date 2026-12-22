@@ -302,7 +302,11 @@ def build_agent_graph(
 
     async def ensure_ruleset_node(state: AgentGraphState) -> AgentGraphState:
         """Mulai run dan pastikan ruleset tersedia sebelum pemeriksaan."""
-        await ensure_ruleset(session_factory, _uuid(state["run_id"]))
+        await ensure_ruleset(
+            session_factory,
+            _uuid(state["run_id"]),
+            storage_root=storage_root,
+        )
         return {}
 
     async def read_and_measure_node(state: AgentGraphState) -> AgentGraphState:

@@ -564,6 +564,46 @@ async def test_mulai_run_menjadwalkan_graf_sampai_awaiting_approval(
 
 
 @pytest.mark.asyncio
+async def test_mulai_run_tanpa_ruleset_membangun_ruleset_dari_panduan(
+    app: Any, client: AsyncClient
+) -> None:
+    """Run tanpa ``ruleset_id`` membangun ruleset dari panduan (celah build_checklist)."""
+    project = await _create_project(app, client)
+    guide = await _upload(
+        app,
+        client,
+        project["id"],
+        kind="guide",
+        filename="panduan.pdf",
+        content=GUIDE_BYTES,
+        version_label=None,
+        key="kunci-unggah-panduan-build",
+    )
+    draft = await _upload(app, client, project["id"])
+    assert guide.status_code == 201
+    response = await client.post(
+        f"/api/v1/projects/{project['id']}/runs",
+        json={
+            "goal": "Periksa proposal saya.",
+            "guide_document_id": guide.json()["id"],
+            "draft_document_id": draft.json()["id"],
+        },
+        headers=auth_headers(app, app.state.dataset.owner),
+    )
+    assert response.status_code == 202
+    run_id = uuid.UUID(response.json()["run_id"])
+    await _await_background_tasks(app)
+    async with app.state.session_factory() as session:
+        run = await session.get(Run, run_id)
+    assert run is not None
+    # Ruleset dibangun dari panduan karena run dimulai tanpa ruleset_id.
+    assert run.ruleset_id is not None
+    plan = {step["action"]: step["status"] for step in (run.plan or [])}
+    assert plan["build_checklist"] == "done"
+    assert plan["check_compliance"] == "done"
+
+
+@pytest.mark.asyncio
 async def test_mulai_run_dengan_ruleset_aktif_cocok_tanpa_panduan(
     app: Any,
     client: AsyncClient,
