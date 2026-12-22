@@ -57,8 +57,12 @@ from app.services.final_approval import (
 from app.services.monitoring import schedule_monitoring
 from app.services.openalex import OpenAlexClient
 from app.services.package import build_package, save_package_artifact
-from app.services.reasoning import PROPOSAL_SYSTEM_PROMPT, ReasoningProvider
+from app.services.reasoning import (
+    PROPOSAL_SYSTEM_PROMPT,
+    ReasoningProvider,
+)
 from app.services.revision_payload import InvalidEditPayload, validate_edit_payload
+from app.services.rulesets import RuleExtractionProvider
 from app.services.run_events import emit_thought, record_event
 from app.tools.send_package import send_package
 from app.tools.write_revision import write_revision
@@ -132,6 +136,7 @@ def build_agent_graph(
     storage_root: str | None = None,
     settings: Settings | None = None,
     reasoning_provider: ReasoningProvider | None = None,
+    rule_extraction_provider: RuleExtractionProvider | None = None,
     crossref: CrossrefClient | None = None,
     openalex: OpenAlexClient | None = None,
     doaj: DoajClient | None = None,
@@ -266,6 +271,8 @@ def build_agent_graph(
             session_factory,
             _uuid(state["run_id"]),
             storage_root=storage_root,
+            settings=settings,
+            provider=rule_extraction_provider,
         )
         return {}
 
