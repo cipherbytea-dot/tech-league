@@ -253,3 +253,22 @@ test("pembatalan menandai run cancelled dan menutup koneksi", () => {
   assert.equal(state.connection, "closed");
   assert.equal(state.run?.status, "cancelled");
 });
+
+test("event thought dicatat sebagai jejak penalaran tanpa crash", () => {
+  const state = trackingReducer(reset(), {
+    event: {
+      ...makeEvent(1, "thought", {
+        source: "plan_work",
+        summary: "Menyusun rencana kerja.",
+        planner: "model",
+      }),
+      message: "Penalaran: Menyusun rencana kerja.",
+    },
+    type: "event",
+  });
+
+  assert.equal(state.trace.length, 1);
+  assert.equal(state.trace[0]?.kind, "thought");
+  assert.equal(state.trace[0]?.status, "info");
+  assert.equal(state.lastSeq, 1);
+});

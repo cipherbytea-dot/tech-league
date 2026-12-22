@@ -485,6 +485,9 @@ function applyEvent(state: TrackingState, event: RunEvent): TrackingState {
     case "finding": {
       return appendTraceEntry(next, event);
     }
+    case "thought": {
+      return appendTraceEntry(next, event);
+    }
     default: {
       return next;
     }

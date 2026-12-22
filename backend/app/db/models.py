@@ -62,6 +62,7 @@ class RunEventType(StrEnum):
     GATE = "gate"
     STATUS = "status"
     ERROR = "error"
+    THOUGHT = "thought"
 
 
 class DocumentKind(StrEnum):

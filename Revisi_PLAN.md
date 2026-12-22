@@ -172,6 +172,7 @@
 | `chore/penyedia-qwen4` | `89bdfab` | ya | #66 | Sudah digabung ke `main` (`.env.example` memakai `qwen/qwen4-35b-a3b`, policy contoh `synthetic_only`, kunci contoh dikosongkan) |
 | `fix/akun-baru-ruleset-localstorage` | `34b5280` | ya | #67 | Menunggu tinjauan TEGUH/APIP dan merge; akun terdaftar tidak menyimpan kata sandi di localStorage, data lama dibersihkan, pesan ruleset kosong mengarah ke `make seed-demo` (§12) |
 | `fix/pilih-jenis-lalu-skema` | `ae4f485` | ya | #69 | Menunggu tinjauan TEGUH/APIP dan merge; jenis proposal dipilih dulu lalu skema disaring per jenis; menggantikan pendekatan #68 (§12) |
+| `feat/tambah-event-thought` | `88aae7f` | ya | #72 | Menunggu tinjauan APIP/TEGUH dan merge; Tugas 4 Fase 3: event `thought` aditif (backend + frontend + demo + uji; kontrak 1.0.25) |
 
 > **Catatan**: Setiap sesi coding wajib berakhir dengan push ke GitHub. Commit lokal saja = pekerjaan belum selesai.
 
@@ -495,3 +496,31 @@
   - `test_graf_verifikasi_referensi_crossref_saja_menghentikan_di_persetujuan`: run queued → pipeline lengkap berhenti di Persetujuan Final; referensi DOI terverifikasi via Crossref; rencana `query_crossref` `done`, `query_openalex`/`query_doaj` `skipped`, `final_approval` `running`.
   - `test_graf_verifikasi_referensi_rantai_penuh_menandai_semua_sumber`: tiga referensi dengan hasil `verified` via DOAJ, `problem` (artikel ditarik), `review` (tidak ditemukan); ketiga langkah sumber `done`.
 - **Pengujian**: suite backend penuh `424 passed, 2 skipped`; `ruff check`/`ruff format --check` hijau; `make check` hijau. Semua uji tanpa jaringan/model AI.
+
+---
+
+## 18. Fase 3 — Beri Otak pada Agen (event `thought`, rencana berbasis goal, `find_replacement`, ekstraksi model)
+
+**Status**: ◐ Berjalan (22 Des 2026). Dieksekusi per tugas: Tugas 4 → 1 → 2 → 3 → 5 (satu PR per tugas).
+
+**Tujuan**: memindahkan titik keputusan ke LLM tanpa mengubah sifat deterministik alat, tanpa menembus gerbang Persetujuan Final, dan dengan fallback deterministik yang terlihat.
+
+### Tugas 4 — Event `thought` (22 Des 2026)
+
+- `backend/app/db/models.py`: `RunEventType.THOUGHT = "thought"` (aditif).
+- `backend/app/services/run_events.py`: `emit_thought(session, run, source=, summary=, planner=)` merekam event `thought` lewat `record_event`; `summary` bebas isi proposal, `planner` `"model"` atau `"fallback_deterministic"`.
+- `backend/app/agent/graph.py`: node `plan_work` dan `build_proposals` memanggil `emit_thought` sebelum event `plan`/`tool_result` terkait; jalur tanpa model tetap merekam `thought` fallback dengan alasan.
+- `frontend/src/lib/api/types.ts`: `"thought"` ditambah ke `RunEventType`.
+- `frontend/src/lib/tracking/reducer.ts`: event `thought` dicatat ke trace sebagai `info` (default tak dikenal tidak crash).
+- `frontend/src/components/tracking/TraceLog.tsx`: tag `PENALARAN` dan gaya miring warna `primary` berbeda dari `tool_call`.
+- `fixtures/api/tracking/demo_run.json`: tiga event `thought` contoh di mode demo.
+- **Uji**: `test_agent_ai_nodes.py` +3 uji (thought sebelum plan, fallback tanpa provider, thought build_proposals); `reducer.test.ts` +1 uji (thought tanpa crash). Suite backend 427 lulus, 2 dilewati; frontend 263 lulus; `make check` hijau.
+- **Kontrak**: 1.0.25 (aditif) di `docs/KONTRAK_API.md` §3, §5.6, §13.
+
+| Sub | Isi | Status |
+|---|---|---|
+| 4 | Event `thought` (backend + frontend + demo + uji) | ✅ Selesai (22 Des) |
+| 1 | Rencana kerja berbasis `goal` | ⬜ Belum |
+| 2 | Alat `find_replacement` | ⬜ Belum |
+| 3 | Sambungkan ekstraksi aturan via model | ⬜ Belum |
+| 5 | Rapikan state & kesenjangan kontrak | ⬜ Belum |

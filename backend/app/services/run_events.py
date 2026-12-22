@@ -169,6 +169,33 @@ async def record_event(
     return event_view(event)
 
 
+async def emit_thought(
+    session: AsyncSession,
+    run: Run,
+    *,
+    source: str,
+    summary: str,
+    planner: str,
+    payload_max_bytes: int = DEFAULT_PAYLOAD_MAX_BYTES,
+    message_max: int = DEFAULT_MESSAGE_MAX,
+) -> EventView:
+    """Rekam satu event ``thought`` penalaran model di transaksi pemanggil.
+
+    ``summary`` wajib merangkum keputusan, bukan isi proposal (aturan privasi).
+    ``planner`` bernilai ``"model"`` atau ``"fallback_deterministic"`` supaya
+    pengguna tahu jalur mana yang dipakai. Pemanggil yang melakukan commit.
+    """
+    return await record_event(
+        session,
+        run,
+        RunEventType.THOUGHT,
+        message=f"Penalaran: {summary}",
+        payload={"source": source, "summary": summary, "planner": planner},
+        payload_max_bytes=payload_max_bytes,
+        message_max=message_max,
+    )
+
+
 async def append_event(
     session: AsyncSession,
     broker: RunEventBroker,
