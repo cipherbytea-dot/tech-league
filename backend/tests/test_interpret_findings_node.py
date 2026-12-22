@@ -121,9 +121,7 @@ async def test_interpret_findings_menyimpan_ai_note_untuk_catatan(app: Any) -> N
     )
 
     async with app.state.session_factory() as session:
-        finding = await session.scalar(
-            sa.select(Finding).where(Finding.run_id == run_id)
-        )
+        finding = await session.scalar(sa.select(Finding).where(Finding.run_id == run_id))
     events = await _events(app, run_id)
     assert interpreted == 1
     assert provider.calls == 1

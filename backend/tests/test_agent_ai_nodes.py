@@ -203,9 +203,7 @@ async def test_plan_work_menerima_rencana_model_valid(app: Any) -> None:
             )
         )
     assert run is not None and run.plan is not None
-    assert [step["action"] for step in run.plan] == [
-        action for action, _ in CANONICAL_PLAN_STEPS
-    ]
+    assert [step["action"] for step in run.plan] == [action for action, _ in CANONICAL_PLAN_STEPS]
     labels = {step["action"]: step["label"] for step in run.plan}
     assert labels["measure_format"] == "Mengukur format naskah"
     assert labels["final_approval"] == "Persetujuan Final Peneliti"
@@ -255,9 +253,7 @@ async def test_plan_work_membuang_langkah_tidak_valid(
     async with app.state.session_factory() as session:
         run = await session.get(Run, ids["run_id"])
     assert run is not None and run.plan is not None
-    assert [step["action"] for step in run.plan] == [
-        action for action, _ in CANONICAL_PLAN_STEPS
-    ]
+    assert [step["action"] for step in run.plan] == [action for action, _ in CANONICAL_PLAN_STEPS]
     messages = "\n".join(record.getMessage() for record in caplog.records)
     assert "action_tidak_dikenal" in messages
     assert "missing_read_document:measure_format" in messages

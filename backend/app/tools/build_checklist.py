@@ -242,17 +242,19 @@ async def build_checklist(
                 proposal_type=proposal_type,
             )
             if cached is not None:
-                supplementary, supplementary_error, supplementary_cached = (
-                    await _cached_supplementary(
-                        session,
-                        primary=cached,
-                        scheme_code=scheme_code,
-                        institution=institution,
-                        year=year,
-                        proposal_type=proposal_type,
-                        resolve_guide=resolver,
-                        provider=provider,
-                    )
+                (
+                    supplementary,
+                    supplementary_error,
+                    supplementary_cached,
+                ) = await _cached_supplementary(
+                    session,
+                    primary=cached,
+                    scheme_code=scheme_code,
+                    institution=institution,
+                    year=year,
+                    proposal_type=proposal_type,
+                    resolve_guide=resolver,
+                    provider=provider,
                 )
                 if supplementary is not None and not supplementary_cached:
                     await session.commit()
