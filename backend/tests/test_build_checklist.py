@@ -493,6 +493,9 @@ async def test_llm_extraction_provider_mengisi_draft_model(app: Any) -> None:
     assert result["data"]["ruleset"]["status"] == "draft"
     assert result["data"]["needs_human_review"] is True
     assert [rule["code"] for rule in result["data"]["rules"]] == ["MARGIN_KIRI"]
+    # Model sempat mengembalikan pasti/penggugur; sistem wajib memaksa model/catatan.
+    assert result["data"]["rules"][0]["check_method"] == CheckMethod.MODEL
+    assert result["data"]["rules"][0]["severity"] == Severity.CATATAN
 
 
 @pytest.mark.asyncio

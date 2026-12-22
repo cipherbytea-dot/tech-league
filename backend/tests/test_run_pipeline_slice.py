@@ -169,6 +169,40 @@ async def test_graf_meneruskan_klien_metadata_ke_verifikasi_referensi(
 
 
 @pytest.mark.asyncio
+async def test_graf_meneruskan_settings_dan_provider_ke_ensure_ruleset(
+    app: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    captured: dict[str, Any] = {}
+
+    async def fake_ensure(
+        _session_factory: Any,
+        _run_id: Any,
+        *,
+        storage_root: str | None = None,
+        settings: Any = None,
+        provider: Any = None,
+    ) -> None:
+        captured["settings"] = settings
+        captured["provider"] = provider
+
+    monkeypatch.setattr("app.agent.graph.ensure_ruleset", fake_ensure)
+    ruleset = await _add_ruleset(app)
+    run_id = await _prepare_queued_run(app, ruleset_id=ruleset.id, fixture=NUMBER_FIXTURE)
+    provider = object()
+    graph = build_agent_graph(
+        app.state.session_factory,
+        storage_root=app.state.settings.storage_root or None,
+        settings=app.state.settings,
+        rule_extraction_provider=provider,
+    )
+
+    await graph.ainvoke({"run_id": str(run_id)}, graph_config(run_id))
+
+    assert captured == {"settings": app.state.settings, "provider": provider}
+
+
+@pytest.mark.asyncio
 async def test_irisan_vertikal_menjalankan_cek_menyimpan_temuan_dan_menunggu_persetujuan(
     app: Any,
 ) -> None:

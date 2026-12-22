@@ -29,6 +29,7 @@ from app.db.models import (
     Finding,
     FindingStatus,
     Project,
+    Reference,
     Run,
     RunStatus,
     Severity,
@@ -206,6 +207,27 @@ def _preview_view(finding: Finding) -> dict[str, Any] | None:
     }
 
 
+async def _replacement_proposals(session: AsyncSession, run: Run) -> list[dict[str, Any]]:
+    """Usulan pengganti aditif untuk ditampilkan saat Persetujuan Final."""
+    rows = await session.scalars(
+        sa.select(Reference)
+        .where(
+            Reference.project_id == run.project_id,
+            Reference.replacement.is_not(None),
+        )
+        .order_by(Reference.created_at, Reference.id)
+    )
+    return [
+        {
+            "reference_id": str(row.id),
+            "title": row.title,
+            "status": row.status.value,
+            "replacement": row.replacement,
+        }
+        for row in rows
+    ]
+
+
 async def pending_approvals(session: AsyncSession, run: Run) -> dict[str, Any]:
     """Bentuk respons ``GET /runs/{run_id}/approvals``."""
     findings = await _load_findings(session, run.id)
@@ -218,6 +240,7 @@ async def pending_approvals(session: AsyncSession, run: Run) -> dict[str, Any]:
         "revisions_preview": [
             preview for item in open_findings if (preview := _preview_view(item)) is not None
         ],
+        "replacement_proposals": await _replacement_proposals(session, run),
     }
 
 

@@ -29,6 +29,7 @@ from app.agent.nodes.deterministic import (
     read_and_measure,
     run_deterministic_checks,
 )
+from app.agent.nodes.find_replacement import find_replacements
 from app.agent.nodes.plan import plan_work as build_plan
 from app.agent.nodes.plan import resolve_goal
 from app.agent.nodes.references import verify_references
@@ -56,8 +57,12 @@ from app.services.final_approval import (
 from app.services.monitoring import schedule_monitoring
 from app.services.openalex import OpenAlexClient
 from app.services.package import build_package, save_package_artifact
-from app.services.reasoning import PROPOSAL_SYSTEM_PROMPT, ReasoningProvider
+from app.services.reasoning import (
+    PROPOSAL_SYSTEM_PROMPT,
+    ReasoningProvider,
+)
 from app.services.revision_payload import InvalidEditPayload, validate_edit_payload
+from app.services.rulesets import RuleExtractionProvider
 from app.services.run_events import emit_thought, record_event
 from app.tools.send_package import send_package
 from app.tools.write_revision import write_revision
@@ -120,6 +125,7 @@ async def _final_approval_payload(session: Any, run: Run) -> dict[str, Any]:
         "run_id": str(run.id),
         "findings": pending["findings"],
         "revisions_preview": pending["revisions_preview"],
+        "replacement_proposals": pending["replacement_proposals"],
     }
 
 
@@ -130,6 +136,7 @@ def build_agent_graph(
     storage_root: str | None = None,
     settings: Settings | None = None,
     reasoning_provider: ReasoningProvider | None = None,
+    rule_extraction_provider: RuleExtractionProvider | None = None,
     crossref: CrossrefClient | None = None,
     openalex: OpenAlexClient | None = None,
     doaj: DoajClient | None = None,
@@ -264,6 +271,8 @@ def build_agent_graph(
             session_factory,
             _uuid(state["run_id"]),
             storage_root=storage_root,
+            settings=settings,
+            provider=rule_extraction_provider,
         )
         return {}
 
@@ -297,6 +306,16 @@ def build_agent_graph(
             openalex=openalex,
             doaj=doaj,
             storage_root=storage_root,
+        )
+        return {}
+
+    async def find_replacement_node(state: AgentGraphState) -> AgentGraphState:
+        """Cari pengganti hanya untuk referensi problem; selain itu skipped."""
+        await find_replacements(
+            session_factory,
+            _uuid(state["run_id"]),
+            crossref=crossref,
+            openalex=openalex,
         )
         return {}
 
@@ -593,6 +612,7 @@ def build_agent_graph(
     graph.add_node("run_deterministic_checks", deterministic_checks)
     graph.add_node("verify_references", verify_references_node)
     graph.add_node("triage_and_score", triage_and_score_node)
+    graph.add_node("find_replacement", find_replacement_node)
     graph.add_node("build_proposals", build_proposals)
     graph.add_node("final_approval", final_approval)
     graph.add_node("execute_revisions", execute_revisions)
@@ -611,7 +631,8 @@ def build_agent_graph(
     graph.add_edge("read_and_measure", "run_deterministic_checks")
     graph.add_edge("run_deterministic_checks", "verify_references")
     graph.add_edge("verify_references", "triage_and_score")
-    graph.add_edge("triage_and_score", "build_proposals")
+    graph.add_edge("triage_and_score", "find_replacement")
+    graph.add_edge("find_replacement", "build_proposals")
     graph.add_conditional_edges(
         "build_proposals",
         route_after_load,
