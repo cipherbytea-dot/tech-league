@@ -176,6 +176,7 @@
 | `feat/rencana-kerja-berbasis-goal` | `797d5c9` | ya | #73 | Menunggu tinjauan APIP/TEGUH dan merge; stacked di atas #72; Tugas 1 Fase 3: rencana kerja berbasis `goal` dengan validasi model, fallback beralasan, dan `PlanStep.reason` (kontrak 1.0.26) |
 | `feat/find-replacement` | `5a19a0c` | ya | #74 | Menunggu tinjauan APIP/TEGUH dan merge; stacked di atas #73; Tugas 2 Fase 3: alat dan node `find_replacement`, usulan aditif `references.replacement` + `replacement_proposals`, kode galat `REFERENCE_NOT_FOUND` (kontrak 1.0.27) |
 | `feat/rule-extraction-model` | `8be2e24` | ya | #75 | Menunggu tinjauan APIP/TEGUH dan merge; stacked di atas #74; Tugas 3 Fase 3: provider ekstraksi aturan diteruskan ke `build_checklist`, aturan model dipaksa `model`/`catatan`, event `thought` + `tool_result` `build_checklist` `extraction`/`reason` (kontrak 1.0.28) |
+| `feat/rapikan-state-kontrak` | `012f5a4` | ya | #76 | Menunggu tinjauan APIP/TEGUH dan merge; stacked di atas #75; Tugas 5 Fase 3: hapus `triage_and_score` mati, pindahkan uji ke `triage_run`, kontrak 1.0.29 jujur soal `InMemorySaver` + tabel domain (tanpa `finalize_audit`/saver PostgreSQL) |
 
 > **Catatan**: Setiap sesi coding wajib berakhir dengan push ke GitHub. Commit lokal saja = pekerjaan belum selesai.
 
