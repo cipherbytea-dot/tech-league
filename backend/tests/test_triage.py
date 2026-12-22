@@ -5,18 +5,23 @@ Deterministik, tanpa jaringan, tanpa model AI.
 
 from __future__ import annotations
 
-from uuid import uuid4
+import uuid
+from datetime import UTC, datetime
+from typing import Any
 
 import pytest
+import sqlalchemy as sa
 
+from app.agent.graph import AgentGraphState
 from app.agent.nodes.triage import (
     READINESS_WEIGHT_CATATAN,
     READINESS_WEIGHT_PENGGUGUR,
     _count_open,
     persist_triage_scores,
-    triage_and_score,
+    triage_run,
 )
-from app.agent.state import AgentState, Evidence, FindingDraft, PlanStep, Proposal
+from app.agent.state import AgentState, Evidence, FindingDraft, Proposal
+from app.db.models import Finding, FindingStatus, Run, RunEvent, RunStatus, Severity
 
 
 def _finding(code: str, severity: str) -> FindingDraft:
@@ -46,72 +51,144 @@ def test_count_open_penggugur():
     assert _count_open(findings, "catatan") == 1
 
 
-def test_triage_and_score_all_penggugur():
+def test_state_agen_dan_graf_memuat_goal():
+    """AgentState sumber kebenaran; AgentGraphState memuat subset termasuk goal."""
+    assert "goal" in AgentState.__dataclass_fields__
+    assert {"run_id", "project_id", "goal", "plan", "status"} <= set(
+        AgentGraphState.__annotations__
+    )
+
+
+async def _seed_triage_run(app: Any, findings: list[tuple[str, str]]) -> uuid.UUID:
+    run_id = app.state.dataset.run.id
+    async with app.state.session_factory() as session:
+        run = await session.get(Run, run_id)
+        assert run is not None
+        run.plan = [
+            {
+                "step": 1,
+                "action": "check_compliance",
+                "label": "Periksa kepatuhan",
+                "status": "done",
+            },
+            {
+                "step": 2,
+                "action": "final_approval",
+                "label": "Persetujuan Final",
+                "status": "pending",
+            },
+        ]
+        for code, severity in findings:
+            session.add(
+                Finding(
+                    id=uuid.uuid4(),
+                    run_id=run_id,
+                    code=code,
+                    title=f"Temuan {code}",
+                    description="Deskripsi temuan sintetis.",
+                    severity=Severity(severity),
+                    confidence="pasti",
+                    evidence={"guide_page": 1, "draft_page": None, "excerpt": "..."},
+                    status=FindingStatus.OPEN,
+                    proposal=None,
+                    created_at=datetime.now(UTC),
+                    updated_at=datetime.now(UTC),
+                )
+            )
+        await session.commit()
+    return run_id
+
+
+async def _assert_triage_result(
+    app: Any,
+    *,
+    findings: list[tuple[str, str]],
+    expected_penggugur: int,
+    expected_catatan: int,
+    expected_score: int,
+) -> None:
+    run_id = await _seed_triage_run(app, findings)
+    total, penggugur, catatan, score = await triage_run(app.state.session_factory, run_id)
+
+    assert total == len(findings)
+    assert penggugur == expected_penggugur
+    assert catatan == expected_catatan
+    assert score == expected_score
+    async with app.state.session_factory() as session:
+        run = await session.get(Run, run_id)
+        assert run is not None
+        assert run.status == RunStatus.AWAITING_APPROVAL
+        assert run.penggugur_open == expected_penggugur
+        assert run.catatan_open == expected_catatan
+        assert run.readiness_score == expected_score
+        assert run.plan is not None
+        assert run.plan[0]["status"] == "done"
+        assert run.plan[1]["status"] == "running"
+        events = list(
+            await session.scalars(
+                sa.select(RunEvent).where(RunEvent.run_id == run_id).order_by(RunEvent.seq)
+            )
+        )
+    event_types = {event.type.value for event in events}
+    assert {"plan", "status", "gate"} <= event_types
+
+
+@pytest.mark.asyncio
+async def test_triage_run_tiga_penggugur_skor_40(app: Any):
     """3 penggugur, 0 catatan -> skor 40."""
-    findings = [
-        _finding("MARGIN_KIRI_MIN", "penggugur"),
-        _finding("FONT_NAME", "penggugur"),
-        _finding("FONT_SIZE", "penggugur"),
-    ]
-    plan = [
-        PlanStep(step=1, action="measure_format", label="Mengukur format", status="done"),
-        PlanStep(
-            step=2,
-            action="run_deterministic_checks",
-            label="Pemeriksaan deterministik",
-            status="done",
-        ),
-        PlanStep(step=3, action="triage_and_score", label="Triase dan skor", status="pending"),
-    ]
-    state = AgentState(
-        project_id=uuid4(),
-        goal="Periksa proposal",
-        findings=findings,
-        plan=plan,
+    await _assert_triage_result(
+        app,
+        findings=[
+            ("MARGIN_KIRI_MIN", "penggugur"),
+            ("FONT_NAME", "penggugur"),
+            ("FONT_SIZE", "penggugur"),
+        ],
+        expected_penggugur=3,
+        expected_catatan=0,
+        expected_score=40,
     )
-    result = triage_and_score(state)
-
-    # Cek skor dihitung benar: 100 - 20*3 - 5*0 = 40
-    assert result.plan[2].status == "done"
 
 
-def test_triage_and_score_mixed():
+@pytest.mark.asyncio
+async def test_triage_run_campuran_skor_45(app: Any):
     """2 penggugur, 3 catatan -> skor 100 - 40 - 15 = 45."""
-    findings = [
-        _finding("MARGIN_KIRI_MIN", "penggugur"),
-        _finding("FONT_NAME", "penggugur"),
-        _finding("LINE_SPACING", "catatan"),
-        _finding("PAGE_NUMBERS", "catatan"),
-        _finding("TITLE_WORDS", "catatan"),
-    ]
-    plan = [
-        PlanStep(step=3, action="triage_and_score", label="Triase dan skor", status="pending"),
-    ]
-    state = AgentState(
-        project_id=uuid4(),
-        goal="Periksa proposal",
-        findings=findings,
-        plan=plan,
+    await _assert_triage_result(
+        app,
+        findings=[
+            ("MARGIN_KIRI_MIN", "penggugur"),
+            ("FONT_NAME", "penggugur"),
+            ("LINE_SPACING", "catatan"),
+            ("PAGE_NUMBERS", "catatan"),
+            ("TITLE_WORDS", "catatan"),
+        ],
+        expected_penggugur=2,
+        expected_catatan=3,
+        expected_score=45,
     )
-    result = triage_and_score(state)
-    assert result.plan[0].status == "done"
 
 
-def test_triage_and_score_zero_findings():
+@pytest.mark.asyncio
+async def test_triage_run_tanpa_temuan_skor_100(app: Any):
     """0 temuan -> skor 100."""
-    plan = [PlanStep(step=3, action="triage_and_score", label="Triase dan skor", status="pending")]
-    state = AgentState(project_id=uuid4(), goal="Periksa proposal", findings=[], plan=plan)
-    result = triage_and_score(state)
-    assert result.plan[0].status == "done"
+    await _assert_triage_result(
+        app,
+        findings=[],
+        expected_penggugur=0,
+        expected_catatan=0,
+        expected_score=100,
+    )
 
 
-def test_triage_and_score_clamp_zero():
-    """Banyak penggugur -> skor dibatasi minimum 0."""
-    findings = [_finding(f"CODE_{i}", "penggugur") for i in range(6)]  # 6 * 20 = 120 > 100
-    plan = [PlanStep(step=3, action="triage_and_score", label="Triase dan skor", status="pending")]
-    state = AgentState(project_id=uuid4(), goal="Periksa proposal", findings=findings, plan=plan)
-    result = triage_and_score(state)
-    assert result.plan[0].status == "done"
+@pytest.mark.asyncio
+async def test_triage_run_banyak_penggugur_skor_dibatasi_nol(app: Any):
+    """6 penggugur -> 6 * 20 = 120 > 100, skor dibatasi minimum 0."""
+    await _assert_triage_result(
+        app,
+        findings=[(f"CODE_{index}", "penggugur") for index in range(6)],
+        expected_penggugur=6,
+        expected_catatan=0,
+        expected_score=0,
+    )
 
 
 @pytest.mark.asyncio

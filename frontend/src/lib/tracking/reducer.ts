@@ -163,11 +163,17 @@ export function normalizePlan(value: unknown): PlanStep[] {
         return null;
       }
 
+      const reason =
+        typeof item.reason === "string" && item.reason.trim()
+          ? item.reason
+          : undefined;
+
       return {
         action: item.action,
         label: item.label,
         status: toPlanStepStatus(item.status) ?? "pending",
         step,
+        ...(reason ? { reason } : {}),
       };
     })
     .filter((item): item is PlanStep => item !== null);

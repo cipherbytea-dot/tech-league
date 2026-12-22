@@ -6,6 +6,8 @@ dari ``fixtures/llm/``. Invarian gerbang Persetujuan Final tidak berubah.
 
 from __future__ import annotations
 
+import json
+import logging
 import socket
 import uuid
 from datetime import UTC, datetime
@@ -17,6 +19,7 @@ import sqlalchemy as sa
 from conftest import mock_client, tape_response
 
 from app.agent.graph import build_agent_graph, graph_config
+from app.agent.nodes.plan import DEFAULT_GOAL, resolve_goal
 from app.db.models import Finding, FindingStatus, Run, RunEvent, RunStatus, Severity
 from app.services.reasoning import ReasoningProvider
 
@@ -133,6 +136,9 @@ async def test_plan_work_mengisi_plan_kosong_dengan_rencana_kanonik(app: Any) ->
     assert [step["step"] for step in run.plan] == list(range(1, len(run.plan) + 1))
     assert len(events) == 1
     assert events[0].payload["plan"] == run.plan
+    assert events[0].payload["planner"] == "fallback_deterministic"
+    assert events[0].payload["reason"] == "provider_not_configured"
+    assert all(step["reason"] == "" for step in run.plan)
 
 
 @pytest.mark.asyncio
@@ -167,7 +173,7 @@ async def test_plan_work_tidak_menimpa_plan_yang_sudah_ada(app: Any) -> None:
 
 
 @pytest.mark.asyncio
-async def test_plan_work_memakai_label_model_bila_valid(app: Any) -> None:
+async def test_plan_work_menerima_rencana_model_valid(app: Any) -> None:
     ids = await _prepare_run(
         app,
         plan=None,
@@ -182,11 +188,138 @@ async def test_plan_work_memakai_label_model_bila_valid(app: Any) -> None:
 
     async with app.state.session_factory() as session:
         run = await session.get(Run, ids["run_id"])
+        plan_event = await session.scalar(
+            sa.select(RunEvent).where(
+                RunEvent.run_id == ids["run_id"],
+                RunEvent.type == "plan",
+            )
+        )
     assert run is not None and run.plan is not None
+    assert [step["action"] for step in run.plan] == [
+        "read_document",
+        "measure_format",
+        "build_checklist",
+        "check_compliance",
+        "final_approval",
+    ]
     labels = {step["action"]: step["label"] for step in run.plan}
     assert labels["measure_format"] == "Mengukur format naskah"
     assert labels["final_approval"] == "Persetujuan Final Peneliti"
-    assert labels["read_document"] == "Membaca dokumen"
+    assert run.plan[0]["reason"] == "Membaca isi draf sebelum diukur."
+    assert plan_event is not None
+    assert plan_event.payload["planner"] == "model"
+    assert "reason" not in plan_event.payload
+
+
+@pytest.mark.asyncio
+async def test_plan_work_membuang_langkah_tidak_valid(
+    app: Any,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    ids = await _prepare_run(
+        app,
+        plan=None,
+        findings=[("MARGIN_KIRI", MARGIN_PROPOSAL)],
+    )
+    body = {
+        "steps": [
+            {"action": "measure_format", "label": "Terlalu awal", "reason": "x"},
+            {"action": "read_document", "label": "Membaca dokumen", "reason": "awal"},
+            {"action": "hapus_file", "label": "Hapus", "reason": "x"},
+            {"action": "measure_format", "label": "Mengukur format", "reason": "setelah baca"},
+            {"action": "check_compliance", "label": "Patuh", "reason": "tanpa daftar periksa"},
+            {"action": "query_crossref", "label": "Crossref", "reason": "tanpa pustaka"},
+            {"action": "final_approval", "label": "Persetujuan Final", "reason": "gerbang"},
+        ],
+        "notes": "Rencana uji pembersihan.",
+    }
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        content = json.dumps(body)
+        return httpx.Response(
+            200,
+            json={"choices": [{"message": {"role": "assistant", "content": content}}]},
+        )
+
+    with caplog.at_level(logging.INFO, logger="telisik.agent.plan"):
+        async with mock_client(handler) as client:
+            await _invoke(app, ids["run_id"], reasoning=_reasoning(client))
+
+    async with app.state.session_factory() as session:
+        run = await session.get(Run, ids["run_id"])
+    assert run is not None and run.plan is not None
+    assert [step["action"] for step in run.plan] == [
+        "read_document",
+        "measure_format",
+        "final_approval",
+    ]
+    messages = "\n".join(record.getMessage() for record in caplog.records)
+    assert "action_tidak_dikenal" in messages
+    assert "missing_read_document:measure_format" in messages
+    assert "missing_build_checklist:check_compliance" in messages
+    assert "no_references:query_crossref" in messages
+
+
+@pytest.mark.asyncio
+async def test_plan_work_tanpa_provider_fallback_dengan_alasan(app: Any) -> None:
+    ids = await _prepare_run(
+        app,
+        plan=None,
+        findings=[("MARGIN_KIRI", MARGIN_PROPOSAL)],
+    )
+
+    await _invoke(app, ids["run_id"])
+
+    async with app.state.session_factory() as session:
+        plan_event = await session.scalar(
+            sa.select(RunEvent).where(
+                RunEvent.run_id == ids["run_id"],
+                RunEvent.type == "plan",
+            )
+        )
+    assert plan_event is not None
+    payload = plan_event.payload
+    assert payload["planner"] == "fallback_deterministic"
+    assert payload["reason"] == "provider_not_configured"
+    assert payload["plan"][0]["action"] == "read_document"
+    assert payload["plan"][-1]["action"] == "final_approval"
+    assert all(step["reason"] == "" for step in payload["plan"])
+
+
+@pytest.mark.asyncio
+async def test_plan_work_mengirim_goal_ke_prompt(app: Any) -> None:
+    ids = await _prepare_run(
+        app,
+        plan=None,
+        findings=[("MARGIN_KIRI", MARGIN_PROPOSAL)],
+    )
+    async with app.state.session_factory() as session:
+        run = await session.get(Run, ids["run_id"])
+        assert run is not None
+        run.goal = "Fokus memeriksa margin dan sitasi."
+        await session.commit()
+    captured: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        captured.append(request)
+        return tape_response("llm/chat_plan.json")
+
+    async with mock_client(handler) as client:
+        await _invoke(app, ids["run_id"], reasoning=_reasoning(client))
+
+    assert len(captured) == 1
+    body = json.loads(captured[0].content)
+    prompt_text = "\n".join(str(message.get("content", "")) for message in body["messages"])
+    assert "Fokus memeriksa margin dan sitasi." in prompt_text
+    assert "Jenis proposal: penelitian" in prompt_text
+    assert "Katalog alat:" in prompt_text
+    assert "read_document" in prompt_text
+
+
+def test_resolve_goal_memakai_urutan_run_proyek_default() -> None:
+    assert resolve_goal("Goal run", "Goal proyek") == "Goal run"
+    assert resolve_goal("", "Goal proyek") == "Goal proyek"
+    assert resolve_goal("   ", None) == DEFAULT_GOAL
 
 
 @pytest.mark.asyncio

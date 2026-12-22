@@ -62,6 +62,7 @@ class PlanStep:
     action: str
     label: str
     status: str  # "pending" | "running" | "done" | "skipped"
+    reason: str = ""
 
 
 @dataclass(frozen=True)

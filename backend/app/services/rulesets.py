@@ -261,8 +261,6 @@ def _rules_from_provider_rows(
             code = str(row["code"]).strip()
             requirement = str(row.get("requirement") or row.get("title") or "").strip()
             category = str(row["category"]).strip().lower()
-            method = str(row["check_method"]).strip().lower()
-            severity = str(row["severity"]).strip().lower()
             params = row.get("params") or {}
             guide_page = row.get("guide_page")
             if guide_page is not None and (
@@ -275,10 +273,6 @@ def _rules_from_provider_rows(
                 raise ValueError("ketentuan kosong")
             if category not in CATEGORIES:
                 raise ValueError(f"kategori {category!r} tidak dikenal")
-            if method not in METHODS:
-                raise ValueError(f"metode {method!r} tidak dikenal")
-            if severity not in SEVERITIES:
-                raise ValueError(f"severity {severity!r} tidak dikenal")
             if not isinstance(params, dict):
                 raise ValueError("params bukan objek")
             json.dumps(params)
@@ -295,8 +289,10 @@ def _rules_from_provider_rows(
                 title=str(row.get("title") or requirement)[:200],
                 category=category,
                 requirement=requirement[:2000],
-                check_method=CheckMethod(method),
-                severity=Severity(severity),
+                # Aturan tafsiran model tidak pernah menggugurkan dan selalu
+                # ditandai model; nilai dari model tidak dipercaya untuk ini.
+                check_method=CheckMethod.MODEL,
+                severity=Severity.CATATAN,
                 guide_page=guide_page,
                 params=params,
             )
