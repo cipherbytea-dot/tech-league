@@ -517,10 +517,23 @@
 - **Uji**: `test_agent_ai_nodes.py` +3 uji (thought sebelum plan, fallback tanpa provider, thought build_proposals); `reducer.test.ts` +1 uji (thought tanpa crash). Suite backend 427 lulus, 2 dilewati; frontend 263 lulus; `make check` hijau.
 - **Kontrak**: 1.0.25 (aditif) di `docs/KONTRAK_API.md` §3, §5.6, §13.
 
+### Tugas 1 — Rencana kerja berbasis `goal` (22 Des 2026)
+
+- `backend/app/tools/__init__.py`: katalog 12 alat (`TOOL_CATALOG`, `TOOL_NAMES`) berisi nama, label, deskripsi satu kalimat, sifat deterministik/jaringan/berkas.
+- `backend/app/agent/prompts/plan_prompt.py`: prompt perencanaan baru dengan slot `goal`, `proposal_type`, `draft_format`, `deadline_wib`, `ruleset_summary`, `tool_catalog`, dan status pustaka; format JSON `steps` + `notes`.
+- `backend/app/agent/utils/plan_validator.py`: validasi murni langkah model — action wajib anggota katalog atau `final_approval`, tanpa duplikat, `read_document` sebelum `measure_format`/pemeriksaan isi, `build_checklist` sebelum `check_compliance`, `query_*`/`find_replacement` hanya bila ada pustaka, `write_revision` setelah `final_approval`, `send_package` terakhir; langkah tidak valid dibuang dengan kode alasan.
+- `backend/app/agent/nodes/plan.py`: node `plan_work` dipindah dari `graph.py`; memuat `goal` (`runs.goal` → `projects.goal` → default netral), deteksi pustaka dari referensi tersimpan atau daftar pustaka draf, memanggil model bila ada, fallback ke `CANONICAL_PLAN_STEPS` dengan event `plan` `{plan, planner: "fallback_deterministic", reason: "<kode>"}`; `PlanStep.reason` terisi alasan model dan kosong untuk fallback.
+- `backend/app/agent/graph.py`: `AgentGraphState` memuat `goal`; `load_context` memuat goal; node `plan_work` memanggil modul baru.
+- `backend/app/agent/state/__init__.py`: `PlanStep.reason` aditif.
+- Frontend: `PlanStep.reason?: string` dan `normalizePlan` mempertahankan `reason` bila ada; uji reducer +1.
+- `fixtures/llm/chat_plan.json`: rekaman respons rencana model format baru.
+- **Uji**: `test_agent_ai_nodes.py` +4 uji dan 1 uji fallback diperluas (rencana model valid diterima, langkah tidak valid dibuang + log, tanpa provider fallback + event alasan, goal masuk prompt, urutan sumber goal). Semua tanpa jaringan/model AI.
+- **Kontrak**: 1.0.26 (aditif) di `docs/KONTRAK_API.md` §3, §5.6, §7.1, §7.3, §13.
+
 | Sub | Isi | Status |
 |---|---|---|
 | 4 | Event `thought` (backend + frontend + demo + uji) | ✅ Selesai (22 Des) |
-| 1 | Rencana kerja berbasis `goal` | ⬜ Belum |
+| 1 | Rencana kerja berbasis `goal` | ✅ Selesai (22 Des) |
 | 2 | Alat `find_replacement` | ⬜ Belum |
 | 3 | Sambungkan ekstraksi aturan via model | ⬜ Belum |
 | 5 | Rapikan state & kesenjangan kontrak | ⬜ Belum |

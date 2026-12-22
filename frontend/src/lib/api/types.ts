@@ -35,6 +35,7 @@ export interface PlanStep {
   action: string;
   label: string;
   status: PlanStepStatus;
+  reason?: string;
 }
 
 export interface RunEvent {
