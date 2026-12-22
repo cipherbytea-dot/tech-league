@@ -179,6 +179,7 @@
 | `feat/rapikan-state-kontrak` | `012f5a4` | ya | #76 | Digabung ke `main`; Fase 3 lengkap: Tugas 4, 1, 2, 3, 5 (kontrak 1.0.25–1.0.29; `InMemorySaver` + tabel domain sebagai sumber kebenaran) |
 | `fix/llm-healthcheck-degradasi` | `bc64589` | ya | #77 | Menunggu tinjauan APIP/TEGUH dan merge; Bagian A: health-check `GET /meta/llm`, timeout koneksi 5 detik, retry model ≤ 2, event degradasi `llm_degraded`, badge "Mode tanpa model AI", kontrak 1.0.30 |
 | `feat/bagian-b-model-reasoning` | `62afd48` | ya | #78 | Menunggu tinjauan APIP/TEGUH dan merge; stacked di atas #77; Bagian B: ruleset pelengkap model, node `interpret_findings` + `findings.ai_note`, `PlanStep.estimated_ms`, UI `ai_note`/estimasi durasi, kontrak 1.0.31 (§20) |
+| `feat/bagian-c-alasan-dilewati` | `14f1584` | ya | #79 | Menunggu tinjauan APIP/TEGUH dan merge; stacked di atas #78; Bagian C: `PlanStep.skip_reason`, alasan langkah 7–10 `skipped`, tampilan italic di `PlanStageList`, kontrak 1.0.32 (§21) |
 
 > **Catatan**: Setiap sesi coding wajib berakhir dengan push ke GitHub. Commit lokal saja = pekerjaan belum selesai.
 
