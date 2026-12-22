@@ -172,11 +172,11 @@
 | `chore/penyedia-qwen4` | `89bdfab` | ya | #66 | Sudah digabung ke `main` (`.env.example` memakai `qwen/qwen4-35b-a3b`, policy contoh `synthetic_only`, kunci contoh dikosongkan) |
 | `fix/akun-baru-ruleset-localstorage` | `34b5280` | ya | #67 | Menunggu tinjauan TEGUH/APIP dan merge; akun terdaftar tidak menyimpan kata sandi di localStorage, data lama dibersihkan, pesan ruleset kosong mengarah ke `make seed-demo` (§12) |
 | `fix/pilih-jenis-lalu-skema` | `ae4f485` | ya | #69 | Menunggu tinjauan TEGUH/APIP dan merge; jenis proposal dipilih dulu lalu skema disaring per jenis; menggantikan pendekatan #68 (§12) |
-| `feat/tambah-event-thought` | `918edff` | ya | #72 | Menunggu tinjauan APIP/TEGUH dan merge; Tugas 4 Fase 3: event `thought` aditif (backend + frontend + demo + uji; kontrak 1.0.25) |
-| `feat/rencana-kerja-berbasis-goal` | `797d5c9` | ya | #73 | Menunggu tinjauan APIP/TEGUH dan merge; stacked di atas #72; Tugas 1 Fase 3: rencana kerja berbasis `goal` dengan validasi model, fallback beralasan, dan `PlanStep.reason` (kontrak 1.0.26) |
-| `feat/find-replacement` | `5a19a0c` | ya | #74 | Menunggu tinjauan APIP/TEGUH dan merge; stacked di atas #73; Tugas 2 Fase 3: alat dan node `find_replacement`, usulan aditif `references.replacement` + `replacement_proposals`, kode galat `REFERENCE_NOT_FOUND` (kontrak 1.0.27) |
-| `feat/rule-extraction-model` | `8be2e24` | ya | #75 | Menunggu tinjauan APIP/TEGUH dan merge; stacked di atas #74; Tugas 3 Fase 3: provider ekstraksi aturan diteruskan ke `build_checklist`, aturan model dipaksa `model`/`catatan`, event `thought` + `tool_result` `build_checklist` `extraction`/`reason` (kontrak 1.0.28) |
-| `feat/rapikan-state-kontrak` | `012f5a4` | ya | #76 | Menunggu tinjauan APIP/TEGUH dan merge; stacked di atas #75; Tugas 5 Fase 3: hapus `triage_and_score` mati, pindahkan uji ke `triage_run`, kontrak 1.0.29 jujur soal `InMemorySaver` + tabel domain (tanpa `finalize_audit`/saver PostgreSQL) |
+| `feat/tambah-event-thought` | `918edff` | ya | #72 | Sudah digabung ke `main` (Tugas 4 Fase 3: event `thought` aditif; kontrak 1.0.25) |
+| `feat/rencana-kerja-berbasis-goal` | `797d5c9` | ya | #73 | Digabung ke `main` melalui PR #76 (stacked; Tugas 1 Fase 3: rencana kerja berbasis `goal` dengan validasi model, fallback beralasan, dan `PlanStep.reason`; kontrak 1.0.26) |
+| `feat/find-replacement` | `5a19a0c` | ya | #74 | Digabung ke `main` melalui PR #76 (stacked; Tugas 2 Fase 3: alat dan node `find_replacement`, usulan aditif `references.replacement` + `replacement_proposals`, kode galat `REFERENCE_NOT_FOUND`; kontrak 1.0.27) |
+| `feat/rule-extraction-model` | `8be2e24` | ya | #75 | Digabung ke `main` melalui PR #76 (stacked; Tugas 3 Fase 3: provider ekstraksi aturan diteruskan ke `build_checklist`, aturan model dipaksa `model`/`catatan`, event `thought` + `tool_result` `build_checklist` `extraction`/`reason`; kontrak 1.0.28) |
+| `feat/rapikan-state-kontrak` | `012f5a4` | ya | #76 | Digabung ke `main`; Fase 3 lengkap: Tugas 4, 1, 2, 3, 5 (kontrak 1.0.25–1.0.29; `InMemorySaver` + tabel domain sebagai sumber kebenaran) |
 
 > **Catatan**: Setiap sesi coding wajib berakhir dengan push ke GitHub. Commit lokal saja = pekerjaan belum selesai.
 
