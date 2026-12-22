@@ -19,9 +19,15 @@ interface PlanStageListProps {
   plan: PlanStep[];
   trace: TraceEntry[];
   tools: ToolMeta[];
+  active: boolean;
 }
 
-export function PlanStageList({ plan, trace, tools }: PlanStageListProps) {
+export function PlanStageList({
+  plan,
+  trace,
+  tools,
+  active,
+}: PlanStageListProps) {
   const summary = summarizePlan(plan);
 
   return (
@@ -39,9 +45,17 @@ export function PlanStageList({ plan, trace, tools }: PlanStageListProps) {
       </div>
 
       {plan.length === 0 ? (
-        <p className="px-gutter-md py-gutter-lg text-body-md text-on-surface-variant sm:px-gutter-lg">
-          Rencana kerja belum diterima dari agen.
-        </p>
+        active ? (
+          <div className="space-y-3 px-gutter-md py-gutter-lg sm:px-gutter-lg">
+            <div className="skeleton" style={{ height: 16, width: "40%" }} />
+            <div className="skeleton" style={{ height: 16, width: "70%" }} />
+            <div className="skeleton" style={{ height: 16, width: "55%" }} />
+          </div>
+        ) : (
+          <p className="px-gutter-md py-gutter-lg text-body-md text-on-surface-variant sm:px-gutter-lg">
+            Rencana kerja belum diterima dari agen.
+          </p>
+        )
       ) : (
         <ol>
           {plan.map((step) => {
