@@ -166,6 +166,7 @@
 | `refactor/peran-peneliti-backend` | `7ec039c` | ya | #52 | Menunggu tinjauan APIP/TEGUH dan merge; Tahap 1 backend peran peneliti dan Persetujuan Final tunggal |
 | `feat/tautan-baca-saja-backend` | `0fcb268` | ya | #53 | Menunggu tinjauan APIP/TEGUH dan merge; Tahap 2 backend tautan baca-saja tanpa login (stacked di atas #52) |
 | `feat/peran-peneliti-frontend` | `ef9d742` | ya | #61 | Menunggu tinjauan APIP/TEGUH dan merge; 4 skema proposal dengan 10 aturan nyata, validasi jenis proposal vs ruleset, opsi "Pilih skema" dihapus, hapus teks tenggat skema, validasi sign-up (nama pengguna unik, email umum "Email tidak valid", sandi kombinasi + progress bar, konfirmasi hapus + truly delete akun dari set akun, pisahkan pesan nama vs email), halaman project (Ruang Kerja / Persetujuan / Riwayat / Pemeriksaan) tidak lagi paksa konten demo saat sesi login valid, beranda/sidebar gunakan data asli saat sesi valid (akun baru kosong; PR #56 sudah digabung ke `feat/tautan-baca-saja-backend`) |
+| `feat/sprint-a-alur-live` | `6960f8b` | ya | (menunggu PR) | Sprint A alur live: endpoint temuan, 6 alat kanonik, worker pra-Persetujuan Final, checkpointer PostgreSQL, seed draf nyata; menunggu tinjauan APIP |
 
 > **Catatan**: Setiap sesi coding wajib berakhir dengan push ke GitHub. Commit lokal saja = pekerjaan belum selesai.
 
@@ -222,3 +223,20 @@
 - Galat: `404 NOT_FOUND` untuk token tidak ada/kedaluwarsa, `410 GONE` untuk tautan dicabut, `429 RATE_LIMITED` dengan `Retry-After` per token (`SHARE_RATE_LIMIT_PER_MINUTE`, default 60).
 - Audit `share.created` dan `share.revoked` tanpa token asli; tautan ikut terhapus saat proyek dihapus atau retensi berakhir.
 - URL publik memakai `PUBLIC_APP_URL` (fallback `FRONTEND_URL`, default `http://localhost:3000`). Kontrak API naik ke 1.0.24.
+
+---
+
+## 12. Sprint A Alur Live End-to-End
+
+**Status**: Selesai untuk backend (22 Des 2026); menunggu tinjauan APIP dan uji asap lintas perangkat.
+
+### Ringkasan Keputusan
+
+- Alur live: run `queued` diklaim worker menjadi `running`, pipeline pra-Persetujuan Final berjalan penuh, lalu run berhenti di `awaiting_approval` dengan event `gate {gate:1}` dan jeda graf `final_approval`. Worker tidak membuat baris `approvals`, revisi, atau artifact.
+- Endpoint temuan `GET /runs/{run_id}/findings` dan `GET /findings/{finding_id}` tersedia (kontrak 1.0.x temuan).
+- Enam alat kanonik baru: `read_document`, `check_compliance`, `query_crossref`, `query_openalex`, `query_doaj`, `find_replacement`, dengan layanan `document_structure`, `compliance`, dan uji deterministik tanpa jaringan.
+- Worker `backend/app/services/job_worker.py` menjalankan 8 langkah rencana (`ensure_ruleset`, `read_and_measure`, `run_deterministic_checks`, `verify_references`, `triage_and_score`, `find_replacement`, `build_proposals`, `final_approval`), verifikasi referensi per entri, temuan + skor kesiapan, serta kegagalan berkode kontrak (`POLICY_VIOLATION`, `DOCUMENT_NOT_FOUND`, `RULESET_NOT_FOUND`, `UPSTREAM_*`, `INTERNAL`) dengan event dan audit `run.failed`.
+- Checkpointer: `AsyncPostgresSaver` dibuka di lifespan saat `DATABASE_URL` PostgreSQL (`setup()` otomatis, URL `postgresql+asyncpg://` dikonversi ke `postgresql://`); SQLite/uji memakai `InMemorySaver`. Dependensi baru: `langgraph-checkpoint-postgres` 3.0.5 (MIT), `psycopg` 3.3.10 dan `psycopg-pool` 3.3.4 (LGPL-3.0-only), `tzdata` 2026.6 (Apache-2.0), semuanya tercatat di `docs/LISENSI_DEPENDENSI.md`.
+- Setting baru: `OPENALEX_MAILTO`, `OPENALEX_API_KEY`, `WORKER_ENABLED` (default `true`), `WORKER_POLL_SECONDS` (default `2`), terdokumentasi di `backend/.env.example` dan kontrak 1.0.25.
+- Seed demo: 18 aturan panduan per skema (selaras `fixtures/manifest.json`, halaman panduan 3), institusi `Universitas Contoh`, tahun ruleset dihitung dari tenggat WIB sehingga cocok dengan tahun proyek, draf DOCX sintetis `fixtures/drafts/proposal_fiktif_v1.docx` disalin ke penyimpanan dan tertaut sebagai `base_document_id`, serta `run.ruleset_id` terisi.
+- Verifikasi: uji integrasi worker `backend/tests/test_job_worker.py` (alur `queued -> awaiting_approval`, idempotensi, pemilihan run terlama, kegagalan kontrak, lifespan), uji format/angka/sitasi, uji seed pada SQLite nyata, dan pemeriksaan `make check`.
