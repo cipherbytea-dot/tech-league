@@ -27,6 +27,7 @@ DEFAULT_MONITORING_POLL_SECONDS = 60.0
 DEFAULT_MAX_UPLOAD_MB = 10
 DEFAULT_DATA_RETENTION_DAYS = 7
 DEFAULT_LLM_DATA_POLICY = "no_training"
+DEFAULT_WORKER_POLL_SECONDS = 2.0
 DEV_JWT_SECRET = "dev-only-change-me-minimal-32-karakter"
 
 
@@ -53,10 +54,14 @@ class Settings:
     share_rate_limit_per_minute: int = DEFAULT_SHARE_RATE_LIMIT
     public_app_url: str = DEFAULT_PUBLIC_APP_URL
     crossref_mailto: str = ""
+    openalex_mailto: str = ""
+    openalex_api_key: str = ""
     metadata_cache_dir: str = ""
     monitoring_enabled: bool = False
     monitoring_interval_hours: float = DEFAULT_MONITORING_INTERVAL_HOURS
     monitoring_poll_seconds: float = DEFAULT_MONITORING_POLL_SECONDS
+    worker_enabled: bool = True
+    worker_poll_seconds: float = DEFAULT_WORKER_POLL_SECONDS
     max_upload_mb: int = DEFAULT_MAX_UPLOAD_MB
     data_retention_days: int = DEFAULT_DATA_RETENTION_DAYS
     llm_data_policy: str = DEFAULT_LLM_DATA_POLICY
@@ -120,6 +125,8 @@ def load_settings(environ: dict[str, str] | None = None) -> Settings:
             or DEFAULT_PUBLIC_APP_URL
         ),
         crossref_mailto=source.get("CROSSREF_MAILTO", ""),
+        openalex_mailto=source.get("OPENALEX_MAILTO", ""),
+        openalex_api_key=source.get("OPENALEX_API_KEY", ""),
         metadata_cache_dir=source.get("METADATA_CACHE_DIR", ""),
         monitoring_enabled=_env_bool(source.get("MONITORING_ENABLED", "false")),
         monitoring_interval_hours=float(
@@ -128,6 +135,8 @@ def load_settings(environ: dict[str, str] | None = None) -> Settings:
         monitoring_poll_seconds=float(
             source.get("MONITORING_POLL_SECONDS", DEFAULT_MONITORING_POLL_SECONDS)
         ),
+        worker_enabled=_env_bool(source.get("WORKER_ENABLED", "true")),
+        worker_poll_seconds=float(source.get("WORKER_POLL_SECONDS", DEFAULT_WORKER_POLL_SECONDS)),
         max_upload_mb=int(source.get("MAX_UPLOAD_MB", DEFAULT_MAX_UPLOAD_MB)),
         data_retention_days=int(source.get("DATA_RETENTION_DAYS", DEFAULT_DATA_RETENTION_DAYS)),
         llm_data_policy=source.get("LLM_DATA_POLICY", DEFAULT_LLM_DATA_POLICY).strip().lower(),
