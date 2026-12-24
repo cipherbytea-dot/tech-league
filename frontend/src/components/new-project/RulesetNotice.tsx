@@ -11,7 +11,13 @@ const PANEL_CLASS =
   "flex gap-gutter-md rounded-md border border-outline-variant bg-surface-container-low p-gutter-md";
 
 export function RulesetNotice({ form }: RulesetNoticeProps) {
-  const { loadingRulesets, reloadRulesets, ruleset, rulesetError } = form;
+  const {
+    loadingRulesets,
+    reloadRulesets,
+    ruleset,
+    rulesetError,
+    rulesets,
+  } = form;
 
   if (loadingRulesets) {
     return (
@@ -41,13 +47,31 @@ export function RulesetNotice({ form }: RulesetNoticeProps) {
   }
 
   if (!ruleset) {
+    const emptyLibrary = rulesets.length === 0;
     return (
       <div className={PANEL_CLASS}>
         <IconAlertCircle className="mt-0.5 size-5 shrink-0 text-warning" />
-        <p className="text-body-md text-on-surface">
-          Aturan untuk skema ini belum tersimpan. Unggah panduan proposal agar
-          Telisik menyusunnya.
-        </p>
+        <div>
+          <p className="text-body-md text-on-surface">
+            {emptyLibrary ? (
+              <>
+                Pustaka aturan belum tersedia. Pada lingkungan lokal, jalankan{" "}
+                <code className="font-mono text-mono-sm">make seed-demo</code>{" "}
+                untuk memuat aturan contoh, lalu muat ulang.
+              </>
+            ) : (
+              "Belum ada skema untuk jenis proposal yang dipilih. Pilih jenis lain atau muat ulang pustaka aturan."
+            )}
+          </p>
+          <button
+            className="mt-2 inline-flex items-center gap-1.5 text-label-md text-primary underline decoration-outline-variant underline-offset-4 hover:decoration-primary"
+            onClick={reloadRulesets}
+            type="button"
+          >
+            <IconRefresh className="size-4" />
+            {emptyLibrary ? "Muat ulang" : "Muat ulang pustaka aturan"}
+          </button>
+        </div>
       </div>
     );
   }

@@ -165,7 +165,19 @@
 | `fix/panel-login-simetris` | `2f37276` | ya | #51 | Menunggu peninjauan TEGUH dan merge; padding kiri panel login |
 | `refactor/peran-peneliti-backend` | `7ec039c` | ya | #52 | Menunggu tinjauan APIP/TEGUH dan merge; Tahap 1 backend peran peneliti dan Persetujuan Final tunggal |
 | `feat/tautan-baca-saja-backend` | `0fcb268` | ya | #53 | Menunggu tinjauan APIP/TEGUH dan merge; Tahap 2 backend tautan baca-saja tanpa login (stacked di atas #52) |
-| `feat/peran-peneliti-frontend` | `ef9d742` | ya | #61 | Menunggu tinjauan APIP/TEGUH dan merge; 4 skema proposal dengan 10 aturan nyata, validasi jenis proposal vs ruleset, opsi "Pilih skema" dihapus, hapus teks tenggat skema, validasi sign-up (nama pengguna unik, email umum "Email tidak valid", sandi kombinasi + progress bar, konfirmasi hapus + truly delete akun dari set akun, pisahkan pesan nama vs email), halaman project (Ruang Kerja / Persetujuan / Riwayat / Pemeriksaan) tidak lagi paksa konten demo saat sesi login valid, beranda/sidebar gunakan data asli saat sesi valid (akun baru kosong; PR #56 sudah digabung ke `feat/tautan-baca-saja-backend`) |
+| `feat/peran-peneliti-frontend` | `ef9d742` | ya | #61 | Sudah digabung ke `main` (halaman project tidak lagi paksa konten demo saat sesi login valid; PR #60 dan #61) |
+| `fix/ruang-kerja-akun-baru-kosong` | `9c2b959` | ya | #62 | Menunggu tinjauan TEGUH/APIP; Ruang Kerja, Persetujuan, dan Riwayat kosong untuk akun baru (§12): item sidebar tetap tampil dan menaut ke proyek sendiri atau empty state layar masing-masing (`/ruang-kerja`, `/persetujuan`, `/riwayat`), proyek terakhir diambil dari API, badge demo dihapus untuk sesi valid, Buat Proyek memakai backend nyata untuk sesi valid |
+| `feat/integrasi-model-ai` | `667a71e` | ya | #64 | Sudah digabung ke `main` (integrasi `ReasoningProvider`, ekstraksi aturan model, node `plan_work` dan `build_proposals`; §13) |
+| `fix/uji-monitoring-run-now` | `5ca575f` | ya | #65 | Sudah digabung ke `main` (uji `run-now` pemantauan memakai retensi relatif terhadap jam nyata agar tidak kedaluwarsa) |
+| `chore/penyedia-qwen4` | `89bdfab` | ya | #66 | Sudah digabung ke `main` (`.env.example` memakai `qwen/qwen4-35b-a3b`, policy contoh `synthetic_only`, kunci contoh dikosongkan) |
+| `fix/akun-baru-ruleset-localstorage` | `34b5280` | ya | #67 | Menunggu tinjauan TEGUH/APIP dan merge; akun terdaftar tidak menyimpan kata sandi di localStorage, data lama dibersihkan, pesan ruleset kosong mengarah ke `make seed-demo` (§12) |
+| `fix/pilih-jenis-lalu-skema` | `ae4f485` | ya | #69 | Menunggu tinjauan TEGUH/APIP dan merge; jenis proposal dipilih dulu lalu skema disaring per jenis; menggantikan pendekatan #68 (§12) |
+| `feat/tambah-event-thought` | `918edff` | ya | #72 | Sudah digabung ke `main` (Tugas 4 Fase 3: event `thought` aditif; kontrak 1.0.25) |
+| `feat/rencana-kerja-berbasis-goal` | `797d5c9` | ya | #73 | Digabung ke `main` melalui PR #76 (stacked; Tugas 1 Fase 3: rencana kerja berbasis `goal` dengan validasi model, fallback beralasan, dan `PlanStep.reason`; kontrak 1.0.26) |
+| `feat/find-replacement` | `5a19a0c` | ya | #74 | Digabung ke `main` melalui PR #76 (stacked; Tugas 2 Fase 3: alat dan node `find_replacement`, usulan aditif `references.replacement` + `replacement_proposals`, kode galat `REFERENCE_NOT_FOUND`; kontrak 1.0.27) |
+| `feat/rule-extraction-model` | `8be2e24` | ya | #75 | Digabung ke `main` melalui PR #76 (stacked; Tugas 3 Fase 3: provider ekstraksi aturan diteruskan ke `build_checklist`, aturan model dipaksa `model`/`catatan`, event `thought` + `tool_result` `build_checklist` `extraction`/`reason`; kontrak 1.0.28) |
+| `feat/rapikan-state-kontrak` | `012f5a4` | ya | #76 | Digabung ke `main`; Fase 3 lengkap: Tugas 4, 1, 2, 3, 5 (kontrak 1.0.25–1.0.29; `InMemorySaver` + tabel domain sebagai sumber kebenaran) |
+| `fix/llm-healthcheck-degradasi` | `bc64589` | ya | #77 | Menunggu tinjauan APIP/TEGUH dan merge; Bagian A: health-check `GET /meta/llm`, timeout koneksi 5 detik, retry model ≤ 2, event degradasi `llm_degraded`, badge "Mode tanpa model AI", kontrak 1.0.30 |
 | `feat/sprint-a-alur-live` | `3a8a2fb` | ya | #82 | Sprint A alur live: endpoint temuan, 6 alat kanonik, worker pra-Persetujuan Final, checkpointer PostgreSQL, seed draf nyata; menunggu tinjauan APIP/TEGUH dan merge |
 
 > **Catatan**: Setiap sesi coding wajib berakhir dengan push ke GitHub. Commit lokal saja = pekerjaan belum selesai.
@@ -226,7 +238,364 @@
 
 ---
 
-## 12. Sprint A Alur Live End-to-End
+## 12. Ruang Kerja Kosong untuk Akun Baru
+
+**Status**: ✅ Selesai (21 Des 2026).
+
+### Ringkasan Keputusan
+
+- Sesi valid selalu memakai data API; data demo sintetis hanya untuk pengunjung tanpa sesi (`resolveDemoMode(envDemo, hasSession)` di `lib/auth/guards.ts`), konsisten dengan perbaikan Beranda (commit `989bc8f`) dan gating server-side `hasValidServerSession` dari #61.
+- `WorkspaceView` dan `useCreateProjectForm` memakai mode efektif tersebut: pengguna masuk tidak lagi melihat temuan/pustaka sintetis di Ruang Kerja, dan proyek yang dibuat benar-benar tersimpan di backend (sebelumnya diarahkan ke `demo-pdp-2026`).
+- `MainNav` tidak lagi jatuh ke `DEMO_PROJECT_ID` untuk pengguna masuk. Item Ruang Kerja/Persetujuan/Riwayat **tetap tampil** (menggantikan perilaku #61 yang menyembunyikannya saat belum ada proyek): tautan memakai proyek pada route, lalu proyek terakhir milik pengguna (`listProjects({ limit: 1 })`); tanpa proyek menuju empty state layar itu sendiri. Badge Persetujuan palsu (angka 2) dihapus untuk sesi valid.
+- Tanpa proyek, tiap item sidebar punya tujuan empty state sendiri: Ruang Kerja ke `/ruang-kerja`, Persetujuan ke `/persetujuan`, Riwayat ke `/riwayat`. Sebelumnya ketiganya jatuh ke `/ruang-kerja`, sehingga klik Persetujuan/Riwayat mendarat di Ruang Kerja.
+- Rute baru `/ruang-kerja`, `/persetujuan`, dan `/riwayat` memakai kartu bersama `EmptyStatePanel` dengan satu CTA ke `/projects/new`; semuanya sudah terlindungi middleware dan `PROTECTED_PREFIXES`.
+- `ApprovalView`, `HistoryView`, dan `LiveTrackingView` sudah tidak memaksa demo lewat gating server-side #61; tidak diubah lagi di sini.
+- Kontrak API tidak berubah (murni frontend).
+
+### Berkas
+
+| Berkas | Perubahan |
+|---|---|
+| `frontend/src/lib/auth/guards.ts` | Tambah `resolveDemoMode` |
+| `frontend/src/components/workspace/WorkspaceView.tsx` | Mode efektif untuk Ruang Kerja |
+| `frontend/src/lib/new-project/useCreateProjectForm.ts` | Klien nyata untuk sesi valid |
+| `frontend/src/lib/layout/nav.ts` | Helper murni target tautan sidebar |
+| `frontend/src/components/layout/MainNav.tsx` | Tautan sesi-aware + proyek terakhir |
+| `frontend/src/app/ruang-kerja/page.tsx`, `frontend/src/components/workspace/EmptyWorkspaceView.tsx` | Empty state Ruang Kerja |
+| `frontend/src/components/empty/EmptyStatePanel.tsx` | Kartu empty state bersama |
+| `frontend/src/app/persetujuan/page.tsx`, `frontend/src/components/approvals/EmptyApprovalsState.tsx` | Empty state Persetujuan |
+| `frontend/src/app/riwayat/page.tsx`, `frontend/src/components/history/EmptyHistoryState.tsx` | Empty state Riwayat |
+| `frontend/src/lib/auth/guards.test.ts`, `frontend/src/lib/layout/nav.test.ts` | Uji baru (gagal sebelum, lulus sesudah) |
+
+### Perbaikan Halangan Akun Baru (21 Des 2026, PR #67)
+
+- `frontend/src/lib/auth/demoAccounts.ts`: tipe dipisah menjadi `LoginAccount` (email, label, tanpa kata sandi) dan `DemoAccount` (dengan kata sandi dari env). `saveRegisteredAccount` tidak menerima kata sandi; `readRegisteredAccounts` membuang kata sandi warisan dari localStorage dan menulis ulang data bersih. `listLoginAccounts` mengembalikan akun terdaftar tanpa kata sandi.
+- `frontend/src/lib/auth/useRegisterForm.ts`: pendaftaran menyimpan `{email, label}` saja. `LoginView.tsx`/`AccountPicker.tsx` memakai `LoginAccount`; "Set Akun" untuk akun terdaftar hanya mengisi email dan pengguna mengetik kata sandi sendiri. Akun demo dari `NEXT_PUBLIC_DEMO_ACCOUNTS` tetap mengisi keduanya.
+- `frontend/src/components/new-project/RulesetNotice.tsx`: pesan pustaka aturan kosong mengarahkan ke `make seed-demo` (bukan unggah panduan yang melingkar) dan menambah tombol "Muat ulang".
+- Keputusan operasional: seed ruleset wajib. Sebelum menguji Buat Proyek dengan akun baru di lingkungan lokal, jalankan `make seed-demo` agar ruleset aktif tersedia. `make dev` tetap hanya migrasi.
+- Halangan yang tersisa bukan bug akun baru: unggah dokumen ditolak `403 DATA_POLICY_RESTRICTED` saat `LLM_DATA_POLICY=synthetic_only`. Run baru tidak lagi berhenti di `queued`: irisan vertikal §14 sudah menjalankan `check_numbers` + `crosscheck_citations` lalu berhenti di `awaiting_approval`; node §7.3 lainnya masih menyusul.
+- Uji: `demoAccounts.test.ts` gagal 6/9 sebelum perbaikan; sesudahnya `npm test` 254 lulus, `npm run lint`, `npx tsc --noEmit`, dan `npm run build` hijau.
+
+### Pemilihan Jenis Proposal lalu Skema (21 Des 2026, PR #69)
+
+- Mengganti alur #68 yang membatasi jenis mengikuti skema. Pengguna sekarang memilih **Jenis Proposal** lebih dulu; dropdown **Skema Proposal** hanya menampilkan skema untuk jenis tersebut. Memilih skema tidak lagi mengubah jenis.
+- Modul murni `frontend/src/lib/new-project/proposalTypes.ts`: `schemesForProposalType(rulesets, proposalType)` menyaring skema per jenis; `availableProposalTypes(rulesets)` mengembalikan jenis yang punya minimal satu skema dalam urutan baku; `resolveSchemeCode(current, schemes)` mempertahankan skema yang cocok, memilih skema pertama bila jenis berganti, atau string kosong bila tidak ada skema.
+- `useCreateProjectForm` menurunkan `schemeCode` dari `values.proposalType` dan daftar skema terfilter, mengekspos `schemes` serta `availableProposalTypes`, dan tidak pernah menimpa `proposalType` saat skema dipilih.
+- `ProjectInfoSection`: dropdown Jenis hanya menampilkan jenis yang punya skema (jenis terpilih saat ini tetap ditampilkan agar dropdown tidak macet); dropdown Skema memakai `schemes`; jika kosong tampil opsi nonaktif "Belum ada skema untuk jenis ini". `RulesetNotice` membedakan pustaka aturan kosong (arahkan ke `make seed-demo`) dari jenis tanpa skema (catatan "Belum ada skema untuk jenis proposal yang dipilih").
+- Uji: `proposalTypes.test.ts` gagal sebelum modul ada; sesudahnya 8 uji lulus, total `npm test` 262 lulus, `npm run lint`, `npx tsc --noEmit`, dan `npm run build` hijau.
+- Tidak ada perubahan kontrak API maupun backend.
+
+---
+
+## 13. Integrasi Model AI (ReasoningProvider, plan_work, build_proposals)
+
+**Status**: ✅ Selesai untuk Tahap 1+2 (21 Des 2026); PR #64 sudah digabung. Finalisasi penyedia Qwen4 35B-A3B (21 Des 2026) pada cabang `chore/penyedia-qwen4`.
+
+### Ringkasan Keputusan
+
+- Lapisan `ReasoningProvider` di `backend/app/services/reasoning.py` memanggil penyedia kompatibel OpenAI (`{LLM_BASE_URL}/chat/completions`) lewat `httpx` langsung, tanpa dependensi SDK baru. Penyedia tahap gratis yang dipilih: NVIDIA NIM dengan model `qwen/qwen4-35b-a3b` pada `LLM_BASE_URL=https://integrate.api.nvidia.com/v1`; `LLM_DATA_POLICY=synthetic_only` untuk data dummy, data asli menunggu penyedia berbayar `no_training`.
+- Smoke test 21 Des 2026 memakai kunci uji lokal: panggilan aritmetika mengembalikan jawaban benar dan `complete_json` mengembalikan objek JSON yang valid. Kunci tidak pernah dicetak, di-commit, atau ditulis ke log.
+- `ReasoningProvider.complete` mengembalikan `None` saat transport/HTTP gagal dan tidak pernah menulis isi pesan ke log; `complete_json` melepas pagar kode dan mem-parse JSON. Pabrik `build_reasoning_provider(settings)` dan `build_rule_extraction_provider(settings)` mengembalikan `None` bila `LLM_BASE_URL`/`LLM_API_KEY`/`LLM_MODEL` belum lengkap.
+- `post_json` ditambahkan di `app/services/http.py` dan memakai ulang aturan coba ulang, `Retry-After`, serta pemetaan `UpstreamError` yang sama dengan `request_json`.
+- `LLMRuleExtractionProvider` menjadi adaptor `RuleExtractionProvider` untuk `build_checklist`; validasi baris tetap memakai `_rules_from_provider_rows` (kode `^[A-Z][A-Z0-9_]{2,63}$`, kategori/metode/severity enum, `params` objek, `guide_page` int atau null). Kegagalan transport/JSON dipetakan ke `ToolError(PARSE_FAILED)`; daftar kosong menghasilkan `[]`.
+- Node `plan_work` bersifat fill-only: hanya menulis `Run.plan` bila masih kosong/null, dengan struktur deterministik `{step, action, label, status}` dari langkah kanonik §7.3. Model hanya boleh mengusulkan label untuk action yang dikenal; label kosong/tidak valid diabaikan. Event `plan` membawa payload `{"plan": [...]}`.
+- Node `build_proposals` bersifat fill-only untuk temuan `open` yang `proposal`-nya masih kosong; usulan model wajib lolos `validate_edit_payload` (lima aksi §6.11) atau dibiarkan kosong. Tanpa provider, node no-op. Node tidak menulis `approvals` maupun audit.
+- Graf menjadi `load_context → plan_work → build_proposals → route_after_load`; cabang `final_approval` (interrupt) dan `execute_revisions` tidak berubah. Seluruh uji gerbang Persetujuan Final tetap lulus tanpa modifikasi.
+- Tidak ada perubahan kontrak API dan tidak ada perubahan frontend.
+
+### Berkas
+
+| Berkas | Perubahan |
+|---|---|
+| `backend/app/config.py` | Medan `llm_base_url`, `llm_api_key`, `llm_model`, `llm_timeout_seconds`; properti `llm_enabled` |
+| `backend/app/services/http.py` | `post_json` dan pembantu `_request_json`/`_send_request` |
+| `backend/app/services/reasoning.py` | `ReasoningProvider`, `parse_json_content`, `LLMRuleExtractionProvider`, pabrik provider |
+| `backend/app/agent/graph.py` | Node `plan_work`, `build_proposals`; parameter `reasoning_provider`; state `plan`, `proposals` |
+| `backend/app/main.py` | Menyuntikkan `build_reasoning_provider(resolved)` ke graf |
+| `backend/.env.example` | `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`, `LLM_TIMEOUT_SECONDS` |
+| `fixtures/llm/` | Tiga rekaman respons chat completions sintetis |
+| `backend/tests/test_reasoning.py`, `test_agent_ai_nodes.py`, `test_http.py`, `test_build_checklist.py` | Uji deterministik tanpa jaringan |
+
+### Pengujian
+
+- Uji target gabungan (gerbang, revisi, kirim, run API, reasoning, http, checklist, node AI): 98 lulus.
+- Suite backend penuh: 355 lulus, 2 dilewati, 1 gagal pre-existing di `tests/test_monitoring.py::test_run_now_membuat_alert_dan_mengembalikan_angka` (tidak terkait perubahan ini).
+- `uv run ruff check .` dan `uv run ruff format --check .`: hijau.
+
+### Celah yang Diketahui
+
+- Node pemeriksaan §7.3 lainnya (`ensure_ruleset`, `read_and_measure`, `verify_references`, `find_replacement`, `finalize_audit`) belum tersambung ke graf produksi. `run_deterministic_checks` dan `triage_and_score` sudah tersambung lewat irisan vertikal §14.
+- `build_checklist` belum memiliki pemanggil produksi; pabrik `build_rule_extraction_provider` adalah titik sambungnya.
+- URL dasar inferensi NVIDIA NIM dan model `qwen/qwen4-35b-a3b` sudah dikonfirmasi lewat smoke test; penyedia berbayar `no_training` untuk data asli masih perlu dipilih.
+- `LLM_DATA_POLICY=synthetic_only` tetap menutup unggahan dokumen; data asli memerlukan penyedia berbayar dengan `no_training`.
+
+---
+
+## 14. Irisan Vertikal Eksekusi Run (pemicu, cek deterministik, triase)
+
+**Status**: ✅ Selesai (21 Des 2026) pada cabang `feat/eksekusi-run-iris-vertikal`.
+
+### Ringkasan Keputusan
+
+- `POST /projects/{id}/runs` tetap mengembalikan `202 queued`, lalu menjadwalkan graf LangGraph di latar belakang (`asyncio.create_task`) setelah commit. Referensi tugas disimpan di `app.state.background_tasks` supaya tidak terkumpul oleh GC.
+- Jalur graf baru: `load_context → plan_work → route_after_plan`. Run baru (`queued`) melewati `run_deterministic_checks → triage_and_score → build_proposals → final_approval`; run `awaiting_approval` (jalur resume/uji) tetap melewati `build_proposals` lama sehingga invarian gerbang tidak berubah.
+- Node `run_deterministic_checks` menjalankan `crosscheck_citations` dan `check_numbers` terhadap draf run, mencatat event `status`, `tool_call`, `tool_result`, dan `finding`, lalu menyimpan keluaran ke tabel `findings` lewat `services/finding_store.py`. Tanpa jaringan dan tanpa model AI.
+- `triage_and_score` dihitung dari temuan di DB (`persist_triage_scores`), memindahkan proyek `checking` ke `needs_revision` bila ada temuan, menutup rencana (`done`/`skipped`, `final_approval` berjalan), lalu memindahkan run ke `awaiting_approval` dan mencatat event `plan`, `status`, dan `gate`.
+- Kegagalan graf dicatat sebagai run `failed` beserta event `error` dan `status` oleh `services/agent_runner.py`; isi proposal tidak pernah ditulis ke log.
+- Risiko yatim: bila proses mati saat tugas latar berjalan, run bisa tertinggal di `running`. Pengawas/worker antrean masih menjadi pekerjaan susulan.
+- Kontrak API tidak berubah; hanya perilaku event dan status run yang sekarang benar-benar terjadi.
+
+### Berkas
+
+| Berkas | Perubahan |
+|---|---|
+| `backend/app/api/routes/projects.py` | Penjadwalan graf setelah commit di `start_project_run` |
+| `backend/app/services/agent_runner.py` | `execute_run_graph`, `mark_run_failed`, `schedule_run_graph` |
+| `backend/app/agent/nodes/deterministic.py` | Node `run_deterministic_checks` + pencatatan event alat/temuan |
+| `backend/app/agent/nodes/triage.py` | `triage_run`, `to_finding_draft`, penutupan rencana |
+| `backend/app/agent/graph.py` | Node dan rute `run_deterministic_checks`, `triage_and_score` |
+| `backend/app/services/finding_store.py` | Persistensi temuan alat ke tabel `findings` |
+| `backend/app/main.py` | `app.state.background_tasks` |
+| `backend/tests/test_run_pipeline_slice.py` | Uji irisan vertikal (pemicu, temuan, triase) |
+| `backend/tests/test_buat_proyek.py` | Penyesuaian uji mulai run ke perilaku baru |
+
+### Pengujian
+
+- `uv run pytest tests/test_run_pipeline_slice.py tests/test_buat_proyek.py`: lulus.
+- Suite backend penuh: 359 lulus, 2 dilewati.
+- `uv run ruff check .` dan `uv run ruff format --check .`: hijau.
+
+### Fase 0: Perbaikan Status Rencana Kerja (21 Des 2026)
+
+**Gejala**: setelah run irisan selesai, Ruang Kerja menampilkan "0 dari 11 selesai" dan langkah 1–10 berlabel "Dilewati", seolah agen tidak bekerja, padahal temuan tercatat dan run mencapai `awaiting_approval`.
+
+**Akar masalah**: node `run_deterministic_checks` tidak pernah menulis `run.plan`, sehingga langkah alat tidak pernah ditandai `done`; `_finalize_plan` lalu menimpa semua langkah non-`done` menjadi `skipped`.
+
+**Perbaikan**:
+
+- `backend/app/agent/nodes/deterministic.py`: helper `_mark_plan_step` menandai langkah plan saat alat dipanggil (`running`), sukses (`done`), gagal/dilewati (`skipped`), disertai event `plan`. `check_numbers` tanpa `ruleset_id` ditandai `skipped`.
+- `backend/app/agent/nodes/triage.py::_finalize_plan`: mempertahankan langkah `done`/`skipped` yang sudah ditetapkan node; hanya `final_approval` dipaksa `running`.
+- Hasil: langkah `crosscheck_citations` dan `check_numbers` tampil "selesai"; langkah yang belum dijalankan pada irisan ini tetap jujur "Dilewati".
+
+**Pengujian**: `test_langkah_alat_yang_jalan_ditandai_done_di_rencana` dan `test_check_numbers_tanpa_ruleset_ditandai_skipped` (gagal sebelum, lulus sesudah). Suite backend penuh 361 lulus, 2 dilewati; regresi gerbang (final approval, write revision, node AI, buat proyek, triase, memori versi) 84 lulus; `ruff check` + `ruff format --check` hijau; smoke end-to-end via ASGI menampilkan rencana benar.
+
+**Catatan fase**: ini hanya perbaikan tampilan status untuk irisan 2 alat. Pipeline penuh (langkah 1–4, 7–10 benar-benar berjalan) adalah Fase 1–3 yang menyusul setelah konfirmasi.
+
+---
+
+## 15. Endpoint Temuan §5.7 (rincian bukti di Ruang Kerja)
+
+**Status**: ✅ Selesai (21 Des 2026). Tugas terpisah dari Fase 1–3; bukan bagian pipeline agen.
+
+**Gejala**: kartu temuan di Ruang Kerja menampilkan "Ringkasan persetujuan · rincian bukti belum tersedia" alih-alih halaman bukti dan label keyakinan.
+
+**Akar masalah**: backend belum mengimplementasikan `GET /runs/{id}/findings` dan `GET /findings/{id}` (kontrak §5.7 sudah ada). Frontend (`loadLiveFindings`) mencoba endpoint itu; saat `404` ia jatuh ke ringkasan `GET /runs/{id}/approvals`.
+
+**Perbaikan (backend saja; frontend tidak berubah)**:
+
+- `backend/app/services/finding_store.py`: `finding_payload(row)` (bentuk §5.7, `excerpt` ikut untuk pemilik) dan `load_run_findings(...)` dengan filter `severity`/`status`/`confidence`, paginasi, dan urutan penggugur-dulu lalu `created_at`.
+- `backend/app/api/routes/runs.py`: `GET /runs/{run_id}/findings` (akses pemilik via `_load_run`/`ensure_run_access`; parameter kueri bergaya `Annotated` agar lolos ruff B008).
+- `backend/app/api/routes/findings.py` (baru): `GET /findings/{finding_id}` (akses pemilik temuan→run→proyek; `404` bila tak ada).
+- `backend/app/main.py`: mendaftarkan router `findings`.
+- Begitu endpoint hidup, fallback frontend otomatis hilang tanpa perubahan kode frontend.
+
+**Pengujian**: `backend/tests/test_findings_api.py` (9 uji: bentuk+bukti, urutan, filter, paginasi, `404`, `403`, tunggal) — gagal sebelum, lulus sesudah. Suite backend penuh 370 lulus, 2 dilewati; `make check` hijau (frontend 262 + build); smoke hidup mengembalikan 4 temuan dengan excerpt/keyakinan dan filter+paginasi bekerja.
+
+**Catatan data**: `guide_page`/`draft_page` dapat `null` bila ruleset tidak memuat aturan ber-`guide_page` atau kutipan DOCX (tanpa nomor halaman, §6.5). Frontend menanganinya ("Tidak disebutkan"/"Seluruh draf"); itu kualitas data ruleset, bukan cacat endpoint. `excerpt` hanya ditampilkan ke pemilik; tautan baca-saja tetap menyembunyikannya.
+
+---
+
+## 16. Fase 1 — Pemeriksaan Deterministik Lokal (langkah 1–4)
+
+**Status**: ✅ Selesai (22 Des 2026). Bertahap 1a–1d, konfirmasi tiap sub-tahap. Celah wiring `build_checklist` ditutup pada 22 Des 2026.
+
+**Tujuan**: run baru menjalankan `read_document → measure_format → build_checklist → check_compliance` sehingga langkah plan 1–4 ditandai "selesai" (bersama 5–6 dari Fase 0 → "6 dari 11 selesai"). Deterministik, tanpa jaringan, tanpa model AI.
+
+**Keputusan desain (disetujui)**: D1 `read_document` conformant-minimal (tabel lengkap ditunda); D2 `check_compliance` memetakan aturan format via kode/params ke keluaran `measure_format` (aturan angka/sitasi/model dilewati); D3 `ensure_ruleset` pakai ruleset cache lalu `_latest_guide`, gagal dengan event jujur.
+
+| Sub | Isi | Status |
+|---|---|---|
+| 1a | Alat `read_document` (§6.1) + uji | ✅ Selesai |
+| 1b | Alat `check_compliance` (§6.4) + uji | ✅ Selesai |
+| 1c | Node `ensure_ruleset` + `read_and_measure` + graf + penandaan langkah | ✅ Selesai |
+| 1d | Uji integrasi (langkah 1–6 done) + smoke hidup | ✅ Selesai (menyertai 1c) |
+
+### Sub-tahap 1a — Alat `read_document` (21 Des 2026)
+
+- `backend/app/tools/read_document.py`: `read_document(document_id, session, resolve)` mengembalikan amplop §6.0 dengan data §6.1 (`format`, `page_count`, `text{characters,words}`, `sections[]`, `tables[]`, `headings[]`, `warnings[]`). DOCX via `python-docx` (heading dari gaya, bagian dari `w:sectPr`, `page_count` dari `docProps/app.xml`); PDF via `pdfplumber` (satu bagian per halaman, tanpa heading/tabel + peringatan). Efek samping menyimpan `documents.parsed_json` + `page_count`; identitas non-UUID (uji terisolasi) dilewati tanpa galat.
+- `backend/tests/test_read_document.py`: 9 uji (struktur DOCX, `page_count` dari docprops, deteksi heading berlevel, penyimpanan `parsed_json`/`page_count`, struktur PDF + jumlah halaman, id kosong, berkas hilang, format tak didukung, identitas non-UUID). Tanpa jaringan.
+- **Pengujian**: 9 lulus; suite backend penuh 379 lulus, 2 dilewati; `make check` hijau (frontend 262 + build). Alat baru — uji gagal sebelum ada modul (impor), lulus sesudah.
+
+### Sub-tahap 1b — Alat `check_compliance` (21 Des 2026)
+
+- `backend/app/services/compliance.py`: `check_format_compliance(rules, measurements)` membandingkan aturan berkategori `format` dengan keluaran `measure_format`. Aturan `model` dan non-format (angka/sitasi/administratif) dilewati beserta alasan; `MAX_TITLE_WORDS` belum didukung (butuh judul). Satu aturan → maksimal satu temuan. Temuan format memakai `evidence.excerpt=None` dan `draft_locator` menunjuk bagian; proposal isi bila ada aksi revisi padan (`set_margin`/`set_font_family`/`set_font_size`/`set_line_spacing`), `None` untuk ukuran halaman/jumlah halaman.
+- `backend/app/tools/check_compliance.py`: `check_compliance(document_id, ruleset_id, session, resolve, measurements=None)` — muat aturan, pakai `measurements` yang disuntik atau panggil `measure_format` internal (via thread), amplop §6.0.
+- `backend/tests/test_check_compliance.py`: 14 uji (10 layanan murni + 4 alat). Tanpa jaringan.
+- **Pengujian**: 14 lulus (merah sebelum modul ada, hijau sesudah); suite backend penuh 393 lulus, 2 dilewati; `make check` hijau (frontend 262 + build).
+- **Catatan**: temuan kepatuhan belum dipersisten ke tabel `findings` dan langkah plan belum ditandai — itu tugas 1c (node + graf).
+
+### Sub-tahap 1c + 1d — Node graf + integrasi (21 Des 2026)
+
+- `backend/app/agent/nodes/deterministic.py`: node `ensure_ruleset` (menandai run `running` sekali + langkah `build_checklist`), `read_and_measure` (`read_document` + `measure_format`, meneruskan pengukuran), dan `_run_compliance` (memanggil `check_compliance` dengan pengukuran, mempersist temuan via `compliance_finding_items`). `run_deterministic_checks` kini menjalankan kepatuhan → sitasi → angka. `_begin_run dipecah menjadi `_mark_run_running` + `_load_check_context` agar event `running` tidak ganda.
+- `backend/app/agent/graph.py`: node `ensure_ruleset` → `read_and_measure` → `run_deterministic_checks`; `route_after_plan` (run `queued`) mengarah ke `ensure_ruleset`; state menambah `measurements`. Jalur `awaiting_approval` (resume) tidak berubah.
+- `backend/app/services/finding_store.py`: `compliance_finding_items`.
+- **Hasil terverifikasi (smoke hidup ASGI)**: run nyata mencapai `awaiting_approval` dengan rencana **langkah 1–6 `done`** ("6 dari 11 selesai"), 7–10 `skipped`, 11 `running`; fixture landscape memunculkan temuan `PAPER_SIZE` tergugu tersimpan; readiness 80.
+- **Uji**: `test_run_pipeline_slice.py` diperbarui (langkah 1–4 kini `done`; sebelumnya pada Fase 0 masih `skipped` — perubahan perilaku sah karena 1c menjalankannya) + 2 uji baru (persistensi temuan kepatuhan; tanpa ruleset → `build_checklist`/`check_compliance` `skipped`). Suite backend penuh 395 lulus, 2 dilewati; `make check` hijau.
+- **Penyederhanaan yang dicatat (bukan pengurangan diam-diam)**: `ensure_ruleset` **belum** memanggil alat `build_checklist` untuk membangun ruleset dari panduan. Ruleset yang sudah dipilih saat run dimulai (frontend selalu mengirim `ruleset_id`) ditandai `build_checklist` selesai; tanpa `ruleset_id` langkah ditandai `skipped` dengan jujur. Membangun ruleset dari panduan (`build_checklist` + `_latest_guide`) adalah penyempurnaan susulan.
+
+### Penutup celah `build_checklist` (22 Des 2026)
+
+- `backend/app/agent/nodes/deterministic.py`: `_latest_guide` memilih dokumen `guide` terbaru proyek; `_build_ruleset` menyusun payload `build_checklist` (skema, institusi, tahun WIB dari tenggat, jenis proposal, `guide_document_id`) dan menyelesaikan path panduan lewat `resolve_storage_path`. `ensure_ruleset` memanggilnya hanya bila `run.ruleset_id` kosong; gagal/tanpa panduan tetap `skipped` dengan jujur. Ekstraksi tabel deterministik, tanpa model AI.
+- `backend/app/agent/graph.py`: node `ensure_ruleset` meneruskan `storage_root` agar panduan dapat dibaca.
+- `backend/tests/test_buat_proyek.py`: uji `test_mulai_run_tanpa_ruleset_membangun_ruleset_dari_panduan` — run tanpa `ruleset_id` membangun ruleset dari panduan; `build_checklist` + `check_compliance` `done`.
+- `backend/tests/test_run_pipeline_slice.py`: uji pemicu run memakai tahun ruleset dari tahun tenggat (WIB), bukan tahun jam sekarang — uji lama gagal saat tenggat melewati pergantian tahun (bukan akibat perubahan ini).
+- **Pengujian**: suite backend penuh 396 lulus, 2 dilewati; `ruff check`/`ruff format --check` hijau.
+- **Status Fase 1**: ✅ Selesai. Celah wiring `build_checklist` tertutup.
+
+---
+
+## 17. Fase 2 — Verifikasi Referensi (langkah 7–9)
+
+**Status**: ◐ Berjalan (22 Des 2026). Dieksekusi bertahap 2a–2d, konfirmasi tiap sub-bagian.
+
+**Tujuan**: langkah 7–9 (`crosscheck_citations` sudah ada; verifikasi referensi) berjalan nyata lewat tiga alat metadata `query_crossref`/`query_openalex`/`query_doaj` (§6.7–6.9), ingest daftar pustaka, lalu penandaan langkah plan berdasarkan sumber yang benar-benar ditanya (D2). Data sintetis/fiktif menghasilkan status `review` (tidak ditemukan bukan palsu).
+
+**Keputusan (terkunci)**:
+- **D1**: alat §6.7–6.9 dibangun sebagai pembungkus amplop §6.0 di atas klien metadata; rantai `verify_reference` memakai alat lewat adapter.
+- **D2**: `query_crossref` → langkah 7 `done` (selalu dicoba); `query_openalex`/`query_doaj` `done` hanya bila ada referensi yang perlu lanjut, else `skipped`.
+- **D3**: node `verify_references` menurunkan ulang bibliography via `crosscheck_citations` agar mandiri.
+
+| Sub | Isi | Status |
+|---|---|---|
+| 2a | Config OpenAlex + builder klien metadata + alat `query_*` + uji unit (klien mock/tape) | ✅ Selesai (22 Des) |
+| 2b | Ingest bibliography + adapter alat→`verify_reference` + node `verify_references` | ✅ Selesai (22 Des) |
+| 2c | Wiring graf `run_deterministic_checks → verify_references → triage_and_score` + injeksi klien | ✅ Selesai (22 Des) |
+| 2d | Uji integrasi (tape fixtures) + smoke + `make check` | ✅ Selesai (22 Des) |
+
+### Sub-tahap 2a — Alat `query_crossref`/`query_openalex`/`query_doaj` (22 Des 2026)
+
+- `backend/app/config.py`: membaca `OPENALEX_MAILTO` dan `OPENALEX_API_KEY` (sudah ada di `.env.example`).
+- `backend/app/services/monitoring.py`: `build_openalex_client`, `build_doaj_client`, `build_metadata_clients` (cache metadata bersama lewat `build_default_cache`).
+- `backend/app/tools/query_crossref.py`, `query_openalex.py`, `query_doaj.py`: pembungkus amplop §6.0 di atas klien; memvalidasi objek payload, memfilter kunci yang dikenal per sumber, memetakan `UpstreamError` ke kode kontrak (`UPSTREAM_*`, `retryable`) dan `ValueError` ke `INVALID_INPUT`.
+- `backend/tests/test_query_tools.py`: 12 uji tanpa jaringan (builder merangkai mailto/kunci/cache; sukses DOI ketiga sumber lewat tape fixtures; input invalid; gangguan upstream terpetakan).
+- **Pengujian**: suite backend penuh 408 lulus, 2 dilewati; `ruff check`/`ruff format --check` hijau.
+
+### Sub-tahap 2b — Ingest, adaptor alat, node `verify_references` (22 Des 2026)
+
+- `backend/app/services/reference_ingest.py`: `queries_from_bibliography` murni — memetakan entri `bibliography` §6.5 ke `ReferenceQuery` (authors digabung, tahun non-bulat/boolean ditolak, journal eksplisit didahulukan atau diambil dari sisa teks setelah judul sebelum koma/volume; entri tanpa teks dilewati). Tanpa jaringan/database.
+- `backend/app/services/reference_tools.py`: `ToolSourceClient` membuka amplop §6.0 alat `query_*` lewat alat (bukan klien langsung) dan memetakan galat ke `UpstreamError`; `build_source_clients` menautkan ketiga alat ke klien masing-masing via `functools.partial`.
+- `backend/app/agent/nodes/references.py`: node `verify_references` menurunkan ulang pustaka lewat `crosscheck_citations` (D3), menjalankan `verify_reference` dengan adaptor alat, menyimpan hasil via `save_outcome` (dedupe DOI/hash), mencatat event `tool_call`/`tool_result` per sumber yang benar-benar ditanya, dan menandai langkah 7–9: sumber yang ditanya `done`, lainnya `skipped` (D2). Tanpa pustaka → semua langkah `skipped` jujur.
+- `backend/app/agent/nodes/deterministic.py`: `_load_check_context` mengembalikan `project_id` untuk penyimpanan referensi.
+- **Uji**: `test_reference_ingest.py` (4), `test_reference_tools.py` (4), `test_verify_references_node.py` (4, memakai rekaman `fixtures/api/references/responses.json` lewat transport palsu). Kasus ditutup: hanya Crossref → OpenAlex/DOAJ `skipped`; rantai penuh DOI yang fallback ke DOAJ; artikel ditarik `problem`; tidak ditemukan `review`; tanpa pustaka semua `skipped`.
+- **Catatan keterbatasan (jujur)**: entri pustaka hasil lintas-cek tanpa DOI hanya punya judul; rantai tetap mencoba Crossref → OpenAlex → DOAJ. Jurnal diekstrak heuristik dari teks setelah judul, sehingga bila format entri tidak lazim, status konservatif `review`.
+- **Pengujian**: suite backend penuh 420 lulus, 2 dilewati; `ruff check`/`ruff format --check` hijau.
+
+### Sub-tahap 2c — Wiring graf dan injeksi klien metadata (22 Des 2026)
+
+- `backend/app/agent/graph.py`: node `verify_references_node` di antara `run_deterministic_checks` dan `triage_and_score`. `build_agent_graph` menerima parameter opsional `crossref`, `openalex`, `doaj`; bila salah satu tidak diinjeksi, node tidak memanggil jaringan dan langkah 7–9 ditutup jujur `skipped` oleh triase.
+- `backend/app/main.py`: memakai `build_metadata_clients(resolved)` untuk Crossref, OpenAlex, dan DOAJ; menaruh ketiganya di `app.state`; menginjeksikannya ke `build_agent_graph`; menutup ketiga klien saat shutdown.
+- **Uji**: `test_aplikasi_membangun_kelengkapan_klien_metadata` dan `test_graf_meneruskan_klien_metadata_ke_verifikasi_referensi` di `tests/test_run_pipeline_slice.py` (palsu, tanpa jaringan). Suite backend penuh 422 lulus, 2 dilewati; `ruff check`/`ruff format --check` hijau.
+
+### Sub-tahap 2d — Uji integrasi graf + smoke end-to-end (22 Des 2026)
+
+- `backend/tests/test_verify_references_node.py` menambah dua uji integrasi graf penuh (tape `fixtures/api/references/responses.json` lewat transport palsu):
+  - `test_graf_verifikasi_referensi_crossref_saja_menghentikan_di_persetujuan`: run queued → pipeline lengkap berhenti di Persetujuan Final; referensi DOI terverifikasi via Crossref; rencana `query_crossref` `done`, `query_openalex`/`query_doaj` `skipped`, `final_approval` `running`.
+  - `test_graf_verifikasi_referensi_rantai_penuh_menandai_semua_sumber`: tiga referensi dengan hasil `verified` via DOAJ, `problem` (artikel ditarik), `review` (tidak ditemukan); ketiga langkah sumber `done`.
+- **Pengujian**: suite backend penuh `424 passed, 2 skipped`; `ruff check`/`ruff format --check` hijau; `make check` hijau. Semua uji tanpa jaringan/model AI.
+
+---
+
+## 18. Fase 3 — Beri Otak pada Agen (event `thought`, rencana berbasis goal, `find_replacement`, ekstraksi model)
+
+**Status**: ✅ Selesai (22 Des 2026). Dieksekusi per tugas: Tugas 4 → 1 → 2 → 3 → 5 (satu PR per tugas).
+
+**Tujuan**: memindahkan titik keputusan ke LLM tanpa mengubah sifat deterministik alat, tanpa menembus gerbang Persetujuan Final, dan dengan fallback deterministik yang terlihat.
+
+### Tugas 4 — Event `thought` (22 Des 2026)
+
+- `backend/app/db/models.py`: `RunEventType.THOUGHT = "thought"` (aditif).
+- `backend/app/services/run_events.py`: `emit_thought(session, run, source=, summary=, planner=)` merekam event `thought` lewat `record_event`; `summary` bebas isi proposal, `planner` `"model"` atau `"fallback_deterministic"`.
+- `backend/app/agent/graph.py`: node `plan_work` dan `build_proposals` memanggil `emit_thought` sebelum event `plan`/`tool_result` terkait; jalur tanpa model tetap merekam `thought` fallback dengan alasan.
+- `frontend/src/lib/api/types.ts`: `"thought"` ditambah ke `RunEventType`.
+- `frontend/src/lib/tracking/reducer.ts`: event `thought` dicatat ke trace sebagai `info` (default tak dikenal tidak crash).
+- `frontend/src/components/tracking/TraceLog.tsx`: tag `PENALARAN` dan gaya miring warna `primary` berbeda dari `tool_call`.
+- `fixtures/api/tracking/demo_run.json`: tiga event `thought` contoh di mode demo.
+- **Uji**: `test_agent_ai_nodes.py` +3 uji (thought sebelum plan, fallback tanpa provider, thought build_proposals); `reducer.test.ts` +1 uji (thought tanpa crash). Suite backend 427 lulus, 2 dilewati; frontend 263 lulus; `make check` hijau.
+- **Kontrak**: 1.0.25 (aditif) di `docs/KONTRAK_API.md` §3, §5.6, §13.
+
+### Tugas 1 — Rencana kerja berbasis `goal` (22 Des 2026)
+
+- `backend/app/tools/__init__.py`: katalog 12 alat (`TOOL_CATALOG`, `TOOL_NAMES`) berisi nama, label, deskripsi satu kalimat, sifat deterministik/jaringan/berkas.
+- `backend/app/agent/prompts/plan_prompt.py`: prompt perencanaan baru dengan slot `goal`, `proposal_type`, `draft_format`, `deadline_wib`, `ruleset_summary`, `tool_catalog`, dan status pustaka; format JSON `steps` + `notes`.
+- `backend/app/agent/utils/plan_validator.py`: validasi murni langkah model — action wajib anggota katalog atau `final_approval`, tanpa duplikat, `read_document` sebelum `measure_format`/pemeriksaan isi, `build_checklist` sebelum `check_compliance`, `query_*`/`find_replacement` hanya bila ada pustaka, `write_revision` setelah `final_approval`, `send_package` terakhir; langkah tidak valid dibuang dengan kode alasan.
+- `backend/app/agent/nodes/plan.py`: node `plan_work` dipindah dari `graph.py`; memuat `goal` (`runs.goal` → `projects.goal` → default netral), deteksi pustaka dari referensi tersimpan atau daftar pustaka draf, memanggil model bila ada, fallback ke `CANONICAL_PLAN_STEPS` dengan event `plan` `{plan, planner: "fallback_deterministic", reason: "<kode>"}`; `PlanStep.reason` terisi alasan model dan kosong untuk fallback.
+- `backend/app/agent/graph.py`: `AgentGraphState` memuat `goal`; `load_context` memuat goal; node `plan_work` memanggil modul baru.
+- `backend/app/agent/state/__init__.py`: `PlanStep.reason` aditif.
+- Frontend: `PlanStep.reason?: string` dan `normalizePlan` mempertahankan `reason` bila ada; uji reducer +1.
+- `fixtures/llm/chat_plan.json`: rekaman respons rencana model format baru.
+- **Uji**: `test_agent_ai_nodes.py` +4 uji dan 1 uji fallback diperluas (rencana model valid diterima, langkah tidak valid dibuang + log, tanpa provider fallback + event alasan, goal masuk prompt, urutan sumber goal). Semua tanpa jaringan/model AI.
+- **Kontrak**: 1.0.26 (aditif) di `docs/KONTRAK_API.md` §3, §5.6, §7.1, §7.3, §13.
+
+### Tugas 2 — Alat dan node `find_replacement` (22 Des 2026)
+
+- `backend/app/tools/find_replacement.py`: alat §6.10 dengan amplop §6.0. Input `{reference_id, reason: not_found|retracted, limit 1–20 (default 5)}`; mencari Crossref (`mode=search`) dan OpenAlex (kueri judul) paralel dalam batas 20 detik total; kegagalan satu sumber ditoleransi; kandidat ditarik, duplikat, dan artikel asal dibuang; skor `metadata_match_score` 0–100 dari rapidfuzz (judul 70, penulis 10, jurnal 10, tahun 10); `none_found: true` saat kosong; tidak pernah mengarang sitasi.
+- `backend/app/tools/envelope.py`: kode galat aditif `REFERENCE_NOT_FOUND`.
+- `backend/app/db/models.py` + migrasi `0014_replacement_candidates.py`: kolom `references.replacement` JSONB nullable (usulan aditif, bukan perubahan identitas referensi).
+- `backend/app/services/reference_store.py`: `reference_payload` mengekspos `replacement`.
+- `backend/app/agent/nodes/find_replacement.py`: hanya memproses referensi `problem`; tanpa target atau tanpa klien metadata menandai langkah `skipped` dengan event `tool_result` jujur tanpa jaringan; menyimpan usulan per referensi tanpa mengubah `status`/`doi`/`raw_text`.
+- `backend/app/agent/graph.py`: node `find_replacement` disisipkan antara `triage_and_score` dan `build_proposals`; `pending_approvals` dan payload interrupt Persetujuan Final membawa `replacement_proposals` aditif (informatif, bukan target keputusan/gerbang baru).
+- **Uji**: `test_find_replacement.py` (5 uji: gabung dua sumber, `none_found`, buang ditarik, toleransi satu sumber gagal, masukan tidak valid/referensi tidak ada) dan `test_find_replacement_node.py` (4 uji: simpan usulan tanpa mengubah referensi, skip tanpa target, skip tanpa klien, payload Persetujuan Final). Semua tanpa jaringan/model AI.
+- **Kontrak**: 1.0.27 (aditif) di `docs/KONTRAK_API.md` §3, §5.8, §5.9, §6.0, §6.10, §7.4, §13.
+
+### Tugas 3 — Ekstraksi aturan via model (22 Des 2026)
+
+- `backend/app/agent/nodes/deterministic.py`: `ensure_ruleset`/`_build_ruleset` meneruskan provider ekstraksi aturan ke `build_checklist`; provider dibuat dari `build_rule_extraction_provider(settings)` atau disuntik untuk uji. Hanya dipakai bila panduan tanpa tabel aturan.
+- `backend/app/agent/graph.py`: `build_agent_graph` menerima `rule_extraction_provider` opsional (default dibangun dari `settings` di node) dan meneruskan `settings`/provider ke `ensure_ruleset`.
+- `backend/app/services/rulesets.py`: aturan hasil model selalu dipaksa `check_method=model` dan `severity=catatan`; status `draft` dan `needs_human_review=true` dipertahankan.
+- Event: `thought` sebelum `tool_call`; `tool_result` `build_checklist` membawa `extraction: "table" | "model" | "fallback"` dan `reason` saat fallback (`provider_not_configured`, `no_guide`, `model_call_failed`, `no_valid_rules`).
+- **Uji**: `test_rule_extraction_node.py` (4 uji: jalur model, fallback tanpa provider, panduan bertabel tidak memanggil model, provider dibangun dari settings), `test_build_checklist.py` diperkuat (aturan model dipaksa model/catatan), `test_run_pipeline_slice.py` +1 uji penerusan settings/provider lewat graf. Semua tanpa jaringan/model AI.
+- **Kontrak**: 1.0.28 (aditif) di `docs/KONTRAK_API.md` §6.3, §5.6 (payload event), §7.3, §13.
+
+### Tugas 5 — Rapikan state & kesenjangan kontrak (22 Des 2026)
+
+- `backend/app/agent/nodes/triage.py`: hapus fungsi mati `triage_and_score(state: AgentState)`; `triage_run` tetap satu-satunya jalur triase hidup.
+- `backend/app/agent/nodes/__init__.py`: hapus ekspor `triage_and_score`.
+- `backend/tests/test_triage.py`: 4 uji `triage_and_score` dipindah ke `triage_run` (skor 40, 45, 100, clamp 0; status `awaiting_approval`; event `plan`/`status`/`gate`); tambah uji `AgentState` sumber kebenaran dan `AgentGraphState` memuat `goal`.
+- **Keputusan**: `finalize_audit` dan checkpointer PostgreSQL tidak diimplementasikan karena waktu terbatas. Graf memakai `InMemorySaver` dalam proses; tabel domain `runs`, `findings`, `references`, `approvals` adalah sumber kebenaran state dan keputusan. Kontrak §7.2/§7.3/§7.5 diselaraskan dengan kode.
+- **Kontrak**: 1.0.29 di `docs/KONTRAK_API.md` §7.1, §7.2, §7.3, §7.5, §13.
+
+| Sub | Isi | Status |
+|---|---|---|
+| 4 | Event `thought` (backend + frontend + demo + uji) | ✅ Selesai (22 Des) |
+| 1 | Rencana kerja berbasis `goal` | ✅ Selesai (22 Des) |
+| 2 | Alat `find_replacement` | ✅ Selesai (22 Des) |
+| 3 | Sambungkan ekstraksi aturan via model | ✅ Selesai (22 Des) |
+| 5 | Rapikan state & kesenjangan kontrak | ✅ Selesai (22 Des) |
+
+---
+
+## 19. Bagian A — Diagnosa dan Degradasi Model AI (22 Des 2026)
+
+**Status**: ✅ Selesai (22 Des 2026).
+
+**Keputusan**:
+- `GET /api/v1/meta/llm` tanpa autentikasi dan `Cache-Control: no-store`; hanya memuat `configured`, `reachable`, `last_error`, `checked_at`.
+- Health-check startup hanya bila provider tersedia: prompt `ping`, `max_tokens=1`, timeout maksimum 5 detik, tanpa retry.
+- Panggilan model memakai timeout koneksi maksimum 5 detik, gagal cepat saat DNS/koneksi gagal, timeout baca `LLM_TIMEOUT_SECONDS`, dan maksimal 2 percobaan dengan jeda retry 1 detik.
+- Degradasi dicatat sebagai event `status` aditif `{kind: "llm_degraded", degraded: true, code: ...}` tanpa medan `status`, idempoten satu kali per run. Kode galat hanya kode aman; prompt, isi respons, dan kunci API tidak pernah ditulis ke log/event.
+- Badge frontend "Mode tanpa model AI" menyala saat event degradasi diterima atau provider tidak dikonfigurasi, dan hilang saat reset run berikutnya.
+
+| Sub | Isi | Status |
+|---|---|---|
+| A1 | Health-check startup + endpoint `GET /meta/llm` | ✅ Selesai (22 Des) |
+| A2 | Timeout koneksi terpisah, gagal cepat, retry model ≤ 2 | ✅ Selesai (22 Des) |
+| A3 | Event degradasi non-fatal di plan/proposal/ruleset + uji | ✅ Selesai (22 Des) |
+| A4 | Reducer `llmDegraded` + badge "Mode tanpa model AI" + uji | ✅ Selesai (22 Des) |
+| A5 | Dokumentasi README, `.env.example`, kontrak 1.0.30 | ✅ Selesai (22 Des) |
+
+---
+
+## 20. Sprint A Alur Live End-to-End
 
 **Status**: Selesai untuk backend (22 Des 2026); menunggu tinjauan APIP dan uji asap lintas perangkat.
 
@@ -237,6 +606,6 @@
 - Enam alat kanonik baru: `read_document`, `check_compliance`, `query_crossref`, `query_openalex`, `query_doaj`, `find_replacement`, dengan layanan `document_structure`, `compliance`, dan uji deterministik tanpa jaringan.
 - Worker `backend/app/services/job_worker.py` menjalankan 8 langkah rencana (`ensure_ruleset`, `read_and_measure`, `run_deterministic_checks`, `verify_references`, `triage_and_score`, `find_replacement`, `build_proposals`, `final_approval`), verifikasi referensi per entri, temuan + skor kesiapan, serta kegagalan berkode kontrak (`POLICY_VIOLATION`, `DOCUMENT_NOT_FOUND`, `RULESET_NOT_FOUND`, `UPSTREAM_*`, `INTERNAL`) dengan event dan audit `run.failed`.
 - Checkpointer: `AsyncPostgresSaver` dibuka di lifespan saat `DATABASE_URL` PostgreSQL (`setup()` otomatis, URL `postgresql+asyncpg://` dikonversi ke `postgresql://`); SQLite/uji memakai `InMemorySaver`. Dependensi baru: `langgraph-checkpoint-postgres` 3.0.5 (MIT), `psycopg` 3.3.10 dan `psycopg-pool` 3.3.4 (LGPL-3.0-only), `tzdata` 2026.6 (Apache-2.0), semuanya tercatat di `docs/LISENSI_DEPENDENSI.md`.
-- Setting baru: `OPENALEX_MAILTO`, `OPENALEX_API_KEY`, `WORKER_ENABLED` (default `true`), `WORKER_POLL_SECONDS` (default `2`), terdokumentasi di `backend/.env.example` dan kontrak 1.0.25.
+- Setting baru: `OPENALEX_MAILTO`, `OPENALEX_API_KEY`, `WORKER_ENABLED` (bawaan `false` setelah penggabungan dengan graf Fase 3; worker antrean opsional), `WORKER_POLL_SECONDS` (default `2`), terdokumentasi di `backend/.env.example` dan kontrak 1.0.31. Bawaan graf LangGraph 11 tahap yang dijadwalkan endpoint run menjadi eksekutor tunggal agar tidak ada pemrosesan ganda; worker antrean hanya aktif bila `WORKER_ENABLED=true` dan endpoint tidak menjadwalkan graf bersamaan.
 - Seed demo: 18 aturan panduan per skema (selaras `fixtures/manifest.json`, halaman panduan 3), institusi `Universitas Contoh`, tahun ruleset dihitung dari tenggat WIB sehingga cocok dengan tahun proyek, draf DOCX sintetis `fixtures/drafts/proposal_fiktif_v1.docx` disalin ke penyimpanan dan tertaut sebagai `base_document_id`, serta `run.ruleset_id` terisi.
 - Verifikasi: uji integrasi worker `backend/tests/test_job_worker.py` (alur `queued -> awaiting_approval`, idempotensi, pemilihan run terlama, kegagalan kontrak, lifespan), uji format/angka/sitasi, uji seed pada SQLite nyata, dan pemeriksaan `make check`.

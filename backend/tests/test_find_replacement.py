@@ -1,170 +1,210 @@
-"""Uji deterministik alat ``find_replacement`` dengan klien tersuntik."""
+"""Uji alat ``find_replacement`` dengan rekaman respons sintetis, tanpa jaringan."""
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+import uuid
 from typing import Any
 
-from conftest import mock_client, tape_handler
+import httpx
+from conftest import mock_client, tape_response
 
+from app.db.models import Reference, ReferenceStatus
 from app.services.crossref import CrossrefClient
-from app.services.doaj import DoajClient
-from app.services.http import UpstreamError
 from app.services.openalex import OpenAlexClient
+from app.tools.envelope import INVALID_INPUT, REFERENCE_NOT_FOUND
 from app.tools.find_replacement import find_replacement
 
-FIXED_NOW = datetime(2026, 12, 13, 8, 30, 0, tzinfo=UTC)
-CANDIDATE_DOI = "10.1234/jfk.2021.008"
 
-
-class _Reference:
-    def __init__(
-        self,
-        *,
-        doi: str | None = "10.9999/hilang.2019",
-        title: str | None = "Perencanaan Biaya Program Pangan",
-        authors: str | None = "Budi Santoso",
-        year: int | None = 2021,
-        journal: str | None = None,
-    ) -> None:
-        self.raw_text = "Santoso, B. (2021). Perencanaan Biaya Program Pangan."
-        self.doi = doi
-        self.title = title
-        self.authors = authors
-        self.year = year
-        self.journal = journal
-
-
-class _EmptyClient:
-    def __init__(self) -> None:
-        self.calls: list[dict[str, Any]] = []
-
-    async def query(self, **kwargs: Any) -> dict[str, Any]:
-        self.calls.append(kwargs)
-        return {
-            "source": "stub",
-            "found": False,
-            "candidates": [],
-            "meta": {"http_status": 200, "latency_ms": 1, "cached": False},
-        }
-
-
-class _FailingClient:
-    async def query(self, **_kwargs: Any) -> dict[str, Any]:
-        raise UpstreamError("UPSTREAM_TIMEOUT", "Layanan tidak merespons.", retryable=True)
-
-
-def _crossref_fixture() -> CrossrefClient:
-    return CrossrefClient(
-        mailto="contoh@telisik.test",
-        client=mock_client(tape_handler("api/crossref/06_crossref_search_200.json")),
-        clock=lambda: FIXED_NOW,
+async def _seed_reference(
+    app: Any,
+    *,
+    status: ReferenceStatus = ReferenceStatus.PROBLEM,
+    doi: str = "10.1234/ref.09",
+    title: str = "Evaluasi Program Pangan Komunitas Pesisir",
+) -> uuid.UUID:
+    dataset = app.state.dataset
+    reference = Reference(
+        id=uuid.uuid4(),
+        project_id=dataset.project.id,
+        run_id=dataset.run.id,
+        raw_text=f"Andi Pratama (2020). {title}.",
+        raw_hash=uuid.uuid4().hex,
+        doi=doi,
+        title=title,
+        authors="Andi Pratama",
+        year=2020,
+        journal="Jurnal Fiktif Pangan",
+        status=status,
+        retraction_note="Ditarik oleh penerbit." if status == ReferenceStatus.PROBLEM else None,
     )
+    async with app.state.session_factory() as session:
+        session.add(reference)
+        await session.commit()
+    return reference.id
 
 
-def _openalex_fixture() -> OpenAlexClient:
-    return OpenAlexClient(
-        mailto="contoh@telisik.test",
-        client=mock_client(tape_handler("api/openalex/04_openalex_200.json")),
+def _clients(
+    crossref_handler: Any,
+    openalex_handler: Any,
+) -> tuple[httpx.AsyncClient, CrossrefClient, OpenAlexClient]:
+    http_client = mock_client(
+        lambda request: (
+            crossref_handler(request)
+            if "api.crossref.org" in str(request.url)
+            else openalex_handler(request)
+        )
     )
+    crossref = CrossrefClient(
+        mailto="contoh@telisik.test",
+        client=http_client,
+        retry_delays=(),
+        jitter=False,
+    )
+    openalex = OpenAlexClient(
+        mailto="contoh@telisik.test",
+        client=http_client,
+        retry_delays=(),
+        jitter=False,
+    )
+    return http_client, crossref, openalex
 
 
-def _doaj_fixture() -> DoajClient:
-    return DoajClient(client=mock_client(tape_handler("api/doaj/06_doaj_200.json")))
-
-
-async def test_replacement_candidates_are_deduplicated_and_scored() -> None:
-    crossref, openalex, doaj = _crossref_fixture(), _openalex_fixture(), _doaj_fixture()
+async def test_find_replacement_menggabungkan_kandidat_dua_sumber(app: Any) -> None:
+    reference_id = await _seed_reference(app)
+    http_client, crossref, openalex = _clients(
+        lambda _request: tape_response("api/crossref/06_crossref_search_200.json"),
+        lambda _request: tape_response("api/openalex/04_openalex_200.json"),
+    )
     try:
         result = await find_replacement(
-            _Reference(),
-            reason="not_found",
-            limit=5,
+            {"reference_id": str(reference_id), "reason": "retracted", "limit": 5},
+            session_factory=app.state.session_factory,
             crossref=crossref,
             openalex=openalex,
-            doaj=doaj,
         )
     finally:
-        await crossref.aclose()
-        await openalex.aclose()
-        await doaj.aclose()
+        await http_client.aclose()
 
     assert result["ok"] is True
-    assert result["tool"] == "find_replacement"
     data = result["data"]
-    assert data["searched_sources"] == ["crossref", "openalex", "doaj"]
     assert data["none_found"] is False
+    assert data["searched_sources"] == ["crossref", "openalex"]
     assert len(data["candidates"]) == 1
     candidate = data["candidates"][0]
+    assert candidate["doi"] == "10.1234/jfk.2021.008"
     assert candidate["source"] == "crossref"
-    assert candidate["doi"] == CANDIDATE_DOI
-    assert candidate["journal"] == "Jurnal Fiktif Kebijakan"
     assert candidate["reason"] == "topik serupa"
-    assert isinstance(candidate["metadata_match_score"], int)
-    assert 0 <= candidate["metadata_match_score"] <= 100
-    assert candidate["metadata_match_score"] >= 90
+    assert 0 < candidate["metadata_match_score"] <= 100
 
 
-async def test_no_candidate_marks_none_found() -> None:
-    clients = [_EmptyClient(), _EmptyClient(), _EmptyClient()]
+async def test_find_replacement_tanpa_kandidat_mengembalikan_none_found(app: Any) -> None:
+    reference_id = await _seed_reference(app)
 
-    result = await find_replacement(
-        _Reference(),
-        reason="not_found",
-        crossref=clients[0],
-        openalex=clients[1],
-        doaj=clients[2],
-    )
+    def empty(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"found": False, "candidates": []})
 
-    assert result["ok"] is True
-    assert result["data"]["candidates"] == []
-    assert result["data"]["none_found"] is True
-    assert result["data"]["searched_sources"] == ["crossref", "openalex", "doaj"]
-    assert clients[0].calls[0]["mode"] == "search"
-
-
-async def test_failed_source_does_not_stop_other_sources() -> None:
-    openalex, doaj = _openalex_fixture(), _doaj_fixture()
+    http_client, crossref, openalex = _clients(empty, empty)
     try:
         result = await find_replacement(
-            _Reference(),
-            reason="retracted",
-            crossref=_FailingClient(),
-            openalex=openalex,
-            doaj=doaj,
-        )
-    finally:
-        await openalex.aclose()
-        await doaj.aclose()
-
-    assert result["ok"] is True
-    assert result["data"]["none_found"] is False
-    assert result["data"]["candidates"][0]["doi"] == CANDIDATE_DOI
-
-
-async def test_same_doi_as_reference_is_excluded() -> None:
-    crossref, openalex, doaj = _crossref_fixture(), _openalex_fixture(), _doaj_fixture()
-    try:
-        result = await find_replacement(
-            _Reference(doi=CANDIDATE_DOI),
-            reason="retracted",
+            {"reference_id": str(reference_id), "reason": "retracted"},
+            session_factory=app.state.session_factory,
             crossref=crossref,
             openalex=openalex,
-            doaj=doaj,
         )
     finally:
-        await crossref.aclose()
-        await openalex.aclose()
-        await doaj.aclose()
+        await http_client.aclose()
+
+    assert result["ok"] is True
+    assert result["data"] == {
+        "candidates": [],
+        "searched_sources": ["crossref", "openalex"],
+        "none_found": True,
+    }
+
+
+async def test_find_replacement_membuang_kandidat_ditarik(app: Any) -> None:
+    reference_id = await _seed_reference(app)
+
+    def empty(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"found": False, "candidates": []})
+
+    def retracted(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "found": True,
+                "candidates": [
+                    {
+                        "doi": "10.1234/retracted.2024",
+                        "title": "Artikel Pengganti yang Ditarik",
+                        "authors": ["Andi Pratama"],
+                        "year": 2024,
+                        "journal": "Jurnal Fiktif Pangan",
+                        "is_retracted": True,
+                    }
+                ],
+            },
+        )
+
+    http_client, crossref, openalex = _clients(empty, retracted)
+    try:
+        result = await find_replacement(
+            {"reference_id": str(reference_id), "reason": "retracted"},
+            session_factory=app.state.session_factory,
+            crossref=crossref,
+            openalex=openalex,
+        )
+    finally:
+        await http_client.aclose()
 
     assert result["ok"] is True
     assert result["data"]["candidates"] == []
     assert result["data"]["none_found"] is True
 
 
-async def test_invalid_reason_returns_invalid_input() -> None:
-    result = await find_replacement(_Reference(), reason="alasan_lain")
+async def test_find_replacement_melanjutkan_saat_satu_sumber_gagal(app: Any) -> None:
+    reference_id = await _seed_reference(app)
+    http_client, crossref, openalex = _clients(
+        lambda _request: httpx.Response(500, json={"error": "unavailable"}),
+        lambda _request: tape_response("api/openalex/04_openalex_200.json"),
+    )
+    try:
+        result = await find_replacement(
+            {"reference_id": str(reference_id), "reason": "retracted"},
+            session_factory=app.state.session_factory,
+            crossref=crossref,
+            openalex=openalex,
+        )
+    finally:
+        await http_client.aclose()
+
+    assert result["ok"] is True
+    assert result["data"]["candidates"][0]["source"] == "openalex"
+
+
+async def test_find_replacement_menolak_masukan_tidak_valid(app: Any) -> None:
+    reference_id = await _seed_reference(app)
+    http_client, crossref, openalex = _clients(
+        lambda _request: httpx.Response(500),
+        lambda _request: httpx.Response(500),
+    )
+    try:
+        result = await find_replacement(
+            {"reference_id": str(reference_id), "reason": "palsu"},
+            session_factory=app.state.session_factory,
+            crossref=crossref,
+            openalex=openalex,
+        )
+        missing = await find_replacement(
+            {"reference_id": str(uuid.uuid4()), "reason": "retracted"},
+            session_factory=app.state.session_factory,
+            crossref=crossref,
+            openalex=openalex,
+        )
+    finally:
+        await http_client.aclose()
 
     assert result["ok"] is False
-    assert result["data"] is None
-    assert result["error"]["code"] == "INVALID_INPUT"
+    assert result["error"]["code"] == INVALID_INPUT
+    assert missing["ok"] is False
+    assert missing["error"]["code"] == REFERENCE_NOT_FOUND

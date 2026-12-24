@@ -116,8 +116,8 @@ async def _mark_submitted(app: Any) -> None:
     async with app.state.session_factory() as session:
         project = await session.get(Project, app.state.dataset.project.id)
         project.status = ProjectStatus.SUBMITTED
-        # Endpoint run-now memakai waktu nyata; jaga retensi tetap di masa depan.
-        project.retention_expires_at = max(NOW, datetime.now(UTC)) + timedelta(days=5)
+        # Endpoint run-now memakai jam nyata; retensi harus tetap di masa depan.
+        project.retention_expires_at = datetime.now(UTC) + timedelta(days=5)
         await session.commit()
 
 

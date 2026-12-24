@@ -40,12 +40,10 @@ from app.db.session import (
     enable_sqlite_foreign_keys,
 )
 from app.middleware.auth_refresh import REFRESHED_TOKEN_HEADER, auth_refresh_middleware
-from app.services.cache import build_default_cache
-from app.services.doaj import DoajClient
 from app.services.job_worker import worker_loop
-from app.services.monitoring import build_crossref_client, monitoring_loop
-from app.services.openalex import OpenAlexClient
+from app.services.monitoring import build_metadata_clients, monitoring_loop
 from app.services.rate_limit import SlidingWindowLimiter
+from app.services.reasoning import build_reasoning_provider, check_llm_health
 from app.services.retention import retention_loop
 from app.services.run_events import RunEventBroker
 
@@ -84,27 +82,6 @@ async def _postgres_checkpointer(database_url: str) -> AsyncIterator[Any]:
         yield saver
 
 
-def _build_metadata_clients(resolved: Settings) -> tuple[Any, Any]:
-    """Bangun klien OpenAlex dan DOAJ dengan cache metadata bersama konfigurasi."""
-    cache_dir = resolved.metadata_cache_dir or None
-    openalex = OpenAlexClient(
-        mailto=resolved.openalex_mailto,
-        api_key=resolved.openalex_api_key or None,
-        cache=build_default_cache(cache_dir),
-    )
-    doaj = DoajClient(cache=build_default_cache(cache_dir))
-    return openalex, doaj
-
-
-async def _close_metadata_clients(*clients: Any) -> None:
-    """Tutup klien HTTP metadata dengan tetap menutup sisanya bila satu gagal."""
-    for client in clients:
-        try:
-            await client.aclose()
-        except Exception:  # noqa: BLE001 - penutupan saat shutdown tidak boleh memblokir
-            pass
-
-
 def create_app(settings: Settings | None = None) -> FastAPI:
     """Rakit aplikasi; ``settings`` dapat diganti uji tanpa variabel lingkungan."""
     resolved = settings or load_settings()
@@ -114,8 +91,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     enable_sqlite_foreign_keys(engine)
     session_factory = build_session_factory(engine)
     broker = RunEventBroker()
-    crossref = build_crossref_client(resolved)
-    openalex, doaj = _build_metadata_clients(resolved)
+    crossref, openalex, doaj = build_metadata_clients(resolved)
+    reasoning_provider = build_reasoning_provider(resolved)
     login_limiter = SlidingWindowLimiter(
         resolved.login_rate_limit_per_minute,
         RATE_LIMIT_WINDOW_SECONDS,
@@ -129,6 +106,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         scheduler: asyncio.Task[None] | None = None
         worker_task: asyncio.Task[None] | None = None
+        if _app.state.reasoning_provider is not None:
+            _app.state.llm_health = await check_llm_health(_app.state.reasoning_provider)
         async with AsyncExitStack() as stack:
             if resolved.database_url.startswith("postgresql"):
                 checkpointer = await stack.enter_async_context(
@@ -139,6 +118,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     checkpointer=checkpointer,
                     storage_root=resolved.storage_root or None,
                     settings=resolved,
+                    reasoning_provider=reasoning_provider,
+                    crossref=crossref,
+                    openalex=openalex,
+                    doaj=doaj,
                 )
             else:
                 checkpointer = getattr(_app.state.agent_graph, "checkpointer", None)
@@ -181,7 +164,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     task.cancel()
                     with suppress(asyncio.CancelledError):
                         await task
-                await _close_metadata_clients(crossref, openalex, doaj)
+                await crossref.aclose()
+                await openalex.aclose()
+                await doaj.aclose()
                 await engine.dispose()
 
     app = FastAPI(title="Telisik API", version="0.1.0", lifespan=lifespan)
@@ -194,10 +179,22 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.doaj = doaj
     app.state.login_limiter = login_limiter
     app.state.share_limiter = share_limiter
+    app.state.background_tasks = set()
+    app.state.reasoning_provider = reasoning_provider
+    app.state.llm_health = {
+        "configured": reasoning_provider is not None,
+        "reachable": None,
+        "last_error": None,
+        "checked_at": None,
+    }
     app.state.agent_graph = build_agent_graph(
         session_factory,
         storage_root=resolved.storage_root or None,
         settings=resolved,
+        reasoning_provider=reasoning_provider,
+        crossref=crossref,
+        openalex=openalex,
+        doaj=doaj,
     )
 
     app.add_middleware(

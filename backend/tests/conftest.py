@@ -113,6 +113,7 @@ def test_settings(
         login_rate_limit_per_minute=10,
         data_retention_days=data_retention_days,
         storage_root=storage_root,
+        worker_enabled=False,
     )
 
 

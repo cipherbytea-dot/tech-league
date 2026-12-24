@@ -19,6 +19,7 @@ import httpx
 DEFAULT_TIMEOUT_SECONDS = 8.0
 DEFAULT_RETRY_DELAYS: tuple[float, ...] = (1.0, 3.0)
 JITTER_RATIO = 0.25
+Timeout = float | httpx.Timeout
 
 UPSTREAM_TIMEOUT = "UPSTREAM_TIMEOUT"
 UPSTREAM_RATE_LIMITED = "UPSTREAM_RATE_LIMITED"
@@ -68,11 +69,12 @@ async def request_json(
     *,
     params: Mapping[str, Any] | None = None,
     headers: Mapping[str, str] | None = None,
-    timeout: float = DEFAULT_TIMEOUT_SECONDS,
+    timeout: Timeout = DEFAULT_TIMEOUT_SECONDS,
     retry_delays: Sequence[float] = DEFAULT_RETRY_DELAYS,
     sleep: Callable[[float], Any] | None = None,
     jitter: bool = True,
     stop_on_daily_budget: bool = False,
+    fail_fast_connect: bool = False,
 ) -> HttpResponse:
     """Ambil JSON dengan coba ulang terbatas untuk 429 dan 5xx.
 
@@ -80,26 +82,113 @@ async def request_json(
     badan 429 menyebut ``reason: daily_budget``, permintaan tidak dicoba ulang
     karena anggaran harian tidak pulih dalam hitungan detik.
     """
+    return await _request_json(
+        client,
+        url,
+        method="GET",
+        params=params,
+        headers=headers,
+        json_body=None,
+        timeout=timeout,
+        retry_delays=retry_delays,
+        sleep=sleep,
+        jitter=jitter,
+        stop_on_daily_budget=stop_on_daily_budget,
+        fail_fast_connect=fail_fast_connect,
+        service_name="Layanan metadata",
+    )
+
+
+async def post_json(
+    client: httpx.AsyncClient,
+    url: str,
+    *,
+    json_body: Mapping[str, Any] | None = None,
+    headers: Mapping[str, str] | None = None,
+    timeout: Timeout = DEFAULT_TIMEOUT_SECONDS,
+    retry_delays: Sequence[float] = DEFAULT_RETRY_DELAYS,
+    sleep: Callable[[float], Any] | None = None,
+    jitter: bool = True,
+    stop_on_daily_budget: bool = False,
+    fail_fast_connect: bool = False,
+    service_name: str = "Layanan metadata",
+) -> HttpResponse:
+    """Kirim JSON dengan aturan coba ulang yang sama seperti ``request_json``."""
+    return await _request_json(
+        client,
+        url,
+        method="POST",
+        params=None,
+        headers=headers,
+        json_body=json_body,
+        timeout=timeout,
+        retry_delays=retry_delays,
+        sleep=sleep,
+        jitter=jitter,
+        stop_on_daily_budget=stop_on_daily_budget,
+        fail_fast_connect=fail_fast_connect,
+        service_name=service_name,
+    )
+
+
+async def _request_json(
+    client: httpx.AsyncClient,
+    url: str,
+    *,
+    method: str,
+    params: Mapping[str, Any] | None,
+    headers: Mapping[str, str] | None,
+    json_body: Mapping[str, Any] | None,
+    timeout: Timeout,
+    retry_delays: Sequence[float],
+    sleep: Callable[[float], Any] | None,
+    jitter: bool,
+    stop_on_daily_budget: bool,
+    fail_fast_connect: bool,
+    service_name: str,
+) -> HttpResponse:
     pause = sleep or _sleep
     delays = tuple(retry_delays)
     attempts_allowed = len(delays) + 1
     started = time.perf_counter()
+    lower_name = service_name[:1].lower() + service_name[1:]
 
     for attempt in range(1, attempts_allowed + 1):
         attempt_started = time.perf_counter()
         try:
-            response = await client.get(
+            response = await _send_request(
+                client,
+                method,
                 url,
                 params=params,
                 headers=headers,
+                json_body=json_body,
                 timeout=timeout,
             )
+        except httpx.ConnectError as error:
+            if fail_fast_connect or attempt == attempts_allowed:
+                raise UpstreamError(
+                    UPSTREAM_UNAVAILABLE,
+                    f"{service_name} tidak dapat dihubungi.",
+                    retryable=True,
+                    latency_ms=_elapsed_ms(started),
+                    attempts=attempt,
+                ) from error
+            await pause(_retry_delay(delays[attempt - 1], None, jitter))
+            continue
         except httpx.TimeoutException as error:
-            latency_ms = _elapsed_ms(attempt_started)
+            if fail_fast_connect and isinstance(error, httpx.ConnectTimeout):
+                raise UpstreamError(
+                    UPSTREAM_TIMEOUT,
+                    f"{service_name} tidak merespons.",
+                    retryable=True,
+                    latency_ms=_elapsed_ms(started),
+                    attempts=attempt,
+                ) from error
             if attempt == attempts_allowed:
                 raise UpstreamError(
                     UPSTREAM_TIMEOUT,
-                    "Layanan metadata tidak merespons.",
+                    f"{service_name} tidak merespons.",
                     retryable=True,
                     latency_ms=_elapsed_ms(started),
                     attempts=attempt,
@@ -107,11 +196,10 @@ async def request_json(
             await pause(_retry_delay(delays[attempt - 1], None, jitter))
             continue
         except httpx.HTTPError as error:
-            latency_ms = _elapsed_ms(attempt_started)
             if attempt == attempts_allowed:
                 raise UpstreamError(
                     UPSTREAM_UNAVAILABLE,
-                    "Layanan metadata tidak dapat dihubungi.",
+                    f"{service_name} tidak dapat dihubungi.",
                     retryable=True,
                     latency_ms=_elapsed_ms(started),
                     attempts=attempt,
@@ -127,7 +215,7 @@ async def request_json(
             if body is None:
                 raise UpstreamError(
                     UPSTREAM_UNAVAILABLE,
-                    "Respons layanan metadata tidak dapat dibaca.",
+                    f"Respons {lower_name} tidak dapat dibaca.",
                     retryable=True,
                     http_status=response.status_code,
                     latency_ms=_elapsed_ms(started),
@@ -153,7 +241,7 @@ async def request_json(
         if response.status_code == 429 and stop_on_daily_budget and _is_daily_budget(body):
             raise UpstreamError(
                 UPSTREAM_RATE_LIMITED,
-                "Anggaran harian layanan metadata habis.",
+                f"Anggaran harian {lower_name} habis.",
                 retryable=False,
                 http_status=response.status_code,
                 latency_ms=_elapsed_ms(started),
@@ -164,9 +252,9 @@ async def request_json(
         if attempt == attempts_allowed:
             code = UPSTREAM_RATE_LIMITED if response.status_code == 429 else UPSTREAM_UNAVAILABLE
             message = (
-                "Layanan metadata membatasi permintaan."
+                f"{service_name} membatasi permintaan."
                 if response.status_code == 429
-                else "Layanan metadata sedang tidak tersedia."
+                else f"{service_name} sedang tidak tersedia."
             )
             raise UpstreamError(
                 code,
@@ -182,11 +270,28 @@ async def request_json(
 
     raise UpstreamError(
         UPSTREAM_UNAVAILABLE,
-        "Layanan metadata tidak dapat dihubungi.",
+        f"{service_name} tidak dapat dihubungi.",
         retryable=True,
         latency_ms=_elapsed_ms(started),
         attempts=attempts_allowed,
     )
+
+
+async def _send_request(
+    client: httpx.AsyncClient,
+    method: str,
+    url: str,
+    *,
+    params: Mapping[str, Any] | None,
+    headers: Mapping[str, str] | None,
+    json_body: Mapping[str, Any] | None,
+    timeout: Timeout,
+) -> httpx.Response:
+    if method == "POST":
+        if json_body is None:
+            return await client.post(url, headers=headers, timeout=timeout)
+        return await client.post(url, json=json_body, headers=headers, timeout=timeout)
+    return await client.get(url, params=params, headers=headers, timeout=timeout)
 
 
 async def _sleep(seconds: float) -> None:

@@ -25,7 +25,8 @@ export type RunEventType =
   | "finding"
   | "gate"
   | "status"
-  | "error";
+  | "error"
+  | "thought";
 
 export type PlanStepStatus = "pending" | "running" | "done" | "skipped";
 
@@ -34,6 +35,7 @@ export interface PlanStep {
   action: string;
   label: string;
   status: PlanStepStatus;
+  reason?: string;
 }
 
 export interface RunEvent {

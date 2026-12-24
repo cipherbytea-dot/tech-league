@@ -26,6 +26,7 @@ const KIND_TAGS: Record<string, string> = {
   gate: "PERSETUJUAN",
   status: "STATUS",
   error: "GALAT",
+  thought: "PENALARAN",
 };
 
 interface TraceLogProps {
@@ -93,9 +94,11 @@ export function TraceLog({ trace, tools, connection }: TraceLogProps) {
               </span>
               <span
                 className={
-                  entry.status === "error"
-                    ? "min-w-0 flex-1 text-error"
-                    : "min-w-0 flex-1"
+                  entry.kind === "thought"
+                    ? "min-w-0 flex-1 italic text-primary"
+                    : entry.status === "error"
+                      ? "min-w-0 flex-1 text-error"
+                      : "min-w-0 flex-1"
                 }
               >
                 {entry.message ?? toolLabel(entry.toolName, tools)}

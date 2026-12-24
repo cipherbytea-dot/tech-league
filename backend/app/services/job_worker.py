@@ -36,6 +36,7 @@ from app.db.models import (
     FindingStatus,
     Project,
     ProjectStatus,
+    Reference,
     ReferenceStatus,
     Run,
     RunStatus,
@@ -463,7 +464,7 @@ async def _read_and_measure(
     )
     started = time.perf_counter()
     async with session_factory() as session:
-        envelope = await read_document(str(state.draft_id), resolve, session=session)
+        envelope = await read_document(str(state.draft_id), session, resolve)
     read_data = _require_ok(envelope)
     await _finish_tool(
         session_factory,
@@ -599,6 +600,35 @@ def _citation_findings(state: WorkerState) -> list[dict[str, Any]]:
     return result
 
 
+def _min_references_finding(state: WorkerState) -> dict[str, Any] | None:
+    """Temuan MIN_REFERENCES bila daftar pustaka terdeteksi kurang dari batas."""
+    rule = _rule_by_code(state.rules, "MIN_REFERENCES")
+    if rule is None:
+        return None
+    params = rule.params if isinstance(rule.params, dict) else {}
+    minimum = params.get("min", params.get("min_references"))
+    if not isinstance(minimum, int) or isinstance(minimum, bool):
+        return None
+    count = len(state.bibliography)
+    if count >= minimum:
+        return None
+    message = f"Daftar pustaka berisi {count} entri; minimal {minimum}."
+    return {
+        "code": "MIN_REFERENCES",
+        "title": f"Rujukan kurang dari {minimum}",
+        "description": message,
+        "severity": rule.severity.value,
+        "confidence": Confidence.PASTI.value,
+        "evidence": {
+            "guide_page": rule.guide_page,
+            "draft_page": None,
+            "draft_locator": {"section": 0, "paragraph": 0, "char": 0},
+            "excerpt": message,
+        },
+        "proposal": None,
+    }
+
+
 async def _run_checks(
     session_factory: async_sessionmaker[AsyncSession],
     broker: RunEventBroker,
@@ -614,6 +644,9 @@ async def _run_checks(
 
     await _check_compliance_step(session_factory, broker, state, resolve)
     await _crosscheck_step(session_factory, broker, state, resolve)
+    extra = _min_references_finding(state)
+    if extra is not None:
+        state.findings.append(extra)
     await _check_numbers_step(session_factory, broker, state, resolve)
     state.findings = _dedupe_findings(state.findings)
     await _set_step(session_factory, broker, state, "run_deterministic_checks", "done")
@@ -1040,14 +1073,24 @@ async def _replace_findings(
         payload={"status": "running"},
     )
     started = time.perf_counter()
+    async with session_factory() as session:
+        reference_ids = list(
+            await session.scalars(
+                sa.select(Reference.id)
+                .where(
+                    Reference.project_id == state.project_id,
+                    Reference.status == ReferenceStatus.PROBLEM,
+                )
+                .order_by(Reference.created_at, Reference.id)
+            )
+        )
     candidates = 0
-    for query in related:
+    for reference_id in reference_ids:
         envelope = await find_replacement(
-            query,
-            reason="retracted",
+            {"reference_id": str(reference_id), "reason": "retracted"},
+            session_factory=session_factory,
             crossref=clients[0],
             openalex=clients[1],
-            doaj=clients[2],
         )
         if envelope.get("ok"):
             candidates += len((envelope.get("data") or {}).get("candidates") or [])

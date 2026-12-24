@@ -52,7 +52,12 @@ export function LiveTrackingView({
               terminal={terminal}
             />
           }
-          badge={<RunStatusBadge status={state.status} />}
+          badge={
+            <RunStatusBadge
+              status={state.status}
+              llmDegraded={state.llmDegraded}
+            />
+          }
           project={project}
         />
       ) : null}

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 import uuid
 from collections import defaultdict
 from collections.abc import AsyncIterator, Mapping
@@ -23,6 +24,11 @@ from app.db.models import TERMINAL_RUN_STATUSES, Run, RunEvent, RunEventType, Ru
 
 DEFAULT_PAYLOAD_MAX_BYTES = 4096
 DEFAULT_MESSAGE_MAX = 300
+LLM_DEGRADED_KIND = "llm_degraded"
+LLM_DEGRADED_MESSAGE = (
+    "Model AI tidak dapat dihubungi; pemeriksaan berlanjut tanpa penalaran model."
+)
+SAFE_ERROR_CODE = re.compile(r"^[A-Za-z0-9_]{1,64}$")
 EventView = dict[str, Any]
 
 
@@ -167,6 +173,68 @@ async def record_event(
     session.add(event)
     await session.flush()
     return event_view(event)
+
+
+async def emit_thought(
+    session: AsyncSession,
+    run: Run,
+    *,
+    source: str,
+    summary: str,
+    planner: str,
+    payload_max_bytes: int = DEFAULT_PAYLOAD_MAX_BYTES,
+    message_max: int = DEFAULT_MESSAGE_MAX,
+) -> EventView:
+    """Rekam satu event ``thought`` penalaran model di transaksi pemanggil.
+
+    ``summary`` wajib merangkum keputusan, bukan isi proposal (aturan privasi).
+    ``planner`` bernilai ``"model"`` atau ``"fallback_deterministic"`` supaya
+    pengguna tahu jalur mana yang dipakai. Pemanggil yang melakukan commit.
+    """
+    return await record_event(
+        session,
+        run,
+        RunEventType.THOUGHT,
+        message=f"Penalaran: {summary}",
+        payload={"source": source, "summary": summary, "planner": planner},
+        payload_max_bytes=payload_max_bytes,
+        message_max=message_max,
+    )
+
+
+def _safe_error_code(code: str) -> str:
+    return code if SAFE_ERROR_CODE.fullmatch(code) else "MODEL_ERROR"
+
+
+async def record_llm_degraded(
+    session: AsyncSession,
+    run: Run,
+    *,
+    code: str,
+) -> bool:
+    """Catat degradasi model AI sekali per run; kembalikan ``True`` bila baru."""
+    rows = await session.scalars(
+        sa.select(RunEvent).where(
+            RunEvent.run_id == run.id,
+            RunEvent.type == RunEventType.STATUS,
+        )
+    )
+    for event in rows:
+        payload = event.payload
+        if isinstance(payload, Mapping) and payload.get("kind") == LLM_DEGRADED_KIND:
+            return False
+    await record_event(
+        session,
+        run,
+        RunEventType.STATUS,
+        message=LLM_DEGRADED_MESSAGE,
+        payload={
+            "kind": LLM_DEGRADED_KIND,
+            "degraded": True,
+            "code": _safe_error_code(code),
+        },
+    )
+    return True
 
 
 async def append_event(

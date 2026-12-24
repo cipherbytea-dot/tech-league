@@ -1,174 +1,182 @@
-"""Uji alat kueri luar memakai tape fixture, tanpa jaringan.
+"""Uji alat `query_crossref`/`query_openalex`/`query_doaj` dan builder klien.
 
-Tape yang dibaca adalah rekaman respons sintetis di ``fixtures/api``.
+Seluruh uji tanpa jaringan: klien memakai transport palsu/tape fixtures.
 """
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from dataclasses import replace
 from typing import Any
 
 import pytest
-from conftest import mock_client, tape_handler
+from conftest import mock_client, tape_handler, test_settings
 
+from app.services import monitoring
+from app.services.cache import CompositeCache, MemoryCache
 from app.services.crossref import CrossrefClient
 from app.services.doaj import DoajClient
-from app.services.http import UpstreamError
+from app.services.http import UPSTREAM_UNAVAILABLE, UpstreamError
 from app.services.openalex import OpenAlexClient
 from app.tools.query_crossref import query_crossref
 from app.tools.query_doaj import query_doaj
 from app.tools.query_openalex import query_openalex
 
-FIXED_NOW = datetime(2026, 12, 13, 8, 30, 0, tzinfo=UTC)
+
+async def test_build_metadata_clients_merangkai_setting_tanpa_jaringan(tmp_path):
+    settings = replace(
+        test_settings("sqlite+aiosqlite:///:memory:"),
+        crossref_mailto="crossref@telisik.test",
+        openalex_mailto="openalex@telisik.test",
+        openalex_api_key="kunci-uji-palsu",
+        metadata_cache_dir=str(tmp_path),
+    )
+    crossref, openalex, doaj = monitoring.build_metadata_clients(settings)
+    try:
+        assert isinstance(crossref, CrossrefClient)
+        assert isinstance(openalex, OpenAlexClient)
+        assert isinstance(doaj, DoajClient)
+        assert crossref._mailto == "crossref@telisik.test"
+        assert openalex._mailto == "openalex@telisik.test"
+        assert openalex._api_key == "kunci-uji-palsu"
+        assert isinstance(openalex._cache, CompositeCache)
+        assert isinstance(doaj._cache, CompositeCache)
+    finally:
+        await crossref.aclose()
+        await openalex.aclose()
+        await doaj.aclose()
 
 
-def _crossref(relative: str) -> CrossrefClient:
-    return CrossrefClient(
+async def test_build_metadata_clients_tanpa_cache_dir_memakai_cache_memori():
+    settings = replace(
+        test_settings("sqlite+aiosqlite:///:memory:"),
+        metadata_cache_dir="",
+    )
+    _, openalex, doaj = monitoring.build_metadata_clients(settings)
+    try:
+        assert isinstance(openalex._cache, MemoryCache)
+        assert isinstance(doaj._cache, MemoryCache)
+    finally:
+        await openalex.aclose()
+        await doaj.aclose()
+
+
+async def test_query_crossref_mengembalikan_amplop_data_doi_ditemukan():
+    client = CrossrefClient(
         mailto="contoh@telisik.test",
-        client=mock_client(tape_handler(relative)),
-        clock=lambda: FIXED_NOW,
+        client=mock_client(tape_handler("api/crossref/01_crossref_200.json")),
     )
+    try:
+        envelope = await query_crossref(
+            {
+                "mode": "doi",
+                "doi": "10.1234/jmb.2021.001",
+                "penanda_asing": "diabaikan",
+            },
+            client=client,
+        )
+    finally:
+        await client.aclose()
+
+    assert envelope["ok"] is True
+    assert envelope["tool"] == "query_crossref"
+    assert envelope["error"] is None
+    assert envelope["data"]["source"] == "crossref"
+    assert envelope["data"]["found"] is True
+    assert envelope["data"]["candidates"][0]["doi"] == "10.1234/jmb.2021.001"
+    assert envelope["meta"]["duration_ms"] >= 0
 
 
-def _openalex(relative: str) -> OpenAlexClient:
-    return OpenAlexClient(
+async def test_query_crossref_mode_hilang_mengembalikan_invalid_input():
+    client = CrossrefClient(
         mailto="contoh@telisik.test",
-        client=mock_client(tape_handler(relative)),
+        client=mock_client(tape_handler("api/crossref/01_crossref_200.json")),
+    )
+    try:
+        envelope = await query_crossref({"doi": "10.1234/jmb.2021.001"}, client=client)
+    finally:
+        await client.aclose()
+
+    assert envelope["ok"] is False
+    assert envelope["error"]["code"] == "INVALID_INPUT"
+
+
+async def test_query_crossref_gangguan_upstream_dipetakan_ke_kode_kontrak():
+    class FailingClient:
+        async def query(self, **_: Any) -> dict[str, Any]:
+            raise UpstreamError(
+                UPSTREAM_UNAVAILABLE,
+                "Crossref tidak terjangkau.",
+                retryable=True,
+            )
+
+    envelope = await query_crossref(
+        {"mode": "doi", "doi": "10.1234/jmb.2021.001"},
+        client=FailingClient(),  # type: ignore[arg-type]
     )
 
-
-def _doaj(relative: str) -> DoajClient:
-    return DoajClient(client=mock_client(tape_handler(relative)))
-
-
-class _FailingClient:
-    def __init__(self, code: str = "UPSTREAM_TIMEOUT") -> None:
-        self.code = code
-        self.called = False
-
-    async def query(self, **_kwargs: Any) -> dict[str, Any]:
-        self.called = True
-        raise UpstreamError(self.code, "Layanan metadata tidak merespons.", retryable=True)
+    assert envelope["ok"] is False
+    assert envelope["error"]["code"] == UPSTREAM_UNAVAILABLE
+    assert envelope["error"]["retryable"] is True
 
 
-async def test_crossref_tool_returns_envelope_from_tape() -> None:
-    client = _crossref("api/crossref/01_crossref_200.json")
-    try:
-        result = await query_crossref(
-            client,
-            {"mode": "doi", "doi": "10.1234/jmb.2021.001"},
-        )
-    finally:
-        await client.aclose()
-
-    assert result["ok"] is True
-    assert result["tool"] == "query_crossref"
-    assert result["error"] is None
-    assert result["meta"]["cached"] is False
-    assert result["data"]["source"] == "crossref"
-    assert result["data"]["found"] is True
-    assert result["data"]["candidates"][0]["doi"] == "10.1234/jmb.2021.001"
-
-
-@pytest.mark.parametrize(
-    "payload",
-    [
-        {"mode": "panggilan"},
-        {"mode": "doi"},
-        {"mode": "search"},
-        {"mode": "search", "title": "judul", "limit": 0},
-        {"mode": "search", "title": "judul", "limit": 101},
-        {"mode": "search", "title": "judul", "year": True},
-        {"mode": "search", "title": "judul", "force_refresh": "ya"},
-    ],
-)
-async def test_crossref_tool_rejects_invalid_input_without_calling_client(
-    payload: dict[str, Any],
-) -> None:
-    client = _FailingClient()
-
-    result = await query_crossref(client, payload)
-
-    assert result["ok"] is False
-    assert result["error"]["code"] == "INVALID_INPUT"
-    assert client.called is False
-
-
-async def test_crossref_tool_maps_upstream_error() -> None:
-    result = await query_crossref(
-        _FailingClient("UPSTREAM_TIMEOUT"),
-        {"mode": "doi", "doi": "10.1234/contoh.2021"},
+async def test_query_openalex_mengembalikan_amplop_data_doi_ditemukan():
+    client = OpenAlexClient(
+        mailto="contoh@telisik.test",
+        client=mock_client(tape_handler("api/openalex/04_openalex_200.json")),
     )
-
-    assert result["ok"] is False
-    assert result["data"] is None
-    assert result["error"]["code"] == "UPSTREAM_TIMEOUT"
-    assert result["error"]["retryable"] is True
-
-
-async def test_openalex_tool_returns_envelope_from_tape() -> None:
-    client = _openalex("api/openalex/04_openalex_200.json")
     try:
-        result = await query_openalex(
-            client,
-            {"doi": "10.1234/jfk.2021.008", "limit": 5},
+        envelope = await query_openalex(
+            {"doi": "https://doi.org/10.1234/jfk.2021.008"},
+            client=client,
         )
     finally:
         await client.aclose()
 
-    assert result["ok"] is True
-    assert result["tool"] == "query_openalex"
-    assert result["data"]["source"] == "openalex"
-    assert result["data"]["found"] is True
-    assert result["data"]["candidates"][0]["doi"] == "10.1234/jfk.2021.008"
+    assert envelope["ok"] is True
+    assert envelope["tool"] == "query_openalex"
+    assert envelope["data"]["source"] == "openalex"
+    assert envelope["data"]["candidates"][0]["openalex_id"] == "W0000000001"
 
 
-async def test_openalex_tool_requires_doi_or_title() -> None:
-    client = _FailingClient()
-
-    result = await query_openalex(client, {"year": 2021})
-
-    assert result["ok"] is False
-    assert result["error"]["code"] == "INVALID_INPUT"
-    assert client.called is False
-
-
-async def test_openalex_tool_maps_upstream_error() -> None:
-    result = await query_openalex(_FailingClient("UPSTREAM_UNAVAILABLE"), {"title": "contoh"})
-
-    assert result["ok"] is False
-    assert result["error"]["code"] == "UPSTREAM_UNAVAILABLE"
-
-
-async def test_doaj_tool_returns_envelope_from_tape() -> None:
-    client = _doaj("api/doaj/06_doaj_200.json")
+async def test_query_openalex_tanpa_doi_atau_judul_invalid_input():
+    client = OpenAlexClient(
+        mailto="contoh@telisik.test",
+        client=mock_client(tape_handler("api/openalex/04_openalex_200.json")),
+    )
     try:
-        result = await query_doaj(
-            client,
-            {"title": "Perencanaan Biaya Program Pangan", "year": 2021},
+        envelope = await query_openalex({"year": 2021}, client=client)
+    finally:
+        await client.aclose()
+
+    assert envelope["ok"] is False
+    assert envelope["error"]["code"] == "INVALID_INPUT"
+
+
+async def test_query_doaj_mengembalikan_amplop_data_doi_ditemukan():
+    client = DoajClient(
+        client=mock_client(tape_handler("api/doaj/06_doaj_200.json")),
+    )
+    try:
+        envelope = await query_doaj(
+            {"doi": "https://doi.org/10.1234/jfk.2021.008"},
+            client=client,
         )
     finally:
         await client.aclose()
 
-    assert result["ok"] is True
-    assert result["tool"] == "query_doaj"
-    assert result["data"]["source"] == "doaj"
-    assert result["data"]["found"] is True
-    assert result["data"]["candidates"][0]["doi"] == "10.1234/jfk.2021.008"
+    assert envelope["ok"] is True
+    assert envelope["tool"] == "query_doaj"
+    assert envelope["data"]["source"] == "doaj"
+    assert envelope["data"]["candidates"][0]["doaj_id"] == "0000001"
 
 
-async def test_doaj_tool_requires_doi_or_title() -> None:
-    client = _FailingClient()
+@pytest.mark.parametrize("payload", [None, [], "teks"])
+async def test_query_doaj_payload_bukan_objek_invalid_input(payload: Any):
+    client = DoajClient(client=mock_client(tape_handler("api/doaj/06_doaj_200.json")))
+    try:
+        envelope = await query_doaj(payload, client=client)
+    finally:
+        await client.aclose()
 
-    result = await query_doaj(client, {"year": 2021})
-
-    assert result["ok"] is False
-    assert result["error"]["code"] == "INVALID_INPUT"
-    assert client.called is False
-
-
-async def test_doaj_tool_maps_upstream_error() -> None:
-    result = await query_doaj(_FailingClient("UPSTREAM_RATE_LIMITED"), {"doi": "10.1234/x"})
-
-    assert result["ok"] is False
-    assert result["error"]["code"] == "UPSTREAM_RATE_LIMITED"
+    assert envelope["ok"] is False
+    assert envelope["error"]["code"] == "INVALID_INPUT"

@@ -62,6 +62,7 @@ class RunEventType(StrEnum):
     GATE = "gate"
     STATUS = "status"
     ERROR = "error"
+    THOUGHT = "thought"
 
 
 class DocumentKind(StrEnum):
@@ -568,6 +569,8 @@ class Reference(Base):
     )
     metadata_match: Mapped[dict[str, Any] | None] = mapped_column(_json(), nullable=True)
     retraction_note: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
+    # Usulan pengganti aditif; tidak pernah mengubah identitas referensi asal.
+    replacement: Mapped[dict[str, Any] | None] = mapped_column(_json(), nullable=True)
     checked_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         sa.DateTime(timezone=True), nullable=False, default=utcnow

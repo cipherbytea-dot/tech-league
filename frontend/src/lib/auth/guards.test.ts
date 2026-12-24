@@ -7,6 +7,7 @@ import {
   isProtectedRoute,
   loginHrefFor,
   requiresAuth,
+  resolveDemoMode,
   safeNextPath,
   unauthRedirect,
 } from "@/lib/auth/guards";
@@ -96,4 +97,17 @@ test("hasValidSessionCookie_menerima_token_belum_kedaluwarsa", () => {
     hasValidSessionCookie({ expiry: "2000", now: 1000, token: "abc" }),
     true,
   );
+});
+
+test("resolveDemoMode_mematikan_demo_saat_sesi_valid", () => {
+  assert.equal(resolveDemoMode(true, true), false);
+});
+
+test("resolveDemoMode_menyalakan_demo_tanpa_sesi", () => {
+  assert.equal(resolveDemoMode(true, false), true);
+});
+
+test("resolveDemoMode_tetap_mati_tanpa_env_demo", () => {
+  assert.equal(resolveDemoMode(false, true), false);
+  assert.equal(resolveDemoMode(false, false), false);
 });

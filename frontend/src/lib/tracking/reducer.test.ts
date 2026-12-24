@@ -80,6 +80,16 @@ test("normalizePlan membuang entri tanpa aksi atau nomor", () => {
   ]);
 });
 
+test("normalizePlan mempertahankan reason aditif bila ada", () => {
+  const plan = normalizePlan([
+    { action: "a", label: "A", reason: "Alasan langkah", status: "pending", step: 1 },
+    { action: "b", label: "B", reason: "   ", status: "pending", step: 2 },
+  ]);
+
+  assert.equal(plan[0]?.reason, "Alasan langkah");
+  assert.equal("reason" in (plan[1] ?? {}), false);
+});
+
 test("event plan delta hanya mengubah langkah yang disebut", () => {
   const state = trackingReducer(reset(), {
     event: makeEvent(1, "plan", { status: "running", step: 2 }),
@@ -252,4 +262,66 @@ test("pembatalan menandai run cancelled dan menutup koneksi", () => {
   assert.equal(state.status, "cancelled");
   assert.equal(state.connection, "closed");
   assert.equal(state.run?.status, "cancelled");
+});
+
+test("event thought dicatat sebagai jejak penalaran tanpa crash", () => {
+  const state = trackingReducer(reset(), {
+    event: {
+      ...makeEvent(1, "thought", {
+        source: "plan_work",
+        summary: "Menyusun rencana kerja.",
+        planner: "model",
+      }),
+      message: "Penalaran: Menyusun rencana kerja.",
+    },
+    type: "event",
+  });
+
+  assert.equal(state.trace.length, 1);
+  assert.equal(state.trace[0]?.kind, "thought");
+  assert.equal(state.trace[0]?.status, "info");
+  assert.equal(state.lastSeq, 1);
+});
+
+test("event status llm_degraded menyalakan badge tanpa mengubah status run", () => {
+  const state = trackingReducer(reset(), {
+    event: makeEvent(1, "status", {
+      kind: "llm_degraded",
+      degraded: true,
+      code: "UPSTREAM_TIMEOUT",
+    }),
+    type: "event",
+  });
+
+  assert.equal(state.llmDegraded, true);
+  assert.equal(state.status, "running");
+  assert.equal(state.connection, "connecting");
+  assert.equal(state.trace.length, 1);
+});
+
+test("event status biasa tidak menyalakan badge degradasi", () => {
+  const state = trackingReducer(reset(), {
+    event: makeEvent(1, "status", { status: "running" }),
+    type: "event",
+  });
+
+  assert.equal(state.llmDegraded, false);
+});
+
+test("reset run baru menghapus badge degradasi", () => {
+  const degraded = trackingReducer(reset(), {
+    event: makeEvent(1, "status", {
+      kind: "llm_degraded",
+      degraded: true,
+      code: "provider_not_configured",
+    }),
+    type: "event",
+  });
+  const nextRun = trackingReducer(degraded, {
+    run: makeRun({ id: "run-2" }),
+    type: "reset",
+  });
+
+  assert.equal(degraded.llmDegraded, true);
+  assert.equal(nextRun.llmDegraded, false);
 });

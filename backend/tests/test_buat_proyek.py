@@ -5,6 +5,7 @@ Semua deterministik tanpa jaringan. Berkas uji berasal dari fixtures sintetis.
 
 from __future__ import annotations
 
+import asyncio
 import uuid
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
@@ -42,6 +43,23 @@ CREATE_PAYLOAD = {
     "citation_style": "apa",
 }
 UPLOAD_KEY = "kunci-unggah-dokumen-0001"
+
+
+async def _await_background_tasks(app: Any) -> None:
+    """Tunggu eksekusi graf latar belakang selesai agar uji deterministik."""
+    tasks = list(getattr(app.state, "background_tasks", set()))
+    if tasks:
+        await asyncio.gather(*tasks)
+
+
+@pytest.fixture(autouse=True)
+def _tanpa_jaringan_referensi(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Ganti verifikasi referensi dengan no-op agar uji tidak memanggil sumber luar."""
+
+    async def fake_verify(*_args: Any, **_kwargs: Any) -> int:
+        return 0
+
+    monkeypatch.setattr("app.agent.graph.verify_references", fake_verify)
 
 
 async def _add_ruleset(
@@ -495,7 +513,7 @@ async def test_mulai_run_tanpa_dokumen_melaporkan_kekurangan(
 
 
 @pytest.mark.asyncio
-async def test_mulai_run_dengan_draf_dan_panduan_menjadi_queued(
+async def test_mulai_run_menjadwalkan_graf_sampai_awaiting_approval(
     app: Any,
     client: AsyncClient,
 ) -> None:
@@ -526,18 +544,73 @@ async def test_mulai_run_dengan_draf_dan_panduan_menjadi_queued(
     body = response.json()
     assert body["status"] == "queued"
     assert body["run_id"]
+    run_id = uuid.UUID(body["run_id"])
     async with app.state.session_factory() as session:
-        run = await session.get(Run, uuid.UUID(body["run_id"]))
+        initial = await session.get(Run, run_id)
+        initial_events = list(
+            await session.scalars(
+                sa.select(RunEvent).where(RunEvent.run_id == run_id).order_by(RunEvent.seq)
+            )
+        )
+    assert initial is not None and initial.status == RunStatus.QUEUED
+    assert initial_events[0].type.value == "status"
+    assert initial_events[0].payload["status"] == "queued"
+
+    await _await_background_tasks(app)
+
+    async with app.state.session_factory() as session:
+        run = await session.get(Run, run_id)
         stored_project = await session.get(Project, uuid.UUID(project["id"]))
         events = list(
             await session.scalars(
-                sa.select(RunEvent).where(RunEvent.run_id == uuid.UUID(body["run_id"]))
+                sa.select(RunEvent).where(RunEvent.run_id == run_id).order_by(RunEvent.seq)
             )
         )
-    assert run is not None and run.status == RunStatus.QUEUED
-    assert stored_project is not None and stored_project.status == ProjectStatus.CHECKING
+    assert run is not None and run.status == RunStatus.AWAITING_APPROVAL
+    # Draf fixture menghasilkan temuan, sehingga proyek bergerak ke needs_revision.
+    assert stored_project is not None and stored_project.status == ProjectStatus.NEEDS_REVISION
     assert events[0].type.value == "status"
     assert events[0].payload["status"] == "queued"
+
+
+@pytest.mark.asyncio
+async def test_mulai_run_tanpa_ruleset_membangun_ruleset_dari_panduan(
+    app: Any, client: AsyncClient
+) -> None:
+    """Run tanpa ``ruleset_id`` membangun ruleset dari panduan (celah build_checklist)."""
+    project = await _create_project(app, client)
+    guide = await _upload(
+        app,
+        client,
+        project["id"],
+        kind="guide",
+        filename="panduan.pdf",
+        content=GUIDE_BYTES,
+        version_label=None,
+        key="kunci-unggah-panduan-build",
+    )
+    draft = await _upload(app, client, project["id"])
+    assert guide.status_code == 201
+    response = await client.post(
+        f"/api/v1/projects/{project['id']}/runs",
+        json={
+            "goal": "Periksa proposal saya.",
+            "guide_document_id": guide.json()["id"],
+            "draft_document_id": draft.json()["id"],
+        },
+        headers=auth_headers(app, app.state.dataset.owner),
+    )
+    assert response.status_code == 202
+    run_id = uuid.UUID(response.json()["run_id"])
+    await _await_background_tasks(app)
+    async with app.state.session_factory() as session:
+        run = await session.get(Run, run_id)
+    assert run is not None
+    # Ruleset dibangun dari panduan karena run dimulai tanpa ruleset_id.
+    assert run.ruleset_id is not None
+    plan = {step["action"]: step["status"] for step in (run.plan or [])}
+    assert plan["build_checklist"] == "done"
+    assert plan["check_compliance"] == "done"
 
 
 @pytest.mark.asyncio
@@ -560,6 +633,7 @@ async def test_mulai_run_dengan_ruleset_aktif_cocok_tanpa_panduan(
 
     assert response.status_code == 202
     body = response.json()
+    await _await_background_tasks(app)
     async with app.state.session_factory() as session:
         run = await session.get(Run, uuid.UUID(body["run_id"]))
     assert run is not None
@@ -582,6 +656,7 @@ async def test_mulai_run_saat_run_aktif_ditolak(app: Any, client: AsyncClient) -
         json=payload,
         headers=headers,
     )
+    await _await_background_tasks(app)
     second = await client.post(
         f"/api/v1/projects/{project['id']}/runs",
         json=payload,

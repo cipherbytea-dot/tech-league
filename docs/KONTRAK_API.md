@@ -4,11 +4,11 @@ Kontrak teknis antara backend, agen, dan frontend: skema basis data, kontrak ant
 
 | Atribut | Nilai |
 |---|---|
-| Versi kontrak | 1.0.24 |
-| Tanggal | 19 Desember 2026 |
+| Versi kontrak | 1.0.31 |
+| Tanggal | 22 Desember 2026 |
 | Subfase PLAN | 1.2–1.3, 2.1–2.5, 2.7–2.10, 3.1, 3.5–3.7, 4.1–4.5 (Fase 1–4) |
 | Pemilik | APIP (backend/agen) + TEGUH (frontend), sesuai `PLAN.md` §2 |
-| Status | ✅ Disetujui APIP dan TEGUH (1.0.0); 1.0.1–1.0.5 berisi perbaikan non-breaking. 1.0.6–1.0.12 menambah rincian pustaka aturan 2.3, pemeriksaan sitasi/angka 2.4–2.5, medan daftar proyek 2.7, rantai verifikasi referensi 3.1, medan pembuatan proyek 2.8, serta linimasa dan memori antarversi 4.4, pemantauan pascapengajuan 4.5, dan pelacak tenggat 3.5. 1.0.13–1.0.18 memperjelas pemantauan, Gerbang Persetujuan 3.6, eksekusi revisi 4.1, dan pengetatan Gerbang 2; 1.0.18 disetujui APIP/TEGUH pada 17 Des 2026. 1.0.19 menambah kontrak Riwayat 3.7 secara aditif; 1.0.20 menambah `proposal_type` tiga jenis proposal; 1.0.21 melengkapi rincian autentikasi & akun 2.10; 1.0.22 menetapkan sesi geser 60 menit dengan header `X-Refreshed-Token`; 1.0.23 menghapus peran peninjau dan Gerbang 2, mengganti Gerbang 1 dengan Persetujuan Final tunggal untuk peneliti, dan menetapkan masa berlaku tautan baca-saja 1–30 hari (default 7); 1.0.24 mencatat implementasi backend tautan baca-saja tanpa login (Tahap 2) |
+| Status | ✅ Disetujui APIP dan TEGUH (1.0.0); 1.0.1–1.0.5 berisi perbaikan non-breaking. 1.0.6–1.0.12 menambah rincian pustaka aturan 2.3, pemeriksaan sitasi/angka 2.4–2.5, medan daftar proyek 2.7, rantai verifikasi referensi 3.1, medan pembuatan proyek 2.8, serta linimasa dan memori antarversi 4.4, pemantauan pascapengajuan 4.5, dan pelacak tenggat 3.5. 1.0.13–1.0.18 memperjelas pemantauan, Gerbang Persetujuan 3.6, eksekusi revisi 4.1, dan pengetatan Gerbang 2; 1.0.18 disetujui APIP/TEGUH pada 17 Des 2026. 1.0.19 menambah kontrak Riwayat 3.7 secara aditif; 1.0.20 menambah `proposal_type` tiga jenis proposal; 1.0.21 melengkapi rincian autentikasi & akun 2.10; 1.0.22 menetapkan sesi geser 60 menit dengan header `X-Refreshed-Token`; 1.0.23 menghapus peran peninjau dan Gerbang 2, mengganti Gerbang 1 dengan Persetujuan Final tunggal untuk peneliti, dan menetapkan masa berlaku tautan baca-saja 1–30 hari (default 7); 1.0.24 mencatat implementasi backend tautan baca-saja tanpa login (Tahap 2); 1.0.25 menambah event `thought` aditif untuk penalaran model; 1.0.26 menambah rencana kerja berbasis `goal` dengan medan aditif `PlanStep.reason` dan payload `plan` `planner`/`reason`; 1.0.27 menambah usulan pengganti aditif `references.replacement`, `replacement_proposals` pada Persetujuan Final, dan kode galat `REFERENCE_NOT_FOUND`; 1.0.28 menyambungkan ekstraksi aturan model di graf, memaksa aturan model `check_method=model`/`severity=catatan`, dan menambah payload `tool_result` `build_checklist` medan `extraction`/`reason`; 1.0.29 merapikan state agen dan menyelaraskan kontrak graf/checkpointer dengan kode (`finalize_audit` dihapus dari kontrak, `InMemorySaver` + tabel domain sebagai sumber kebenaran); 1.0.30 menambah `GET /meta/llm`, event degradasi `status` `kind=llm_degraded`, batas retry model 2 percobaan, dan pemisahan timeout koneksi; 1.0.31 menggabungkan Sprint A alur live (worker antrean, 6 alat kanonik, endpoint temuan, checkpointer PostgreSQL) dan seluruh Fase 3 |
 | Sumber aturan | `AGENTS.md`, `PLAN.md`, `PONDASI_PROYEK.md`, `DESIGN.md` |
 
 **Sifat dokumen.** Dokumen ini normatif untuk penamaan, enum, bentuk payload, dan semantik. Detail implementasi internal (struktur kelas, ORM, antrean) tidak mengikat. Selama `docs/KONTRAK_API.md` belum berubah, frontend dan backend wajib mengikuti dokumen ini.
@@ -188,7 +188,7 @@ Batas layanan luar (Crossref, OpenAlex, DOAJ) dikelola backend lewat antrean, ca
 | `document_kind` | `guide`, `draft`, `endorsement` | `endorsement` = PDF pengesahan |
 | `proposal_type` | `penelitian`, `pengabdian`, `pendidikan` | Jenis proposal akademik; default `penelitian` |
 | `run_status` | `queued`, `running`, `awaiting_approval`, `completed`, `rejected`, `failed`, `cancelled` | `awaiting_approval` = menunggu Persetujuan Final; `rejected` dipertahankan untuk data lama |
-| `run_event_type` | `plan`, `tool_call`, `tool_result`, `finding`, `gate`, `status`, `error` | |
+| `run_event_type` | `plan`, `tool_call`, `tool_result`, `finding`, `gate`, `status`, `error`, `thought` | `thought` = penalaran model (aditif 1.0.25) |
 | `severity` | `penggugur`, `catatan` | Dua kelas temuan |
 | `confidence` | `pasti`, `perkiraan`, `model` | Keyakinan bukti |
 | `check_method` | `pasti`, `perkiraan`, `model` | Cara aturan diperiksa |
@@ -426,6 +426,7 @@ Indeks: `(run_id, severity, status)`, `(run_id, code)`.
 | `verified_via` | enum `verified_via` | null |
 | `metadata_match` | jsonb | null; skor per medan |
 | `retraction_note` | text | null; teks publik dari penerbit |
+| `replacement` | jsonb | null; usulan pengganti aditif dari `find_replacement` |
 | `checked_at` | timestamptz | null |
 | `created_at`, `updated_at` | timestamptz | not null |
 
@@ -685,6 +686,25 @@ Untuk panel pelacakan agen. Tanpa autentikasi, cache 1 jam.
   ]
 }
 ```
+
+#### `GET /meta/llm`
+
+Tanpa autentikasi, `Cache-Control: no-store`. Melaporkan hasil health-check model AI terakhir saat startup. Tidak pernah memuat prompt, isi respons, atau kunci API.
+
+```json
+{
+  "llm": {
+    "configured": true,
+    "reachable": false,
+    "last_error": "UPSTREAM_TIMEOUT",
+    "checked_at": "2026-12-22T08:00:00Z"
+  }
+}
+```
+
+- Bila LLM tidak dikonfigurasi: `configured: false`, `reachable: null`, `last_error: null`, `checked_at: null`.
+- `last_error` dapat berisi `UPSTREAM_TIMEOUT`, `UPSTREAM_UNAVAILABLE`, `UPSTREAM_RATE_LIMITED`, `UPSTREAM_REJECTED`, atau `INVALID_RESPONSE`.
+- Health-check startup mengirim prompt minimal `ping` dengan timeout pendek (maksimum 5 detik) dan tanpa retry.
 
 #### `GET /rulesets`
 
@@ -955,6 +975,9 @@ data: {"seq":42,"type":"tool_call","tool_name":"measure_format","message":"Mengu
 - Event terakhir bertipe `status` dengan `payload.status` terminal (`completed`, `failed`, `cancelled`, `rejected`).
 - Event **tidak** memuat teks proposal. Maksimum `payload` 4 KB dan `message` 300 karakter per event; pelanggaran ditolak sebelum masuk basis data.
 - `tool_call` dan `tool_result` dikirim berurutan, satu panggilan aktif per `tool_name`; `duration_ms` hanya ada di `tool_result`.
+- `thought` (aditif 1.0.25) dikirim sebelum `tool_call`/`plan` terkait. Payload `{"source", "summary", "planner"}`: `source` nama node, `summary` ringkasan keputusan model tanpa isi proposal, `planner` `"model"` atau `"fallback_deterministic"`. Klien lama mengabaikan tipe yang tidak dikenal.
+- `plan` (aditif 1.0.26) membawa `plan` lengkap, `planner` `"model"` atau `"fallback_deterministic"`, dan saat fallback `reason` berisi kode alasan (`provider_not_configured`, `model_call_failed`, `invalid_plan_payload`, `no_valid_steps`). Tiap langkah model dapat membawa `reason` singkat; langkah fallback memakai `reason` kosong.
+- Degradasi model AI (aditif 1.0.30) dikirim sebagai event `status` tanpa medan `status`, dengan payload `{"kind": "llm_degraded", "degraded": true, "code": "..."}` dan pesan `Model AI tidak dapat dihubungi; pemeriksaan berlanjut tanpa penalaran model.` Event dicatat paling banyak sekali per run; run tetap berlanjut dengan fallback deterministik. Klien menampilkan badge "Mode tanpa model AI" dan menghapusnya saat run berikutnya berhasil memakai model.
 - Penomoran `seq` unik per run dan tidak pernah bolong. Backend memeriksa ulang basis data saat antrean sepi, sehingga event dari proses lain (seed atau replay) tetap sampai ke klien.
 
 Medan payload aditif panel pelacakan 2.6 (disetujui APIP pada kontrak 1.0.5):
@@ -962,9 +985,12 @@ Medan payload aditif panel pelacakan 2.6 (disetujui APIP pada kontrak 1.0.5):
 | Jenis event | Medan payload | Arti |
 |---|---|---|
 | `plan` | `step`, `status` | Satu langkah berubah status; `status` salah satu `pending`, `running`, `done`, `skipped` |
+| `plan` | `plan`, `planner`, `reason` | Rencana lengkap dan jalur perencana (`model` atau `fallback_deterministic`); `reason` kode alasan fallback |
 | `tool_call`, `tool_result` | `status`, `duration_ms` | Status panggilan dan durasinya dalam milidetik |
 | `tool_result` | `progress.checked_refs`, `progress.total_refs` | Jumlah rujukan yang sudah diperiksa dan totalnya |
+| `tool_result` | `extraction`, `reason` | Jalur ekstraksi `build_checklist` (`table`, `model`, `fallback`) dan alasan fallback bila ada |
 | `tool_result`, `status` | `eta_seconds` | Perkiraan sisa waktu; `null` atau tidak ada berarti UI tidak menampilkan ETA |
+| `status` | `kind`, `degraded`, `code` | Degradasi model AI (`kind: "llm_degraded"`, `degraded: true`) tanpa mengubah status run |
 | `gate` | `gate` | `1` untuk Persetujuan Final |
 
 Bila medan ini tidak ada, frontend menyembunyikan bagian terkait dan tidak mengarang nilai progres.
@@ -1047,12 +1073,15 @@ Filter: `status`, `q`. Urut `created_at`.
       "verified_via": null,
       "metadata_match": { "title": 0.42, "authors": 0.30, "journal": 0.20, "year_match": false },
       "retraction_note": null,
+      "replacement": null,
       "checked_at": "…"
     }
   ],
   "total": 1, "limit": 20, "offset": 0
 }
 ```
+
+`replacement` (aditif 1.0.27) berisi usulan pengganti untuk referensi `problem` (atau `not_found`): `{ "candidates": [...], "searched_sources": [...], "none_found": boolean, "reason": "retracted|not_found" }`. Usulan tidak mengubah `status`, `doi`, atau `raw_text` referensi.
 
 `metadata_match` berisi `title`, `authors`, `journal` (skor 0–1 dari rapidfuzz) dan `year_match` (boolean). `verified` hanya bila `title ≥ 0,90`, `authors ≥ 0,80`, `journal ≥ 0,80`, dan `year_match` benar. Ditemukan tetapi salah satu gagal menjadi `review`; `problem` hanya untuk artikel yang ditarik.
 
@@ -1105,9 +1134,12 @@ Hanya pemilik proyek. Mengembalikan keadaan Persetujuan Final yang sedang menung
   "status": "awaiting_approval",
   "pending_approval": true,
   "findings": [ { "finding_id": "…", "title": "…", "severity": "penggugur", "suggested_action": "…" } ],
-  "revisions_preview": [ { "finding_id": "…", "element": "margin_kiri", "before": "2,54 cm", "after": "3,00 cm" } ]
+  "revisions_preview": [ { "finding_id": "…", "element": "margin_kiri", "before": "2,54 cm", "after": "3,00 cm" } ],
+  "replacement_proposals": [ { "reference_id": "…", "title": "…", "status": "problem", "replacement": { "candidates": [], "searched_sources": ["crossref", "openalex"], "none_found": true, "reason": "retracted" } } ]
 }
 ```
+
+`replacement_proposals` (aditif 1.0.27) memuat usulan pengganti untuk referensi yang memiliki `replacement` terisi. Medan ini informatif dan bukan target keputusan Persetujuan Final; tidak ada gerbang baru.
 
 #### `POST /runs/{run_id}/final-approval`
 
@@ -1477,7 +1509,7 @@ Aturan bukti:
 - DOCX tidak menyimpan nomor halaman andal. Untuk DOCX, `draft_page` boleh `null`; `draft_locator` wajib. Untuk PDF, `draft_page` wajib terisi.
 - `excerpt` maksimum 300 karakter dan tidak pernah masuk log sistem.
 
-Kode galat alat: `INVALID_INPUT`, `DOCUMENT_NOT_FOUND`, `UNSUPPORTED_FORMAT`, `PARSE_FAILED`, `RULESET_NOT_FOUND`, `UPSTREAM_TIMEOUT`, `UPSTREAM_RATE_LIMITED`, `UPSTREAM_UNAVAILABLE`, `APPROVAL_REQUIRED`, `POLICY_VIOLATION`, `INTERNAL`.
+Kode galat alat: `INVALID_INPUT`, `DOCUMENT_NOT_FOUND`, `REFERENCE_NOT_FOUND`, `UNSUPPORTED_FORMAT`, `PARSE_FAILED`, `RULESET_NOT_FOUND`, `UPSTREAM_TIMEOUT`, `UPSTREAM_RATE_LIMITED`, `UPSTREAM_UNAVAILABLE`, `APPROVAL_REQUIRED`, `POLICY_VIOLATION`, `INTERNAL`.
 
 Kode `UNSUPPORTED_FORMAT`, `PARSE_FAILED`, dan `INVALID_INPUT` hanya muncul di dalam amplop alat dan `runs.error_code`; respons HTTP memakai `UNSUPPORTED_MEDIA_TYPE`, `FILE_UNREADABLE`, dan `VALIDATION_ERROR`.
 
@@ -1644,6 +1676,8 @@ Aturan cache dan versi:
 - Bila panduan tidak memuat tabel dan provider tidak tersedia, hasilnya `RULESET_NOT_FOUND`. Bila provider tersedia, hasil `model` disimpan sebagai `draft` dan tidak pernah otomatis menjadi `active`.
 - `guide_page` diisi nomor halaman tabel untuk PDF; untuk DOCX boleh `null`.
 - Nama ruleset dibentuk `Pustaka Aturan {scheme_code} {year}` karena input alat tidak memuat nama skema.
+
+**Catatan implementasi 1.0.28.** Graf meneruskan provider ekstraksi aturan (`build_rule_extraction_provider(settings)`) ke `ensure_ruleset` lalu ke `build_checklist`; provider hanya dipakai bila panduan tidak memuat tabel aturan. Setiap aturan hasil model dipaksa `check_method=model` dan `severity=catatan` (nilai dari model diabaikan), tetap berstatus `draft` dengan `needs_human_review=true`. Saat `build_checklist` dijalankan dari graf, event `thought` dikirim sebelum `tool_call`, dan `tool_result` `build_checklist` membawa medan aditif `extraction` bernilai `table`, `model`, atau `fallback`; saat fallback disertai `reason` (`provider_not_configured`, `no_guide`, `model_call_failed`, `no_valid_rules`).
 
 ### 6.4 `check_compliance`
 
@@ -1899,6 +1933,8 @@ Keluaran:
 - Tidak pernah mengarang sitasi dan tidak menulis teks artikel pihak lain.
 - Bila `none_found: true`, frontend menampilkan saran manual, bukan tautan palsu.
 
+**Catatan implementasi 1.0.27.** `limit` default 5, rentang 1–20. `reason` hanya `not_found` atau `retracted`. Pencarian memakai Crossref (`mode=search`) dan OpenAlex (kueri judul) dalam batas 20 detik total; kegagalan satu sumber ditoleransi selama sumber lain menjawab. Kandidat ditarik, duplikat (DOI sama atau judul sama), dan artikel asal (DOI sama) dibuang. `metadata_match_score` 0–100 dari rapidfuzz (judul 70, penulis 10, jurnal 10, tahun 10). `REFERENCE_NOT_FOUND` dikembalikan bila `reference_id` tidak ada. Node `find_replacement` hanya berjalan untuk referensi berstatus `problem`; tanpa target atau tanpa klien metadata, langkah rencana ditandai `skipped` dengan event `tool_result` jujur. Hasil disimpan pada `references.replacement` tanpa mengubah referensi; alat ini hanya mengusulkan.
+
 ### 6.11 `write_revision`
 
 | Atribut | Nilai |
@@ -2014,7 +2050,9 @@ State minimal (wajib, sesuai `AGENTS.md` §3):
 
 Medan operasional tambahan: `run_id`, `document_ids` (`guide`, `draft`), `status`, `error`, `monitor_refs`.
 
-`PlanStep`: `{ "step": 1, "action": "measure_format", "label": "Mengukur format draf", "status": "pending|running|done|skipped" }`.
+**Catatan implementasi 1.0.29.** `AgentState` di `backend/app/agent/state/__init__.py` adalah sumber kebenaran state minimal. `AgentGraphState` di `backend/app/agent/graph.py` adalah subset operasional graf LangGraph yang memuat `goal` dan medan yang dipakai node.
+
+`PlanStep`: `{ "step": 1, "action": "measure_format", "label": "Mengukur format draf", "status": "pending|running|done|skipped", "reason": "alasan langkah dari model (opsional, kosong untuk fallback)" }`.
 
 ### 7.2 Graf
 
@@ -2040,7 +2078,6 @@ flowchart TD
   O --> P[[final_approval interrupt]]
   P --> Q[execute_revisions]
   Q --> S[package_and_send]
-  S --> T[finalize_audit]
 ```
 
 ### 7.3 Node
@@ -2048,18 +2085,17 @@ flowchart TD
 | Node | Tanggung jawab | Alat |
 |---|---|---|
 | `load_context` | Memuat proyek, dokumen, persetujuan data | — |
-| `plan_work` | Menyusun `plan`; LLM opsional, fallback deterministik | `ReasoningProvider` |
-| `ensure_ruleset` | Memilih/membangun ruleset | `build_checklist` |
+| `plan_work` | Menyusun `plan` berbasis `goal` (sumber `runs.goal` → `projects.goal` → default netral) dari katalog 12 alat; validasi dependensi; fallback deterministik dengan alasan terlihat | `ReasoningProvider` |
+| `ensure_ruleset` | Memilih/membangun ruleset; ekstraksi model bila panduan tanpa tabel | `build_checklist` |
 | `read_and_measure` | Membaca dan mengukur dokumen | `read_document`, `measure_format` |
 | `run_deterministic_checks` | Kepatuhan, sitasi, angka | `check_compliance`, `crosscheck_citations`, `check_numbers` |
 | `verify_references` | Rantai fallback tiga sumber + kecocokan + retraksi | `query_crossref`, `query_openalex`, `query_doaj` |
-| `triage_and_score` | Pisahkan penggugur/catatan, hitung skor | — |
+| `triage_and_score` | Pisahkan penggugur/catatan, hitung skor lewat `triage_run` | — |
 | `find_replacement` | Cari pengganti hanya bila ada penggugur terkait | `find_replacement` |
 | `build_proposals` | Susun usulan perbaikan | `ReasoningProvider` opsional |
 | `final_approval` | **Interrupt** menunggu Persetujuan Final peneliti | — |
 | `execute_revisions` | Tulis berkas baru | `write_revision` |
 | `package_and_send` | Paket + surel | `send_package` |
-| `finalize_audit` | Tutup run, hitung skor akhir | — |
 
 ### 7.4 Percabangan adaptif
 
@@ -2070,18 +2106,20 @@ flowchart TD
 | Draf PDF | Pengukuran perkiraan | `confidence_by_aspect` = `perkiraan`, `warnings` |
 | Crossref tidak menemukan | Lanjut OpenAlex, lalu DOAJ | `verification_attempts` berurutan |
 | Tidak ada penggugur | Lewati `find_replacement` | `plan` menandai `skipped` |
+
+Percabangan `find_replacement` ditegakkan di dalam node: bila proyek tidak memiliki referensi `problem`, langkah ditandai `skipped` dan event `tool_result` mencatat alasan tanpa memanggil jaringan.
 | Tidak ada temuan | `POST /runs/{id}/final-approval` dengan `decisions: []` mencatat audit `final_approval_skipped_no_findings` lalu melanjutkan agen | audit `final_approval_skipped_no_findings`; tanpa baris `approvals` |
 
 ### 7.5 Checkpointer dan resume
 
 - `thread_id` = `run_id`.
-- Checkpointer: PostgreSQL (`langgraph-checkpoint-postgres`) untuk dev/produksi; SQLite/InMemory untuk uji.
-- State domain tetap ditulis ke tabel `runs`, `findings`, `references`, `approvals` agar API tidak bergantung pada tabel internal checkpointer.
-- Resume dilakukan setelah endpoint Persetujuan Final menyimpan keputusan dan mengubah status run.
+- Checkpointer graf saat ini `InMemorySaver` dalam proses; saver PostgreSQL belum dipasang.
+- Tabel domain `runs`, `findings`, `references`, `approvals` adalah sumber kebenaran state dan keputusan. API tidak bergantung pada tabel internal checkpointer.
+- Resume setelah Persetujuan Final dilakukan dari tabel domain: endpoint menyimpan keputusan dan mengubah status run, lalu graf melanjutkan dari `run_id`.
 
 Status implementasi 4.2/Sprint A: saat aplikasi berjalan dengan `DATABASE_URL` PostgreSQL, lifespan membuka `AsyncPostgresSaver` (URL `postgresql+asyncpg://` dikonversi menjadi `postgresql://`), menjalankan `setup()`, dan merakit ulang graf dengan saver tersebut sehingga jeda bertahan lintas proses deployment. Uji dan SQLite tetap memakai `InMemorySaver`. Keputusan manusia dan status run tetap di tabel domain.
 
-**Catatan implementasi Sprint A (22 Des 2026).** Worker antrean di `backend/app/services/job_worker.py` berjalan di lifespan (`WORKER_ENABLED=true`, `WORKER_POLL_SECONDS=2`) dan mengambil run `queued` paling lama, mengklaimnya menjadi `running`, lalu menjalankan urutan `ensure_ruleset` (memakai ruleset tersimpan atau `build_checklist`; `skipped` bila `cache_hit`), `read_and_measure` (`read_document` + `measure_format`), `run_deterministic_checks` (`check_compliance`, `crosscheck_citations`, `check_numbers`), `verify_references` (rantai Crossref -> OpenAlex -> DOAJ, satu referensi gagal tetap `review`), `triage_and_score` (`persist_triage_scores`), `find_replacement` (hanya untuk artikel ditarik; selain itu `skipped`), `build_proposals`, lalu menjeda di `final_approval` dengan status `awaiting_approval` dan event `gate {gate:1}`. Worker tidak pernah membuat baris `approvals`, revisi, atau artifact. Kegagalan consent, draf hilang, ruleset hilang, atau galat internal menandai run `failed` dengan `error_code` kontrak (`POLICY_VIOLATION`, `DOCUMENT_NOT_FOUND`, `RULESET_NOT_FOUND`, `INTERNAL`), event `error` + `status`, dan audit `run.failed`. Variabel lingkungan baru: `OPENALEX_MAILTO`, `OPENALEX_API_KEY`, `WORKER_ENABLED`, `WORKER_POLL_SECONDS`.
+**Catatan implementasi Sprint A (22 Des 2026; digabung dengan Fase 3 pada 24 Des 2026).** Bawaan `WORKER_ENABLED=false`: endpoint run menjadwalkan graf LangGraph 11 tahap sebagai eksekutor tunggal. Bila `WORKER_ENABLED=true`, worker antrean opsional di `backend/app/services/job_worker.py` berjalan di lifespan (`WORKER_POLL_SECONDS=2`) dan endpoint tidak menjadwalkan graf bersamaan untuk menghindari pemrosesan ganda; worker mengambil run `queued` paling lama, mengklaimnya menjadi `running`, lalu menjalankan urutan `ensure_ruleset` (memakai ruleset tersimpan atau `build_checklist`; `skipped` bila `cache_hit`), `read_and_measure` (`read_document` + `measure_format`), `run_deterministic_checks` (`check_compliance`, `crosscheck_citations`, `check_numbers`), `verify_references` (rantai Crossref -> OpenAlex -> DOAJ, satu referensi gagal tetap `review`), `triage_and_score` (`persist_triage_scores`), `find_replacement` (hanya untuk artikel ditarik; selain itu `skipped`), `build_proposals`, lalu menjeda di `final_approval` dengan status `awaiting_approval` dan event `gate {gate:1}`. Worker tidak pernah membuat baris `approvals`, revisi, atau artifact. Kegagalan consent, draf hilang, ruleset hilang, atau galat internal menandai run `failed` dengan `error_code` kontrak (`POLICY_VIOLATION`, `DOCUMENT_NOT_FOUND`, `RULESET_NOT_FOUND`, `INTERNAL`), event `error` + `status`, dan audit `run.failed`. Variabel lingkungan baru: `OPENALEX_MAILTO`, `OPENALEX_API_KEY`, `WORKER_ENABLED`, `WORKER_POLL_SECONDS`.
 
 ---
 
@@ -2184,6 +2222,7 @@ readiness_score = clamp(0, 100, 100 - (20 × penggugur_open) - (5 × catatan_ope
 - Istilah terlarang pada API dan UI: "plagiat", "palsu", "dijamin lolos". Gunakan "Perlu Ditinjau", "Ditarik penerbit", "Bermasalah".
 - Data demo sintetis; surel demo hanya ke kotak uji tim.
 - Penyedia model AI dipilih per lingkungan lewat `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`, dan `LLM_DATA_POLICY`. Nilai `synthetic_only` menutup endpoint unggah dokumen; data sintetis hanya dimuat lewat `make seed`. Nilai `no_training` untuk penyedia berbayar yang tidak memakai data untuk pelatihan.
+- Panggilan model memakai `LLM_TIMEOUT_SECONDS` untuk batas baca, timeout koneksi maksimum 5 detik yang gagal cepat, dan maksimal 2 percobaan dengan jeda retry 1 detik. `UPSTREAM_TIMEOUT` berarti endpoint tidak menjawab dalam batas waktu, `UPSTREAM_UNAVAILABLE` berarti DNS/koneksi/5xx gagal, `UPSTREAM_RATE_LIMITED` berarti 429, `UPSTREAM_REJECTED` berarti status HTTP non-200 non-retry, dan `INVALID_RESPONSE` berarti badan respons tidak memuat jawaban yang dapat dibaca.
 - Janji "proposal Anda tidak dipakai untuk melatih model AI" hanya berlaku bila `LLM_DATA_POLICY=no_training`. Pada `synthetic_only`, unggahan ditolak dengan `403 DATA_POLICY_RESTRICTED` dan alasannya tampil di UI.
 - Keputusan penyedia dan rincian ketentuannya tercatat di `PLAN.md` §4.1.
 
@@ -2200,7 +2239,7 @@ POST /projects/{id}/consent            → data_consent_at
 POST /projects/{id}/documents (guide)  → document
 POST /projects/{id}/documents (draft)  → document v1
 POST /projects/{id}/runs               → run queued
-GET  /runs/{id}/events (SSE)           → plan, tool_call, finding, gate
+GET  /runs/{id}/events (SSE)           → thought, plan, tool_call, finding, gate
 GET  /runs/{id}/approvals              → pending_approval=true
 POST /runs/{id}/final-approval         → completed
 GET  /runs/{id}/events (SSE)           → tool_result (write_revision), tool_result (send_package), status completed
@@ -2261,7 +2300,13 @@ GET  /revisions/{id}/diff              → changes
 | 1.0.22 | 19 Des 2026 | Sesi geser 2.10: masa berlaku token default 60 menit; setiap request terautentikasi menerbitkan token baru lewat header `X-Refreshed-Token`; CORS mengekspos header; setelah 60 menit tanpa aktivitas wajib masuk ulang; beranda mewajibkan sesi | APIP/TEGUH (draf agent, menunggu tinjauan) |
 | 1.0.23 | 19 Des 2026 | Peran peneliti dan Persetujuan Final tunggal: hapus peran peninjau, `reviewer_id`, Gerbang 1/2, `authorize`, `awaiting_gate1`/`awaiting_gate2`/`awaiting_review`; tambah `awaiting_approval`, `POST /runs/{id}/final-approval`, `INCOMPLETE_APPROVAL`, `APPROVAL_NOT_PENDING`; persetujuan hanya pemilik; tautan baca-saja tanpa login berlaku 1–30 hari (default 7) | APIP (draf agent, menunggu tinjauan) |
 | 1.0.24 | 19 Des 2026 | Implementasi backend tautan baca-saja tanpa login (Tahap 2): tabel `share_links` + migrasi `0012_tautan_baca_saja`, endpoint `POST/GET /projects/{id}/share-links`, `DELETE /share-links/{id}`, `GET /share/{token}` dengan `X-Robots-Tag: noindex`, batas 1–30 hari dibatasi retensi, 404/410/429, audit `share.created`/`share.revoked` | APIP (draf agent, menunggu tinjauan) |
-| 1.0.25 | 22 Des 2026 | Sprint A alur live: worker antrean `queued -> awaiting_approval` (`WORKER_ENABLED`, `WORKER_POLL_SECONDS`), rencana 8 langkah pra-Persetujuan Final, checkpointer `AsyncPostgresSaver` di lifespan untuk PostgreSQL, klien OpenAlex/DOAJ bersama (`OPENALEX_MAILTO`, `OPENALEX_API_KEY`), kode audit `UPSTREAM_TIMEOUT`/`UPSTREAM_RATE_LIMITED`/`UPSTREAM_UNAVAILABLE`, seed demo dengan draf DOCX nyata dan 18 aturan panduan; tanpa perubahan bentuk endpoint | APIP (draf agent, menunggu tinjauan) |
+| 1.0.25 | 22 Des 2026 | Event `thought` aditif: enum `run_event_type` + `thought`, payload `{source, summary, planner}`, dikirim sebelum `tool_call`/`plan` terkait; `planner` `"model"` atau `"fallback_deterministic"`; `summary` bebas isi proposal | APIP (draf agent, menunggu tinjauan) |
+| 1.0.26 | 22 Des 2026 | Rencana kerja berbasis `goal`: `plan_work` memuat `goal` (`runs.goal` → `projects.goal` → default netral), `proposal_type`, format draf, tenggat WIB, ringkasan ruleset, katalog 12 alat; validasi langkah model (action dikenal, dependensi keras, tanpa duplikat) dan buang langkah tidak valid; fallback ke rencana kanonik + event `plan` berisi `planner`/`reason`; medan aditif `PlanStep.reason` | APIP (draf agent, menunggu tinjauan) |
+| 1.0.27 | 22 Des 2026 | Usulan pengganti aditif: kolom `references.replacement`, medan `replacement` pada objek referensi, `replacement_proposals` pada `GET /runs/{run_id}/approvals` dan payload interrupt Persetujuan Final, kode galat `REFERENCE_NOT_FOUND`, catatan implementasi `find_replacement` (batas 20 detik, skor 0–100, buang kandidat ditarik/duplikat/asal, skip jujur tanpa target) | APIP (draf agent, menunggu tinjauan) |
+| 1.0.28 | 22 Des 2026 | Ekstraksi aturan via model: graf meneruskan provider ke `build_checklist` (hanya dipakai bila panduan tanpa tabel); aturan model dipaksa `check_method=model` dan `severity=catatan`, tetap `draft` + `needs_human_review=true`; event `thought` sebelum `tool_call`; payload aditif `tool_result` `build_checklist` `extraction` (`table`/`model`/`fallback`) dan `reason` | APIP (draf agent, menunggu tinjauan) |
+| 1.0.29 | 22 Des 2026 | Rapikan state & kontrak: `AgentState` sumber kebenaran, `AgentGraphState` subset operasional dengan `goal`; hapus `finalize_audit` dari diagram/tabel node; §7.5 jujur menyebut `InMemorySaver` + tabel domain sebagai sumber kebenaran (tanpa saver PostgreSQL) | APIP (draf agent, menunggu tinjauan) |
+| 1.0.30 | 22 Des 2026 | Diagnosa dan degradasi model AI: endpoint `GET /meta/llm` (tanpa auth, `no-store`) berisi `configured`/`reachable`/`last_error`/`checked_at`; health-check startup satu panggilan singkat tanpa retry; timeout koneksi 5 detik, retry model maksimal 2 percobaan; event `status` aditif `kind: "llm_degraded"` idempoten satu kali per run; badge frontend "Mode tanpa model AI" | APIP (draf agent, menunggu tinjauan) |
+| 1.0.31 | 22 Des 2026 | Sprint A alur live digabung dengan Fase 3: endpoint temuan, enam alat kanonik, checkpointer `AsyncPostgresSaver` di lifespan untuk PostgreSQL, klien OpenAlex/DOAJ bersama (`OPENALEX_MAILTO`, `OPENALEX_API_KEY`), kode audit `UPSTREAM_TIMEOUT`/`UPSTREAM_RATE_LIMITED`/`UPSTREAM_UNAVAILABLE`, seed demo dengan draf DOCX nyata dan 18 aturan panduan; worker antrean opsional `WORKER_ENABLED=false` (bawaan graf 11 tahap yang dijadwalkan endpoint); tanpa perubahan bentuk endpoint | APIP (draf agent, menunggu tinjauan) |
 
 | Peran | Nama | Status | Tanggal |
 |---|---|---|---|

@@ -1,0 +1,20 @@
+{
+  "response": {
+    "status": 200,
+    "body": {
+      "id": "chatcmpl-sintetis-0002",
+      "object": "chat.completion",
+      "model": "nvidia/nemotron-sintetis",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "{\"action\":\"set_margin\",\"params\":{\"side\":\"left\",\"cm\":3.0}}"
+          },
+          "finish_reason": "stop"
+        }
+      ]
+    }
+  }
+}

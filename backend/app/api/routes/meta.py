@@ -4,9 +4,16 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, Response
+from fastapi import APIRouter, Request, Response
 
 router = APIRouter(prefix="/meta", tags=["meta"])
+
+DEFAULT_LLM_HEALTH: dict[str, Any] = {
+    "configured": False,
+    "reachable": None,
+    "last_error": None,
+    "checked_at": None,
+}
 
 TOOLS: tuple[dict[str, Any], ...] = (
     {
@@ -101,3 +108,13 @@ async def list_tools(response: Response) -> dict[str, Any]:
     """Daftar dua belas alat kanonik untuk label dan ikon panel."""
     response.headers["Cache-Control"] = "public, max-age=3600"
     return {"items": list(TOOLS)}
+
+
+@router.get("/llm")
+async def llm_status(request: Request, response: Response) -> dict[str, Any]:
+    """Status health-check model AI terakhir; dinamis sehingga tanpa cache."""
+    response.headers["Cache-Control"] = "no-store"
+    health = getattr(request.app.state, "llm_health", None)
+    if not isinstance(health, dict):
+        health = dict(DEFAULT_LLM_HEALTH)
+    return {"llm": health}

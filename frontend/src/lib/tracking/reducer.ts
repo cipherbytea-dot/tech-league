@@ -49,6 +49,7 @@ export interface TrackingState {
   status: RunStatus | null;
   pendingApproval: boolean;
   progress: RunProgress;
+  llmDegraded: boolean;
   error: RunError | null;
   lastSeq: number;
   connection: ConnectionState;
@@ -80,6 +81,7 @@ export const initialTrackingState: TrackingState = {
   status: null,
   pendingApproval: false,
   progress: EMPTY_PROGRESS,
+  llmDegraded: false,
   error: null,
   lastSeq: 0,
   connection: "idle",
@@ -163,11 +165,17 @@ export function normalizePlan(value: unknown): PlanStep[] {
         return null;
       }
 
+      const reason =
+        typeof item.reason === "string" && item.reason.trim()
+          ? item.reason
+          : undefined;
+
       return {
         action: item.action,
         label: item.label,
         status: toPlanStepStatus(item.status) ?? "pending",
         step,
+        ...(reason ? { reason } : {}),
       };
     })
     .filter((item): item is PlanStep => item !== null);
@@ -435,6 +443,8 @@ function applyStatusEvent(state: TrackingState, event: RunEvent): TrackingState 
     state.progress,
     extractProgress(event.payload),
   );
+  const degraded =
+    event.payload.kind === "llm_degraded" && event.payload.degraded === true;
 
   return {
     ...appendTraceEntry(state, event),
@@ -442,6 +452,7 @@ function applyStatusEvent(state: TrackingState, event: RunEvent): TrackingState 
     status: status ?? state.status,
     connection: terminal ? "closed" : state.connection,
     progress: terminal ? { ...progress, etaSeconds: null } : progress,
+    llmDegraded: degraded ? true : state.llmDegraded,
   };
 }
 
@@ -483,6 +494,9 @@ function applyEvent(state: TrackingState, event: RunEvent): TrackingState {
       return applyErrorEvent(next, event);
     }
     case "finding": {
+      return appendTraceEntry(next, event);
+    }
+    case "thought": {
       return appendTraceEntry(next, event);
     }
     default: {

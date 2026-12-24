@@ -54,6 +54,16 @@
     },
     {
       "delay_ms": 200,
+      "type": "thought",
+      "message": "Penalaran: Rencana kerja disusun dari tujuan pengguna dan format naskah.",
+      "payload": {
+        "source": "plan_work",
+        "summary": "Rencana kerja disusun dari tujuan pengguna dan format naskah.",
+        "planner": "model"
+      }
+    },
+    {
+      "delay_ms": 200,
       "type": "tool_call",
       "tool_name": "read_document",
       "message": "Membaca struktur naskah DOCX.",
@@ -133,6 +143,16 @@
       "delay_ms": 120,
       "type": "plan",
       "payload": { "step": 3, "status": "running" }
+    },
+    {
+      "delay_ms": 160,
+      "type": "thought",
+      "message": "Penalaran: Memeriksa pustaka lebih dulu karena tujuan pengguna menekankan keaslian rujukan.",
+      "payload": {
+        "source": "plan_work",
+        "summary": "Memeriksa pustaka lebih dulu karena tujuan pengguna menekankan keaslian rujukan.",
+        "planner": "model"
+      }
     },
     {
       "delay_ms": 180,
@@ -223,6 +243,16 @@
       "delay_ms": 120,
       "type": "plan",
       "payload": { "step": 4, "status": "running" }
+    },
+    {
+      "delay_ms": 200,
+      "type": "thought",
+      "message": "Penalaran: Merangkum temuan format dan sitasi menjadi usulan perbaikan.",
+      "payload": {
+        "source": "build_proposals",
+        "summary": "Merangkum temuan format dan sitasi menjadi usulan perbaikan.",
+        "planner": "model"
+      }
     },
     {
       "delay_ms": 320,

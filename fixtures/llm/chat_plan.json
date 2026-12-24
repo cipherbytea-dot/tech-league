@@ -1,0 +1,20 @@
+{
+  "response": {
+    "status": 200,
+    "body": {
+      "id": "chatcmpl-sintetis-0003",
+      "object": "chat.completion",
+      "model": "nvidia/nemotron-sintetis",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "{\"steps\":[{\"action\":\"read_document\",\"label\":\"Membaca dokumen\",\"reason\":\"Membaca isi draf sebelum diukur.\"},{\"action\":\"measure_format\",\"label\":\"Mengukur format naskah\",\"reason\":\"Mengukur margin dan huruf draf.\"},{\"action\":\"build_checklist\",\"label\":\"Menyusun daftar periksa\",\"reason\":\"Menyiapkan aturan dari panduan.\"},{\"action\":\"check_compliance\",\"label\":\"Memeriksa kepatuhan\",\"reason\":\"Membandingkan hasil ukur dengan panduan.\"},{\"action\":\"final_approval\",\"label\":\"Persetujuan Final Peneliti\",\"reason\":\"Menunggu keputusan peneliti.\"}],\"notes\":\"Periksa format dan kepatuhan draf terhadap panduan secara berurutan.\"}"
+          },
+          "finish_reason": "stop"
+        }
+      ]
+    }
+  }
+}

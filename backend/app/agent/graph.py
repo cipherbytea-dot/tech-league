@@ -13,6 +13,7 @@ API tidak bergantung pada tabel internal checkpointer (kontrak §7.5).
 
 from __future__ import annotations
 
+import json
 import os
 from datetime import UTC, datetime
 from typing import Any, TypedDict
@@ -23,10 +24,22 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 
+from app.agent.nodes.deterministic import (
+    ensure_ruleset,
+    read_and_measure,
+    run_deterministic_checks,
+)
+from app.agent.nodes.find_replacement import find_replacements
+from app.agent.nodes.plan import plan_work as build_plan
+from app.agent.nodes.plan import resolve_goal
+from app.agent.nodes.references import verify_references
+from app.agent.nodes.triage import triage_run
 from app.config import Settings
 from app.db.models import (
     Artifact,
     ArtifactKind,
+    Finding,
+    FindingStatus,
     Project,
     ProjectStatus,
     Revision,
@@ -34,14 +47,25 @@ from app.db.models import (
     RunStatus,
 )
 from app.services.audit import record_audit
+from app.services.crossref import CrossrefClient
+from app.services.doaj import DoajClient
 from app.services.final_approval import (
     FINAL_APPROVAL_GATE,
     final_approval_complete,
     pending_approvals,
 )
 from app.services.monitoring import schedule_monitoring
+from app.services.openalex import OpenAlexClient
 from app.services.package import build_package, save_package_artifact
-from app.services.run_events import record_event
+from app.services.reasoning import (
+    INVALID_RESPONSE,
+    PROPOSAL_SYSTEM_PROMPT,
+    PROVIDER_NOT_CONFIGURED,
+    ReasoningProvider,
+)
+from app.services.revision_payload import InvalidEditPayload, validate_edit_payload
+from app.services.rulesets import RuleExtractionProvider
+from app.services.run_events import emit_thought, record_event, record_llm_degraded
 from app.tools.send_package import send_package
 from app.tools.write_revision import write_revision
 
@@ -55,15 +79,44 @@ class AgentGraphState(TypedDict, total=False):
 
     run_id: str
     project_id: str
+    goal: str
     status: str
     pending: list[dict[str, Any]]
     approvals_complete: bool
     revision_allowed: bool
     revision_id: str
+    plan: list[dict[str, Any]]
+    proposals: list[dict[str, Any]]
+    findings_count: int
+    penggugur_open: int
+    catatan_open: int
+    readiness_score: int
+    measurements: dict[str, Any] | None
 
 
 def _uuid(value: str | UUID) -> UUID:
     return value if isinstance(value, UUID) else UUID(str(value))
+
+
+def _proposal_prompt(target: dict[str, Any]) -> str:
+    evidence = json.dumps(target["evidence"], ensure_ascii=False, default=str)
+    return (
+        f"Kode temuan: {target['code']}\n"
+        f"Judul: {target['title']}\n"
+        f"Deskripsi: {target['description']}\n"
+        f"Bukti: {evidence}\n"
+        "Susun satu usulan perbaikan terstruktur."
+    )
+
+
+def _valid_proposal(payload: Any) -> dict[str, Any] | None:
+    """Usulan model wajib lolos skema aksi revisi yang sama dengan §6.11."""
+    if not isinstance(payload, dict):
+        return None
+    try:
+        return validate_edit_payload(payload)
+    except InvalidEditPayload:
+        return None
 
 
 async def _final_approval_payload(session: Any, run: Run) -> dict[str, Any]:
@@ -74,6 +127,7 @@ async def _final_approval_payload(session: Any, run: Run) -> dict[str, Any]:
         "run_id": str(run.id),
         "findings": pending["findings"],
         "revisions_preview": pending["revisions_preview"],
+        "replacement_proposals": pending["replacement_proposals"],
     }
 
 
@@ -83,6 +137,11 @@ def build_agent_graph(
     checkpointer: Any = None,
     storage_root: str | None = None,
     settings: Settings | None = None,
+    reasoning_provider: ReasoningProvider | None = None,
+    rule_extraction_provider: RuleExtractionProvider | None = None,
+    crossref: CrossrefClient | None = None,
+    openalex: OpenAlexClient | None = None,
+    doaj: DoajClient | None = None,
 ) -> Any:
     """Rakit dan kompilasi graf agen dengan checkpointer.
 
@@ -96,14 +155,198 @@ def build_agent_graph(
             run = await session.get(Run, _uuid(state["run_id"]))
             if run is None:
                 raise LookupError("Run tidak ditemukan.")
+            project = await session.get(Project, run.project_id)
             pending = await pending_approvals(session, run)
             complete = await final_approval_complete(session, run.id)
             return {
                 "project_id": str(run.project_id),
+                "goal": resolve_goal(run.goal, project.goal if project else None),
                 "status": run.status.value,
                 "pending": pending["findings"],
                 "approvals_complete": complete,
             }
+
+    async def plan_work(state: AgentGraphState) -> AgentGraphState:
+        """Susun rencana kerja dari goal; fallback deterministik terlihat."""
+        plan = await build_plan(
+            session_factory,
+            _uuid(state["run_id"]),
+            goal=state.get("goal"),
+            reasoning_provider=reasoning_provider,
+            storage_root=storage_root,
+        )
+        return {"plan": plan}
+
+    async def build_proposals(state: AgentGraphState) -> AgentGraphState:
+        """Isi ``proposal`` temuan ``open`` yang masih kosong dari model; tanpa provider no-op."""
+        run_id = _uuid(state["run_id"])
+        if reasoning_provider is None:
+            async with session_factory() as session:
+                run = await session.get(Run, run_id)
+                if run is not None:
+                    await emit_thought(
+                        session,
+                        run,
+                        source="build_proposals",
+                        summary="LLM tidak dikonfigurasi; usulan perbaikan dilewati.",
+                        planner="fallback_deterministic",
+                    )
+                    await record_llm_degraded(
+                        session,
+                        run,
+                        code=PROVIDER_NOT_CONFIGURED,
+                    )
+                    await session.commit()
+            return {"proposals": []}
+        async with session_factory() as session:
+            run = await session.get(Run, run_id)
+            if run is None:
+                raise LookupError("Run tidak ditemukan.")
+            findings = list(
+                await session.scalars(
+                    sa.select(Finding)
+                    .where(
+                        Finding.run_id == run_id,
+                        Finding.status == FindingStatus.OPEN,
+                    )
+                    .order_by(Finding.created_at, Finding.id)
+                )
+            )
+            targets = [
+                {
+                    "id": finding.id,
+                    "code": finding.code,
+                    "title": finding.title,
+                    "description": finding.description,
+                    "evidence": finding.evidence,
+                }
+                for finding in findings
+                if finding.proposal is None
+            ]
+        if not targets:
+            return {"proposals": []}
+        async with session_factory() as session:
+            run = await session.get(Run, run_id)
+            if run is None:
+                raise LookupError("Run tidak ditemukan.")
+            await emit_thought(
+                session,
+                run,
+                source="build_proposals",
+                summary=f"Menyusun usulan perbaikan untuk {len(targets)} temuan.",
+                planner="model",
+            )
+            await session.commit()
+        proposed: list[dict[str, Any]] = []
+        first_error: str | None = None
+        for target in targets:
+            result = await reasoning_provider.complete_json_result(
+                _proposal_prompt(target),
+                system=PROPOSAL_SYSTEM_PROMPT,
+            )
+            if not result.ok:
+                first_error = first_error or result.error_code or INVALID_RESPONSE
+                continue
+            proposal = _valid_proposal(result.value)
+            if proposal is None:
+                first_error = first_error or INVALID_RESPONSE
+                continue
+            proposed.append({"finding_id": target["id"], "proposal": proposal})
+        now = datetime.now(UTC)
+        async with session_factory() as session:
+            run = await session.get(Run, run_id)
+            if run is None:
+                raise LookupError("Run tidak ditemukan.")
+            for item in proposed:
+                finding = await session.get(Finding, item["finding_id"])
+                if (
+                    finding is None
+                    or finding.proposal is not None
+                    or finding.status != FindingStatus.OPEN
+                ):
+                    continue
+                finding.proposal = item["proposal"]
+                finding.updated_at = now
+            if first_error is not None:
+                await record_llm_degraded(session, run, code=first_error)
+            await record_event(
+                session,
+                run,
+                "tool_result",
+                tool_name="build_proposals",
+                message="Usulan perbaikan disusun.",
+                payload={"status": "done", "proposed": len(proposed)},
+            )
+            await session.commit()
+        return {"proposals": [item["proposal"] for item in proposed]}
+
+    async def ensure_ruleset_node(state: AgentGraphState) -> AgentGraphState:
+        """Mulai run dan pastikan ruleset tersedia sebelum pemeriksaan."""
+        await ensure_ruleset(
+            session_factory,
+            _uuid(state["run_id"]),
+            storage_root=storage_root,
+            settings=settings,
+            provider=rule_extraction_provider,
+        )
+        return {}
+
+    async def read_and_measure_node(state: AgentGraphState) -> AgentGraphState:
+        """Baca dokumen dan ukur format; teruskan pengukuran ke kepatuhan."""
+        measurements = await read_and_measure(
+            session_factory,
+            _uuid(state["run_id"]),
+            storage_root=storage_root,
+        )
+        return {"measurements": measurements}
+
+    async def deterministic_checks(state: AgentGraphState) -> AgentGraphState:
+        """Jalankan kepatuhan format, lintas-cek sitasi, dan konsistensi angka."""
+        count = await run_deterministic_checks(
+            session_factory,
+            _uuid(state["run_id"]),
+            storage_root=storage_root,
+            measurements=state.get("measurements"),
+        )
+        return {"findings_count": count}
+
+    async def verify_references_node(state: AgentGraphState) -> AgentGraphState:
+        """Verifikasi pustaka bila ketiga klien metadata tersedia."""
+        if crossref is None or openalex is None or doaj is None:
+            return {}
+        await verify_references(
+            session_factory,
+            _uuid(state["run_id"]),
+            crossref=crossref,
+            openalex=openalex,
+            doaj=doaj,
+            storage_root=storage_root,
+        )
+        return {}
+
+    async def find_replacement_node(state: AgentGraphState) -> AgentGraphState:
+        """Cari pengganti hanya untuk referensi problem; selain itu skipped."""
+        await find_replacements(
+            session_factory,
+            _uuid(state["run_id"]),
+            crossref=crossref,
+            openalex=openalex,
+        )
+        return {}
+
+    async def triage_and_score_node(state: AgentGraphState) -> AgentGraphState:
+        """Hitung skor kesiapan dan pindah run ke ``awaiting_approval``."""
+        total, penggugur, catatan, score = await triage_run(
+            session_factory,
+            _uuid(state["run_id"]),
+        )
+        return {
+            "findings_count": total,
+            "penggugur_open": penggugur,
+            "catatan_open": catatan,
+            "readiness_score": score,
+            "status": RunStatus.AWAITING_APPROVAL.value,
+        }
 
     async def final_approval(state: AgentGraphState) -> AgentGraphState:
         """Jeda LangGraph: berhenti sampai seluruh temuan diputuskan."""
@@ -363,6 +606,12 @@ def build_agent_graph(
             await session.commit()
         return {}
 
+    def route_after_plan(state: AgentGraphState) -> str:
+        """Run baru lewat pipeline cek; run persetujuan melewati pipeline."""
+        if state.get("status") == RunStatus.QUEUED.value:
+            return "ensure_ruleset"
+        return "build_proposals"
+
     def route_after_load(state: AgentGraphState) -> str:
         if state.get("status") == RunStatus.AWAITING_APPROVAL.value and not state.get(
             "approvals_complete"
@@ -372,12 +621,35 @@ def build_agent_graph(
 
     graph = StateGraph(AgentGraphState)
     graph.add_node("load_context", load_context)
+    graph.add_node("plan_work", plan_work)
+    graph.add_node("ensure_ruleset", ensure_ruleset_node)
+    graph.add_node("read_and_measure", read_and_measure_node)
+    graph.add_node("run_deterministic_checks", deterministic_checks)
+    graph.add_node("verify_references", verify_references_node)
+    graph.add_node("triage_and_score", triage_and_score_node)
+    graph.add_node("find_replacement", find_replacement_node)
+    graph.add_node("build_proposals", build_proposals)
     graph.add_node("final_approval", final_approval)
     graph.add_node("execute_revisions", execute_revisions)
     graph.add_node("package_and_send", package_and_send)
     graph.add_edge(START, "load_context")
+    graph.add_edge("load_context", "plan_work")
     graph.add_conditional_edges(
-        "load_context",
+        "plan_work",
+        route_after_plan,
+        {
+            "ensure_ruleset": "ensure_ruleset",
+            "build_proposals": "build_proposals",
+        },
+    )
+    graph.add_edge("ensure_ruleset", "read_and_measure")
+    graph.add_edge("read_and_measure", "run_deterministic_checks")
+    graph.add_edge("run_deterministic_checks", "verify_references")
+    graph.add_edge("verify_references", "triage_and_score")
+    graph.add_edge("triage_and_score", "find_replacement")
+    graph.add_edge("find_replacement", "build_proposals")
+    graph.add_conditional_edges(
+        "build_proposals",
         route_after_load,
         {"final_approval": "final_approval", "execute_revisions": "execute_revisions"},
     )

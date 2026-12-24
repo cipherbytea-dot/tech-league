@@ -7,12 +7,19 @@ import { ApiError } from "@/lib/api/client";
 import { uploadDocument } from "@/lib/api/documents";
 import { createProject, getRulesets, postConsent } from "@/lib/api/projects";
 import { startRun } from "@/lib/api/runs";
-import type { RulesetSummary } from "@/lib/api/types";
+import type { ProposalType, RulesetSummary } from "@/lib/api/types";
+import { resolveDemoMode } from "@/lib/auth/guards";
+import { isTokenValid } from "@/lib/auth/token";
 import {
   createDemoClient,
   createDemoIdempotencyKey,
   DEMO_RULESETS,
 } from "@/lib/new-project/demo";
+import {
+  availableProposalTypes,
+  resolveSchemeCode,
+  schemesForProposalType,
+} from "@/lib/new-project/proposalTypes";
 import {
   describeApiError,
   type NewProjectClient,
@@ -50,6 +57,10 @@ const INITIAL_VALUES: NewProjectForm = {
 export interface UseCreateProjectFormResult {
   values: NewProjectForm;
   rulesets: RulesetSummary[];
+  /** Skema yang tersedia untuk jenis proposal terpilih. */
+  schemes: RulesetSummary[];
+  /** Jenis yang punya minimal satu skema; kosong saat aturan belum dimuat. */
+  availableProposalTypes: ProposalType[];
   ruleset: RulesetSummary | null;
   loadingRulesets: boolean;
   rulesetError: string | null;
@@ -81,11 +92,14 @@ export function useCreateProjectForm(
   demo: boolean,
 ): UseCreateProjectFormResult {
   const router = useRouter();
+  // Sesi valid selalu memakai backend nyata; klien demo hanya untuk pengunjung
+  // tanpa sesi agar proyek yang dibuat benar-benar ada di server.
+  const effectiveDemo = resolveDemoMode(demo, isTokenValid());
   const [values, setValues] = useState<NewProjectForm>(INITIAL_VALUES);
   const [rulesets, setRulesets] = useState<RulesetSummary[]>(
-    demo ? DEMO_RULESETS : [],
+    effectiveDemo ? DEMO_RULESETS : [],
   );
-  const [loadingRulesets, setLoadingRulesets] = useState(!demo);
+  const [loadingRulesets, setLoadingRulesets] = useState(!effectiveDemo);
   const [rulesetError, setRulesetError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [errors, setErrors] = useState<NewProjectErrors>({});
@@ -94,7 +108,7 @@ export function useCreateProjectForm(
   const [createdProjectId, setCreatedProjectId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (demo) {
+    if (effectiveDemo) {
       return;
     }
 
@@ -125,7 +139,7 @@ export function useCreateProjectForm(
     return () => {
       cancelled = true;
     };
-  }, [demo, reloadKey]);
+  }, [effectiveDemo, reloadKey]);
 
   const setField = useCallback(
     <K extends keyof NewProjectForm>(field: K, value: NewProjectForm[K]) => {
@@ -143,19 +157,29 @@ export function useCreateProjectForm(
   }, []);
 
   const currentValues = useMemo<NewProjectForm>(() => {
-    const fallback = rulesets[0]?.scheme_code ?? "";
-    if (values.schemeCode || !fallback) {
+    const schemes = schemesForProposalType(rulesets, values.proposalType);
+    const schemeCode = resolveSchemeCode(values.schemeCode, schemes);
+    if (schemeCode === values.schemeCode) {
       return values;
     }
-    return { ...values, schemeCode: fallback };
+    return { ...values, schemeCode };
   }, [rulesets, values]);
+
+  const schemes = useMemo(
+    () => schemesForProposalType(rulesets, currentValues.proposalType),
+    [currentValues.proposalType, rulesets],
+  );
+
+  const availableTypes = useMemo(
+    () => availableProposalTypes(rulesets),
+    [rulesets],
+  );
 
   const ruleset = useMemo(
     () =>
-      rulesets.find(
-        (item) => item.scheme_code === currentValues.schemeCode,
-      ) ?? null,
-    [currentValues.schemeCode, rulesets],
+      schemes.find((item) => item.scheme_code === currentValues.schemeCode) ??
+      null,
+    [currentValues.schemeCode, schemes],
   );
 
   const canSubmit = useMemo(
@@ -171,7 +195,12 @@ export function useCreateProjectForm(
 
   const submit = useCallback(async () => {
     if (!ruleset) {
-      setErrors({ schemeCode: "Pilih skema proposal." });
+      setErrors({
+        schemeCode:
+          schemes.length === 0
+            ? "Belum ada skema untuk jenis proposal ini."
+            : "Pilih skema proposal.",
+      });
       return;
     }
 
@@ -188,8 +217,8 @@ export function useCreateProjectForm(
         currentValues,
         ruleset,
         {
-          client: demo ? DEMO_CLIENT : LIVE_CLIENT,
-          makeIdempotencyKey: demo
+          client: effectiveDemo ? DEMO_CLIENT : LIVE_CLIENT,
+          makeIdempotencyKey: effectiveDemo
             ? makeDemoKey
             : () => crypto.randomUUID(),
           onProjectCreated: setCreatedProjectId,
@@ -208,9 +237,10 @@ export function useCreateProjectForm(
     } finally {
       setSubmitting(false);
     }
-  }, [createdProjectId, currentValues, demo, router, ruleset]);
+  }, [createdProjectId, currentValues, effectiveDemo, router, ruleset, schemes.length]);
 
   return {
+    availableProposalTypes: availableTypes,
     canSubmit,
     errors,
     loadingRulesets,
@@ -218,6 +248,7 @@ export function useCreateProjectForm(
     ruleset,
     rulesetError,
     rulesets,
+    schemes,
     setField,
     submit,
     submitError,
