@@ -160,9 +160,14 @@ async def test_complete_tidak_menulis_isi_ke_log(caplog: pytest.LogCaptureFixtur
         with caplog.at_level(logging.WARNING):
             await _provider(client).complete(
                 [{"role": "user", "content": "ISI-RAHASIA-PROPOSAL"}],
+                caller="plan_work",
             )
 
     assert "ISI-RAHASIA-PROPOSAL" not in caplog.text
+    assert "caller=plan_work" in caplog.text
+    assert "code=UPSTREAM_TIMEOUT" in caplog.text
+    assert "attempts=2" in caplog.text
+    assert "duration_ms=" in caplog.text
 
 
 @pytest.mark.asyncio
@@ -180,16 +185,40 @@ async def test_llm_rule_extraction_mengembalikan_baris() -> None:
 
 
 @pytest.mark.asyncio
-async def test_llm_rule_extraction_gagal_mengangkat_tool_error() -> None:
+async def test_llm_rule_extraction_gagal_mengangkat_tool_error(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         raise httpx.ReadTimeout("habis waktu", request=request)
 
     async with mock_client(handler) as client:
         extractor = LLMRuleExtractionProvider(_provider(client))
-        with pytest.raises(ToolError) as caught:
-            await extractor.extract_rules("Panduan.", source_name="panduan.docx")
+        with caplog.at_level(logging.WARNING):
+            with pytest.raises(ToolError) as caught:
+                await extractor.extract_rules("Panduan.", source_name="panduan.docx")
 
     assert caught.value.code == "PARSE_FAILED"
+    assert "caller=extract_rules" in caplog.text
+
+
+@pytest.mark.asyncio
+async def test_complete_ditolak_mencatat_pemanggil(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(400, json={"error": {"message": "ditolak"}})
+
+    async with mock_client(handler) as client:
+        with caplog.at_level(logging.WARNING):
+            result = await _provider(client).complete_json_result(
+                "Kembalikan JSON.",
+                caller="build_proposals",
+            )
+
+    assert result.error_code == "UPSTREAM_REJECTED"
+    assert "caller=build_proposals" in caplog.text
+    assert "code=UPSTREAM_REJECTED" in caplog.text
+    assert "duration_ms=" in caplog.text
 
 
 @pytest.mark.asyncio

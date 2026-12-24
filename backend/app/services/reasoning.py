@@ -116,9 +116,14 @@ class ReasoningProvider:
         messages: list[dict[str, str]],
         *,
         temperature: float | None = None,
+        caller: str = "unknown",
     ) -> str | None:
         """Kembalikan teks jawaban model, atau ``None`` bila gagal."""
-        result = await self.complete_result(messages, temperature=temperature)
+        result = await self.complete_result(
+            messages,
+            temperature=temperature,
+            caller=caller,
+        )
         return result.text
 
     async def complete_result(
@@ -129,6 +134,7 @@ class ReasoningProvider:
         max_tokens: int | None = None,
         timeout: float | None = None,
         retry_delays: Sequence[float] | None = None,
+        caller: str = "unknown",
     ) -> CompletionResult:
         """Panggil model dan kembalikan teks beserta kode galat yang aman."""
         if not self.available:
@@ -155,18 +161,36 @@ class ReasoningProvider:
                 service_name=DEFAULT_SERVICE_NAME,
             )
         except UpstreamError as error:
-            # Hanya kode galat yang dicatat; pesan dan isi tidak pernah ditulis.
-            logger.warning("Panggilan model AI gagal: %s", error.code)
+            # Hanya metadata galat yang dicatat; pesan dan isi tidak pernah ditulis.
+            logger.warning(
+                "Panggilan model AI gagal: caller=%s code=%s attempts=%s duration_ms=%s",
+                caller,
+                error.code,
+                error.attempts,
+                error.last_attempt_ms if error.last_attempt_ms is not None else error.latency_ms,
+            )
             return CompletionResult(None, error.code)
         finally:
             if self._client is None:
                 await client.aclose()
         if response.status != 200:
-            logger.warning("Panggilan model AI ditolak: %s", UPSTREAM_REJECTED)
+            logger.warning(
+                "Panggilan model AI ditolak: caller=%s code=%s attempts=%s duration_ms=%s",
+                caller,
+                UPSTREAM_REJECTED,
+                response.attempts,
+                response.latency_ms,
+            )
             return CompletionResult(None, UPSTREAM_REJECTED)
         content = _message_content(response.body)
         if content is None:
-            logger.warning("Panggilan model AI gagal: %s", INVALID_RESPONSE)
+            logger.warning(
+                "Panggilan model AI gagal: caller=%s code=%s attempts=%s duration_ms=%s",
+                caller,
+                INVALID_RESPONSE,
+                response.attempts,
+                response.latency_ms,
+            )
             return CompletionResult(None, INVALID_RESPONSE)
         return CompletionResult(content, None)
 
@@ -175,13 +199,14 @@ class ReasoningProvider:
         prompt: str,
         *,
         system: str | None = None,
+        caller: str = "unknown",
     ) -> JsonCompletionResult:
         """Kirim satu prompt dan kembalikan JSON beserta kode galat."""
         messages: list[dict[str, str]] = []
         if system:
             messages.append({"role": "system", "content": system})
         messages.append({"role": "user", "content": prompt})
-        result = await self.complete_result(messages)
+        result = await self.complete_result(messages, caller=caller)
         if not result.ok:
             return JsonCompletionResult(None, result.error_code or INVALID_RESPONSE)
         parsed = parse_json_content(result.text or "")
@@ -210,6 +235,7 @@ class ReasoningProvider:
             max_tokens=1,
             timeout=timeout,
             retry_delays=(),
+            caller="health_check",
         )
 
 
@@ -320,6 +346,7 @@ class LLMRuleExtractionProvider:
         result = await self._provider.complete_json_result(
             prompt,
             system=RULE_EXTRACTION_SYSTEM_PROMPT,
+            caller="extract_rules",
         )
         if not result.ok:
             self._last_error = result.error_code or INVALID_RESPONSE
