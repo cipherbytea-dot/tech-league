@@ -19,11 +19,11 @@
 
 | Subfase | Tanggal | Tanggung Jawab | Keluaran | Status |
 |---|---|---|---|---|
-| **2.1** Ruleset PKM | 14-16 Des | APIP | Migrasi DB `proposal_type` selesai; tabel aturan PKM contoh belum | ◐ |
-| **2.2** Ruleset Pendidikan | 17-19 Des | APIP | Tabel aturan Pendidikan, aturan non-sitasi (format, angka, struktur) | ☐ |
+| **2.1** Ruleset PKM | 14-16 Des | APIP | Migrasi DB `proposal_type` selesai; ruleset demo `PPS-2026` 21 aturan (format, struktur, sitasi, angka, administratif) | ☑ |
+| **2.2** Ruleset Pendidikan | 17-19 Des | APIP | Ruleset demo `PD-2026` 18 aturan non-sitasi (format, struktur, CPMK, asesmen, modul, angka) | ☑ |
 | **2.3** UI Pemilih Jenis | 14-16 Des | TEGUH | Dropdown "Jenis Proposal" di Buat Proyek, validasi bersyarat | ☑ |
 | **2.4** Integrasi Ruleset Engine | 17-19 Des | APIP | `build_checklist` terima `proposal_type`, pilih ruleset sesuai | ◐ |
-| **2.5** Uji 3 Jenis | 20-22 Des | ALL | Uji enum & isolasi ruleset lulus; 3 draf uji per jenis belum | ◐ |
+| **2.5** Uji 3 Jenis | 20-22 Des | ALL | Uji enum & isolasi ruleset lulus; 9 draf uji (3 per jenis) dan uji ruleset PKM/Pendidikan | ☑ |
 | **2.6** Update Kontrak API | 14-15 Des | APIP | `docs/KONTRAK_API.md` v1.0.20 tambah `proposal_type` di proyek, ruleset, alat, state | ☑ |
 | **2.10** Autentikasi & Akun | 18-20 Des | APIP + TEGUH | Register, reset sandi, tiga layar auth, penjaga sesi, dialog keluar, uji | ◐ |
 
@@ -118,9 +118,9 @@
 ## 7. Checklist Selesai per Subfase
 
 ### Subfase 2.1-2.2 (Ruleset)
-- [ ] Migrasi `proposal_type` diterapkan (`alembic upgrade head`)
-- [ ] Ruleset PKM minimal 15 aturan (format, struktur, sitasi, angka, administrasi)
-- [ ] Ruleset Pendidikan minimal 10 aturan (format, struktur, angka, CPMK, asesmen, modul)
+- [x] Migrasi `proposal_type` diterapkan (`alembic upgrade head`)
+- [x] Ruleset PKM minimal 15 aturan (format, struktur, sitasi, angka, administrasi)
+- [x] Ruleset Pendidikan minimal 10 aturan (format, struktur, angka, CPMK, asesmen, modul)
 - [x] `build_checklist` load ruleset benar per `proposal_type`
 
 ### Subfase 2.3 (UI)
@@ -130,12 +130,12 @@
 
 ### Subfase 2.4 (Engine)
 - [x] `build_checklist` filter ruleset by `proposal_type`
-- [ ] `crosscheck_citations` skip untuk Pendidikan (belum ada titik pemanggilan alat)
-- [ ] `check_numbers` pakai limits per jenis (belum ada titik pemanggilan alat)
-- [ ] Triage & scoring aware `proposal_type`
+- [x] `crosscheck_citations` skip untuk Pendidikan (flag `citation_required`, node deterministik, dan verifikasi referensi menandai langkah `skipped`)
+- [x] `check_numbers` pakai limits per jenis (`limits_from_rules(rules, proposal_type)`, penimpaan `params.by_proposal_type`)
+- [x] Triage & scoring aware `proposal_type` (temuan sitasi Pendidikan dikecualikan dari skor)
 
 ### Subfase 2.5 (Uji)
-- [ ] 3 draf uji per jenis di `tests/fixtures/`
+- [x] 3 draf uji per jenis di `fixtures/drafts/{penelitian,pengabdian,pendidikan}/` (9 draf, tercatat di `fixtures/manifest.json`)
 - [x] `make test` lolos (backend + frontend)
 - [x] `make check` hijau
 

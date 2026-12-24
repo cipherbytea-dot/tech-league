@@ -4,11 +4,11 @@ Kontrak teknis antara backend, agen, dan frontend: skema basis data, kontrak ant
 
 | Atribut | Nilai |
 |---|---|
-| Versi kontrak | 1.0.29 |
+| Versi kontrak | 1.0.30 |
 | Tanggal | 22 Desember 2026 |
 | Subfase PLAN | 1.2–1.3, 2.1–2.5, 2.7–2.10, 3.1, 3.5–3.7, 4.1–4.5 (Fase 1–4) |
 | Pemilik | APIP (backend/agen) + TEGUH (frontend), sesuai `PLAN.md` §2 |
-| Status | ✅ Disetujui APIP dan TEGUH (1.0.0); 1.0.1–1.0.5 berisi perbaikan non-breaking. 1.0.6–1.0.12 menambah rincian pustaka aturan 2.3, pemeriksaan sitasi/angka 2.4–2.5, medan daftar proyek 2.7, rantai verifikasi referensi 3.1, medan pembuatan proyek 2.8, serta linimasa dan memori antarversi 4.4, pemantauan pascapengajuan 4.5, dan pelacak tenggat 3.5. 1.0.13–1.0.18 memperjelas pemantauan, Gerbang Persetujuan 3.6, eksekusi revisi 4.1, dan pengetatan Gerbang 2; 1.0.18 disetujui APIP/TEGUH pada 17 Des 2026. 1.0.19 menambah kontrak Riwayat 3.7 secara aditif; 1.0.20 menambah `proposal_type` tiga jenis proposal; 1.0.21 melengkapi rincian autentikasi & akun 2.10; 1.0.22 menetapkan sesi geser 60 menit dengan header `X-Refreshed-Token`; 1.0.23 menghapus peran peninjau dan Gerbang 2, mengganti Gerbang 1 dengan Persetujuan Final tunggal untuk peneliti, dan menetapkan masa berlaku tautan baca-saja 1–30 hari (default 7); 1.0.24 mencatat implementasi backend tautan baca-saja tanpa login (Tahap 2); 1.0.25 menambah event `thought` aditif untuk penalaran model; 1.0.26 menambah rencana kerja berbasis `goal` dengan medan aditif `PlanStep.reason` dan payload `plan` `planner`/`reason`; 1.0.27 menambah usulan pengganti aditif `references.replacement`, `replacement_proposals` pada Persetujuan Final, dan kode galat `REFERENCE_NOT_FOUND`; 1.0.28 menyambungkan ekstraksi aturan model di graf, memaksa aturan model `check_method=model`/`severity=catatan`, dan menambah payload `tool_result` `build_checklist` medan `extraction`/`reason`; 1.0.29 merapikan state agen dan menyelaraskan kontrak graf/checkpointer dengan kode (`finalize_audit` dihapus dari kontrak, `InMemorySaver` + tabel domain sebagai sumber kebenaran) |
+| Status | ✅ Disetujui APIP dan TEGUH (1.0.0); 1.0.1–1.0.5 berisi perbaikan non-breaking. 1.0.6–1.0.12 menambah rincian pustaka aturan 2.3, pemeriksaan sitasi/angka 2.4–2.5, medan daftar proyek 2.7, rantai verifikasi referensi 3.1, medan pembuatan proyek 2.8, serta linimasa dan memori antarversi 4.4, pemantauan pascapengajuan 4.5, dan pelacak tenggat 3.5. 1.0.13–1.0.18 memperjelas pemantauan, Gerbang Persetujuan 3.6, eksekusi revisi 4.1, dan pengetatan Gerbang 2; 1.0.18 disetujui APIP/TEGUH pada 17 Des 2026. 1.0.19 menambah kontrak Riwayat 3.7 secara aditif; 1.0.20 menambah `proposal_type` tiga jenis proposal; 1.0.21 melengkapi rincian autentikasi & akun 2.10; 1.0.22 menetapkan sesi geser 60 menit dengan header `X-Refreshed-Token`; 1.0.23 menghapus peran peninjau dan Gerbang 2, mengganti Gerbang 1 dengan Persetujuan Final tunggal untuk peneliti, dan menetapkan masa berlaku tautan baca-saja 1–30 hari (default 7); 1.0.24 mencatat implementasi backend tautan baca-saja tanpa login (Tahap 2); 1.0.25 menambah event `thought` aditif untuk penalaran model; 1.0.26 menambah rencana kerja berbasis `goal` dengan medan aditif `PlanStep.reason` dan payload `plan` `planner`/`reason`; 1.0.27 menambah usulan pengganti aditif `references.replacement`, `replacement_proposals` pada Persetujuan Final, dan kode galat `REFERENCE_NOT_FOUND`; 1.0.28 menyambungkan ekstraksi aturan model di graf, memaksa aturan model `check_method=model`/`severity=catatan`, dan menambah payload `tool_result` `build_checklist` medan `extraction`/`reason`; 1.0.29 merapikan state agen dan menyelaraskan kontrak graf/checkpointer dengan kode (`finalize_audit` dihapus dari kontrak, `InMemorySaver` + tabel domain sebagai sumber kebenaran); 1.0.30 melengkapi Sprint D tiga jenis proposal: aturan teks struktur/administratif 6.4, flag `citation_required` 6.5, batas angka per jenis 6.6, `proposal_type` di state graf 7.1, dan pengecualian temuan sitasi Pendidikan pada skor 9.1 |
 | Sumber aturan | `AGENTS.md`, `PLAN.md`, `PONDASI_PROYEK.md`, `DESIGN.md` |
 
 **Sifat dokumen.** Dokumen ini normatif untuk penamaan, enum, bentuk payload, dan semantik. Detail implementasi internal (struktur kelas, ORM, antrean) tidak mengikat. Selama `docs/KONTRAK_API.md` belum berubah, frontend dan backend wajib mengikuti dokumen ini.
@@ -1692,14 +1692,22 @@ Jenis aturan yang didukung deterministik:
 | `page_numbering` | Penomoran halaman ada dan sesuai posisi |
 | `title_format` | Judul memenuhi pola |
 
-Aturan dengan `check_method=model` dilewati deterministik dan dicatat di `skipped_rules`; agen dapat memprosesnya terpisah.
+Aturan teks non-format (kategori `struktur` dan `administratif`) diperiksa bila `blocks` teks draf tersedia; pembungkus alat membaca teks secara otomatis bila ada aturan aktif yang memerlukannya:
+
+| Kode aturan | Pemeriksaan |
+|---|---|
+| `STRUCTURE_SECTIONS`, `REQUIRED_SECTIONS` | Seluruh nama bagian di `params.sections` muncul di teks draf |
+| `CPMK_PRESENT` | Jumlah blok yang memuat `params.keyword` (default `CPMK`) ≥ `params.min_items` |
+| `ASSESSMENT_PRESENT`, `MODULE_PRESENT`, `ADMIN_PARTNER_LETTER`, `ADMIN_CONSENT` | Salah satu kata kunci di `params.keywords` muncul di teks draf |
+
+Tanpa teks draf, aturan teks dicatat di `skipped_rules` dengan alasan `"teks dokumen tidak tersedia"`; aturan kategori `angka` dan `sitasi` tetap dilewati di alat ini karena ditangani `check_numbers` dan `crosscheck_citations`. Aturan dengan `check_method=model` dilewati deterministik dan dicatat di `skipped_rules`; agen dapat memprosesnya terpisah.
 
 ### 6.5 `crosscheck_citations`
 
 | Atribut | Nilai |
 |---|---|
 | Tujuan | Lintas-cek dua arah antara kutipan badan teks dan daftar pustaka |
-| Input | `{ "document_id": "uuid", "style": "apa|ieee|auto" }` |
+| Input | `{ "document_id": "uuid", "style": "apa|ieee|auto", "citation_required": true }` — `citation_required` opsional (aditif 1.0.30), default `true` |
 | Sifat | Deterministik, tanpa jaringan |
 | Batas waktu | 20 detik |
 | Efek samping | Tidak ada; entri pustaka disimpan agen ke `references` |
@@ -1727,13 +1735,14 @@ Keluaran:
 - `citations[].index` dan `bibliography[].index` 0-based menurut urutan kemunculan. `matched[].score` bilangan bulat 0–100.
 - Pada DOCX, `page` bernilai `null` dan `paragraph_index` adalah indeks paragraf badan 0-based. Pada PDF, `page` adalah nomor halaman 1-based dan `paragraph_index` adalah indeks baris teks 0-based.
 - Hasil deterministik: urutan masukan dipertahankan; tanpa nilai acak. Amplop alat menambahkan `document_id` dan `format` (`docx`/`pdf`) secara aditif.
+- Bila `citation_required=false` (dipakai untuk jenis `pendidikan`), alat tidak memindai sitasi dan mengembalikan `citations`, `bibliography`, `matched`, `unmatched_citations`, `uncited_references` kosong dengan medan aditif `skipped: true`. Nilai `citation_required` selain boolean ditolak `INVALID_INPUT`.
 
 ### 6.6 `check_numbers`
 
 | Atribut | Nilai |
 |---|---|
 | Tujuan | Memeriksa konsistensi anggaran, durasi, jumlah anggota, dan judul |
-| Input | `{ "document_id": "uuid", "ruleset_id": "uuid" }` |
+| Input | `{ "document_id": "uuid", "ruleset_id": "uuid", "proposal_type": "penelitian|pengabdian|pendidikan|null" }` — `proposal_type` opsional (aditif 1.0.30) |
 | Sifat | Deterministik, tanpa jaringan |
 | Batas waktu | 20 detik |
 | Efek samping | Tidak ada |
@@ -1759,6 +1768,7 @@ Keluaran:
 ```
 
 - Batas diambil dari aturan ruleset aktif: `MAX_BUDGET` (`params.max_idr` atau `max`), `DURATION_MONTHS` (`params.months`), `MAX_TEAM_MEMBERS` (`params.max_members` atau `max`), dan `MIN_TEAM_MEMBERS` (`params.min_members` atau `min`) bila ada. Kode lain diabaikan.
+- `limits_from_rules(rules, proposal_type)` dapat menerima penimpaan batas per jenis lewat `params.by_proposal_type[<jenis>]` (mis. `MAX_BUDGET.params.by_proposal_type.pendidikan.max_idr`); tanpa penimpaan, nilai umum dipakai. `check_numbers` meneruskan `proposal_type` proyek dari node deterministik.
 - Angka rupiah diparse dari pola `Rp`, titik ribuan, koma desimal, dan kata "juta"/"miliar". Contoh: `Rp50.000.000`, `Rp 50.000.000,00`, `Rp50 juta`, `Rp1,5 juta`.
 - `budget_total` adalah total yang diklaim (paragraf memuat "total anggaran", "anggaran yang diajukan", atau "total usulan"). `budget_itemized_total` adalah jumlah baris rincian bernomor format `Label: Rp…`. Medan `budget_itemized_total` bersifat aditif.
 - `duration_months` adalah kemunculan durasi pertama; seluruh kemunculan `n bulan`/`n bln` dibandingkan. Durasi berbeda antarbagian menjadi `DURATION_INCONSISTENT`; nilai terpanjang di atas `duration_limit_months` menjadi `DURATION_OVER_LIMIT`. Aturan yang menuntut durasi tepat harus dinyatakan sebagai aturan terpisah, bukan ditebak dari `duration_limit_months`.
@@ -2031,6 +2041,8 @@ Medan operasional tambahan: `run_id`, `document_ids` (`guide`, `draft`), `status
 
 **Catatan implementasi 1.0.29.** `AgentState` di `backend/app/agent/state/__init__.py` adalah sumber kebenaran state minimal. `AgentGraphState` di `backend/app/agent/graph.py` adalah subset operasional graf LangGraph yang memuat `goal` dan medan yang dipakai node.
 
+**Catatan implementasi 1.0.30.** `AgentGraphState` dan `load_context` memuat `proposal_type` dari proyek. Untuk jenis `pendidikan`, node deterministik melewati `crosscheck_citations` (langkah rencana ditandai `skipped`) dan node verifikasi referensi menandai langkah `query_crossref`/`query_openalex`/`query_doaj` `skipped` tanpa memanggil sumber metadata. Alat tetap tersedia; perilaku ini mengikuti §5.4/§9.1 bahwa sitasi opsional bagi Pendidikan.
+
 `PlanStep`: `{ "step": 1, "action": "measure_format", "label": "Mengukur format draf", "status": "pending|running|done|skipped", "reason": "alasan langkah dari model (opsional, kosong untuk fallback)" }`.
 
 ### 7.2 Graf
@@ -2165,6 +2177,7 @@ readiness_score = clamp(0, 100, 100 - (20 × penggugur_open) - (5 × catatan_ope
 ```
 
 - Bobot dapat dikonfigurasi (`READINESS_WEIGHT_PENGGUGUR`, `READINESS_WEIGHT_CATATAN`), tetapi nilai default di atas adalah acuan kontrak.
+- Untuk jenis `pendidikan`, temuan berkode sitasi (`SITASI_TANPA_RUJUKAN`, `RUJUKAN_TIDAK_DIKUTIP`, `CITATION_STYLE`, `MIN_REFERENCES`, `CITATION_TWO_WAY`) tidak dihitung dalam `penggugur_open`, `catatan_open`, maupun `readiness_score` karena sitasi bersifat opsional. Bobot default tetap 20/5 untuk ketiga jenis.
 - Temuan `fixed` tidak dihitung. Temuan `rejected` tetap dihitung sampai versi baru terbukti memperbaikinya; ini disengaja agar skor tidak menipu.
 - Frontend menampilkan hitungan "3 penggugur · 5 catatan" dengan `tabular-nums`, bukan hanya skor.
 
@@ -2281,6 +2294,7 @@ GET  /revisions/{id}/diff              → changes
 | 1.0.27 | 22 Des 2026 | Usulan pengganti aditif: kolom `references.replacement`, medan `replacement` pada objek referensi, `replacement_proposals` pada `GET /runs/{run_id}/approvals` dan payload interrupt Persetujuan Final, kode galat `REFERENCE_NOT_FOUND`, catatan implementasi `find_replacement` (batas 20 detik, skor 0–100, buang kandidat ditarik/duplikat/asal, skip jujur tanpa target) | APIP (draf agent, menunggu tinjauan) |
 | 1.0.28 | 22 Des 2026 | Ekstraksi aturan via model: graf meneruskan provider ke `build_checklist` (hanya dipakai bila panduan tanpa tabel); aturan model dipaksa `check_method=model` dan `severity=catatan`, tetap `draft` + `needs_human_review=true`; event `thought` sebelum `tool_call`; payload aditif `tool_result` `build_checklist` `extraction` (`table`/`model`/`fallback`) dan `reason` | APIP (draf agent, menunggu tinjauan) |
 | 1.0.29 | 22 Des 2026 | Rapikan state & kontrak: `AgentState` sumber kebenaran, `AgentGraphState` subset operasional dengan `goal`; hapus `finalize_audit` dari diagram/tabel node; §7.5 jujur menyebut `InMemorySaver` + tabel domain sebagai sumber kebenaran (tanpa saver PostgreSQL) | APIP (draf agent, menunggu tinjauan) |
+| 1.0.30 | 24 Des 2026 | Sprint D tiga jenis proposal: ruleset demo `PPS-2026` (21 aturan) dan `PD-2026` (18 aturan non-sitasi), aturan teks struktur/administratif `check_compliance` §6.4 (aditif `blocks`), flag `citation_required` dan hasil `skipped` pada `crosscheck_citations` §6.5, `proposal_type` + `by_proposal_type` pada `check_numbers` §6.6, `proposal_type` di `AgentGraphState` dan skip sitasi/referensi Pendidikan §7.1, pengecualian temuan sitasi Pendidikan pada skor kesiapan §9.1, tiga draf uji per jenis di `fixtures/` | APIP (draf agent, menunggu tinjauan) |
 
 | Peran | Nama | Status | Tanggal |
 |---|---|---|---|
