@@ -29,8 +29,13 @@ from app.db.models import (
     Severity,
 )
 from app.services.reasoning import LLMRuleExtractionProvider, ReasoningProvider
-from app.services.rulesets import extract_rules, load_rules
+from app.services.rulesets import (
+    extract_rules,
+    load_rules,
+    split_guidance_chunks,
+)
 from app.tools.build_checklist import build_checklist
+from app.tools.envelope import PARSE_FAILED, ToolError
 
 MANIFEST = json.loads((FIXTURES / "manifest.json").read_text(encoding="utf-8"))
 GUIDE_PATH = FIXTURES / MANIFEST["guide"]["path"]
@@ -588,3 +593,120 @@ async def test_cache_tanpa_scheme_code_tidak_mencocokkan_jenis_lain(app: Any) ->
     assert other["data"]["ruleset"]["id"] != created["data"]["ruleset"]["id"]
     assert other["data"]["ruleset"]["proposal_type"] == "pengabdian"
     assert other["data"]["ruleset"]["cache_hit"] is False
+
+
+def _write_long_guide(path: Path) -> None:
+    document = DocxDocument()
+    document.add_paragraph("A" * 6000)
+    document.add_paragraph("B" * 6000)
+    document.save(path)
+
+
+class ChunkProvider:
+    """Provider palsu yang mengembalikan kode berbeda per bagian."""
+
+    def __init__(self, *, fail_on: int | None = None, fail_all: bool = False) -> None:
+        self.calls: list[tuple[str, str]] = []
+        self._fail_on = fail_on
+        self._fail_all = fail_all
+
+    async def extract_rules(
+        self,
+        text: str,
+        *,
+        source_name: str,
+    ) -> list[dict[str, Any]]:
+        self.calls.append((text, source_name))
+        if self._fail_all or self._fail_on == len(self.calls):
+            raise ToolError(PARSE_FAILED, "bagian gagal")
+        return [
+            {
+                "code": f"CHUNK_{len(self.calls)}",
+                "title": "Aturan bagian",
+                "requirement": "Aturan ini masih perlu ditinjau manusia.",
+                "category": "struktur",
+                "check_method": "model",
+                "severity": "catatan",
+                "guide_page": 1,
+                "params": {},
+            }
+        ]
+
+
+def test_split_guidance_chunks_menjaga_urutan_dan_batas() -> None:
+    chunks = split_guidance_chunks("SATU " * 20 + "\n\n" + "DUA " * 20, limit=50)
+
+    assert len(chunks) >= 2
+    assert all(len(chunk) <= 50 for chunk in chunks)
+    assert chunks[0].startswith("SATU")
+    assert chunks[-1].endswith("DUA")
+
+
+def test_split_guidance_chunks_memotong_kata_panjang() -> None:
+    chunks = split_guidance_chunks("X" * 25, limit=10)
+
+    assert [len(chunk) for chunk in chunks] == [10, 10, 5]
+
+
+@pytest.mark.asyncio
+async def test_extract_rules_memecah_panduan_panjang_per_bagian(tmp_path: Path) -> None:
+    path = tmp_path / "panduan-panjang.docx"
+    _write_long_guide(path)
+    provider = ChunkProvider()
+
+    outcome = await extract_rules(path, provider=provider)
+
+    assert outcome.strategy is ExtractionStrategy.MODEL
+    assert len(provider.calls) == 2
+    assert all(len(text) <= 10_000 for text, _ in provider.calls)
+    assert [rule.code for rule in outcome.rules] == ["CHUNK_1", "CHUNK_2"]
+    assert provider.calls[0][1].endswith("bagian 1/2")
+
+
+@pytest.mark.asyncio
+async def test_extract_rules_kegagalan_sebagian_mempertahankan_bagian_lain(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "panduan-panjang.docx"
+    _write_long_guide(path)
+    provider = ChunkProvider(fail_on=2)
+
+    outcome = await extract_rules(path, provider=provider)
+
+    assert [rule.code for rule in outcome.rules] == ["CHUNK_1"]
+    assert outcome.needs_human_review is True
+    assert any("Bagian 2 dari 2 gagal" in warning for warning in outcome.warnings)
+
+
+@pytest.mark.asyncio
+async def test_extract_rules_semua_bagian_gagal_mengangkat_parse_failed(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "panduan-panjang.docx"
+    _write_long_guide(path)
+
+    with pytest.raises(ToolError) as caught:
+        await extract_rules(path, provider=ChunkProvider(fail_all=True))
+
+    assert caught.value.code == PARSE_FAILED
+
+
+@pytest.mark.asyncio
+async def test_extract_rules_panduan_ber_tabel_tidak_memanggil_model(tmp_path: Path) -> None:
+    document = DocxDocument()
+    table = document.add_table(rows=2, cols=6)
+    headers = ("Kode", "Ketentuan", "Kategori", "Metode", "Severity", "Params")
+    values = ("TABLE_ONLY", "Aturan dari tabel.", "format", "pasti", "catatan", "{}")
+    for index, value in enumerate(headers):
+        table.rows[0].cells[index].text = value
+    for index, value in enumerate(values):
+        table.rows[1].cells[index].text = value
+    path = tmp_path / "panduan-tabel.docx"
+    document.save(path)
+    provider = ChunkProvider()
+
+    outcome = await extract_rules(path, provider=provider)
+
+    assert outcome.strategy is ExtractionStrategy.STRUCTURED
+    assert [rule.code for rule in outcome.rules] == ["TABLE_ONLY"]
+    assert provider.calls == []

@@ -50,6 +50,7 @@ class UpstreamError(Exception):
         retryable: bool,
         http_status: int | None = None,
         latency_ms: int | None = None,
+        last_attempt_ms: int | None = None,
         retry_after: float | None = None,
         attempts: int = 0,
     ) -> None:
@@ -59,6 +60,7 @@ class UpstreamError(Exception):
         self.retryable = retryable
         self.http_status = http_status
         self.latency_ms = latency_ms
+        self.last_attempt_ms = last_attempt_ms
         self.retry_after = retry_after
         self.attempts = attempts
 
@@ -172,6 +174,7 @@ async def _request_json(
                     f"{service_name} tidak dapat dihubungi.",
                     retryable=True,
                     latency_ms=_elapsed_ms(started),
+                    last_attempt_ms=_elapsed_ms(attempt_started),
                     attempts=attempt,
                 ) from error
             await pause(_retry_delay(delays[attempt - 1], None, jitter))
@@ -183,6 +186,7 @@ async def _request_json(
                     f"{service_name} tidak merespons.",
                     retryable=True,
                     latency_ms=_elapsed_ms(started),
+                    last_attempt_ms=_elapsed_ms(attempt_started),
                     attempts=attempt,
                 ) from error
             if attempt == attempts_allowed:
@@ -191,6 +195,7 @@ async def _request_json(
                     f"{service_name} tidak merespons.",
                     retryable=True,
                     latency_ms=_elapsed_ms(started),
+                    last_attempt_ms=_elapsed_ms(attempt_started),
                     attempts=attempt,
                 ) from error
             await pause(_retry_delay(delays[attempt - 1], None, jitter))
@@ -202,6 +207,7 @@ async def _request_json(
                     f"{service_name} tidak dapat dihubungi.",
                     retryable=True,
                     latency_ms=_elapsed_ms(started),
+                    last_attempt_ms=_elapsed_ms(attempt_started),
                     attempts=attempt,
                 ) from error
             await pause(_retry_delay(delays[attempt - 1], None, jitter))
@@ -219,6 +225,7 @@ async def _request_json(
                     retryable=True,
                     http_status=response.status_code,
                     latency_ms=_elapsed_ms(started),
+                    last_attempt_ms=_elapsed_ms(attempt_started),
                     attempts=attempt,
                 )
             return HttpResponse(
@@ -245,6 +252,7 @@ async def _request_json(
                 retryable=False,
                 http_status=response.status_code,
                 latency_ms=_elapsed_ms(started),
+                last_attempt_ms=_elapsed_ms(attempt_started),
                 retry_after=retry_after,
                 attempts=attempt,
             )
@@ -262,6 +270,7 @@ async def _request_json(
                 retryable=True,
                 http_status=response.status_code,
                 latency_ms=_elapsed_ms(started),
+                last_attempt_ms=_elapsed_ms(attempt_started),
                 retry_after=retry_after,
                 attempts=attempt,
             )
@@ -273,6 +282,7 @@ async def _request_json(
         f"{service_name} tidak dapat dihubungi.",
         retryable=True,
         latency_ms=_elapsed_ms(started),
+        last_attempt_ms=_elapsed_ms(attempt_started),
         attempts=attempts_allowed,
     )
 

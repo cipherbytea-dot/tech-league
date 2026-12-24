@@ -201,6 +201,7 @@ async def _request_model_plan(
     result = await reasoning_provider.complete_json_result(
         prompt,
         system=PLAN_SYSTEM_PROMPT,
+        caller="plan_work",
     )
     if not result.ok:
         return None, "", REASON_MODEL_FAILED, result.error_code or INVALID_RESPONSE

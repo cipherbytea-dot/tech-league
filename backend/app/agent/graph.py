@@ -243,6 +243,7 @@ def build_agent_graph(
             result = await reasoning_provider.complete_json_result(
                 _proposal_prompt(target),
                 system=PROPOSAL_SYSTEM_PROMPT,
+                caller="build_proposals",
             )
             if not result.ok:
                 first_error = first_error or result.error_code or INVALID_RESPONSE

@@ -261,3 +261,40 @@ async def test_connect_error_dengan_fail_fast_tanpa_retry() -> None:
 
     assert caught.value.code == UPSTREAM_UNAVAILABLE
     assert len(calls) == 1
+
+
+@pytest.mark.asyncio
+async def test_error_menyimpan_durasi_percobaan_terakhir(monkeypatch):
+    import app.services.http as http_module
+
+    class FakeTime:
+        def __init__(self) -> None:
+            self._seconds = 0.0
+
+        def perf_counter(self) -> float:
+            current = self._seconds
+            self._seconds += 1.0
+            return current
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise httpx.ReadTimeout("habis waktu", request=request)
+
+    async def fake_sleep(seconds: float) -> None:
+        return None
+
+    monkeypatch.setattr(http_module, "time", FakeTime())
+    async with mock_client(handler) as client:
+        with pytest.raises(UpstreamError) as caught:
+            await post_json(
+                client,
+                "https://contoh.test/v1/chat/completions",
+                json_body={"model": "uji"},
+                retry_delays=(1.0,),
+                sleep=fake_sleep,
+                jitter=False,
+                service_name="Layanan model AI",
+            )
+
+    assert caught.value.attempts == 2
+    assert caught.value.latency_ms == 3000
+    assert caught.value.last_attempt_ms == 2000
