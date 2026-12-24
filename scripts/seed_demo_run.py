@@ -188,6 +188,10 @@ async def upsert_extra_projects(
             session.add(run)
         run.goal = project.goal
         await session.execute(delete(Run).where(Run.project_id == project_id, Run.id != run_id))
+        run.ruleset_id = _ruleset_id(
+            item["scheme_code"],
+            _deadline_year(now, item["deadline_days"]),
+        )
         run.status = RunStatus.COMPLETED
         run.plan = []
         run.penggugur_open = item["penggugur_open"]
@@ -227,6 +231,34 @@ def _decimal_label(value: float) -> str:
     return f"{value:g}".replace(".", ",")
 
 
+def _rupiah_label(value: int) -> str:
+    """Tampilkan nominal rupiah dengan titik pemisah ribuan."""
+    return f"Rp{value:,}".replace(",", ".")
+
+
+def _rule(
+    *,
+    code: str,
+    title: str,
+    category: str,
+    severity: Severity,
+    params: dict[str, object],
+    requirement: str | None = None,
+) -> DemoRule:
+    """Bentuk satu aturan panduan dengan halaman tabel dan metode pasti."""
+    text = requirement or title
+    return DemoRule(
+        code=code,
+        title=title,
+        category=category,
+        requirement=text,
+        check_method=CheckMethod.PASTI,
+        severity=severity,
+        guide_page=3,
+        params=params,
+    )
+
+
 def _format_rules(
     *,
     margin_left_cm: float,
@@ -235,109 +267,160 @@ def _format_rules(
     margin_bottom_cm: float,
     font_family: str,
     font_size_pt: float,
-    citation_style: str = "APA",
+    paper_size: str = "A4",
     line_spacing: float = 1.5,
+    max_pages: int = 20,
     max_title_words: int = 20,
+    min_references: int = 15,
+    max_budget_idr: int = 50_000_000,
+    duration_months: int = 8,
+    max_team_members: int = 3,
 ) -> tuple[DemoRule, ...]:
-    """Susun sepuluh aturan format nyata yang dipakai satu skema proposal."""
+    """Susun delapan belas aturan panduan yang sama dengan tabel manifest."""
     margin_specs = (
         ("MARGIN_KIRI_MIN", "Margin kiri", margin_left_cm),
-        ("MARGIN_KANAN_MIN", "Margin kanan", margin_right_cm),
         ("MARGIN_ATAS_MIN", "Margin atas", margin_top_cm),
+        ("MARGIN_KANAN_MIN", "Margin kanan", margin_right_cm),
         ("MARGIN_BAWAH_MIN", "Margin bawah", margin_bottom_cm),
     )
     rules: list[DemoRule] = [
-        DemoRule(
-            code=code,
-            title=f"{label} minimal {_decimal_label(value)} cm",
+        _rule(
+            code="PAPER_SIZE",
+            title=f"Proposal memakai kertas {paper_size}.",
             category="format",
-            requirement=f"{label} naskah minimal {_decimal_label(value)} cm.",
-            check_method=CheckMethod.PASTI,
             severity=Severity.PENGGUGUR,
-            guide_page=12,
-            params={"min_cm": value},
-        )
-        for code, label, value in margin_specs
+            params={"paper_size": paper_size},
+        ),
+        *[
+            _rule(
+                code=code,
+                title=f"{label} minimal {_decimal_label(value)} cm.",
+                category="format",
+                severity=Severity.PENGGUGUR,
+                params={"min_cm": value},
+            )
+            for code, label, value in margin_specs
+        ],
+        _rule(
+            code="FONT_NAME",
+            title=f"Badan proposal memakai huruf {font_family}.",
+            category="format",
+            severity=Severity.PENGGUGUR,
+            params={"family": font_family},
+        ),
+        _rule(
+            code="FONT_SIZE",
+            title=f"Ukuran huruf badan proposal {font_size_pt:g} pt.",
+            category="format",
+            severity=Severity.PENGGUGUR,
+            params={"pt": font_size_pt},
+        ),
+        _rule(
+            code="LINE_SPACING",
+            title=f"Spasi baris proposal {_decimal_label(line_spacing)}.",
+            category="format",
+            severity=Severity.PENGGUGUR,
+            params={"value": line_spacing},
+        ),
+        _rule(
+            code="MAX_PAGES",
+            title=f"Panjang proposal maksimum {max_pages} halaman.",
+            category="format",
+            severity=Severity.PENGGUGUR,
+            params={"max": max_pages},
+        ),
+        _rule(
+            code="MAX_TITLE_WORDS",
+            title=f"Judul usulan maksimum {max_title_words} kata.",
+            category="format",
+            severity=Severity.CATATAN,
+            params={"max_words": max_title_words},
+        ),
+        _rule(
+            code="MIN_REFERENCES",
+            title=f"Daftar pustaka paling sedikit {min_references} rujukan.",
+            category="sitasi",
+            severity=Severity.PENGGUGUR,
+            params={"min": min_references},
+        ),
+        _rule(
+            code="MAX_BUDGET",
+            title=f"Anggaran maksimum {_rupiah_label(max_budget_idr)}.",
+            category="angka",
+            severity=Severity.PENGGUGUR,
+            params={"max_idr": max_budget_idr},
+        ),
+        _rule(
+            code="DURATION_MONTHS",
+            title=f"Durasi pelaksanaan {duration_months} bulan.",
+            category="angka",
+            severity=Severity.PENGGUGUR,
+            params={"months": duration_months},
+        ),
+        _rule(
+            code="MAX_TEAM_MEMBERS",
+            title=f"Anggota tim maksimum {max_team_members} orang.",
+            category="angka",
+            severity=Severity.PENGGUGUR,
+            params={"max": max_team_members},
+        ),
+        _rule(
+            code="BUDGET_CONSISTENCY",
+            title="Rincian anggaran konsisten dengan total.",
+            category="angka",
+            severity=Severity.PENGGUGUR,
+            params={},
+        ),
+        _rule(
+            code="CITATION_TWO_WAY",
+            title="Setiap kutipan dan rujukan harus saling cocok.",
+            category="sitasi",
+            severity=Severity.PENGGUGUR,
+            params={},
+        ),
+        _rule(
+            code="NUMBER_CONSISTENCY",
+            title="Angka durasi, anggota, dan anggaran harus sama.",
+            category="angka",
+            severity=Severity.PENGGUGUR,
+            params={},
+        ),
+        _rule(
+            code="FINAL_FORMAT_PDF",
+            title="Berkas akhir dikirim dalam format PDF.",
+            category="administratif",
+            severity=Severity.CATATAN,
+            params={"format": "pdf"},
+        ),
     ]
-    rules.extend(
-        [
-            DemoRule(
-                code="FONT_SIZE",
-                title=f"Ukuran huruf badan {font_size_pt:g} pt",
-                category="format",
-                requirement=f"Ukuran huruf badan proposal {font_size_pt:g} pt.",
-                check_method=CheckMethod.PASTI,
-                severity=Severity.PENGGUGUR,
-                guide_page=13,
-                params={"pt": font_size_pt},
-            ),
-            DemoRule(
-                code="FONT_NAME",
-                title=f"Jenis huruf badan {font_family}",
-                category="format",
-                requirement=f"Badan proposal memakai huruf {font_family}.",
-                check_method=CheckMethod.PASTI,
-                severity=Severity.CATATAN,
-                guide_page=13,
-                params={"family": font_family},
-            ),
-            DemoRule(
-                code="LINE_SPACING",
-                title=f"Spasi baris {_decimal_label(line_spacing)}",
-                category="format",
-                requirement=f"Spasi baris naskah {_decimal_label(line_spacing)}.",
-                check_method=CheckMethod.PASTI,
-                severity=Severity.PENGGUGUR,
-                guide_page=13,
-                params={"value": line_spacing},
-            ),
-            DemoRule(
-                code="CITATION_STYLE",
-                title=f"Gaya sitasi {citation_style}",
-                category="sitasi",
-                requirement=f"Kutipan dan daftar pustaka memakai gaya {citation_style}.",
-                check_method=CheckMethod.PASTI,
-                severity=Severity.CATATAN,
-                guide_page=15,
-                params={"style": citation_style},
-            ),
-            DemoRule(
-                code="MIN_REFERENCES",
-                title="Daftar pustaka wajib ada",
-                category="sitasi",
-                requirement="Proposal memuat daftar pustaka.",
-                check_method=CheckMethod.PASTI,
-                severity=Severity.PENGGUGUR,
-                guide_page=15,
-                params={"min": 1},
-            ),
-            DemoRule(
-                code="MAX_TITLE_WORDS",
-                title=f"Judul maksimum {max_title_words} kata",
-                category="format",
-                requirement=f"Judul usulan maksimum {max_title_words} kata.",
-                check_method=CheckMethod.PASTI,
-                severity=Severity.CATATAN,
-                guide_page=6,
-                params={"max_words": max_title_words},
-            ),
-        ]
-    )
     return tuple(rules)
+
+
+DEMO_DRAFT_VERSION = "v1"
+DEMO_INSTITUTION = "Universitas Contoh"
+
+
+def _deadline_year(now: datetime, deadline_days: int) -> int:
+    """Tahun WIB dari tenggat; sama dengan ``_project_year`` di API."""
+    return deadline_after_days(now, deadline_days).astimezone(WIB).year
+
+
+def _ruleset_id(scheme_code: str, year: int) -> uuid.UUID:
+    return demo_id(f"ruleset:{scheme_code}:{year}")
 
 
 DEMO_RULESETS: tuple[DemoRuleset, ...] = (
     DemoRuleset(
         scheme_code="PDP-2026",
         scheme_name="Penelitian Dosen Pemula (2026)",
-        institution="Kemendikbudristek",
+        institution=DEMO_INSTITUTION,
         proposal_type=ProposalType.PENELITIAN,
         year=2026,
-        deadline_days=12,
+        deadline_days=11,
         rules=_format_rules(
             margin_left_cm=4.0,
             margin_right_cm=3.0,
-            margin_top_cm=4.0,
+            margin_top_cm=3.0,
             margin_bottom_cm=3.0,
             font_family="Times New Roman",
             font_size_pt=12.0,
@@ -346,7 +429,7 @@ DEMO_RULESETS: tuple[DemoRuleset, ...] = (
     DemoRuleset(
         scheme_code="PT-2026",
         scheme_name="Penelitian Terapan (2026)",
-        institution="BRIN",
+        institution=DEMO_INSTITUTION,
         proposal_type=ProposalType.PENELITIAN,
         year=2026,
         deadline_days=26,
@@ -362,7 +445,7 @@ DEMO_RULESETS: tuple[DemoRuleset, ...] = (
     DemoRuleset(
         scheme_code="PPS-2026",
         scheme_name="Penelitian Pascasarjana (2026)",
-        institution="LPP Universitas",
+        institution=DEMO_INSTITUTION,
         proposal_type=ProposalType.PENGABDIAN,
         year=2026,
         deadline_days=26,
@@ -378,7 +461,7 @@ DEMO_RULESETS: tuple[DemoRuleset, ...] = (
     DemoRuleset(
         scheme_code="PD-2026",
         scheme_name="Penelitian Dasar (2026)",
-        institution="Kemendikbudristek",
+        institution=DEMO_INSTITUTION,
         proposal_type=ProposalType.PENDIDIKAN,
         year=2026,
         deadline_days=-11,
@@ -395,10 +478,11 @@ DEMO_RULESETS: tuple[DemoRuleset, ...] = (
 
 
 async def upsert_rulesets(session: AsyncSession, now: datetime) -> int:
-    """Buat atau segarkan ruleset aktif dengan aturan format nyata per skema."""
+    """Buat atau segarkan ruleset aktif dengan aturan panduan per skema."""
     count = 0
     for item in DEMO_RULESETS:
-        ruleset_id = demo_id(f"ruleset:{item.scheme_code}:{item.year}")
+        year = _deadline_year(now, item.deadline_days)
+        ruleset_id = _ruleset_id(item.scheme_code, year)
         ruleset = await session.get(Ruleset, ruleset_id)
         if ruleset is None:
             ruleset = Ruleset(id=ruleset_id)
@@ -407,7 +491,7 @@ async def upsert_rulesets(session: AsyncSession, now: datetime) -> int:
         ruleset.name = item.scheme_name
         ruleset.institution = item.institution
         ruleset.proposal_type = item.proposal_type
-        ruleset.year = item.year
+        ruleset.year = year
         ruleset.version = 1
         ruleset.deadline_at = deadline_after_days(now, item.deadline_days)
         ruleset.status = RulesetStatus.ACTIVE
@@ -1085,6 +1169,47 @@ async def upsert_history_project(
     return project.id
 
 
+async def upsert_demo_draft(
+    session: AsyncSession,
+    project: Project,
+    owner: User,
+    now: datetime,
+    storage_root: str | None,
+) -> Document:
+    """Buat dokumen draf demo dari berkas DOCX sintetis di ``fixtures/``."""
+    data = (ROOT / "fixtures" / "drafts" / "proposal_fiktif_v1.docx").read_bytes()
+    storage_key = f"projects/{project.id}/draft/proposal_v1.docx"
+    document = await session.get(Document, demo_id("demo-document:v1"))
+    if document is None:
+        document = await session.scalar(
+            select(Document).where(
+                Document.project_id == project.id,
+                Document.kind == DocumentKind.DRAFT,
+                Document.version_label == DEMO_DRAFT_VERSION,
+            )
+        )
+    if document is None:
+        document = Document(
+            id=demo_id("demo-document:v1"),
+            project_id=project.id,
+            kind=DocumentKind.DRAFT,
+            version_label=DEMO_DRAFT_VERSION,
+        )
+        session.add(document)
+    document.original_filename = "proposal_v1.docx"
+    document.mime_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    document.size_bytes = len(data)
+    document.sha256 = hashlib.sha256(data).hexdigest()
+    document.storage_key = storage_key
+    document.uploaded_by = owner.id
+    document.created_at = now - timedelta(minutes=3)
+    path = resolve_storage_path(storage_key, storage_root or None)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
+    await session.flush()
+    return document
+
+
 async def seed() -> None:
     settings = load_settings()
     if not settings.demo_password:
@@ -1122,7 +1247,15 @@ async def seed() -> None:
         project.data_consent_at = now - timedelta(hours=1)
         project.retention_expires_at = now + timedelta(days=7)
         project.updated_at = now
+        await session.flush()
 
+        demo_draft = await upsert_demo_draft(
+            session,
+            project,
+            peneliti,
+            now,
+            settings.storage_root or None,
+        )
         run_id = SEED_RUN_ID
         run = await session.get(Run, run_id)
         if run is None:
@@ -1135,7 +1268,11 @@ async def seed() -> None:
             session.add(run)
         run.goal = fixture["project"]["goal"]
         await session.execute(delete(Run).where(Run.project_id == project_id, Run.id != run_id))
-        run.ruleset_id = None
+        run.ruleset_id = _ruleset_id(
+            project.scheme_code,
+            _deadline_year(now, fixture["project"]["deadline_days"]),
+        )
+        run.base_document_id = demo_draft.id
         run.goal = fixture["project"]["goal"]
         run.status = RunStatus(fixture["run"]["status"])
         run.plan = fixture["run"]["plan"]
@@ -1188,7 +1325,7 @@ async def seed() -> None:
         print(f"Event       : {len(fixture['events'])}")
         print(f"Temuan      : {finding_count} baris Persetujuan Final")
         print(f"Referensi   : {reference_count} entri demo")
-        print(f"Riwayat     : {history_project_id} (v1→v3 + PDF)")
+        print(f"Riwayat     : {history_project_id} (v1->v3 + PDF)")
         print(f"Login       : {PENELITI_EMAIL} / DEMO_PASSWORD")
 
     await engine.dispose()

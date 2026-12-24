@@ -449,7 +449,7 @@ async def start_project_run(
     broker.publish(run.id, view)
     graph = getattr(request.app.state, "agent_graph", None)
     session_factory = getattr(request.app.state, "session_factory", None)
-    if graph is not None and session_factory is not None:
+    if not settings.worker_enabled and graph is not None and session_factory is not None:
         schedule_run_graph(request.app.state, graph, session_factory, run.id)
     return {
         "run_id": str(run.id),

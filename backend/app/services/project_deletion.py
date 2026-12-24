@@ -90,7 +90,8 @@ async def _project_paths(
 
 
 def _staged_target(path: Path, token: str) -> Path:
-    return path.with_name(f".{path.name}.pending-delete-{token}")
+    # Token dipendekkan agar nama berkas sementara tidak melampaui MAX_PATH Windows.
+    return path.with_name(f".{path.name}.pending-delete-{token[:8]}")
 
 
 def _stage_files(paths: list[Path], token: str) -> list[tuple[Path, Path]]:

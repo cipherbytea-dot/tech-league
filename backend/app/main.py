@@ -6,13 +6,14 @@ import asyncio
 import os
 import uuid
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager, suppress
+from contextlib import AsyncExitStack, asynccontextmanager, suppress
 from pathlib import Path
 from typing import Any
 
 import sqlalchemy as sa
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy.engine import make_url
 
 from app.agent.graph import build_agent_graph
 from app.api.errors import install_error_handlers
@@ -39,6 +40,7 @@ from app.db.session import (
     enable_sqlite_foreign_keys,
 )
 from app.middleware.auth_refresh import REFRESHED_TOKEN_HEADER, auth_refresh_middleware
+from app.services.job_worker import worker_loop
 from app.services.monitoring import build_metadata_clients, monitoring_loop
 from app.services.rate_limit import SlidingWindowLimiter
 from app.services.reasoning import build_reasoning_provider, check_llm_health
@@ -64,6 +66,22 @@ def _prepare_sqlite_directory(database_url: str) -> None:
     Path(raw_path).expanduser().resolve().parent.mkdir(parents=True, exist_ok=True)
 
 
+def _psycopg_url(database_url: str) -> str:
+    """Ubah URL SQLAlchemy PostgreSQL menjadi URL libpq untuk checkpointer."""
+    url = make_url(database_url).set(drivername="postgresql")
+    return url.render_as_string(hide_password=False)
+
+
+@asynccontextmanager
+async def _postgres_checkpointer(database_url: str) -> AsyncIterator[Any]:
+    """Buka checkpointer PostgreSQL LangGraph dan siapkan tabelnya."""
+    from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
+
+    async with AsyncPostgresSaver.from_conn_string(_psycopg_url(database_url)) as saver:
+        await saver.setup()
+        yield saver
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     """Rakit aplikasi; ``settings`` dapat diganti uji tanpa variabel lingkungan."""
     resolved = settings or load_settings()
@@ -87,36 +105,69 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         scheduler: asyncio.Task[None] | None = None
+        worker_task: asyncio.Task[None] | None = None
         if _app.state.reasoning_provider is not None:
             _app.state.llm_health = await check_llm_health(_app.state.reasoning_provider)
-        checkpointer = getattr(_app.state.agent_graph, "checkpointer", None)
-        retention_task = asyncio.create_task(
-            retention_loop(
-                session_factory,
-                storage_root=resolved.storage_root or None,
-                checkpointer=checkpointer,
-            )
-        )
-        if resolved.monitoring_enabled:
-            scheduler = asyncio.create_task(
-                monitoring_loop(
+        async with AsyncExitStack() as stack:
+            if resolved.database_url.startswith("postgresql"):
+                checkpointer = await stack.enter_async_context(
+                    _postgres_checkpointer(resolved.database_url)
+                )
+                _app.state.agent_graph = build_agent_graph(
                     session_factory,
-                    crossref,
-                    poll_seconds=resolved.monitoring_poll_seconds,
-                    interval_hours=resolved.monitoring_interval_hours,
+                    checkpointer=checkpointer,
+                    storage_root=resolved.storage_root or None,
+                    settings=resolved,
+                    reasoning_provider=reasoning_provider,
+                    crossref=crossref,
+                    openalex=openalex,
+                    doaj=doaj,
+                )
+            else:
+                checkpointer = getattr(_app.state.agent_graph, "checkpointer", None)
+            retention_task = asyncio.create_task(
+                retention_loop(
+                    session_factory,
+                    storage_root=resolved.storage_root or None,
+                    checkpointer=checkpointer,
                 )
             )
-        yield
-        for task in (scheduler, retention_task):
-            if task is None:
-                continue
-            task.cancel()
-            with suppress(asyncio.CancelledError):
-                await task
-        await crossref.aclose()
-        await openalex.aclose()
-        await doaj.aclose()
-        await engine.dispose()
+            if resolved.monitoring_enabled:
+                scheduler = asyncio.create_task(
+                    monitoring_loop(
+                        session_factory,
+                        crossref,
+                        poll_seconds=resolved.monitoring_poll_seconds,
+                        interval_hours=resolved.monitoring_interval_hours,
+                    )
+                )
+            if resolved.worker_enabled:
+                worker_task = asyncio.create_task(
+                    worker_loop(
+                        session_factory,
+                        graph=_app.state.agent_graph,
+                        broker=broker,
+                        storage_root=resolved.storage_root or None,
+                        crossref=crossref,
+                        openalex=openalex,
+                        doaj=doaj,
+                        settings=resolved,
+                        poll_seconds=resolved.worker_poll_seconds,
+                    )
+                )
+            try:
+                yield
+            finally:
+                for task in (worker_task, scheduler, retention_task):
+                    if task is None:
+                        continue
+                    task.cancel()
+                    with suppress(asyncio.CancelledError):
+                        await task
+                await crossref.aclose()
+                await openalex.aclose()
+                await doaj.aclose()
+                await engine.dispose()
 
     app = FastAPI(title="Telisik API", version="0.1.0", lifespan=lifespan)
     app.state.settings = resolved
@@ -187,13 +238,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         auth.router,
         projects.router,
         documents.router,
+        findings.router,
         revisions.router,
         artifacts.router,
         audit.router,
         references.router,
         monitoring.router,
         runs.router,
-        findings.router,
         rulesets.router,
         share.router,
         meta.router,

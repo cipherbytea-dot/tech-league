@@ -60,6 +60,9 @@ paket setelah pemasangan; tidak ada lisensi yang ditebak.
 | `aiosqlite` | 0.22.1 | MIT | Driver SQLite async untuk dev dan uji |
 | `langgraph` | 0.6.11 | MIT | Graf agen dan jeda gerbang (`interrupt`) |
 | `langgraph-checkpoint` | 3.0.1 | MIT | Penyimpan state jeda graf (transitif) |
+| `langgraph-checkpoint-postgres` | 3.0.5 | MIT | Checkpointer PostgreSQL untuk jeda Persetujuan Final lintas proses |
+| `psycopg` | 3.3.10 | LGPL-3.0-only | Driver PostgreSQL untuk checkpointer (transitif) |
+| `psycopg-pool` | 3.3.4 | LGPL-3.0-only | Kolam koneksi checkpointer PostgreSQL (transitif) |
 | `langgraph-prebuilt` | 0.6.5 | MIT | Utilitas graf siap pakai (transitif) |
 | `langgraph-sdk` | 0.2.15 | MIT | Klien runtime graf (transitif) |
 | `langchain-core` | 1.9.5 | MIT | Tipe pesan dan abstraksi model (transitif) |
@@ -91,6 +94,7 @@ paket setelah pemasangan; tidak ada lisensi yang ditebak.
 | `markupsafe` | 3.0.4 | BSD-3-Clause | Dependensi Mako (transitif) |
 | `click` | 8.5.1 | BSD-3-Clause | Antarmuka perintah Alembic/uvicorn (transitif) |
 | `reportlab` | 5.1.3 | BSD | Membuat lampiran audit PDF tanpa memuat isi proposal |
+| `tzdata` | 2026.6 | Apache-2.0 | Basis data zona waktu IANA untuk WIB (`Asia/Jakarta`) |
 
 Lisensi `aiosqlite` dibaca dari berkas `LICENSE` paket karena medan metadata
 tidak mencantumkannya. Kata sandi memakai `hashlib.scrypt` dari pustaka standar,
@@ -111,3 +115,11 @@ untuk PDF karena berbasis `pdfminer.six` dan tidak menarik pustaka AGPL.
 `reportlab` 5.1.3 memakai lisensi BSD. Versi dan lisensi dibaca dari metadata
 paket terpasang. Font Vera yang disertakan ReportLab dipakai untuk mendukung
 huruf Indonesia pada lampiran audit PDF.
+
+`langgraph-checkpoint-postgres` 3.0.5 (MIT) dipakai saat `DATABASE_URL`
+PostgreSQL agar jeda Persetujuan Final bertahan lintas proses. Paket ini menarik
+`psycopg` 3.3.10 dan `psycopg-pool` 3.3.4 yang berlisensi LGPL-3.0-only.
+LGPL-3.0-only adalah copyleft lemah: kedua paket dipakai apa adanya sebagai
+dependensi tanpa mengubah berkas sumbernya dan tidak menular ke kode Telisik.
+`tzdata` 2026.6 (Apache-2.0) memastikan zona waktu WIB tersedia di semua mesin
+pengembangan dan deployment.

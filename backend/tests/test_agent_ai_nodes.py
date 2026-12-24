@@ -251,13 +251,24 @@ async def test_plan_work_membuang_langkah_tidak_valid(
     assert [step["action"] for step in run.plan] == [
         "read_document",
         "measure_format",
+        "query_crossref",
         "final_approval",
     ]
     messages = "\n".join(record.getMessage() for record in caplog.records)
     assert "action_tidak_dikenal" in messages
     assert "missing_read_document:measure_format" in messages
     assert "missing_build_checklist:check_compliance" in messages
-    assert "no_references:query_crossref" in messages
+
+
+def test_validasi_rencana_menolak_rujukan_tanpa_pustaka() -> None:
+    from app.agent.utils.plan_validator import validate_model_plan
+
+    result = validate_model_plan(
+        {"steps": [{"action": "query_crossref", "label": "Crossref"}]},
+        has_references=False,
+    )
+    assert result.steps == []
+    assert result.dropped == ["no_references:query_crossref"]
 
 
 @pytest.mark.asyncio

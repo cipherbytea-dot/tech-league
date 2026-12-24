@@ -52,6 +52,16 @@ async def _await_background_tasks(app: Any) -> None:
         await asyncio.gather(*tasks)
 
 
+@pytest.fixture(autouse=True)
+def _tanpa_jaringan_referensi(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Ganti verifikasi referensi dengan no-op agar uji tidak memanggil sumber luar."""
+
+    async def fake_verify(*_args: Any, **_kwargs: Any) -> int:
+        return 0
+
+    monkeypatch.setattr("app.agent.graph.verify_references", fake_verify)
+
+
 async def _add_ruleset(
     app: Any,
     *,

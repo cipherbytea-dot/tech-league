@@ -158,6 +158,24 @@ def test_same_author_with_different_year_is_not_matched(tmp_path: Path) -> None:
     assert len(data["uncited_references"]) == 1
 
 
+def test_numbered_bibliography_heading_is_recognized(tmp_path: Path) -> None:
+    path = tmp_path / "pustaka_bernomor.docx"
+    document = DocxDocument()
+    document.add_paragraph("Kajian ini memakai data lapangan (Santoso, 2021).")
+    document.add_paragraph("6. Daftar Pustaka")
+    document.add_paragraph(
+        "Santoso, B. (2021). Perencanaan Biaya Program Pangan. "
+        "Jurnal Fiktif Kebijakan, 8(1), 33-49."
+    )
+    document.save(path)
+
+    data = crosscheck_citations("dokumen-1", "apa", lambda _: path)["data"]
+
+    assert len(data["bibliography"]) == 1
+    assert data["unmatched_citations"] == []
+    assert data["uncited_references"] == []
+
+
 @pytest.mark.parametrize("style", ["", "mla", "APA"])
 def test_invalid_style_is_rejected(style: str) -> None:
     result = crosscheck_citations("dokumen-1", style, lambda _: FIXTURES)
