@@ -3070,6 +3070,62 @@
     "path": "api/references/responses.json",
     "sha256": "202ea659efbdd5660112d963a7cff94318c41aeb68e4da18596947d489751c7b"
   },
+  "type_drafts": [
+    {
+      "path": "drafts/penelitian/penelitian01_bersih.docx",
+      "proposal_type": "penelitian",
+      "variant": "bersih",
+      "sha256": "380e9d24224cdfeb1b3c5844d475243e84f82f6e2e48179200631ace3804efd6"
+    },
+    {
+      "path": "drafts/penelitian/penelitian02_margin.docx",
+      "proposal_type": "penelitian",
+      "variant": "margin",
+      "sha256": "b28e4f37710b01a38997c32499f4dc52e0292934d054d82de3f970e4a856e159"
+    },
+    {
+      "path": "drafts/penelitian/penelitian03_sitasi.docx",
+      "proposal_type": "penelitian",
+      "variant": "sitasi",
+      "sha256": "0dfe8af2a80c387254c1198b6dadd3efd19fc38a2b1e538349400d53a1652252"
+    },
+    {
+      "path": "drafts/pengabdian/pkm01_bersih.docx",
+      "proposal_type": "pengabdian",
+      "variant": "bersih",
+      "sha256": "32a078f5f0bb0bbfb2c5dc8f17ec795729f64dcda2c17fe4a513ee29d6500df3"
+    },
+    {
+      "path": "drafts/pengabdian/pkm02_anggaran_melebihi.docx",
+      "proposal_type": "pengabdian",
+      "variant": "anggaran_melebihi",
+      "sha256": "e4921dd7dbcecad867560c543985a6b47df4fe345a2fc27c8318b45a1df4188c"
+    },
+    {
+      "path": "drafts/pengabdian/pkm03_struktur_mitra.docx",
+      "proposal_type": "pengabdian",
+      "variant": "struktur_mitra",
+      "sha256": "b20899520699b7931eff49b0682cf37fecd59b9d611f50e4fcb9e1a0a031df7c"
+    },
+    {
+      "path": "drafts/pendidikan/pend01_bersih.docx",
+      "proposal_type": "pendidikan",
+      "variant": "bersih",
+      "sha256": "34aff82957849aff7af9e7af188a37d21f3ca9b7af917d41c74ccf7d93b76bbf"
+    },
+    {
+      "path": "drafts/pendidikan/pend02_margin.docx",
+      "proposal_type": "pendidikan",
+      "variant": "margin",
+      "sha256": "6158e28ade3ebc818b465458dc44538a99462cd2cbc50362d1c323e4c011cba0"
+    },
+    {
+      "path": "drafts/pendidikan/pend03_cpmk_kosong.docx",
+      "proposal_type": "pendidikan",
+      "variant": "cpmk_kosong",
+      "sha256": "698e7225af413ffd834c8e62036dce64f811b102d328c6dc0deb90d4a772af55"
+    }
+  ],
   "api": [
     {
       "path": "api/crossref/01_crossref_200.json",

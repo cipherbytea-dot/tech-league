@@ -236,3 +236,62 @@ def test_readiness_weights_constants():
     """Konstanta bobot sesuai kontrak §9.1."""
     assert READINESS_WEIGHT_PENGGUGUR == 20
     assert READINESS_WEIGHT_CATATAN == 5
+
+
+@pytest.mark.asyncio
+async def test_persist_triage_scores_pendidikan_mengecualikan_temuan_sitasi(app: Any):
+    """Pendidikan: temuan sitasi tidak mengurangi skor kesiapan."""
+    findings = [
+        _finding("MARGIN_KIRI_MIN", "penggugur"),
+        _finding("SITASI_TANPA_RUJUKAN", "penggugur"),
+        _finding("RUJUKAN_TIDAK_DIKUTIP", "catatan"),
+    ]
+    run_id = app.state.dataset.run.id
+
+    penggugur, catatan, score = await persist_triage_scores(
+        run_id,
+        findings,
+        app.state.session_factory,
+        proposal_type="pendidikan",
+    )
+
+    assert (penggugur, catatan, score) == (1, 0, 80)
+
+
+@pytest.mark.asyncio
+async def test_persist_triage_scores_penelitian_tetap_menghitung_temuan_sitasi(app: Any):
+    """Jenis lain tetap menghitung temuan sitasi seperti kontrak semula."""
+    findings = [
+        _finding("MARGIN_KIRI_MIN", "penggugur"),
+        _finding("SITASI_TANPA_RUJUKAN", "penggugur"),
+        _finding("RUJUKAN_TIDAK_DIKUTIP", "catatan"),
+    ]
+
+    penggugur, catatan, score = await persist_triage_scores(
+        app.state.dataset.run.id,
+        findings,
+        app.state.session_factory,
+        proposal_type="penelitian",
+    )
+
+    assert (penggugur, catatan, score) == (2, 1, 55)
+
+
+@pytest.mark.asyncio
+async def test_triage_run_pendidikan_mengecualikan_temuan_sitasi(app: Any):
+    """``triage_run`` membaca jenis proyek dan mengecualikan temuan sitasi."""
+    from app.db.models import Project, ProposalType
+
+    async with app.state.session_factory() as session:
+        project = await session.get(Project, app.state.dataset.project.id)
+        assert project is not None
+        project.proposal_type = ProposalType.PENDIDIKAN
+        await session.commit()
+    run_id = await _seed_triage_run(
+        app,
+        [("MARGIN_KIRI_MIN", "penggugur"), ("SITASI_TANPA_RUJUKAN", "penggugur")],
+    )
+
+    total, penggugur, catatan, score = await triage_run(app.state.session_factory, run_id)
+
+    assert (total, penggugur, catatan, score) == (2, 1, 0, 80)
