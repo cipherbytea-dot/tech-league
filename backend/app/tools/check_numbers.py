@@ -46,6 +46,8 @@ async def check_numbers(
     ruleset_id: str,
     session: AsyncSession,
     resolve: DocumentResolver,
+    *,
+    proposal_type: str | None = None,
 ) -> dict:
     """Jalankan pemeriksaan angka dengan amplop kontrak §6.0."""
     started = time.perf_counter()
@@ -53,6 +55,12 @@ async def check_numbers(
         return failure(
             TOOL_NAME,
             ToolError(INVALID_INPUT, "document_id wajib berupa teks tidak kosong."),
+            started,
+        )
+    if proposal_type is not None and not isinstance(proposal_type, str):
+        return failure(
+            TOOL_NAME,
+            ToolError(INVALID_INPUT, "proposal_type wajib berupa teks atau null."),
             started,
         )
     try:
@@ -69,7 +77,8 @@ async def check_numbers(
             "format": document_format,
             "ruleset_id": str(identifier),
         }
-        data.update(check_number_blocks(blocks, limits_from_rules(rules)))
+        limits = limits_from_rules(rules, proposal_type)
+        data.update(check_number_blocks(blocks, limits))
         return success(TOOL_NAME, data, started)
     except FileNotFoundError:
         await session.rollback()

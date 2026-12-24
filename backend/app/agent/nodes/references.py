@@ -54,6 +54,8 @@ async def _bibliography_queries(
 ) -> list[ReferenceQuery]:
     """Turunkan ulang daftar pustaka dari draf lewat ``crosscheck_citations``."""
     context = await _load_check_context(session_factory, run_id)
+    if not context.get("citation_required", True):
+        return []
     resolver = lambda _document_id: resolve_storage_path(  # noqa: E731
         context["storage_key"], storage_root
     )
@@ -126,6 +128,40 @@ def _record_attempt_stats(
     bucket["latency_ms"] += int(latency_ms or 0)
 
 
+async def _verify_one_query(
+    session_factory: async_sessionmaker[AsyncSession],
+    run_id: uuid.UUID,
+    project_id: uuid.UUID,
+    query: ReferenceQuery,
+    sources: dict[VerifiedVia, object],
+    stats: dict[VerifiedVia, dict[str, int]],
+) -> None:
+    """Verifikasi satu referensi, simpan hasil, dan perbarui statistik sumber."""
+    outcome = await verify_reference(
+        query,
+        crossref=sources[VerifiedVia.CROSSREF],
+        openalex=sources[VerifiedVia.OPENALEX],
+        doaj=sources[VerifiedVia.DOAJ],
+    )
+    async with session_factory() as session:
+        await save_outcome(
+            session,
+            project_id=project_id,
+            run_id=run_id,
+            reference=query,
+            outcome=outcome,
+        )
+        await session.commit()
+    for attempt in outcome.attempts:
+        _record_attempt_stats(
+            stats,
+            attempt.source,
+            found=attempt.found,
+            error_code=attempt.error_code,
+            latency_ms=attempt.latency_ms,
+        )
+
+
 async def verify_references(
     session_factory: async_sessionmaker[AsyncSession],
     run_id: str | uuid.UUID,
@@ -138,6 +174,11 @@ async def verify_references(
     """Verifikasi seluruh referensi draf; kembalikan jumlah referensi diproses."""
     identifier = _uuid(run_id)
     context = await _load_check_context(session_factory, identifier)
+    if not context.get("citation_required", True):
+        for _, action, _ in SOURCE_STEPS:
+            await _mark_step_skipped(session_factory, identifier, action)
+        logger.info("Verifikasi referensi dilewati: sitasi opsional untuk jenis ini.")
+        return 0
     queries = await _bibliography_queries(
         session_factory,
         identifier,
@@ -145,32 +186,15 @@ async def verify_references(
     )
     sources = build_source_clients(crossref=crossref, openalex=openalex, doaj=doaj)
     stats: dict[VerifiedVia, dict[str, int]] = {}
-
     for query in queries:
-        outcome = await verify_reference(
+        await _verify_one_query(
+            session_factory,
+            identifier,
+            context["project_id"],
             query,
-            crossref=sources[VerifiedVia.CROSSREF],
-            openalex=sources[VerifiedVia.OPENALEX],
-            doaj=sources[VerifiedVia.DOAJ],
+            sources,
+            stats,
         )
-        async with session_factory() as session:
-            await save_outcome(
-                session,
-                project_id=context["project_id"],
-                run_id=identifier,
-                reference=query,
-                outcome=outcome,
-            )
-            await session.commit()
-        for attempt in outcome.attempts:
-            _record_attempt_stats(
-                stats,
-                attempt.source,
-                found=attempt.found,
-                error_code=attempt.error_code,
-                latency_ms=attempt.latency_ms,
-            )
-
     await _mark_source_steps(session_factory, identifier, stats)
     logger.info("Verifikasi referensi selesai: %d referensi.", len(queries))
     return len(queries)

@@ -258,8 +258,32 @@ def _public_reference(reference: dict[str, Any]) -> dict[str, Any]:
     return {key: reference[key] for key in ("index", "raw", "authors", "year", "title", "doi")}
 
 
-def crosscheck_blocks(blocks: list[TextBlock], style: str) -> dict[str, Any]:
-    """Lintas-cek blok teks; ``style`` sudah divalidasi pemanggil."""
+def _skipped_result(style: str) -> dict[str, Any]:
+    """Bentuk kosong yang jujur saat sitasi tidak diwajibkan untuk jenis ini."""
+    return {
+        "style": style,
+        "citations": [],
+        "bibliography": [],
+        "matched": [],
+        "unmatched_citations": [],
+        "uncited_references": [],
+        "skipped": True,
+    }
+
+
+def crosscheck_blocks(
+    blocks: list[TextBlock],
+    style: str,
+    *,
+    citation_required: bool = True,
+) -> dict[str, Any]:
+    """Lintas-cek blok teks; ``style`` sudah divalidasi pemanggil.
+
+    Untuk jenis proposal dengan sitasi opsional (Pendidikan), pemanggil
+    mengirim ``citation_required=False`` sehingga pemeriksaan dilewati.
+    """
+    if not citation_required:
+        return _skipped_result(style)
     body, reference_blocks = _split_body(blocks)
     bibliography = _bibliography(reference_blocks)
     apa_citations = _apa_citations(body)

@@ -16,7 +16,8 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.services.compliance import check_format_compliance
+from app.services.compliance import check_format_compliance, needs_text_blocks
+from app.services.document_text import read_text_blocks
 from app.services.rulesets import load_rules
 from app.tools.envelope import (
     DOCUMENT_NOT_FOUND,
@@ -74,11 +75,14 @@ async def check_compliance(
                     error.get("message", "Pengukuran format gagal."),
                 )
             measurements = measurement.get("data") or {}
+        blocks = None
+        if needs_text_blocks(rules):
+            _, blocks = await asyncio.to_thread(read_text_blocks, resolve(document_id))
         data: dict[str, Any] = {
             "document_id": document_id,
             "ruleset_id": str(identifier),
         }
-        data.update(check_format_compliance(rules, measurements))
+        data.update(check_format_compliance(rules, measurements, blocks=blocks))
         return success(TOOL_NAME, data, started)
     except FileNotFoundError:
         await session.rollback()
