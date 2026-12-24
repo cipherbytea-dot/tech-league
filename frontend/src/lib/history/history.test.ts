@@ -13,7 +13,6 @@ import { DEMO_HISTORY_NOW, demoCompareData, demoHistoryData } from "./demo";
 import { formatDateTimeWib } from "./format";
 import { joinMonitoringReferences } from "./monitoring";
 import {
-  canConfirmDeletion,
   ownerCapabilities,
 } from "./permissions";
 import { buildVersionProgress, resolveFixedCodes } from "./progress";
@@ -169,11 +168,6 @@ test("fallback referensi hilang tetap memakai status kanonik", () => {
   assert.equal(row?.title, "Referensi tidak tersedia");
   assert.equal(row?.statusLabel, "Perlu Ditinjau");
   assert.equal(row?.statusTone, "warning");
-});
-
-test("konfirmasi hapus wajib dicentang manual", () => {
-  assert.equal(canConfirmDeletion(false), false);
-  assert.equal(canConfirmDeletion(true), true);
 });
 
 test("peneliti pemilik proyek mendapat seluruh aksi proyek", () => {

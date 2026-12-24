@@ -1,91 +1,34 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 
+import { ConfirmDeleteDialog } from "@/components/history/ConfirmDeleteDialog";
 import { HomeEmptyState } from "@/components/home/HomeEmptyState";
 import { HomeHeader } from "@/components/home/HomeHeader";
 import { HomeLoadError } from "@/components/home/HomeLoadError";
 import { HomeSummaryCards } from "@/components/home/HomeSummaryCards";
 import { ProjectFilters } from "@/components/home/ProjectFilters";
 import { ProjectTable } from "@/components/home/ProjectTable";
-import { ApiError } from "@/lib/api/client";
-import { listProjects } from "@/lib/api/projects";
-import type { ProjectListItem } from "@/lib/api/types";
-import { isTokenValid } from "@/lib/auth/token";
-import { DEMO_PROJECTS } from "@/lib/home/demo";
 import {
   filterProjects,
   summarizeProjects,
   type ProjectFilter,
 } from "@/lib/home/summary";
 import { useDemoEmpty } from "@/lib/home/useDemoEmpty";
-
-const PROJECT_LIMIT = 100;
+import { useHomeDelete } from "@/lib/home/useHomeDelete";
+import { useHomeProjects } from "@/lib/home/useHomeProjects";
 
 interface HomeViewProps {
   demo: boolean;
+  deletedNotice?: boolean;
 }
 
-export function HomeView({ demo }: HomeViewProps) {
-  const [projects, setProjects] = useState<ProjectListItem[]>(
-    demo ? DEMO_PROJECTS : [],
-  );
+export function HomeView({ demo, deletedNotice = false }: HomeViewProps) {
+  const { projects, loading, error, reload } = useHomeProjects(demo);
   const emptyDemo = useDemoEmpty();
-  const [loading, setLoading] = useState(!demo);
-  const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<ProjectFilter>("all");
   const [query, setQuery] = useState("");
-  const [reloadKey, setReloadKey] = useState(0);
-
-  useEffect(() => {
-    let cancelled = false;
-    async function load() {
-      setLoading(true);
-      try {
-        const response = await listProjects({ limit: PROJECT_LIMIT });
-        if (!cancelled) {
-          setProjects(response.items);
-          setError(null);
-        }
-      } catch (cause) {
-        if (!cancelled) {
-          setError(
-            cause instanceof ApiError
-              ? cause.message
-              : "Daftar proyek gagal dimuat. Periksa koneksi lalu coba lagi.",
-          );
-        }
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
-      }
-    }
-
-    // Sesi sungguhan selalu memakai data API, bahkan saat
-    // NEXT_PUBLIC_TRACKING_DEMO=1. Data demo hanya ditampilkan bila belum ada
-    // sesi yang valid (mis. pengunjung demo atau akun baru yang baru daftar).
-    if (isTokenValid()) {
-      void load();
-      return () => {
-        cancelled = true;
-      };
-    }
-
-    if (demo) {
-      return;
-    }
-
-    void load();
-    return () => {
-      cancelled = true;
-    };
-  }, [demo, reloadKey]);
-
-  function retry() {
-    setLoading(true);
-    setReloadKey((key) => key + 1);
-  }
+  const deletion = useHomeDelete(demo, deletedNotice, reload);
 
   const source = useMemo(
     () => (demo && emptyDemo ? [] : projects),
@@ -100,14 +43,29 @@ export function HomeView({ demo }: HomeViewProps) {
   return (
     <div className="mx-auto w-full max-w-[1280px] px-page-margin py-gutter-xl">
       <HomeHeader />
-
+      {deletion.notice ? (
+        <p
+          className="mt-gutter-lg rounded-md border border-success bg-success-container px-4 py-3 text-body-sm text-on-success-container"
+          role="status"
+        >
+          {deletion.notice}
+        </p>
+      ) : null}
+      {deletion.actionError ? (
+        <p
+          className="mt-gutter-lg rounded-md border border-error bg-error-container px-4 py-3 text-body-sm text-on-error-container"
+          role="alert"
+        >
+          {deletion.actionError}
+        </p>
+      ) : null}
       <div className="mt-gutter-xl">
         {loading ? (
           <p className="text-body-md text-on-surface-variant">
             Memuat daftar proyek...
           </p>
         ) : error ? (
-          <HomeLoadError message={error} onRetry={retry} />
+          <HomeLoadError message={error} onRetry={reload} />
         ) : source.length === 0 ? (
           <HomeEmptyState />
         ) : (
@@ -123,11 +81,19 @@ export function HomeView({ demo }: HomeViewProps) {
               />
             </div>
             <div className="mt-4">
-              <ProjectTable projects={visible} />
+              <ProjectTable projects={visible} onDelete={deletion.requestDelete} />
             </div>
           </>
         )}
       </div>
+      <ConfirmDeleteDialog
+        onClose={deletion.close}
+        onConfirm={() => {
+          void deletion.confirm();
+        }}
+        open={deletion.selected !== null}
+        pending={deletion.pending}
+      />
     </div>
   );
 }

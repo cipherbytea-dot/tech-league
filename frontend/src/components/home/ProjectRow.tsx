@@ -5,6 +5,7 @@ import {
   IconAlertCircle,
   IconCheckCircle,
   IconCircle,
+  IconTrash,
 } from "@/components/icons";
 import type {
   ProjectDocumentBadge,
@@ -78,7 +79,12 @@ function DocumentChip({
   );
 }
 
-export function ProjectRow({ project }: { project: ProjectListItem }) {
+interface ProjectRowProps {
+  project: ProjectListItem;
+  onDelete: (project: ProjectListItem) => void;
+}
+
+export function ProjectRow({ project, onDelete }: ProjectRowProps) {
   const hasPenggugur = project.penggugur_open > 0;
   const variant = actionVariant(project.status);
   const finding =
@@ -149,17 +155,28 @@ export function ProjectRow({ project }: { project: ProjectListItem }) {
       </td>
 
       <td className="whitespace-nowrap px-4 py-4 text-right align-top">
-        <Link
-          className={[
-            "inline-flex items-center rounded px-3.5 py-1 text-label-md transition-colors duration-100 ease-out",
-            variant === "primary"
-              ? "bg-primary text-on-primary hover:bg-primary-container"
-              : "border border-outline bg-surface-container-lowest text-primary hover:bg-surface-container-low",
-          ].join(" ")}
-          href={projectActionHref(project.id, project.status)}
-        >
-          {actionLabel(project.status)}
-        </Link>
+        <div className="flex items-center justify-end gap-2">
+          <Link
+            className={[
+              "inline-flex items-center rounded px-3.5 py-1 text-label-md transition-colors duration-100 ease-out",
+              variant === "primary"
+                ? "bg-primary text-on-primary hover:bg-primary-container"
+                : "border border-outline bg-surface-container-lowest text-primary hover:bg-surface-container-low",
+            ].join(" ")}
+            href={projectActionHref(project.id, project.status)}
+          >
+            {actionLabel(project.status)}
+          </Link>
+          <button
+            aria-label={`Hapus proyek ${project.title}`}
+            className="inline-flex items-center justify-center rounded-full border border-outline-variant p-1.5 text-on-surface-variant transition-colors duration-100 ease-out hover:border-error hover:bg-error-container hover:text-error"
+            onClick={() => onDelete(project)}
+            title="Hapus proyek"
+            type="button"
+          >
+            <IconTrash className="size-4" />
+          </button>
+        </div>
       </td>
     </tr>
   );
