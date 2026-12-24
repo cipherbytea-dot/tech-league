@@ -72,6 +72,15 @@ class ExtractionOutcome:
 
 
 @dataclass(frozen=True)
+class GuideExtraction:
+    """Hasil ekstraksi utama beserta aturan pelengkap model bila ada."""
+
+    primary: ExtractionOutcome
+    supplementary: ExtractionOutcome | None = None
+    supplementary_error: str | None = None
+
+
+@dataclass(frozen=True)
 class GuideTable:
     """Tabel panduan dengan nomor halaman bila sumbernya PDF."""
 
@@ -308,25 +317,75 @@ def _no_rules_message(base: str, warnings: list[str]) -> str:
     return f"{base} Peringatan: {sample}"
 
 
-async def extract_rules(
+async def _supplementary_outcome(
+    text: str,
+    *,
+    source_name: str,
+    provider: RuleExtractionProvider,
+) -> tuple[ExtractionOutcome | None, str | None]:
+    """Ekstrak aturan pelengkap model; kegagalan dikembalikan sebagai kode aman."""
+    try:
+        provider_rows = await provider.extract_rules(text, source_name=source_name)
+    except ToolError as error:
+        code = getattr(provider, "last_error", None) or error.code
+        return None, str(code)
+    except Exception:
+        return None, "extraction_failed"
+    model_rules, model_warnings = _rules_from_provider_rows(
+        provider_rows,
+        source_name=source_name,
+    )
+    if not model_rules:
+        return None, "no_valid_rules"
+    return (
+        ExtractionOutcome(
+            rules=model_rules,
+            strategy=ExtractionStrategy.MODEL,
+            warnings=model_warnings,
+            needs_human_review=True,
+        ),
+        None,
+    )
+
+
+async def extract_supplementary_rules(
+    path: Path,
+    *,
+    provider: RuleExtractionProvider,
+) -> tuple[ExtractionOutcome | None, str | None]:
+    """Baca panduan lalu ekstrak aturan pelengkap model tanpa menyimpan."""
+    _, text = await asyncio.to_thread(read_guide, path)
+    return await _supplementary_outcome(text, source_name=path.name, provider=provider)
+
+
+async def extract_rules_bundle(
     path: Path,
     *,
     provider: RuleExtractionProvider | None = None,
-) -> ExtractionOutcome:
-    """Ekstrak aturan dari tabel; bila tidak ada, coba provider model.
+) -> GuideExtraction:
+    """Ekstrak aturan utama dan aturan pelengkap model dari satu panduan.
 
-    Pembacaan PDF/DOCX berjalan di thread terpisah agar event loop tidak
-    terblokir oleh panduan panjang.
+    Bila panduan memuat tabel, tabel menjadi ruleset deterministik dan model
+    hanya menambah ruleset pelengkap ``catatan``/``model``. Bila tabel tidak
+    ada, perilaku lama dipertahankan: model menjadi sumber aturan utama.
     """
     tables, text = await asyncio.to_thread(read_guide, path)
     rules, warnings = extract_rules_from_tables(tables)
     if rules:
-        return ExtractionOutcome(
+        primary = ExtractionOutcome(
             rules=rules,
             strategy=ExtractionStrategy.STRUCTURED,
             warnings=warnings,
             needs_human_review=False,
         )
+        if provider is None:
+            return GuideExtraction(primary)
+        supplementary, error = await _supplementary_outcome(
+            text,
+            source_name=path.name,
+            provider=provider,
+        )
+        return GuideExtraction(primary, supplementary, error)
     if provider is None:
         raise ToolError(
             RULESET_NOT_FOUND,
@@ -354,11 +413,48 @@ async def extract_rules(
                 [*warnings, *model_warnings],
             ),
         )
-    return ExtractionOutcome(
+    primary = ExtractionOutcome(
         rules=model_rules,
         strategy=ExtractionStrategy.MODEL,
         warnings=[*warnings, *model_warnings],
         needs_human_review=True,
+    )
+    return GuideExtraction(primary)
+
+
+async def extract_rules(
+    path: Path,
+    *,
+    provider: RuleExtractionProvider | None = None,
+) -> ExtractionOutcome:
+    """Ekstrak aturan utama; bila tidak ada tabel, coba provider model."""
+    bundle = await extract_rules_bundle(path, provider=provider)
+    return bundle.primary
+
+
+async def find_supplementary_ruleset(
+    session: AsyncSession,
+    *,
+    scheme_code: str,
+    institution: str,
+    year: int,
+    proposal_type: ProposalType = ProposalType.PENELITIAN,
+    source_document_id: Any,
+) -> Ruleset | None:
+    """Ruleset pelengkap model terbaru untuk panduan yang sama, bila ada."""
+    return await session.scalar(
+        sa.select(Ruleset)
+        .where(
+            Ruleset.scheme_code == scheme_code,
+            Ruleset.institution == institution,
+            Ruleset.proposal_type == proposal_type,
+            Ruleset.year == year,
+            Ruleset.source_document_id == source_document_id,
+            Ruleset.extraction_strategy == ExtractionStrategy.MODEL,
+            Ruleset.status == RulesetStatus.DRAFT,
+        )
+        .order_by(Ruleset.version.desc())
+        .limit(1)
     )
 
 

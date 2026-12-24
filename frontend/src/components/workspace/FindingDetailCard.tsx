@@ -42,6 +42,16 @@ export function FindingDetailCard({
           {finding.description}
         </p>
       ) : null}
+      {finding.aiNote ? (
+        <div className="mt-gutter-sm rounded-sm bg-surface-container-low px-3 py-2">
+          <p className="text-label-sm text-on-surface-variant">
+            Penjelasan AI
+          </p>
+          <p className="mt-1 text-body-sm italic text-on-surface-variant">
+            {finding.aiNote}
+          </p>
+        </div>
+      ) : null}
       {hasFindingEvidence(finding) ? (
         <FindingEvidenceBoxes finding={finding} />
       ) : null}

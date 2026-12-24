@@ -19,7 +19,12 @@ import sqlalchemy as sa
 from conftest import mock_client, tape_response
 
 from app.agent.graph import build_agent_graph, graph_config
-from app.agent.nodes.plan import DEFAULT_GOAL, resolve_goal
+from app.agent.nodes.plan import (
+    CANONICAL_ESTIMATED_MS,
+    CANONICAL_PLAN_STEPS,
+    DEFAULT_GOAL,
+    resolve_goal,
+)
 from app.db.models import Finding, FindingStatus, Run, RunEvent, RunStatus, Severity
 from app.services.reasoning import ReasoningProvider
 
@@ -139,6 +144,9 @@ async def test_plan_work_mengisi_plan_kosong_dengan_rencana_kanonik(app: Any) ->
     assert events[0].payload["planner"] == "fallback_deterministic"
     assert events[0].payload["reason"] == "provider_not_configured"
     assert all(step["reason"] == "" for step in run.plan)
+    assert [step["estimated_ms"] for step in run.plan] == [
+        CANONICAL_ESTIMATED_MS[action] for action, _ in CANONICAL_PLAN_STEPS
+    ]
 
 
 @pytest.mark.asyncio
@@ -195,17 +203,14 @@ async def test_plan_work_menerima_rencana_model_valid(app: Any) -> None:
             )
         )
     assert run is not None and run.plan is not None
-    assert [step["action"] for step in run.plan] == [
-        "read_document",
-        "measure_format",
-        "build_checklist",
-        "check_compliance",
-        "final_approval",
-    ]
+    assert [step["action"] for step in run.plan] == [action for action, _ in CANONICAL_PLAN_STEPS]
     labels = {step["action"]: step["label"] for step in run.plan}
     assert labels["measure_format"] == "Mengukur format naskah"
     assert labels["final_approval"] == "Persetujuan Final Peneliti"
     assert run.plan[0]["reason"] == "Membaca isi draf sebelum diukur."
+    assert {step["action"]: step["estimated_ms"] for step in run.plan} == {
+        action: CANONICAL_ESTIMATED_MS[action] for action, _ in CANONICAL_PLAN_STEPS
+    }
     assert plan_event is not None
     assert plan_event.payload["planner"] == "model"
     assert "reason" not in plan_event.payload
@@ -248,16 +253,111 @@ async def test_plan_work_membuang_langkah_tidak_valid(
     async with app.state.session_factory() as session:
         run = await session.get(Run, ids["run_id"])
     assert run is not None and run.plan is not None
-    assert [step["action"] for step in run.plan] == [
-        "read_document",
-        "measure_format",
-        "final_approval",
-    ]
+    assert [step["action"] for step in run.plan] == [action for action, _ in CANONICAL_PLAN_STEPS]
     messages = "\n".join(record.getMessage() for record in caplog.records)
     assert "action_tidak_dikenal" in messages
     assert "missing_read_document:measure_format" in messages
     assert "missing_build_checklist:check_compliance" in messages
     assert "no_references:query_crossref" in messages
+
+
+@pytest.mark.asyncio
+async def test_plan_work_menerima_estimated_ms_valid_dari_model(app: Any) -> None:
+    ids = await _prepare_run(
+        app,
+        plan=None,
+        findings=[("MARGIN_KIRI", MARGIN_PROPOSAL)],
+    )
+    body = {
+        "steps": [
+            {
+                "action": "read_document",
+                "label": "Membaca dokumen",
+                "reason": "Awal.",
+                "estimated_ms": 1234,
+            },
+            {
+                "action": "final_approval",
+                "label": "Persetujuan Final",
+                "reason": "Gerbang.",
+                "estimated_ms": 0,
+            },
+        ],
+        "notes": "Rencana dengan estimasi model.",
+    }
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        content = json.dumps(body)
+        return httpx.Response(
+            200,
+            json={"choices": [{"message": {"role": "assistant", "content": content}}]},
+        )
+
+    async with mock_client(handler) as client:
+        await _invoke(app, ids["run_id"], reasoning=_reasoning(client))
+
+    async with app.state.session_factory() as session:
+        run = await session.get(Run, ids["run_id"])
+    assert run is not None and run.plan is not None
+    estimates = {step["action"]: step["estimated_ms"] for step in run.plan}
+    assert estimates["read_document"] == 1234
+    assert estimates["final_approval"] == 0
+    assert estimates["measure_format"] == CANONICAL_ESTIMATED_MS["measure_format"]
+
+
+@pytest.mark.asyncio
+async def test_plan_work_membuang_estimated_ms_tidak_valid(
+    app: Any,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    ids = await _prepare_run(
+        app,
+        plan=None,
+        findings=[("MARGIN_KIRI", MARGIN_PROPOSAL)],
+    )
+    body = {
+        "steps": [
+            {
+                "action": "read_document",
+                "label": "Membaca dokumen",
+                "reason": "Awal.",
+                "estimated_ms": "cepat",
+            },
+            {
+                "action": "measure_format",
+                "label": "Mengukur format",
+                "reason": "Setelah baca.",
+                "estimated_ms": -5,
+            },
+            {
+                "action": "final_approval",
+                "label": "Persetujuan Final",
+                "reason": "Gerbang.",
+            },
+        ],
+        "notes": "Rencana dengan estimasi tidak valid.",
+    }
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        content = json.dumps(body)
+        return httpx.Response(
+            200,
+            json={"choices": [{"message": {"role": "assistant", "content": content}}]},
+        )
+
+    with caplog.at_level(logging.INFO, logger="telisik.agent.plan"):
+        async with mock_client(handler) as client:
+            await _invoke(app, ids["run_id"], reasoning=_reasoning(client))
+
+    async with app.state.session_factory() as session:
+        run = await session.get(Run, ids["run_id"])
+    assert run is not None and run.plan is not None
+    estimates = {step["action"]: step["estimated_ms"] for step in run.plan}
+    assert estimates["read_document"] == CANONICAL_ESTIMATED_MS["read_document"]
+    assert estimates["measure_format"] == CANONICAL_ESTIMATED_MS["measure_format"]
+    messages = "\n".join(record.getMessage() for record in caplog.records)
+    assert "estimated_ms_tidak_valid:read_document" in messages
+    assert "estimated_ms_tidak_valid:measure_format" in messages
 
 
 @pytest.mark.asyncio

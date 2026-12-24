@@ -26,13 +26,14 @@ DEFAULT_LABELS: dict[str, str] = {
 }
 MAX_LABEL_LENGTH = 80
 MAX_REASON_LENGTH = 240
+MAX_ESTIMATED_MS = 3_600_000
 
 
 @dataclass(frozen=True)
 class PlanValidationResult:
     """Langkah rencana yang lolos validasi beserta daftar penolakan."""
 
-    steps: list[dict[str, str]]
+    steps: list[dict[str, Any]]
     dropped: list[str]
 
 
@@ -66,7 +67,7 @@ def validate_model_plan(payload: Any, *, has_references: bool) -> PlanValidation
     """Saring langkah model: action dikenal, tanpa duplikat, dan urutan sah."""
     if not isinstance(payload, dict) or not isinstance(payload.get("steps"), list):
         return PlanValidationResult(steps=[], dropped=["payload_tidak_valid"])
-    steps: list[dict[str, str]] = []
+    steps: list[dict[str, Any]] = []
     dropped: list[str] = []
     seen: set[str] = set()
     send_seen = False
@@ -92,13 +93,23 @@ def validate_model_plan(payload: Any, *, has_references: bool) -> PlanValidation
             dropped.append(f"{violation}:{action}")
             continue
         label = _clean_text(raw.get("label"), MAX_LABEL_LENGTH)
-        steps.append(
-            {
-                "action": action,
-                "label": label or DEFAULT_LABELS.get(action, action),
-                "reason": _clean_text(raw.get("reason"), MAX_REASON_LENGTH),
-            }
-        )
+        step: dict[str, Any] = {
+            "action": action,
+            "label": label or DEFAULT_LABELS.get(action, action),
+            "reason": _clean_text(raw.get("reason"), MAX_REASON_LENGTH),
+        }
+        estimated_ms = raw.get("estimated_ms")
+        if estimated_ms is not None:
+            valid_estimate = (
+                not isinstance(estimated_ms, bool)
+                and isinstance(estimated_ms, int)
+                and 0 <= estimated_ms <= MAX_ESTIMATED_MS
+            )
+            if valid_estimate:
+                step["estimated_ms"] = estimated_ms
+            else:
+                dropped.append(f"estimated_ms_tidak_valid:{action}")
+        steps.append(step)
         seen.add(action)
         if action == "send_package":
             send_seen = True

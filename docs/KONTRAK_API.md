@@ -4,11 +4,11 @@ Kontrak teknis antara backend, agen, dan frontend: skema basis data, kontrak ant
 
 | Atribut | Nilai |
 |---|---|
-| Versi kontrak | 1.0.30 |
+| Versi kontrak | 1.0.31 |
 | Tanggal | 22 Desember 2026 |
 | Subfase PLAN | 1.2–1.3, 2.1–2.5, 2.7–2.10, 3.1, 3.5–3.7, 4.1–4.5 (Fase 1–4) |
 | Pemilik | APIP (backend/agen) + TEGUH (frontend), sesuai `PLAN.md` §2 |
-| Status | ✅ Disetujui APIP dan TEGUH (1.0.0); 1.0.1–1.0.5 berisi perbaikan non-breaking. 1.0.6–1.0.12 menambah rincian pustaka aturan 2.3, pemeriksaan sitasi/angka 2.4–2.5, medan daftar proyek 2.7, rantai verifikasi referensi 3.1, medan pembuatan proyek 2.8, serta linimasa dan memori antarversi 4.4, pemantauan pascapengajuan 4.5, dan pelacak tenggat 3.5. 1.0.13–1.0.18 memperjelas pemantauan, Gerbang Persetujuan 3.6, eksekusi revisi 4.1, dan pengetatan Gerbang 2; 1.0.18 disetujui APIP/TEGUH pada 17 Des 2026. 1.0.19 menambah kontrak Riwayat 3.7 secara aditif; 1.0.20 menambah `proposal_type` tiga jenis proposal; 1.0.21 melengkapi rincian autentikasi & akun 2.10; 1.0.22 menetapkan sesi geser 60 menit dengan header `X-Refreshed-Token`; 1.0.23 menghapus peran peninjau dan Gerbang 2, mengganti Gerbang 1 dengan Persetujuan Final tunggal untuk peneliti, dan menetapkan masa berlaku tautan baca-saja 1–30 hari (default 7); 1.0.24 mencatat implementasi backend tautan baca-saja tanpa login (Tahap 2); 1.0.25 menambah event `thought` aditif untuk penalaran model; 1.0.26 menambah rencana kerja berbasis `goal` dengan medan aditif `PlanStep.reason` dan payload `plan` `planner`/`reason`; 1.0.27 menambah usulan pengganti aditif `references.replacement`, `replacement_proposals` pada Persetujuan Final, dan kode galat `REFERENCE_NOT_FOUND`; 1.0.28 menyambungkan ekstraksi aturan model di graf, memaksa aturan model `check_method=model`/`severity=catatan`, dan menambah payload `tool_result` `build_checklist` medan `extraction`/`reason`; 1.0.29 merapikan state agen dan menyelaraskan kontrak graf/checkpointer dengan kode (`finalize_audit` dihapus dari kontrak, `InMemorySaver` + tabel domain sebagai sumber kebenaran); 1.0.30 menambah `GET /meta/llm`, event degradasi `status` `kind=llm_degraded`, batas retry model 2 percobaan, dan pemisahan timeout koneksi |
+| Status | ✅ Disetujui APIP dan TEGUH (1.0.0); 1.0.1–1.0.5 berisi perbaikan non-breaking. 1.0.6–1.0.12 menambah rincian pustaka aturan 2.3, pemeriksaan sitasi/angka 2.4–2.5, medan daftar proyek 2.7, rantai verifikasi referensi 3.1, medan pembuatan proyek 2.8, serta linimasa dan memori antarversi 4.4, pemantauan pascapengajuan 4.5, dan pelacak tenggat 3.5. 1.0.13–1.0.18 memperjelas pemantauan, Gerbang Persetujuan 3.6, eksekusi revisi 4.1, dan pengetatan Gerbang 2; 1.0.18 disetujui APIP/TEGUH pada 17 Des 2026. 1.0.19 menambah kontrak Riwayat 3.7 secara aditif; 1.0.20 menambah `proposal_type` tiga jenis proposal; 1.0.21 melengkapi rincian autentikasi & akun 2.10; 1.0.22 menetapkan sesi geser 60 menit dengan header `X-Refreshed-Token`; 1.0.23 menghapus peran peninjau dan Gerbang 2, mengganti Gerbang 1 dengan Persetujuan Final tunggal untuk peneliti, dan menetapkan masa berlaku tautan baca-saja 1–30 hari (default 7); 1.0.24 mencatat implementasi backend tautan baca-saja tanpa login (Tahap 2); 1.0.25 menambah event `thought` aditif untuk penalaran model; 1.0.26 menambah rencana kerja berbasis `goal` dengan medan aditif `PlanStep.reason` dan payload `plan` `planner`/`reason`; 1.0.27 menambah usulan pengganti aditif `references.replacement`, `replacement_proposals` pada Persetujuan Final, dan kode galat `REFERENCE_NOT_FOUND`; 1.0.28 menyambungkan ekstraksi aturan model di graf, memaksa aturan model `check_method=model`/`severity=catatan`, dan menambah payload `tool_result` `build_checklist` medan `extraction`/`reason`; 1.0.29 merapikan state agen dan menyelaraskan kontrak graf/checkpointer dengan kode (`finalize_audit` dihapus dari kontrak, `InMemorySaver` + tabel domain sebagai sumber kebenaran); 1.0.30 menambah `GET /meta/llm`, event degradasi `status` `kind=llm_degraded`, batas retry model 2 percobaan, dan pemisahan timeout koneksi; 1.0.31 menambah ruleset pelengkap model untuk panduan bertabel, kolom aditif `findings.ai_note` dengan node `interpret_findings`, dan `PlanStep.estimated_ms` opsional |
 | Sumber aturan | `AGENTS.md`, `PLAN.md`, `PONDASI_PROYEK.md`, `DESIGN.md` |
 
 **Sifat dokumen.** Dokumen ini normatif untuk penamaan, enum, bentuk payload, dan semantik. Detail implementasi internal (struktur kelas, ORM, antrean) tidak mengikat. Selama `docs/KONTRAK_API.md` belum berubah, frontend dan backend wajib mengikuti dokumen ini.
@@ -404,6 +404,7 @@ Unik: `(run_id, seq)`. Indeks: `(run_id, seq)`.
 | `evidence` | jsonb | not null; lihat §6.0 |
 | `status` | enum `finding_status` | default `open` |
 | `proposal` | jsonb | null, usulan perbaikan |
+| `ai_note` | text | null; penjelasan model untuk temuan `catatan` (aditif 1.0.31) |
 | `created_at`, `updated_at` | timestamptz | not null |
 
 Indeks: `(run_id, severity, status)`, `(run_id, code)`.
@@ -989,6 +990,8 @@ Medan payload aditif panel pelacakan 2.6 (disetujui APIP pada kontrak 1.0.5):
 | `tool_call`, `tool_result` | `status`, `duration_ms` | Status panggilan dan durasinya dalam milidetik |
 | `tool_result` | `progress.checked_refs`, `progress.total_refs` | Jumlah rujukan yang sudah diperiksa dan totalnya |
 | `tool_result` | `extraction`, `reason` | Jalur ekstraksi `build_checklist` (`table`, `model`, `fallback`) dan alasan fallback bila ada |
+| `tool_result` | `supplementary_ruleset_id` | ID ruleset pelengkap model `draft` saat panduan bertabel (aditif 1.0.31) |
+| `tool_result` | `has_note`, `interpreted`, `total` | Ringkasan `interpret_findings`: ada tidaknya `ai_note`, jumlah temuan `catatan` terisi, dan total temuan `catatan` terbuka (aditif 1.0.31) |
 | `tool_result`, `status` | `eta_seconds` | Perkiraan sisa waktu; `null` atau tidak ada berarti UI tidak menampilkan ETA |
 | `status` | `kind`, `degraded`, `code` | Degradasi model AI (`kind: "llm_degraded"`, `degraded: true`) tanpa mengubah status run |
 | `gate` | `gate` | `1` untuk Persetujuan Final |
@@ -1037,14 +1040,15 @@ Filter: `severity`, `status`, `confidence`. Urut severity (`penggugur` dulu) lal
         "excerpt": "…potongan singkat…"
       },
       "status": "open",
-      "proposal": { "action": "set_margin", "params": { "side": "left", "cm": 3.0 } }
+      "proposal": { "action": "set_margin", "params": { "side": "left", "cm": 3.0 } },
+      "ai_note": null
     }
   ],
   "total": 1, "limit": 20, "offset": 0
 }
 ```
 
-`excerpt` dihilangkan pada respons tautan baca-saja.
+`excerpt` dihilangkan pada respons tautan baca-saja. `ai_note` (aditif 1.0.31) berisi satu kalimat penjelasan model dalam bahasa Indonesia untuk temuan `severity=catatan`, atau `null` bila model tidak tersedia/gagal. Node `interpret_findings` tidak pernah mengubah `status`, `evidence`, `severity`, atau `proposal`.
 
 #### `GET /findings/{finding_id}`
 
@@ -1679,6 +1683,8 @@ Aturan cache dan versi:
 
 **Catatan implementasi 1.0.28.** Graf meneruskan provider ekstraksi aturan (`build_rule_extraction_provider(settings)`) ke `ensure_ruleset` lalu ke `build_checklist`; provider hanya dipakai bila panduan tidak memuat tabel aturan. Setiap aturan hasil model dipaksa `check_method=model` dan `severity=catatan` (nilai dari model diabaikan), tetap berstatus `draft` dengan `needs_human_review=true`. Saat `build_checklist` dijalankan dari graf, event `thought` dikirim sebelum `tool_call`, dan `tool_result` `build_checklist` membawa medan aditif `extraction` bernilai `table`, `model`, atau `fallback`; saat fallback disertai `reason` (`provider_not_configured`, `no_guide`, `model_call_failed`, `no_valid_rules`).
 
+**Catatan implementasi 1.0.31.** Bila panduan memuat tabel aturan dan provider tersedia, ruleset tabel tetap menjadi ruleset utama (`structured`, `active`); aturan model disimpan sebagai ruleset pelengkap terpisah (`model`, `draft`, `needs_human_review=true`) dan dikembalikan secara aditif pada `supplementary_ruleset`. Kegagalan model pelengkap tidak menggagalkan pemeriksaan: `supplementary_error` berisi kode aman, event degradasi `llm_degraded` dicatat, dan aturan tabel tetap dipakai. Panduan tanpa tabel tetap memakai jalur model sebagai ruleset utama seperti sebelumnya. Pada jalur cache, ruleset pelengkap yang sudah ada dipakai ulang; bila belum ada, ekstraksi pelengkap dijalankan tanpa mengubah ruleset tabel utama.
+
 ### 6.4 `check_compliance`
 
 | Atribut | Nilai |
@@ -2052,7 +2058,7 @@ Medan operasional tambahan: `run_id`, `document_ids` (`guide`, `draft`), `status
 
 **Catatan implementasi 1.0.29.** `AgentState` di `backend/app/agent/state/__init__.py` adalah sumber kebenaran state minimal. `AgentGraphState` di `backend/app/agent/graph.py` adalah subset operasional graf LangGraph yang memuat `goal` dan medan yang dipakai node.
 
-`PlanStep`: `{ "step": 1, "action": "measure_format", "label": "Mengukur format draf", "status": "pending|running|done|skipped", "reason": "alasan langkah dari model (opsional, kosong untuk fallback)" }`.
+`PlanStep`: `{ "step": 1, "action": "measure_format", "label": "Mengukur format draf", "status": "pending|running|done|skipped", "reason": "alasan langkah dari model (opsional, kosong untuk fallback)", "estimated_ms": 8000 }`. `estimated_ms` (aditif 1.0.31) opsional berupa bilangan bulat 0–3.600.000; model boleh mengisinya, nilai tidak valid dibuang, dan fallback memakai perkiraan deterministik per aksi. Struktur serta urutan 11 langkah kanonik tidak berubah.
 
 ### 7.2 Graf
 
@@ -2068,9 +2074,10 @@ flowchart TD
   G --> I[run_deterministic_checks]
   H --> I
   I --> J{ada referensi?}
-  J -- tidak --> L[triage_and_score]
+  J -- tidak --> K2[interpret_findings]
   J -- ya --> K[verify_references: crossref → openalex → doaj]
-  K --> L
+  K --> K2
+  K2 --> L[triage_and_score]
   L --> M{ada penggugur?}
   M -- ya --> N[find_replacement]
   M -- tidak --> O[build_proposals]
@@ -2085,11 +2092,12 @@ flowchart TD
 | Node | Tanggung jawab | Alat |
 |---|---|---|
 | `load_context` | Memuat proyek, dokumen, persetujuan data | — |
-| `plan_work` | Menyusun `plan` berbasis `goal` (sumber `runs.goal` → `projects.goal` → default netral) dari katalog 12 alat; validasi dependensi; fallback deterministik dengan alasan terlihat | `ReasoningProvider` |
-| `ensure_ruleset` | Memilih/membangun ruleset; ekstraksi model bila panduan tanpa tabel | `build_checklist` |
+| `plan_work` | Menyusun `plan` berbasis `goal` (sumber `runs.goal` → `projects.goal` → default netral) dari katalog 12 alat; validasi dependensi dan `estimated_ms` opsional; fallback deterministik dengan alasan terlihat | `ReasoningProvider` |
+| `ensure_ruleset` | Memilih/membangun ruleset; ekstraksi model bila panduan tanpa tabel atau ruleset pelengkap `catatan` bila panduan bertabel | `build_checklist` |
 | `read_and_measure` | Membaca dan mengukur dokumen | `read_document`, `measure_format` |
 | `run_deterministic_checks` | Kepatuhan, sitasi, angka | `check_compliance`, `crosscheck_citations`, `check_numbers` |
 | `verify_references` | Rantai fallback tiga sumber + kecocokan + retraksi | `query_crossref`, `query_openalex`, `query_doaj` |
+| `interpret_findings` | Tulis `ai_note` satu kalimat untuk temuan `catatan` terbuka; gagal/degradasi membiarkan `ai_note` kosong tanpa mengubah status/bukti | `ReasoningProvider` |
 | `triage_and_score` | Pisahkan penggugur/catatan, hitung skor lewat `triage_run` | — |
 | `find_replacement` | Cari pengganti hanya bila ada penggugur terkait | `find_replacement` |
 | `build_proposals` | Susun usulan perbaikan | `ReasoningProvider` opsional |
@@ -2304,6 +2312,7 @@ GET  /revisions/{id}/diff              → changes
 | 1.0.28 | 22 Des 2026 | Ekstraksi aturan via model: graf meneruskan provider ke `build_checklist` (hanya dipakai bila panduan tanpa tabel); aturan model dipaksa `check_method=model` dan `severity=catatan`, tetap `draft` + `needs_human_review=true`; event `thought` sebelum `tool_call`; payload aditif `tool_result` `build_checklist` `extraction` (`table`/`model`/`fallback`) dan `reason` | APIP (draf agent, menunggu tinjauan) |
 | 1.0.29 | 22 Des 2026 | Rapikan state & kontrak: `AgentState` sumber kebenaran, `AgentGraphState` subset operasional dengan `goal`; hapus `finalize_audit` dari diagram/tabel node; §7.5 jujur menyebut `InMemorySaver` + tabel domain sebagai sumber kebenaran (tanpa saver PostgreSQL) | APIP (draf agent, menunggu tinjauan) |
 | 1.0.30 | 22 Des 2026 | Diagnosa dan degradasi model AI: endpoint `GET /meta/llm` (tanpa auth, `no-store`) berisi `configured`/`reachable`/`last_error`/`checked_at`; health-check startup satu panggilan singkat tanpa retry; timeout koneksi 5 detik, retry model maksimal 2 percobaan; event `status` aditif `kind: "llm_degraded"` idempoten satu kali per run; badge frontend "Mode tanpa model AI" | APIP (draf agent, menunggu tinjauan) |
+| 1.0.31 | 22 Des 2026 | Penalaran model Bagian B: ruleset pelengkap model (`draft`, `catatan`/`model`) untuk panduan bertabel dengan medan aditif `supplementary_ruleset`/`supplementary_error` dan `supplementary_ruleset_id`; node `interpret_findings` + kolom `findings.ai_note` untuk temuan `catatan`; `PlanStep.estimated_ms` opsional dari model dengan fallback deterministik; event `thought`/`tool_call`/`tool_result` untuk setiap panggilan model baru; kegagalan non-fatal dicatat `llm_degraded` | APIP (draf agent, menunggu tinjauan) |
 
 | Peran | Nama | Status | Tanggal |
 |---|---|---|---|

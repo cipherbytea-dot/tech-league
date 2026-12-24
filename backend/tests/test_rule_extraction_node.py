@@ -220,7 +220,7 @@ async def test_ensure_ruleset_model_gagal_mencatat_kode_degradasi(app: Any) -> N
     assert degraded[0].payload["code"] == "UPSTREAM_TIMEOUT"
 
 
-async def test_ensure_ruleset_panduan_bertabel_tidak_memanggil_model(app: Any) -> None:
+async def test_ensure_ruleset_panduan_bertabel_menyimpan_pelengkap_model(app: Any) -> None:
     run_id = await _prepare_run(app, TABLE_GUIDE)
     provider = FakeProvider()
 
@@ -235,12 +235,26 @@ async def test_ensure_ruleset_panduan_bertabel_tidak_memanggil_model(app: Any) -
         run = await session.get(Run, run_id)
         assert run is not None
         ruleset = await session.get(Ruleset, run.ruleset_id) if run.ruleset_id else None
+        supplementary = await session.scalar(
+            sa.select(Ruleset).where(
+                Ruleset.extraction_strategy == ExtractionStrategy.MODEL,
+                Ruleset.status == RulesetStatus.DRAFT,
+            )
+        )
+        supplementary_rules = (
+            await load_rules(session, supplementary.id) if supplementary is not None else []
+        )
     events = await _events(app, run_id)
-    assert provider.calls == 0
+    assert provider.calls == 1
     assert run.ruleset_id is not None
     assert ruleset is not None
     assert ruleset.status == RulesetStatus.ACTIVE
     assert ruleset.extraction_strategy == ExtractionStrategy.STRUCTURED
+    assert supplementary is not None
+    assert supplementary.id != ruleset.id
+    assert supplementary_rules[0].code == "MODEL_RULE"
+    assert supplementary_rules[0].check_method == CheckMethod.MODEL
+    assert supplementary_rules[0].severity == Severity.CATATAN
     results = [
         event
         for event in events
@@ -248,6 +262,46 @@ async def test_ensure_ruleset_panduan_bertabel_tidak_memanggil_model(app: Any) -
     ]
     assert results[-1].payload["extraction"] == "table"
     assert results[-1].payload["status"] == "done"
+    assert results[-1].payload["supplementary_ruleset_id"] == str(supplementary.id)
+
+
+async def test_ensure_ruleset_pelengkap_model_gagal_tidak_menggagalkan_pemeriksaan(
+    app: Any,
+) -> None:
+    run_id = await _prepare_run(app, TABLE_GUIDE)
+
+    class FailingProvider:
+        last_error = "UPSTREAM_TIMEOUT"
+
+        async def extract_rules(
+            self,
+            text: str,
+            *,
+            source_name: str,
+        ) -> list[dict[str, Any]]:
+            raise ToolError(PARSE_FAILED, "Ekstraksi aturan dengan model gagal.")
+
+    await ensure_ruleset(
+        app.state.session_factory,
+        run_id,
+        storage_root=app.state.settings.storage_root or None,
+        provider=FailingProvider(),
+    )
+
+    async with app.state.session_factory() as session:
+        run = await session.get(Run, run_id)
+        assert run is not None
+        ruleset = await session.get(Ruleset, run.ruleset_id) if run.ruleset_id else None
+    events = await _events(app, run_id)
+    degraded = [
+        event
+        for event in events
+        if event.type.value == "status" and (event.payload or {}).get("kind") == "llm_degraded"
+    ]
+    assert ruleset is not None
+    assert ruleset.status == RulesetStatus.ACTIVE
+    assert len(degraded) == 1
+    assert degraded[0].payload["code"] == "UPSTREAM_TIMEOUT"
 
 
 async def test_ensure_ruleset_membangun_provider_dari_settings(

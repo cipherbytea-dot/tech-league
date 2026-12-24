@@ -1,9 +1,11 @@
 import type { PlanStep } from "@/lib/api/types";
 import type { RunProgress } from "@/lib/tracking/reducer";
 import {
+  estimateLabel,
   etaProgressLabel,
   referencesProgressLabel,
   summarizePlan,
+  totalEstimatedMs,
 } from "@/lib/tracking/stages";
 
 interface ProgressPanelProps {
@@ -15,6 +17,14 @@ export function ProgressPanel({ plan, progress }: ProgressPanelProps) {
   const summary = summarizePlan(plan);
   const eta = etaProgressLabel(progress);
   const references = referencesProgressLabel(progress);
+  const estimate = estimateLabel(totalEstimatedMs(plan));
+  const statusLine = [
+    eta,
+    references,
+    estimate ? `Perkiraan total: ~${estimate}` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <section
@@ -50,8 +60,7 @@ export function ProgressPanel({ plan, progress }: ProgressPanelProps) {
 
       <div className="mt-gutter-md flex flex-col gap-1 text-body-sm text-on-surface-variant sm:flex-row sm:items-center sm:justify-between">
         <p className="tabular-nums">
-          {[eta, references].filter(Boolean).join(" · ") ||
-            "Menunggu perkiraan waktu dan jumlah rujukan dari agen."}
+          {statusLine || "Menunggu perkiraan waktu dan jumlah rujukan dari agen."}
         </p>
         <p className="font-mono text-mono-sm">
           Rantai pustaka: Crossref → OpenAlex → DOAJ

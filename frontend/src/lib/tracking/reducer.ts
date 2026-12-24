@@ -169,6 +169,11 @@ export function normalizePlan(value: unknown): PlanStep[] {
         typeof item.reason === "string" && item.reason.trim()
           ? item.reason
           : undefined;
+      const estimatedMs = toNumber(item.estimated_ms);
+      const estimate =
+        estimatedMs !== null && estimatedMs >= 0
+          ? Math.round(estimatedMs)
+          : undefined;
 
       return {
         action: item.action,
@@ -176,6 +181,7 @@ export function normalizePlan(value: unknown): PlanStep[] {
         status: toPlanStepStatus(item.status) ?? "pending",
         step,
         ...(reason ? { reason } : {}),
+        ...(estimate !== undefined ? { estimated_ms: estimate } : {}),
       };
     })
     .filter((item): item is PlanStep => item !== null);

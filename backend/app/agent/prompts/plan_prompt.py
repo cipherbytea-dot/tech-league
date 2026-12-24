@@ -10,11 +10,13 @@ PLAN_SYSTEM_PROMPT = (
     "Anda menyusun rencana kerja pemeriksaan proposal penelitian. "
     "Anda hanya memilih dan mengurutkan langkah dari katalog alat yang diberikan. "
     'Balas hanya satu objek JSON dengan bentuk {"steps": [{"action": "...", '
-    '"label": "...", "reason": "..."}], "notes": "..."} tanpa teks lain. '
+    '"label": "...", "reason": "...", "estimated_ms": 1000}], "notes": "..."} '
+    "tanpa teks lain. "
     "Setiap action wajib nama alat dari katalog atau final_approval. "
     "label memakai bahasa Indonesia, maksimum 80 karakter. "
     "reason maksimum 2 kalimat yang menjelaskan alasan langkah dipilih, "
     "tanpa mengutip isi proposal. "
+    "estimated_ms opsional berupa bilangan bulat >= 0 dalam milidetik. "
     "Hormati dependensi keras: read_document sebelum measure_format, "
     "check_compliance, crosscheck_citations, dan check_numbers; "
     "build_checklist sebelum check_compliance; query_crossref, query_openalex, "

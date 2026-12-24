@@ -620,6 +620,7 @@ class Finding(Base):
         default=FindingStatus.OPEN,
     )
     proposal: Mapped[dict[str, Any] | None] = mapped_column(_json(), nullable=True)
+    ai_note: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         sa.DateTime(timezone=True), nullable=False, default=utcnow
     )
