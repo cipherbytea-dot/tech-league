@@ -180,6 +180,7 @@
 | `fix/llm-healthcheck-degradasi` | `bc64589` | ya | #77 | Menunggu tinjauan APIP/TEGUH dan merge; Bagian A: health-check `GET /meta/llm`, timeout koneksi 5 detik, retry model ≤ 2, event degradasi `llm_degraded`, badge "Mode tanpa model AI", kontrak 1.0.30 |
 | `feat/sprint-a-alur-live` | `3a8a2fb` | ya | #82 | Sprint A alur live: endpoint temuan, 6 alat kanonik, worker pra-Persetujuan Final, checkpointer PostgreSQL, seed draf nyata; menunggu tinjauan APIP/TEGUH dan merge |
 | `feat/hapus-tenggat-skema-gaya` | `c344c2d` | ya | #83 | PR A (§21): hapus tenggat serta pilihan skema/gaya pustaka; kontrak 1.0.32; menunggu tinjauan APIP/TEGUH dan merge |
+| `feat/modal-hapus-stabilitas-llm` | `d19deef` | ya | #84 | PR B (§22): modal hapus proyek di Riwayat/Beranda dan stabilisasi panggilan model AI; kontrak 1.0.33; menunggu tinjauan APIP/TEGUH dan merge |
 
 > **Catatan**: Setiap sesi coding wajib berakhir dengan push ke GitHub. Commit lokal saja = pekerjaan belum selesai.
 
@@ -632,3 +633,27 @@
 - Uji baru: pembuatan proyek tanpa skema/gaya/tenggat, pencocokan ruleset via jenis+institusi, peringatan jenis/tahun beda, run tanpa skema+tanpa panduan, cache checklist tanpa skema, `_pick_style` APA/IEEE, sorting tenggat `null` + `created_at`, readiness/share/plan prompt/meta worker null-safe, migrasi `deadline_at` nullable, validasi/submit/demo/fallback skema frontend.
 - Invarian: 11 tahap/urutan graf, Persetujuan Final, 12 alat kanonik, berkas asli pengguna tidak berubah; tanpa dependensi atau rahasia baru.
 - Kesenjangan jujur: uji visual manual peramban dan smoke run end-to-end dengan API key nyata belum dilakukan; downgrade migrasi `0015` akan gagal bila sudah ada baris `deadline_at IS NULL` (dihapus manual sebelum downgrade).
+
+---
+
+## 22. PR B — Modal Hapus Proyek dan Stabilitas Panggilan Model AI (24 Des 2026)
+
+**Status**: ✅ Selesai dikerjakan (24 Des 2026); menunggu tinjauan APIP/TEGUH dan merge.
+
+**Kontrak**: `1.0.33` (dari `1.0.32`) di `docs/KONTRAK_API.md`. **Migrasi**: tidak ada.
+
+### Ringkasan Keputusan
+
+- Modal bersama `ConfirmDeleteDialog` menggantikan dialog dua langkah lama di Riwayat dan Beranda. Judul `Hapus proyek?`, copy konfirmasi permanen, tombol `Batal`/`Ya, Hapus`, fokus awal ke `Batal`, `pending` mengunci tombol/Esc/klik luar, dan `role="alertdialog"`.
+- Riwayat redirect ke `/?dihapus=1` setelah hapus sukses; Beranda menampilkan `Proyek dihapus.` lalu membersihkan query. Mode demo menampilkan notice simulasi dan tidak menghapus data.
+- Beranda memiliki tombol hapus per baris proyek; state hapus dan pemuatan daftar dipisah ke `useHomeDelete` dan `useHomeProjects`.
+- Log kegagalan model AI memuat `caller` (`plan_work`, `build_proposals`, `extract_rules`, `health_check`), `code`, `attempts`, dan `duration_ms` percobaan terakhir tanpa isi prompt/respons, URL, atau kredensial.
+- Ekstraksi aturan prosa dipecah per bagian maksimal 10.000 karakter pada batas paragraf/baris/spasi lalu digabung berurutan. Kegagalan sebagian menjadi peringatan; semua bagian gagal tetap `PARSE_FAILED`; jalur tabel tetap didahulukan tanpa memanggil model.
+- `backend/migrations/env.py` memakai `disable_existing_loggers=False` agar Alembic tidak mematikan logger aplikasi saat uji/operasi.
+
+### Verifikasi
+
+- `make check` hijau: ruff check/format, backend `505 passed, 2 skipped`, ESLint, tsc, frontend `266 passed`, build Next.js sukses.
+- Uji baru: render modal hapus dan tombol hapus baris proyek, batas/urutan chunk, ekstraksi beberapa bagian, kegagalan sebagian, semua gagal `PARSE_FAILED`, panduan bertabel tanpa model, log pemanggil/kode/percobaan/durasi, dan `last_attempt_ms` pada `UpstreamError`.
+- Invarian: payload API tidak berubah, 11 tahap/urutan graf, Persetujuan Final, 12 alat kanonik, berkas asli pengguna tidak berubah; tanpa dependensi atau rahasia baru.
+- Kesenjangan jujur: interaksi fokus/Esc/klik luar diverifikasi manual (bukan uji DOM otomatis); smoke peramban dan panggilan model nyata belum dijalankan di sesi ini.
