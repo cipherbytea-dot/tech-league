@@ -77,9 +77,9 @@ export function LiveTrackingView({
         {state.run && !state.loading && !state.loadError ? (
           <>
             <ProgressPanel
-              active={active}
               plan={state.plan}
               progress={state.progress}
+              status={state.status}
             />
 
             <div className="grid gap-gutter-lg lg:grid-cols-12">

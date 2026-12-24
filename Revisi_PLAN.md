@@ -181,6 +181,7 @@
 | `feat/bagian-b-model-reasoning` | `62afd48` | ya | #78 | Menunggu tinjauan APIP/TEGUH dan merge; stacked di atas #77; Bagian B: ruleset pelengkap model, node `interpret_findings` + `findings.ai_note`, `PlanStep.estimated_ms`, UI `ai_note`/estimasi durasi, kontrak 1.0.31 (§20) |
 | `feat/bagian-c-alasan-dilewati` | `14f1584` | ya | #79 | Menunggu tinjauan APIP/TEGUH dan merge; stacked di atas #78; Bagian C: `PlanStep.skip_reason`, alasan langkah 7–10 `skipped`, tampilan italic di `PlanStageList`, kontrak 1.0.32 (§21) |
 | `feat/bagian-d-animasi-css` | `b3c3f77` | ya | #80 | Menunggu tinjauan TEGUH dan merge; stacked di atas #79; Bagian D: keyframes CSS murni `progress-sweep`/`soft-pulse`/`slide-in`/`shimmer`, skeleton saat rencana belum tiba, kontrak 1.0.33 (§22) |
+| `feat/bagian-e-label-aktivitas` | `2e73e50` | ya | #81 | Menunggu tinjauan TEGUH dan merge; stacked di atas #80; Bagian E: `AgentActivityLabel` dengan shimmer + glow CSS murni di `ProgressPanel`, pemetaan tahap `running`, tidak render saat terminal, kontrak 1.0.34 (§23) |
 
 > **Catatan**: Setiap sesi coding wajib berakhir dengan push ke GitHub. Commit lokal saja = pekerjaan belum selesai.
 
@@ -658,3 +659,23 @@
 | D2 | `progress-active` pada `ProgressPanel` sesuai status run | ✅ Selesai (22 Des) |
 | D3 | Skeleton `PlanStageList` + `animate-soft-pulse` `PlanStepIcon` + `animate-slide-in` `TraceLog` | ✅ Selesai (22 Des) |
 | D4 | Wiring prop `active`, kontrak 1.0.33, dokumentasi, `make check` hijau | ✅ Selesai (22 Des) |
+
+---
+
+## 23. Bagian E — Label Aktivitas "Sedang Meninjau…" dengan Efek Shimmer (23 Des 2026)
+
+**Status**: ✅ Selesai (23 Des 2026).
+
+**Keputusan**:
+- Komponen baru `AgentActivityLabel` memilih teks dari `plan` dan `status` lewat helper murni `activityLabelText`: tahap `running` dengan nomor `step` terkecil menentukan label; `action` tak dikenal atau tidak ada tahap berjalan memakai "Sedang meninjau proposal…".
+- Pemetaan aksi ke teks Indonesia mencakup kesepuluh aksi pada prompt: `read_document`, `measure_format`, `build_checklist`, `check_compliance`, `crosscheck_citations`, `check_numbers`, `query_crossref`/`query_openalex`/`query_doaj` (sama-sama "Sedang memverifikasi pustaka…"), dan `find_replacement`.
+- Komponen tidak merender apa pun saat run tidak aktif/terminal; `ProgressPanel` meneruskan `status` dan menampilkan label hanya saat run aktif, menggantikan kalimat "Agen menjalankan N tahap…" di dalam wadah `min-h-[42px] sm:min-h-[24px]` agar tidak ada layout shift. `RunStatusBadge` tidak diubah karena opsi tersebut tidak diperlukan.
+- Efek shimmer + glow blur memakai CSS murni di `globals.css` (`@keyframes activity-sweep`, `.activity-label`, `.activity-glow::before`) dengan token `--md-sys-color-on-surface-variant` dan `--md-sys-color-primary`. Markup memuat `data-text` sama dengan teks dan satu `aria-live="polite"`.
+- `prefers-reduced-motion: reduce` mematikan animasi dan memaksa teks solid `on-surface-variant`; tanpa dependensi baru. Tidak ada perubahan 11 tahap, urutan graf, gerbang Persetujuan Final, 12 alat kanonik, payload API, maupun berkas asli pengguna.
+
+| Sub | Isi | Status |
+|---|---|---|
+| E1 | Helper murni `activityLabelText` + pemetaan aksi dan fallback | ✅ Selesai (23 Des) |
+| E2 | Komponen `AgentActivityLabel` + CSS shimmer/glow + fallback reduced-motion | ✅ Selesai (23 Des) |
+| E3 | Wiring `ProgressPanel`/`LiveTrackingView` + uji unit dan render | ✅ Selesai (23 Des) |
+| E4 | Kontrak 1.0.34, dokumentasi, `make check` hijau | ✅ Selesai (23 Des) |

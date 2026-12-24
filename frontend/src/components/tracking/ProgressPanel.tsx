@@ -1,4 +1,5 @@
-import type { PlanStep } from "@/lib/api/types";
+import type { PlanStep, RunStatus } from "@/lib/api/types";
+import { isActiveRunStatus } from "@/lib/tracking/reducer";
 import type { RunProgress } from "@/lib/tracking/reducer";
 import {
   estimateLabel,
@@ -8,17 +9,20 @@ import {
   totalEstimatedMs,
 } from "@/lib/tracking/stages";
 
+import { AgentActivityLabel } from "./AgentActivityLabel";
+
 interface ProgressPanelProps {
   plan: PlanStep[];
   progress: RunProgress;
-  active: boolean;
+  status: RunStatus | null;
 }
 
 export function ProgressPanel({
   plan,
   progress,
-  active,
+  status,
 }: ProgressPanelProps) {
+  const active = isActiveRunStatus(status);
   const summary = summarizePlan(plan);
   const eta = etaProgressLabel(progress);
   const references = referencesProgressLabel(progress);
@@ -44,10 +48,16 @@ export function ProgressPanel({
           Langkah {summary.done} / {summary.total} · {summary.percent}%
         </p>
       </div>
-      <p className="mt-1 text-body-md text-on-surface-variant">
-        Agen menjalankan {summary.total} tahap pemeriksaan sesuai permintaan
-        Anda. Berkas diproses terisolasi.
-      </p>
+      <div className="mt-1 min-h-[42px] sm:min-h-[24px]">
+        {active ? (
+          <AgentActivityLabel plan={plan} status={status} />
+        ) : (
+          <p className="text-body-md text-on-surface-variant">
+            Agen menjalankan {summary.total} tahap pemeriksaan sesuai
+            permintaan Anda. Berkas diproses terisolasi.
+          </p>
+        )}
+      </div>
 
       <div
         aria-label={`Progres pemeriksaan ${summary.percent}%`}

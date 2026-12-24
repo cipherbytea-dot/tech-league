@@ -10,6 +10,7 @@
     --md-sys-color-primary-container: #1a365d;
     --md-sys-color-surface-container-high: #e2e8f9;
     --md-sys-color-surface-container-lowest: #ffffff;
+    --md-sys-color-on-surface-variant: #43474e;
   }
 
   html {
@@ -120,6 +121,49 @@
   border-radius: 8px;
 }
 
+@keyframes activity-sweep {
+  0% {
+    background-position: 200% center;
+  }
+  100% {
+    background-position: -200% center;
+  }
+}
+
+.activity-label {
+  font-size: 0.95rem;
+  letter-spacing: 0.01em;
+  background: linear-gradient(
+    90deg,
+    var(--md-sys-color-on-surface-variant) 35%,
+    var(--md-sys-color-primary) 50%,
+    var(--md-sys-color-on-surface-variant) 65%
+  );
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: activity-sweep 2.2s linear infinite;
+}
+
+.activity-glow {
+  position: relative;
+}
+
+.activity-glow::before {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  filter: blur(6px);
+  opacity: 0.35;
+  pointer-events: none;
+  animation: activity-sweep 2.2s linear infinite;
+  background: inherit;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -128,5 +172,16 @@
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
+  }
+
+  .activity-label {
+    background: none;
+    color: var(--md-sys-color-on-surface-variant);
+    -webkit-text-fill-color: var(--md-sys-color-on-surface-variant);
+    animation: none;
+  }
+
+  .activity-glow::before {
+    content: none;
   }
 }
