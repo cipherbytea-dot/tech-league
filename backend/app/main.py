@@ -41,7 +41,7 @@ from app.db.session import (
 from app.middleware.auth_refresh import REFRESHED_TOKEN_HEADER, auth_refresh_middleware
 from app.services.monitoring import build_metadata_clients, monitoring_loop
 from app.services.rate_limit import SlidingWindowLimiter
-from app.services.reasoning import build_reasoning_provider
+from app.services.reasoning import build_reasoning_provider, check_llm_health
 from app.services.retention import retention_loop
 from app.services.run_events import RunEventBroker
 
@@ -74,6 +74,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     session_factory = build_session_factory(engine)
     broker = RunEventBroker()
     crossref, openalex, doaj = build_metadata_clients(resolved)
+    reasoning_provider = build_reasoning_provider(resolved)
     login_limiter = SlidingWindowLimiter(
         resolved.login_rate_limit_per_minute,
         RATE_LIMIT_WINDOW_SECONDS,
@@ -86,6 +87,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         scheduler: asyncio.Task[None] | None = None
+        if _app.state.reasoning_provider is not None:
+            _app.state.llm_health = await check_llm_health(_app.state.reasoning_provider)
         checkpointer = getattr(_app.state.agent_graph, "checkpointer", None)
         retention_task = asyncio.create_task(
             retention_loop(
@@ -126,11 +129,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.login_limiter = login_limiter
     app.state.share_limiter = share_limiter
     app.state.background_tasks = set()
+    app.state.reasoning_provider = reasoning_provider
+    app.state.llm_health = {
+        "configured": reasoning_provider is not None,
+        "reachable": None,
+        "last_error": None,
+        "checked_at": None,
+    }
     app.state.agent_graph = build_agent_graph(
         session_factory,
         storage_root=resolved.storage_root or None,
         settings=resolved,
-        reasoning_provider=build_reasoning_provider(resolved),
+        reasoning_provider=reasoning_provider,
         crossref=crossref,
         openalex=openalex,
         doaj=doaj,

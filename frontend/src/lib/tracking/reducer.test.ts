@@ -282,3 +282,46 @@ test("event thought dicatat sebagai jejak penalaran tanpa crash", () => {
   assert.equal(state.trace[0]?.status, "info");
   assert.equal(state.lastSeq, 1);
 });
+
+test("event status llm_degraded menyalakan badge tanpa mengubah status run", () => {
+  const state = trackingReducer(reset(), {
+    event: makeEvent(1, "status", {
+      kind: "llm_degraded",
+      degraded: true,
+      code: "UPSTREAM_TIMEOUT",
+    }),
+    type: "event",
+  });
+
+  assert.equal(state.llmDegraded, true);
+  assert.equal(state.status, "running");
+  assert.equal(state.connection, "connecting");
+  assert.equal(state.trace.length, 1);
+});
+
+test("event status biasa tidak menyalakan badge degradasi", () => {
+  const state = trackingReducer(reset(), {
+    event: makeEvent(1, "status", { status: "running" }),
+    type: "event",
+  });
+
+  assert.equal(state.llmDegraded, false);
+});
+
+test("reset run baru menghapus badge degradasi", () => {
+  const degraded = trackingReducer(reset(), {
+    event: makeEvent(1, "status", {
+      kind: "llm_degraded",
+      degraded: true,
+      code: "provider_not_configured",
+    }),
+    type: "event",
+  });
+  const nextRun = trackingReducer(degraded, {
+    run: makeRun({ id: "run-2" }),
+    type: "reset",
+  });
+
+  assert.equal(degraded.llmDegraded, true);
+  assert.equal(nextRun.llmDegraded, false);
+});

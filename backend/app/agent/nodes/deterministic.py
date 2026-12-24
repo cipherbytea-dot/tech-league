@@ -31,7 +31,7 @@ from app.services.finding_store import (
 )
 from app.services.reasoning import build_rule_extraction_provider
 from app.services.rulesets import RuleExtractionProvider, load_rules
-from app.services.run_events import emit_thought, record_event
+from app.services.run_events import emit_thought, record_event, record_llm_degraded
 from app.services.run_view import WIB, as_utc
 from app.services.storage import resolve_storage_path
 from app.tools.build_checklist import build_checklist
@@ -542,6 +542,30 @@ async def _record_ruleset_build(
     )
 
 
+async def _record_rule_degradation(
+    session_factory: async_sessionmaker[AsyncSession],
+    run_id: uuid.UUID,
+    *,
+    build: RulesetBuild,
+    provider: RuleExtractionProvider | None,
+    provider_present: bool,
+) -> None:
+    """Catat degradasi model bila ekstraksi aturan jatuh ke jalur deterministik."""
+    code: str | None = None
+    if not provider_present:
+        code = "provider_not_configured"
+    elif build.reason == "model_call_failed":
+        code = getattr(provider, "last_error", None) or "model_call_failed"
+    if code is None:
+        return
+    async with session_factory() as session:
+        run = await session.get(Run, run_id)
+        if run is None:
+            return
+        await record_llm_degraded(session, run, code=code)
+        await session.commit()
+
+
 async def ensure_ruleset(
     session_factory: async_sessionmaker[AsyncSession],
     run_id: str | uuid.UUID,
@@ -580,6 +604,13 @@ async def ensure_ruleset(
         session_factory,
         identifier,
         build,
+        provider_present=provider_present,
+    )
+    await _record_rule_degradation(
+        session_factory,
+        identifier,
+        build=build,
+        provider=resolved_provider,
         provider_present=provider_present,
     )
 

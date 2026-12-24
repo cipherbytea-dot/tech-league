@@ -7,13 +7,16 @@ import json
 from typing import Any
 
 import pytest
+import sqlalchemy as sa
 
+from app.db.models import Run, RunEvent
 from app.services.run_events import (
     EventRejected,
     RunEventBroker,
     append_event,
     format_ping,
     format_sse_event,
+    record_llm_degraded,
     stream_run_events,
 )
 
@@ -162,3 +165,52 @@ def test_bingkai_sse_dan_ping_berbentuk_tetap() -> None:
     assert frame.startswith("id: 7\nevent: run_event\ndata: {")
     assert frame.endswith("\n\n")
     assert format_ping() == "event: ping\ndata: {}\n\n"
+
+
+@pytest.mark.asyncio
+async def test_record_llm_degraded_idempoten_dan_tidak_mengubah_status(
+    app: Any,
+) -> None:
+    run_id = app.state.dataset.run.id
+    async with app.state.session_factory() as session:
+        run = await session.get(Run, run_id)
+        assert run is not None
+        before_status = run.status
+        first = await record_llm_degraded(
+            session,
+            run,
+            code="UPSTREAM_TIMEOUT",
+        )
+        await session.commit()
+
+    async with app.state.session_factory() as session:
+        run = await session.get(Run, run_id)
+        assert run is not None
+        second = await record_llm_degraded(
+            session,
+            run,
+            code="UPSTREAM_UNAVAILABLE",
+        )
+        await session.commit()
+        rows = list(
+            await session.scalars(
+                sa.select(RunEvent).where(
+                    RunEvent.run_id == run_id,
+                    RunEvent.type == "status",
+                )
+            )
+        )
+        degraded = [row for row in rows if (row.payload or {}).get("kind") == "llm_degraded"]
+        assert run.status == before_status
+
+    assert first is True
+    assert second is False
+    assert len(degraded) == 1
+    assert degraded[0].payload == {
+        "kind": "llm_degraded",
+        "degraded": True,
+        "code": "UPSTREAM_TIMEOUT",
+    }
+    assert degraded[0].message == (
+        "Model AI tidak dapat dihubungi; pemeriksaan berlanjut tanpa penalaran model."
+    )

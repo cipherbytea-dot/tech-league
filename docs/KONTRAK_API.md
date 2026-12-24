@@ -4,11 +4,11 @@ Kontrak teknis antara backend, agen, dan frontend: skema basis data, kontrak ant
 
 | Atribut | Nilai |
 |---|---|
-| Versi kontrak | 1.0.29 |
+| Versi kontrak | 1.0.30 |
 | Tanggal | 22 Desember 2026 |
 | Subfase PLAN | 1.2–1.3, 2.1–2.5, 2.7–2.10, 3.1, 3.5–3.7, 4.1–4.5 (Fase 1–4) |
 | Pemilik | APIP (backend/agen) + TEGUH (frontend), sesuai `PLAN.md` §2 |
-| Status | ✅ Disetujui APIP dan TEGUH (1.0.0); 1.0.1–1.0.5 berisi perbaikan non-breaking. 1.0.6–1.0.12 menambah rincian pustaka aturan 2.3, pemeriksaan sitasi/angka 2.4–2.5, medan daftar proyek 2.7, rantai verifikasi referensi 3.1, medan pembuatan proyek 2.8, serta linimasa dan memori antarversi 4.4, pemantauan pascapengajuan 4.5, dan pelacak tenggat 3.5. 1.0.13–1.0.18 memperjelas pemantauan, Gerbang Persetujuan 3.6, eksekusi revisi 4.1, dan pengetatan Gerbang 2; 1.0.18 disetujui APIP/TEGUH pada 17 Des 2026. 1.0.19 menambah kontrak Riwayat 3.7 secara aditif; 1.0.20 menambah `proposal_type` tiga jenis proposal; 1.0.21 melengkapi rincian autentikasi & akun 2.10; 1.0.22 menetapkan sesi geser 60 menit dengan header `X-Refreshed-Token`; 1.0.23 menghapus peran peninjau dan Gerbang 2, mengganti Gerbang 1 dengan Persetujuan Final tunggal untuk peneliti, dan menetapkan masa berlaku tautan baca-saja 1–30 hari (default 7); 1.0.24 mencatat implementasi backend tautan baca-saja tanpa login (Tahap 2); 1.0.25 menambah event `thought` aditif untuk penalaran model; 1.0.26 menambah rencana kerja berbasis `goal` dengan medan aditif `PlanStep.reason` dan payload `plan` `planner`/`reason`; 1.0.27 menambah usulan pengganti aditif `references.replacement`, `replacement_proposals` pada Persetujuan Final, dan kode galat `REFERENCE_NOT_FOUND`; 1.0.28 menyambungkan ekstraksi aturan model di graf, memaksa aturan model `check_method=model`/`severity=catatan`, dan menambah payload `tool_result` `build_checklist` medan `extraction`/`reason`; 1.0.29 merapikan state agen dan menyelaraskan kontrak graf/checkpointer dengan kode (`finalize_audit` dihapus dari kontrak, `InMemorySaver` + tabel domain sebagai sumber kebenaran) |
+| Status | ✅ Disetujui APIP dan TEGUH (1.0.0); 1.0.1–1.0.5 berisi perbaikan non-breaking. 1.0.6–1.0.12 menambah rincian pustaka aturan 2.3, pemeriksaan sitasi/angka 2.4–2.5, medan daftar proyek 2.7, rantai verifikasi referensi 3.1, medan pembuatan proyek 2.8, serta linimasa dan memori antarversi 4.4, pemantauan pascapengajuan 4.5, dan pelacak tenggat 3.5. 1.0.13–1.0.18 memperjelas pemantauan, Gerbang Persetujuan 3.6, eksekusi revisi 4.1, dan pengetatan Gerbang 2; 1.0.18 disetujui APIP/TEGUH pada 17 Des 2026. 1.0.19 menambah kontrak Riwayat 3.7 secara aditif; 1.0.20 menambah `proposal_type` tiga jenis proposal; 1.0.21 melengkapi rincian autentikasi & akun 2.10; 1.0.22 menetapkan sesi geser 60 menit dengan header `X-Refreshed-Token`; 1.0.23 menghapus peran peninjau dan Gerbang 2, mengganti Gerbang 1 dengan Persetujuan Final tunggal untuk peneliti, dan menetapkan masa berlaku tautan baca-saja 1–30 hari (default 7); 1.0.24 mencatat implementasi backend tautan baca-saja tanpa login (Tahap 2); 1.0.25 menambah event `thought` aditif untuk penalaran model; 1.0.26 menambah rencana kerja berbasis `goal` dengan medan aditif `PlanStep.reason` dan payload `plan` `planner`/`reason`; 1.0.27 menambah usulan pengganti aditif `references.replacement`, `replacement_proposals` pada Persetujuan Final, dan kode galat `REFERENCE_NOT_FOUND`; 1.0.28 menyambungkan ekstraksi aturan model di graf, memaksa aturan model `check_method=model`/`severity=catatan`, dan menambah payload `tool_result` `build_checklist` medan `extraction`/`reason`; 1.0.29 merapikan state agen dan menyelaraskan kontrak graf/checkpointer dengan kode (`finalize_audit` dihapus dari kontrak, `InMemorySaver` + tabel domain sebagai sumber kebenaran); 1.0.30 menambah `GET /meta/llm`, event degradasi `status` `kind=llm_degraded`, batas retry model 2 percobaan, dan pemisahan timeout koneksi |
 | Sumber aturan | `AGENTS.md`, `PLAN.md`, `PONDASI_PROYEK.md`, `DESIGN.md` |
 
 **Sifat dokumen.** Dokumen ini normatif untuk penamaan, enum, bentuk payload, dan semantik. Detail implementasi internal (struktur kelas, ORM, antrean) tidak mengikat. Selama `docs/KONTRAK_API.md` belum berubah, frontend dan backend wajib mengikuti dokumen ini.
@@ -687,6 +687,25 @@ Untuk panel pelacakan agen. Tanpa autentikasi, cache 1 jam.
 }
 ```
 
+#### `GET /meta/llm`
+
+Tanpa autentikasi, `Cache-Control: no-store`. Melaporkan hasil health-check model AI terakhir saat startup. Tidak pernah memuat prompt, isi respons, atau kunci API.
+
+```json
+{
+  "llm": {
+    "configured": true,
+    "reachable": false,
+    "last_error": "UPSTREAM_TIMEOUT",
+    "checked_at": "2026-12-22T08:00:00Z"
+  }
+}
+```
+
+- Bila LLM tidak dikonfigurasi: `configured: false`, `reachable: null`, `last_error: null`, `checked_at: null`.
+- `last_error` dapat berisi `UPSTREAM_TIMEOUT`, `UPSTREAM_UNAVAILABLE`, `UPSTREAM_RATE_LIMITED`, `UPSTREAM_REJECTED`, atau `INVALID_RESPONSE`.
+- Health-check startup mengirim prompt minimal `ping` dengan timeout pendek (maksimum 5 detik) dan tanpa retry.
+
 #### `GET /rulesets`
 
 Memerlukan Bearer. Query: `scheme_code`, `institution`, `proposal_type`, `year` (semua opsional), `limit` (default 20, maksimum 100), `offset`. Urutan `year` menurun, lalu `scheme_code`, lalu `version` menurun. Hanya ruleset berstatus `active` yang dikembalikan; `draft` dan `archived` disembunyikan dari semua peran.
@@ -958,6 +977,7 @@ data: {"seq":42,"type":"tool_call","tool_name":"measure_format","message":"Mengu
 - `tool_call` dan `tool_result` dikirim berurutan, satu panggilan aktif per `tool_name`; `duration_ms` hanya ada di `tool_result`.
 - `thought` (aditif 1.0.25) dikirim sebelum `tool_call`/`plan` terkait. Payload `{"source", "summary", "planner"}`: `source` nama node, `summary` ringkasan keputusan model tanpa isi proposal, `planner` `"model"` atau `"fallback_deterministic"`. Klien lama mengabaikan tipe yang tidak dikenal.
 - `plan` (aditif 1.0.26) membawa `plan` lengkap, `planner` `"model"` atau `"fallback_deterministic"`, dan saat fallback `reason` berisi kode alasan (`provider_not_configured`, `model_call_failed`, `invalid_plan_payload`, `no_valid_steps`). Tiap langkah model dapat membawa `reason` singkat; langkah fallback memakai `reason` kosong.
+- Degradasi model AI (aditif 1.0.30) dikirim sebagai event `status` tanpa medan `status`, dengan payload `{"kind": "llm_degraded", "degraded": true, "code": "..."}` dan pesan `Model AI tidak dapat dihubungi; pemeriksaan berlanjut tanpa penalaran model.` Event dicatat paling banyak sekali per run; run tetap berlanjut dengan fallback deterministik. Klien menampilkan badge "Mode tanpa model AI" dan menghapusnya saat run berikutnya berhasil memakai model.
 - Penomoran `seq` unik per run dan tidak pernah bolong. Backend memeriksa ulang basis data saat antrean sepi, sehingga event dari proses lain (seed atau replay) tetap sampai ke klien.
 
 Medan payload aditif panel pelacakan 2.6 (disetujui APIP pada kontrak 1.0.5):
@@ -970,6 +990,7 @@ Medan payload aditif panel pelacakan 2.6 (disetujui APIP pada kontrak 1.0.5):
 | `tool_result` | `progress.checked_refs`, `progress.total_refs` | Jumlah rujukan yang sudah diperiksa dan totalnya |
 | `tool_result` | `extraction`, `reason` | Jalur ekstraksi `build_checklist` (`table`, `model`, `fallback`) dan alasan fallback bila ada |
 | `tool_result`, `status` | `eta_seconds` | Perkiraan sisa waktu; `null` atau tidak ada berarti UI tidak menampilkan ETA |
+| `status` | `kind`, `degraded`, `code` | Degradasi model AI (`kind: "llm_degraded"`, `degraded: true`) tanpa mengubah status run |
 | `gate` | `gate` | `1` untuk Persetujuan Final |
 
 Bila medan ini tidak ada, frontend menyembunyikan bagian terkait dan tidak mengarang nilai progres.
@@ -2199,6 +2220,7 @@ readiness_score = clamp(0, 100, 100 - (20 × penggugur_open) - (5 × catatan_ope
 - Istilah terlarang pada API dan UI: "plagiat", "palsu", "dijamin lolos". Gunakan "Perlu Ditinjau", "Ditarik penerbit", "Bermasalah".
 - Data demo sintetis; surel demo hanya ke kotak uji tim.
 - Penyedia model AI dipilih per lingkungan lewat `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`, dan `LLM_DATA_POLICY`. Nilai `synthetic_only` menutup endpoint unggah dokumen; data sintetis hanya dimuat lewat `make seed`. Nilai `no_training` untuk penyedia berbayar yang tidak memakai data untuk pelatihan.
+- Panggilan model memakai `LLM_TIMEOUT_SECONDS` untuk batas baca, timeout koneksi maksimum 5 detik yang gagal cepat, dan maksimal 2 percobaan dengan jeda retry 1 detik. `UPSTREAM_TIMEOUT` berarti endpoint tidak menjawab dalam batas waktu, `UPSTREAM_UNAVAILABLE` berarti DNS/koneksi/5xx gagal, `UPSTREAM_RATE_LIMITED` berarti 429, `UPSTREAM_REJECTED` berarti status HTTP non-200 non-retry, dan `INVALID_RESPONSE` berarti badan respons tidak memuat jawaban yang dapat dibaca.
 - Janji "proposal Anda tidak dipakai untuk melatih model AI" hanya berlaku bila `LLM_DATA_POLICY=no_training`. Pada `synthetic_only`, unggahan ditolak dengan `403 DATA_POLICY_RESTRICTED` dan alasannya tampil di UI.
 - Keputusan penyedia dan rincian ketentuannya tercatat di `PLAN.md` §4.1.
 
@@ -2281,6 +2303,7 @@ GET  /revisions/{id}/diff              → changes
 | 1.0.27 | 22 Des 2026 | Usulan pengganti aditif: kolom `references.replacement`, medan `replacement` pada objek referensi, `replacement_proposals` pada `GET /runs/{run_id}/approvals` dan payload interrupt Persetujuan Final, kode galat `REFERENCE_NOT_FOUND`, catatan implementasi `find_replacement` (batas 20 detik, skor 0–100, buang kandidat ditarik/duplikat/asal, skip jujur tanpa target) | APIP (draf agent, menunggu tinjauan) |
 | 1.0.28 | 22 Des 2026 | Ekstraksi aturan via model: graf meneruskan provider ke `build_checklist` (hanya dipakai bila panduan tanpa tabel); aturan model dipaksa `check_method=model` dan `severity=catatan`, tetap `draft` + `needs_human_review=true`; event `thought` sebelum `tool_call`; payload aditif `tool_result` `build_checklist` `extraction` (`table`/`model`/`fallback`) dan `reason` | APIP (draf agent, menunggu tinjauan) |
 | 1.0.29 | 22 Des 2026 | Rapikan state & kontrak: `AgentState` sumber kebenaran, `AgentGraphState` subset operasional dengan `goal`; hapus `finalize_audit` dari diagram/tabel node; §7.5 jujur menyebut `InMemorySaver` + tabel domain sebagai sumber kebenaran (tanpa saver PostgreSQL) | APIP (draf agent, menunggu tinjauan) |
+| 1.0.30 | 22 Des 2026 | Diagnosa dan degradasi model AI: endpoint `GET /meta/llm` (tanpa auth, `no-store`) berisi `configured`/`reachable`/`last_error`/`checked_at`; health-check startup satu panggilan singkat tanpa retry; timeout koneksi 5 detik, retry model maksimal 2 percobaan; event `status` aditif `kind: "llm_degraded"` idempoten satu kali per run; badge frontend "Mode tanpa model AI" | APIP (draf agent, menunggu tinjauan) |
 
 | Peran | Nama | Status | Tanggal |
 |---|---|---|---|

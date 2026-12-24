@@ -8,16 +8,27 @@ import { StatusBadge } from "./StatusBadge";
 
 interface RunStatusBadgeProps {
   status: RunStatus | null;
+  llmDegraded?: boolean;
 }
 
-export function RunStatusBadge({ status }: RunStatusBadgeProps) {
-  if (!status) {
+export function RunStatusBadge({
+  status,
+  llmDegraded = false,
+}: RunStatusBadgeProps) {
+  if (!status && !llmDegraded) {
     return null;
   }
 
   return (
-    <StatusBadge showDot tone={RUN_STATUS_TONES[status]}>
-      {RUN_STATUS_LABELS[status]}
-    </StatusBadge>
+    <div className="flex flex-wrap items-center gap-2">
+      {status ? (
+        <StatusBadge showDot tone={RUN_STATUS_TONES[status]}>
+          {RUN_STATUS_LABELS[status]}
+        </StatusBadge>
+      ) : null}
+      {llmDegraded ? (
+        <StatusBadge tone="warning">Mode tanpa model AI</StatusBadge>
+      ) : null}
+    </div>
   );
 }
