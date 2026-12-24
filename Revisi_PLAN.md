@@ -179,6 +179,7 @@
 | `feat/rapikan-state-kontrak` | `012f5a4` | ya | #76 | Digabung ke `main`; Fase 3 lengkap: Tugas 4, 1, 2, 3, 5 (kontrak 1.0.25–1.0.29; `InMemorySaver` + tabel domain sebagai sumber kebenaran) |
 | `fix/llm-healthcheck-degradasi` | `bc64589` | ya | #77 | Menunggu tinjauan APIP/TEGUH dan merge; Bagian A: health-check `GET /meta/llm`, timeout koneksi 5 detik, retry model ≤ 2, event degradasi `llm_degraded`, badge "Mode tanpa model AI", kontrak 1.0.30 |
 | `feat/sprint-a-alur-live` | `3a8a2fb` | ya | #82 | Sprint A alur live: endpoint temuan, 6 alat kanonik, worker pra-Persetujuan Final, checkpointer PostgreSQL, seed draf nyata; menunggu tinjauan APIP/TEGUH dan merge |
+| `feat/hapus-tenggat-skema-gaya` | `c344c2d` | ya | #83 | PR A (§21): hapus tenggat serta pilihan skema/gaya pustaka; kontrak 1.0.32; menunggu tinjauan APIP/TEGUH dan merge |
 
 > **Catatan**: Setiap sesi coding wajib berakhir dengan push ke GitHub. Commit lokal saja = pekerjaan belum selesai.
 
@@ -609,3 +610,25 @@
 - Setting baru: `OPENALEX_MAILTO`, `OPENALEX_API_KEY`, `WORKER_ENABLED` (bawaan `false` setelah penggabungan dengan graf Fase 3; worker antrean opsional), `WORKER_POLL_SECONDS` (default `2`), terdokumentasi di `backend/.env.example` dan kontrak 1.0.31. Bawaan graf LangGraph 11 tahap yang dijadwalkan endpoint run menjadi eksekutor tunggal agar tidak ada pemrosesan ganda; worker antrean hanya aktif bila `WORKER_ENABLED=true` dan endpoint tidak menjadwalkan graf bersamaan.
 - Seed demo: 18 aturan panduan per skema (selaras `fixtures/manifest.json`, halaman panduan 3), institusi `Universitas Contoh`, tahun ruleset dihitung dari tenggat WIB sehingga cocok dengan tahun proyek, draf DOCX sintetis `fixtures/drafts/proposal_fiktif_v1.docx` disalin ke penyimpanan dan tertaut sebagai `base_document_id`, serta `run.ruleset_id` terisi.
 - Verifikasi: uji integrasi worker `backend/tests/test_job_worker.py` (alur `queued -> awaiting_approval`, idempotensi, pemilihan run terlama, kegagalan kontrak, lifespan), uji format/angka/sitasi, uji seed pada SQLite nyata, dan pemeriksaan `make check`.
+
+---
+
+## 21. PR A — Tanpa Tenggat, Tanpa Skema/Gaya Pustaka (24 Des 2026)
+
+**Status**: ✅ Selesai dikerjakan (24 Des 2026); menunggu tinjauan APIP/TEGUH dan merge.
+
+**Kontrak**: `1.0.32` (dari `1.0.31`) di `docs/KONTRAK_API.md`. **Migrasi**: `0015_proyek_tanpa_tenggat.py` (`projects.deadline_at` nullable).
+
+### Ringkasan Keputusan
+
+- Tenggat tidak lagi diwajibkan maupun ditampilkan UI; medan `deadline_at`, `deadline_label`, `days_remaining_wib`, `deadline_state` tetap dikirim untuk kompatibilitas dan bernilai `null` bila tanpa tenggat. Urutan daftar proyek menaruh tenggat `null` terakhir lalu `created_at` terbaru.
+- Skema Proposal dan Gaya Penulisan Pustaka dihapus dari form; `POST /projects` menerima `scheme_code`/`scheme_name` string kosong dan `citation_style` default `auto`. Aturan dicocokkan lewat `proposal_type + institution + year` (plus `scheme_code` bila diisi); tahun kosong memakai tahun WIB saat ini. `build_checklist` dengan skema kosong memakai nama `Pustaka Aturan Umum {year}` dan tie-breaker deterministik.
+- `crosscheck_citations` tetap mendukung `style=auto`; uji `_pick_style` APA/IEEE ditambahkan.
+- Laporan PDF/paket menangani skema kosong; heading Persetujuan/Riwayat/Perbandingan/Tautan publik menyembunyikan atau memberi fallback saat skema kosong. Bagian 3 (modal hapus) dan 4 (stabilitas LLM) tidak termasuk PR ini dan dikerjakan di PR B.
+
+### Verifikasi
+
+- `make check` hijau: ruff check/format, backend `497 passed, 2 skipped`, ESLint, tsc, frontend `263 passed`, build Next.js sukses.
+- Uji baru: pembuatan proyek tanpa skema/gaya/tenggat, pencocokan ruleset via jenis+institusi, peringatan jenis/tahun beda, run tanpa skema+tanpa panduan, cache checklist tanpa skema, `_pick_style` APA/IEEE, sorting tenggat `null` + `created_at`, readiness/share/plan prompt/meta worker null-safe, migrasi `deadline_at` nullable, validasi/submit/demo/fallback skema frontend.
+- Invarian: 11 tahap/urutan graf, Persetujuan Final, 12 alat kanonik, berkas asli pengguna tidak berubah; tanpa dependensi atau rahasia baru.
+- Kesenjangan jujur: uji visual manual peramban dan smoke run end-to-end dengan API key nyata belum dilakukan; downgrade migrasi `0015` akan gagal bila sudah ada baris `deadline_at IS NULL` (dihapus manual sebelum downgrade).

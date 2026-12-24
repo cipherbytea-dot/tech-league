@@ -365,28 +365,34 @@ async def extract_rules(
 async def find_cached_ruleset(
     session: AsyncSession,
     *,
-    scheme_code: str,
+    scheme_code: str | None = None,
     institution: str,
     year: int,
     proposal_type: ProposalType = ProposalType.PENELITIAN,
 ) -> Ruleset | None:
-    """Ruleset non-arsip terbaru untuk satu kombinasi skema/lembaga/jenis/tahun.
+    """Ruleset non-arsip terbaru untuk satu kombinasi lembaga/jenis/tahun.
 
-    Versi ``active`` selalu didahulukan dari ``draft`` agar hasil model yang
-    belum ditinjau tidak menggantikan pustaka yang sudah sah.
+    ``scheme_code`` kosong mencocokkan ruleset aktif berdasarkan jenis proposal
+    dan institusi tanpa filter skema. Versi ``active`` selalu didahulukan dari
+    ``draft`` agar hasil model yang belum ditinjau tidak menggantikan pustaka
+    yang sudah sah.
     """
+    filters = [
+        Ruleset.institution == institution,
+        Ruleset.proposal_type == proposal_type,
+        Ruleset.year == year,
+        Ruleset.status != RulesetStatus.ARCHIVED,
+    ]
+    if scheme_code:
+        filters.append(Ruleset.scheme_code == scheme_code)
     return await session.scalar(
         sa.select(Ruleset)
-        .where(
-            Ruleset.scheme_code == scheme_code,
-            Ruleset.institution == institution,
-            Ruleset.proposal_type == proposal_type,
-            Ruleset.year == year,
-            Ruleset.status != RulesetStatus.ARCHIVED,
-        )
+        .where(*filters)
         .order_by(
             sa.case((Ruleset.status == RulesetStatus.ACTIVE, 0), else_=1),
             Ruleset.version.desc(),
+            Ruleset.scheme_code,
+            Ruleset.id,
         )
         .limit(1)
     )
@@ -483,7 +489,7 @@ async def store_ruleset(
         proposal_type=proposal_type,
         year=year,
         version=version,
-        name=f"Pustaka Aturan {scheme_code} {year}",
+        name=f"Pustaka Aturan {scheme_code or 'Umum'} {year}",
         source_document_id=guide_document_id,
         status=status,
         extraction_strategy=outcome.strategy,

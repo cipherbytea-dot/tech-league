@@ -49,19 +49,20 @@ def build_plan_prompt(
     goal: str,
     proposal_type: str,
     draft_format: str,
-    deadline_wib: str,
+    deadline_wib: str | None,
     ruleset_summary: str,
     tool_catalog: Sequence[ToolCatalogEntry],
     has_references: bool,
 ) -> str:
     """Susun prompt perencanaan dengan konteks proyek dan katalog alat."""
     references_text = "ada" if has_references else "tidak ada"
+    deadline_line = f"Tenggat (WIB): {deadline_wib}\n" if deadline_wib else ""
     return (
         "Susun rencana kerja pemeriksaan untuk konteks berikut.\n"
         f"Goal pengguna: {goal}\n"
         f"Jenis proposal: {proposal_type}\n"
         f"Format draf: {draft_format}\n"
-        f"Tenggat (WIB): {deadline_wib}\n"
+        f"{deadline_line}"
         f"Ringkasan ruleset: {ruleset_summary}\n"
         f"Pustaka terdeteksi pada draf: {references_text}\n"
         "Katalog alat:\n"

@@ -3,14 +3,14 @@
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
 from conftest import auth_headers
 from httpx import AsyncClient
 
-from app.db.models import Finding, FindingStatus, Severity
+from app.db.models import Finding, FindingStatus, Project, ProposalType, Severity
 
 
 @pytest.mark.asyncio
@@ -143,3 +143,97 @@ async def test_daftar_proyek_memuat_badge_dokumen_dan_ringkasan_temuan(
         "estimated": False,
     }
     assert item["finding_summary"] == "Margin kiri kurang dari 3 cm"
+
+
+@pytest.mark.asyncio
+async def test_daftar_proyek_mengurutkan_tenggat_null_terakhir(
+    app: Any,
+    client: AsyncClient,
+) -> None:
+    dataset = app.state.dataset
+    now = datetime.now(UTC)
+    async with app.state.session_factory() as session:
+        soon = Project(
+            id=uuid.uuid4(),
+            owner_id=dataset.owner.id,
+            title="Proyek Tenggat Dekat",
+            scheme_code="",
+            scheme_name="",
+            institution="Universitas Contoh",
+            proposal_type=ProposalType.PENELITIAN,
+            deadline_at=now + timedelta(days=2),
+            status=dataset.project.status,
+            created_at=now,
+            updated_at=now,
+        )
+        no_deadline = Project(
+            id=uuid.uuid4(),
+            owner_id=dataset.owner.id,
+            title="Proyek Tanpa Tenggat",
+            scheme_code="",
+            scheme_name="",
+            institution="Universitas Contoh",
+            proposal_type=ProposalType.PENELITIAN,
+            deadline_at=None,
+            status=dataset.project.status,
+            created_at=now + timedelta(seconds=1),
+            updated_at=now + timedelta(seconds=1),
+        )
+        session.add_all([soon, no_deadline])
+        await session.commit()
+
+    response = await client.get(
+        "/api/v1/projects",
+        headers=auth_headers(app, dataset.owner),
+    )
+
+    assert response.status_code == 200
+    titles = [item["title"] for item in response.json()["items"]]
+    assert titles.index("Proyek Tenggat Dekat") < titles.index("Proyek Tanpa Tenggat")
+
+
+@pytest.mark.asyncio
+async def test_daftar_proyek_tenggat_null_mengurutkan_created_at_terbaru(
+    app: Any,
+    client: AsyncClient,
+) -> None:
+    dataset = app.state.dataset
+    now = datetime.now(UTC)
+    async with app.state.session_factory() as session:
+        older = Project(
+            id=uuid.uuid4(),
+            owner_id=dataset.owner.id,
+            title="Tanpa Tenggat Lama",
+            scheme_code="",
+            scheme_name="",
+            institution="Universitas Contoh",
+            proposal_type=ProposalType.PENELITIAN,
+            deadline_at=None,
+            status=dataset.project.status,
+            created_at=now,
+            updated_at=now,
+        )
+        newer = Project(
+            id=uuid.uuid4(),
+            owner_id=dataset.owner.id,
+            title="Tanpa Tenggat Baru",
+            scheme_code="",
+            scheme_name="",
+            institution="Universitas Contoh",
+            proposal_type=ProposalType.PENELITIAN,
+            deadline_at=None,
+            status=dataset.project.status,
+            created_at=now + timedelta(seconds=1),
+            updated_at=now + timedelta(seconds=1),
+        )
+        session.add_all([older, newer])
+        await session.commit()
+
+    response = await client.get(
+        "/api/v1/projects",
+        headers=auth_headers(app, dataset.owner),
+    )
+
+    assert response.status_code == 200
+    titles = [item["title"] for item in response.json()["items"]]
+    assert titles.index("Tanpa Tenggat Baru") < titles.index("Tanpa Tenggat Lama")

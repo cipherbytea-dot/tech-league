@@ -405,3 +405,29 @@ async def test_lifespan_starts_and_cancels_worker(app: Any) -> None:
 def test_psycopg_url_strips_asyncpg_driver_and_keeps_password() -> None:
     converted = _psycopg_url("postgresql+asyncpg://user:rahasia@db.example:6543/telisik")
     assert converted == "postgresql://user:rahasia@db.example:6543/telisik"
+
+
+def test_project_meta_tanpa_tenggat_memakai_tahun_wib() -> None:
+    from app.services.job_worker import _project_meta
+    from app.services.run_view import WIB
+
+    project = Project(
+        id=uuid.uuid4(),
+        owner_id=uuid.uuid4(),
+        title="Proyek Tanpa Tenggat",
+        scheme_code="",
+        scheme_name="",
+        institution=INSTITUTION,
+        proposal_type=ProposalType.PENELITIAN,
+        deadline_at=None,
+        status=ProjectStatus.DRAFT,
+        created_at=datetime.now(UTC),
+        updated_at=datetime.now(UTC),
+    )
+
+    meta = _project_meta(project, None)
+
+    assert meta["scheme_code"] == ""
+    assert meta["institution"] == INSTITUTION
+    assert meta["year"] == datetime.now(UTC).astimezone(WIB).year
+    assert meta["guide_document_id"] is None

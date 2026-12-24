@@ -4,11 +4,11 @@ Kontrak teknis antara backend, agen, dan frontend: skema basis data, kontrak ant
 
 | Atribut | Nilai |
 |---|---|
-| Versi kontrak | 1.0.31 |
-| Tanggal | 22 Desember 2026 |
+| Versi kontrak | 1.0.32 |
+| Tanggal | 24 Desember 2026 |
 | Subfase PLAN | 1.2–1.3, 2.1–2.5, 2.7–2.10, 3.1, 3.5–3.7, 4.1–4.5 (Fase 1–4) |
 | Pemilik | APIP (backend/agen) + TEGUH (frontend), sesuai `PLAN.md` §2 |
-| Status | ✅ Disetujui APIP dan TEGUH (1.0.0); 1.0.1–1.0.5 berisi perbaikan non-breaking. 1.0.6–1.0.12 menambah rincian pustaka aturan 2.3, pemeriksaan sitasi/angka 2.4–2.5, medan daftar proyek 2.7, rantai verifikasi referensi 3.1, medan pembuatan proyek 2.8, serta linimasa dan memori antarversi 4.4, pemantauan pascapengajuan 4.5, dan pelacak tenggat 3.5. 1.0.13–1.0.18 memperjelas pemantauan, Gerbang Persetujuan 3.6, eksekusi revisi 4.1, dan pengetatan Gerbang 2; 1.0.18 disetujui APIP/TEGUH pada 17 Des 2026. 1.0.19 menambah kontrak Riwayat 3.7 secara aditif; 1.0.20 menambah `proposal_type` tiga jenis proposal; 1.0.21 melengkapi rincian autentikasi & akun 2.10; 1.0.22 menetapkan sesi geser 60 menit dengan header `X-Refreshed-Token`; 1.0.23 menghapus peran peninjau dan Gerbang 2, mengganti Gerbang 1 dengan Persetujuan Final tunggal untuk peneliti, dan menetapkan masa berlaku tautan baca-saja 1–30 hari (default 7); 1.0.24 mencatat implementasi backend tautan baca-saja tanpa login (Tahap 2); 1.0.25 menambah event `thought` aditif untuk penalaran model; 1.0.26 menambah rencana kerja berbasis `goal` dengan medan aditif `PlanStep.reason` dan payload `plan` `planner`/`reason`; 1.0.27 menambah usulan pengganti aditif `references.replacement`, `replacement_proposals` pada Persetujuan Final, dan kode galat `REFERENCE_NOT_FOUND`; 1.0.28 menyambungkan ekstraksi aturan model di graf, memaksa aturan model `check_method=model`/`severity=catatan`, dan menambah payload `tool_result` `build_checklist` medan `extraction`/`reason`; 1.0.29 merapikan state agen dan menyelaraskan kontrak graf/checkpointer dengan kode (`finalize_audit` dihapus dari kontrak, `InMemorySaver` + tabel domain sebagai sumber kebenaran); 1.0.30 menambah `GET /meta/llm`, event degradasi `status` `kind=llm_degraded`, batas retry model 2 percobaan, dan pemisahan timeout koneksi; 1.0.31 menggabungkan Sprint A alur live (worker antrean, 6 alat kanonik, endpoint temuan, checkpointer PostgreSQL) dan seluruh Fase 3 |
+| Status | ✅ Disetujui APIP dan TEGUH (1.0.0); 1.0.1–1.0.5 berisi perbaikan non-breaking. 1.0.6–1.0.12 menambah rincian pustaka aturan 2.3, pemeriksaan sitasi/angka 2.4–2.5, medan daftar proyek 2.7, rantai verifikasi referensi 3.1, medan pembuatan proyek 2.8, serta linimasa dan memori antarversi 4.4, pemantauan pascapengajuan 4.5, dan pelacak tenggat 3.5. 1.0.13–1.0.18 memperjelas pemantauan, Gerbang Persetujuan 3.6, eksekusi revisi 4.1, dan pengetatan Gerbang 2; 1.0.18 disetujui APIP/TEGUH pada 17 Des 2026. 1.0.19 menambah kontrak Riwayat 3.7 secara aditif; 1.0.20 menambah `proposal_type` tiga jenis proposal; 1.0.21 melengkapi rincian autentikasi & akun 2.10; 1.0.22 menetapkan sesi geser 60 menit dengan header `X-Refreshed-Token`; 1.0.23 menghapus peran peninjau dan Gerbang 2, mengganti Gerbang 1 dengan Persetujuan Final tunggal untuk peneliti, dan menetapkan masa berlaku tautan baca-saja 1–30 hari (default 7); 1.0.24 mencatat implementasi backend tautan baca-saja tanpa login (Tahap 2); 1.0.25 menambah event `thought` aditif untuk penalaran model; 1.0.26 menambah rencana kerja berbasis `goal` dengan medan aditif `PlanStep.reason` dan payload `plan` `planner`/`reason`; 1.0.27 menambah usulan pengganti aditif `references.replacement`, `replacement_proposals` pada Persetujuan Final, dan kode galat `REFERENCE_NOT_FOUND`; 1.0.28 menyambungkan ekstraksi aturan model di graf, memaksa aturan model `check_method=model`/`severity=catatan`, dan menambah payload `tool_result` `build_checklist` medan `extraction`/`reason`; 1.0.29 merapikan state agen dan menyelaraskan kontrak graf/checkpointer dengan kode (`finalize_audit` dihapus dari kontrak, `InMemorySaver` + tabel domain sebagai sumber kebenaran); 1.0.30 menambah `GET /meta/llm`, event degradasi `status` `kind=llm_degraded`, batas retry model 2 percobaan, dan pemisahan timeout koneksi; 1.0.31 menggabungkan Sprint A alur live (worker antrean, 6 alat kanonik, endpoint temuan, checkpointer PostgreSQL) dan seluruh Fase 3; 1.0.32 menjadikan tenggat, skema, dan gaya pustaka opsional pada `POST /projects`, mencocokkan ruleset berdasarkan jenis proposal + institusi bila skema kosong, dan menghapus tampilan tenggat/skema dari UI |
 | Sumber aturan | `AGENTS.md`, `PLAN.md`, `PONDASI_PROYEK.md`, `DESIGN.md` |
 
 **Sifat dokumen.** Dokumen ini normatif untuk penamaan, enum, bentuk payload, dan semantik. Detail implementasi internal (struktur kelas, ORM, antrean) tidak mengikat. Selama `docs/KONTRAK_API.md` belum berubah, frontend dan backend wajib mengikuti dokumen ini.
@@ -129,6 +129,7 @@ Berkas asli **tidak pernah ditimpa**. Versi baru selalu berkas baru dengan `docu
 - Hitung mundur tenggat memakai **Asia/Jakarta (WIB, UTC+7)** di backend, lalu dikirim sebagai `days_remaining_wib` dan `deadline_label`.
 - `days_remaining_wib = ceil((deadline_at - now_utc) / 1 hari)`, dihitung setelah mengonversi `deadline_at` ke WIB.
 - Label contoh: `25 hari tersisa`, `Batas waktu: 14 hari lagi`, `Tenggat terlewat 3 hari`.
+- **Usang sejak 1.0.32:** UI tidak menampilkan tenggat. Bila `deadline_at` bernilai `null`, `days_remaining_wib`, `deadline_label`, dan `deadline_state` bernilai `null`; medan tetap dikirim untuk kompatibilitas API.
 
 ### 1.9 Batas laju antarmuka
 
@@ -281,10 +282,10 @@ erDiagram
 | `id` | uuid | PK |
 | `owner_id` | uuid | FK `users.id`, not null |
 | `title` | varchar(200) | not null |
-| `scheme_code` | varchar(50) | not null, contoh `PDP-2026` |
-| `scheme_name` | varchar(200) | not null |
+| `scheme_code` | varchar(50) | not null, contoh `PDP-2026`; boleh string kosong sejak 1.0.32 |
+| `scheme_name` | varchar(200) | not null; boleh string kosong sejak 1.0.32 |
 | `institution` | varchar(160) | not null |
-| `deadline_at` | timestamptz | not null |
+| `deadline_at` | timestamptz | null; opsional sejak migrasi `0015_proyek_tanpa_tenggat` |
 | `citation_style` | enum `citation_style` | default `auto`; `apa`, `ieee`, `auto` |
 | `status` | enum `project_status` | default `draft` |
 | `goal` | text | null, maksimum 1000 karakter |
@@ -326,7 +327,7 @@ Indeks: `(project_id, kind)`, `(project_id, created_at)`. Unik: `(project_id, ki
 | `year` | integer | not null |
 | `version` | integer | not null, default 1 |
 | `name` | varchar(200) | not null |
-| `deadline_at` | timestamptz | null; tenggat resmi skema, dipakai `POST /projects` |
+| `deadline_at` | timestamptz | null; tenggat resmi skema; sejak 1.0.32 tidak dipakai `POST /projects` karena tenggat opsional |
 | `source_document_id` | uuid | FK `documents.id`, null |
 | `status` | enum `ruleset_status` | default `draft` |
 | `extraction_strategy` | enum `extraction_strategy` | not null |
@@ -721,10 +722,10 @@ Medan aditif 1.0.11:
 
 | Medan | Tipe | Arti |
 |---|---|---|
-| `deadline_at` | string ISO-8601 atau `null` | Tenggat resmi skema dari `rulesets.deadline_at`, disimpan UTC. Bila `null`, layar Buat Proyek tidak boleh mengarang tenggat dan wajib meminta pengelola aturan melengkapinya. |
-| `deadline_label` | string atau `null` | `deadline_at` dalam WIB, contoh `31 Des 2026, 23.59 WIB`. Dihitung dengan aturan §1.8. |
+| `deadline_at` | string ISO-8601 atau `null` | Tenggat resmi skema dari `rulesets.deadline_at`, disimpan UTC; `null` bila tidak diketahui. |
+| `deadline_label` | string atau `null` | `deadline_at` dalam WIB, contoh `31 Des 2026, 23.59 WIB`; `null` bila tidak ada. Dihitung dengan aturan §1.8. |
 
-Frontend memakai `ruleset.id` sebagai `ruleset_id`, `ruleset.scheme_code` sebagai `scheme_code`, dan `ruleset.deadline_at` sebagai `deadline_at` saat `POST /projects`. Skema tanpa `deadline_at` belum dapat dipakai membuat proyek pada 2.8.
+Sejak 1.0.32 form Buat Proyek tidak meminta skema, gaya pustaka, atau tenggat. `ruleset.id` tetap dikirim sebagai `ruleset_id`; `scheme_code`/`deadline_at` tidak wajib dikirim ke `POST /projects`.
 
 ### 5.4 Proyek
 
@@ -753,13 +754,13 @@ Objek proyek (dipakai di daftar, detail, dan respons tulis):
 }
 ```
 
-`readiness_score` bernilai `null` sampai run pertama selesai triase.
+`readiness_score` bernilai `null` sampai run pertama selesai triase. Sejak 1.0.32 `scheme_code`/`scheme_name` dapat string kosong, sedangkan `deadline_at`, `deadline_label`, `days_remaining_wib`, dan `deadline_state` bernilai `null` bila proyek tanpa tenggat.
 
-Medan aditif 1.0.14: `deadline_state` (`on_track` > 7 hari, `close` 1–7 hari, `overdue` ≤ 0) disertakan pada objek proyek dan setiap baris `GET /projects`, sehingga Beranda menampilkan status tenggat tanpa menghitung ulang di klien. Rumus dan label WIB tetap mengikuti §1.8 dan §9.2.
+Medan aditif 1.0.14: `deadline_state` (`on_track` > 7 hari, `close` 1–7 hari, `overdue` ≤ 0) disertakan pada objek proyek dan setiap baris `GET /projects`. Sejak 1.0.32 UI tidak lagi menampilkan tenggat; medan tenggat dipertahankan sebagai medan usang untuk kompatibilitas.
 
 #### `GET /projects`
 
-Hanya proyek milik peneliti (`owner_id`). Filter: `status`, `q` (judul atau nama skema), paginasi. Urutan: status yang perlu tindakan lebih dulu (`needs_revision`, `checking`, `draft`, `submitted`, `archived`), lalu tenggat terdekat.
+Hanya proyek milik peneliti (`owner_id`). Filter: `status`, `q` (judul atau nama skema), paginasi. Urutan: status yang perlu tindakan lebih dulu (`needs_revision`, `checking`, `draft`, `submitted`, `archived`), lalu tenggat terdekat dengan proyek tanpa tenggat (`deadline_at` null) di paling akhir, lalu `created_at` terbaru.
 
 ```json
 {
@@ -812,17 +813,15 @@ Empat medan tambahan bersifat opsional dan aditif (versi 1.0.9). Frontend boleh 
 ```json
 {
   "title": "Proposal PDP 2026",
-  "scheme_code": "PDP-2026",
-  "scheme_name": "Penelitian Dosen Pemula 2026",
   "institution": "Kemendikbudristek",
-  "proposal_type": "penelitian",
-  "deadline_at": "2026-12-31T23:59:00+07:00",
-  "citation_style": "apa"
+  "proposal_type": "penelitian"
 }
 ```
 
-- `scheme_code` harus cocok dengan ruleset yang tersedia; bila tidak ada, proyek tetap dibuat dan respons memuat `warnings: [{ "code": "RULESET_MISSING", "message": "Pustaka aturan belum tersedia; unggah panduan untuk membangunnya." }]`.
-- `citation_style` opsional (aditif 1.0.11). Nilai `apa`, `ieee`, atau `auto`; default `auto`. Dipakai `crosscheck_citations` dan `write_revision` pada run berikutnya.
+- `scheme_code` dan `scheme_name` opsional (sejak 1.0.32), default string kosong. Panjang maksimum tetap 50 dan 200 karakter bila diisi.
+- Bila `scheme_code` kosong, pencocokan ruleset aktif memakai `proposal_type` + `institution` (tanpa filter skema). Bila skema diisi, ruleset harus cocok dengan skema tersebut. Bila tidak ada ruleset cocok, proyek tetap dibuat dan respons memuat `warnings: [{ "code": "RULESET_MISSING", "message": "Pustaka aturan belum tersedia; unggah panduan untuk membangunnya." }]`.
+- `deadline_at` opsional (sejak 1.0.32), default `null`. Bila diisi, terima ISO 8601 dengan offset dan simpan UTC. Form UI tidak lagi mengirim tenggat.
+- `citation_style` opsional (aditif 1.0.11). Nilai `apa`, `ieee`, atau `auto`; default `auto`. UI tidak lagi menanyakan gaya; `auto` dipakai `crosscheck_citations` untuk mendeteksi gaya dari draf dan dipakai `write_revision` pada run berikutnya.
 - `proposal_type` opsional (aditif 1.0.20). Nilai `penelitian`, `pengabdian`, atau `pendidikan`; default `penelitian`. Menentukan ruleset yang dipakai dan alat yang dijalankan (sitasi hanya untuk penelitian & pengabdian).
 - Respons `201`: objek proyek + `warnings` (array, boleh kosong). Status awal `draft`.
 - Galat: `400 VALIDATION_ERROR`, `403 FORBIDDEN` (bukan peneliti).
@@ -833,7 +832,7 @@ Respons `200`: objek proyek + `documents` ringkas.
 
 #### `PATCH /projects/{project_id}`
 
-Medan yang boleh diubah pemilik: `title`, `deadline_at`, `citation_style`. `citation_style` (aditif 1.0.11) hanya memengaruhi run berikutnya dan boleh diubah selama status `draft` atau `checking` sebelum keputusan Persetujuan Final pertama. Tidak boleh setelah status `submitted`. Galat: `403 FORBIDDEN`, `409 PROJECT_LOCKED`.
+Medan yang boleh diubah pemilik: `title`, `deadline_at`, `citation_style`. `deadline_at` boleh `null` untuk menghapus tenggat. `citation_style` (aditif 1.0.11) hanya memengaruhi run berikutnya dan boleh diubah selama status `draft` atau `checking` sebelum keputusan Persetujuan Final pertama. Tidak boleh setelah status `submitted`. Galat: `403 FORBIDDEN`, `409 PROJECT_LOCKED`.
 
 #### `DELETE /projects/{project_id}`
 
@@ -868,7 +867,7 @@ Persetujuan eksplisit pemrosesan data.
 }
 ```
 
-`deadline_state`: `on_track` (> 7 hari), `close` (1–7 hari), `overdue` (≤ 0). Bila proyek belum pernah diperiksa, `latest_run_id` dan `readiness_score` bernilai `null`, hitungan bernilai `0`, dan status `draft`. Rumus skor: §9.1.
+`deadline_state`: `on_track` (> 7 hari), `close` (1–7 hari), `overdue` (≤ 0); bila proyek tanpa tenggat, `deadline_at`, `deadline_label`, `days_remaining_wib`, dan `deadline_state` bernilai `null`. Bila proyek belum pernah diperiksa, `latest_run_id` dan `readiness_score` bernilai `null`, hitungan bernilai `0`, dan status `draft`. Rumus skor: §9.1.
 
 ### 5.5 Dokumen
 
@@ -924,7 +923,7 @@ Mengembalikan berkas biner dengan `Content-Disposition: attachment`. Hanya pemil
 { "goal": "Periksa proposal saya terhadap panduan ini. Pastikan semua pustaka saya nyata dan masih valid. Saya mau kirim lusa.", "ruleset_id": null, "guide_document_id": null, "draft_document_id": null }
 ```
 
-- Wajib ada dokumen `draft`. Dokumen `guide` wajib kecuali proyek sudah memiliki ruleset `active` yang cocok dengan `scheme_code`/`institution`/`year` proyek; dalam hal itu `guide_document_id` boleh null dan agen memakai aturan tersimpan.
+- Wajib ada dokumen `draft`. Dokumen `guide` wajib kecuali proyek sudah memiliki ruleset `active` yang cocok dengan `proposal_type`/`institution`/`year` proyek (ditambah `scheme_code` bila diisi); dalam hal itu `guide_document_id` boleh null dan agen memakai aturan tersimpan. Tahun proyek diambil dari `deadline_at` WIB, atau tahun WIB saat ini bila tenggat kosong.
 - Bila `guide_document_id`/`draft_document_id` tidak dikirim, agen memakai panduan terbaru dan draf dengan nomor versi tertinggi (fallback `created_at` terbaru).
 - `ruleset_id` opsional; bila null, agen memilih/membangun ruleset.
 - Status proyek menjadi `checking`.
@@ -1354,6 +1353,8 @@ Publik, tanpa autentikasi. Header `X-Robots-Tag: noindex`. Tidak ada unduhan ber
 }
 ```
 
+`project.scheme_name` dapat string kosong dan `project.deadline_label` dapat `null` untuk proyek tanpa skema/tenggat (1.0.32); UI publik tidak menampilkan keduanya sebagai kewajiban.
+
 Galat: `404 NOT_FOUND` (token tidak ada/kedaluwarsa), `410 GONE` (dicabut).
 
 #### `GET /projects/{project_id}/share-links`
@@ -1634,7 +1635,7 @@ Aturan tambahan implementasi PDF (aditif, versi 1.0.4):
 | Atribut | Nilai |
 |---|---|
 | Tujuan | Memilih atau membangun pustaka aturan |
-| Input | `{ "scheme_code": "PDP-2026", "institution": "…", "year": 2026, "proposal_type": "penelitian", "guide_document_id": "uuid|null", "force_refresh": false }` |
+| Input | `{ "scheme_code": "", "institution": "…", "year": 2026, "proposal_type": "penelitian", "guide_document_id": "uuid|null", "force_refresh": false }` |
 | Sifat | DB + opsional model; tanpa jaringan metadata |
 | Batas waktu | 60 detik untuk ekstraksi model |
 | Efek samping | Membuat/memperbarui `rulesets`, `rules` |
@@ -1669,13 +1670,13 @@ Urutan strategi:
 
 Aturan cache dan versi:
 
-- Pencarian cache memakai `scheme_code + institution + year + proposal_type`. Ruleset berstatus `archived` tidak dipakai; versi `active` didahulukan dari `draft`.
+- Pencarian cache memakai `scheme_code + institution + year + proposal_type`; bila `scheme_code` kosong, filter skema dihilangkan sehingga pencocokan memakai `institution + year + proposal_type` (sejak 1.0.32). Ruleset berstatus `archived` tidak dipakai; versi `active` didahulukan dari `draft`; urutan tie-breaker `version` desc lalu `scheme_code` lalu `id`.
 - `cache_hit=true` dan `meta.cached=true` bila ruleset non-arsip ditemukan tanpa `force_refresh`. Panduan tidak dibaca ulang. `warnings` tersimpan ikut dikembalikan.
 - `force_refresh=true` mengekstraksi ulang lalu menyimpan `version` tertinggi + 1. Versi lama diarsipkan hanya bila hasil baru langsung `active`; hasil `model` yang `draft` tidak mengarsipkan pustaka aktif, sehingga pustaka lama tetap dipakai sampai pengganti ditinjau.
 - `structured` hanya menerima tabel dengan kolom `Kode`, `Ketentuan`, `Kategori`, `Metode`, `Severity`, dan `Params`. `Params` wajib objek JSON. Baris rusak atau duplikat dilewati dan dilaporkan pada `warnings`, bukan ditebak.
 - Bila panduan tidak memuat tabel dan provider tidak tersedia, hasilnya `RULESET_NOT_FOUND`. Bila provider tersedia, hasil `model` disimpan sebagai `draft` dan tidak pernah otomatis menjadi `active`.
 - `guide_page` diisi nomor halaman tabel untuk PDF; untuk DOCX boleh `null`.
-- Nama ruleset dibentuk `Pustaka Aturan {scheme_code} {year}` karena input alat tidak memuat nama skema.
+- Nama ruleset dibentuk `Pustaka Aturan {scheme_code} {year}` karena input alat tidak memuat nama skema; bila `scheme_code` kosong dipakai `Pustaka Aturan Umum {year}`.
 
 **Catatan implementasi 1.0.28.** Graf meneruskan provider ekstraksi aturan (`build_rule_extraction_provider(settings)`) ke `ensure_ruleset` lalu ke `build_checklist`; provider hanya dipakai bila panduan tidak memuat tabel aturan. Setiap aturan hasil model dipaksa `check_method=model` dan `severity=catatan` (nilai dari model diabaikan), tetap berstatus `draft` dengan `needs_human_review=true`. Saat `build_checklist` dijalankan dari graf, event `thought` dikirim sebelum `tool_call`, dan `tool_result` `build_checklist` membawa medan aditif `extraction` bernilai `table`, `model`, atau `fallback`; saat fallback disertai `reason` (`provider_not_configured`, `no_guide`, `model_call_failed`, `no_valid_rules`).
 
@@ -2307,6 +2308,7 @@ GET  /revisions/{id}/diff              → changes
 | 1.0.29 | 22 Des 2026 | Rapikan state & kontrak: `AgentState` sumber kebenaran, `AgentGraphState` subset operasional dengan `goal`; hapus `finalize_audit` dari diagram/tabel node; §7.5 jujur menyebut `InMemorySaver` + tabel domain sebagai sumber kebenaran (tanpa saver PostgreSQL) | APIP (draf agent, menunggu tinjauan) |
 | 1.0.30 | 22 Des 2026 | Diagnosa dan degradasi model AI: endpoint `GET /meta/llm` (tanpa auth, `no-store`) berisi `configured`/`reachable`/`last_error`/`checked_at`; health-check startup satu panggilan singkat tanpa retry; timeout koneksi 5 detik, retry model maksimal 2 percobaan; event `status` aditif `kind: "llm_degraded"` idempoten satu kali per run; badge frontend "Mode tanpa model AI" | APIP (draf agent, menunggu tinjauan) |
 | 1.0.31 | 22 Des 2026 | Sprint A alur live digabung dengan Fase 3: endpoint temuan, enam alat kanonik, checkpointer `AsyncPostgresSaver` di lifespan untuk PostgreSQL, klien OpenAlex/DOAJ bersama (`OPENALEX_MAILTO`, `OPENALEX_API_KEY`), kode audit `UPSTREAM_TIMEOUT`/`UPSTREAM_RATE_LIMITED`/`UPSTREAM_UNAVAILABLE`, seed demo dengan draf DOCX nyata dan 18 aturan panduan; worker antrean opsional `WORKER_ENABLED=false` (bawaan graf 11 tahap yang dijadwalkan endpoint); tanpa perubahan bentuk endpoint | APIP (draf agent, menunggu tinjauan) |
+| 1.0.32 | 24 Des 2026 | Tenggat, skema, dan gaya pustaka opsional: `POST /projects` menerima `deadline_at`, `scheme_code`, `scheme_name`, `citation_style` opsional (default `null`/`""`/`""`/`auto`); migrasi `0015_proyek_tanpa_tenggat` menjadikan `projects.deadline_at` nullable; pencocokan ruleset aktif memakai `institution + year + proposal_type` (plus `scheme_code` bila diisi) dengan fallback tahun WIB saat ini; `build_checklist` `scheme_code` kosong memakai nama `Pustaka Aturan Umum {year}`; medan tenggat (`deadline_at`, `deadline_label`, `days_remaining_wib`, `deadline_state`) dipertahankan usang dan bernilai `null` bila tanpa tenggat; urutan daftar proyek menaruh tenggat `null` terakhir lalu `created_at` terbaru; UI menghapus tampilan tenggat serta pilihan skema/gaya pustaka | APIP/TEGUH (draf agent, menunggu tinjauan) |
 
 | Peran | Nama | Status | Tanggal |
 |---|---|---|---|

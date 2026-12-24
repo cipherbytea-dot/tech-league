@@ -1,7 +1,5 @@
 import type {
-  CitationStyle,
   ProposalType,
-  RulesetSummary,
 } from "@/lib/api/types";
 import {
   ACCEPTED_UPLOAD_EXTENSIONS,
@@ -22,9 +20,7 @@ export interface UploadCandidate {
  */
 export interface NewProjectFormValues {
   title: string;
-  schemeCode: string;
   proposalType: ProposalType;
-  citationStyle: CitationStyle;
   guideFile: UploadCandidate | null;
   draftFile: UploadCandidate | null;
   goal: string;
@@ -33,9 +29,7 @@ export interface NewProjectFormValues {
 
 export type NewProjectField =
   | "title"
-  | "schemeCode"
   | "proposalType"
-  | "citationStyle"
   | "guideFile"
   | "draftFile"
   | "goal"
@@ -70,12 +64,11 @@ function fileError(file: UploadCandidate, label: string): string | null {
 }
 
 /**
- * Memeriksa formulir tanpa jaringan. Aturan tenggat mengikuti kontrak 1.0.11:
- * proyek wajib punya `deadline_at`, dan nilainya diambil dari pustaka aturan.
+ * Memeriksa formulir tanpa jaringan. Tenggat tidak lagi diwajibkan; skema dan
+ * gaya pustaka disimpulkan backend dari jenis proposal dan aturan tersimpan.
  */
 export function validateNewProject(
   values: NewProjectFormValues,
-  ruleset: RulesetSummary | null,
 ): ValidationResult {
   const errors: NewProjectErrors = {};
 
@@ -84,15 +77,6 @@ export function validateNewProject(
     errors.title = "Nama proyek wajib diisi.";
   } else if (title.length > MAX_TITLE_CHARS) {
     errors.title = `Nama proyek maksimal ${MAX_TITLE_CHARS} karakter.`;
-  }
-
-  if (!values.schemeCode) {
-    errors.schemeCode = "Pilih skema proposal.";
-  } else if (!ruleset || ruleset.scheme_code !== values.schemeCode) {
-    errors.schemeCode = "Skema proposal belum tersedia di pustaka aturan.";
-  } else if (!ruleset.deadline_at) {
-    errors.form =
-      "Tenggat skema ini belum tersedia. Hubungi pengelola aturan sebelum memulai pemeriksaan.";
   }
 
   if (!values.proposalType) {

@@ -56,16 +56,20 @@ def to_iso_z(value: datetime | None) -> str | None:
     return as_utc(value).isoformat().replace("+00:00", "Z")
 
 
-def days_remaining_wib(deadline_at: datetime, now: datetime) -> int:
+def days_remaining_wib(deadline_at: datetime | None, now: datetime) -> int | None:
     """Sisa hari dibulatkan ke atas setelah tenggat dikonversi ke WIB."""
+    if deadline_at is None:
+        return None
     deadline = as_utc(deadline_at)
     current = as_utc(now)
     remaining = (deadline - current).total_seconds()
     return math.ceil(remaining / SECONDS_PER_DAY)
 
 
-def deadline_label(deadline_at: datetime) -> str:
+def deadline_label(deadline_at: datetime | None) -> str | None:
     """Label tenggat berbahasa Indonesia dalam WIB."""
+    if deadline_at is None:
+        return None
     local = as_utc(deadline_at).astimezone(WIB)
     month = MONTHS[local.month - 1]
     return f"{local.day:02d} {month} {local.year}, {local.hour:02d}.{local.minute:02d} WIB"
@@ -247,13 +251,15 @@ def project_summary(
     }
 
 
-def deadline_state(days_remaining_wib: int) -> str:
+def deadline_state(days_remaining_wib: int | None) -> str | None:
     """Status tenggat berdasarkan sisa hari WIB.
 
     - on_track: > 7 hari
     - close: 1-7 hari
     - overdue: <= 0 hari
     """
+    if days_remaining_wib is None:
+        return None
     if days_remaining_wib > 7:
         return "on_track"
     if days_remaining_wib >= 1:

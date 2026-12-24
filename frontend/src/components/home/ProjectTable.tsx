@@ -13,18 +13,16 @@ export function ProjectTable({ projects }: ProjectTableProps) {
     <div className="overflow-x-auto rounded-md border border-outline-variant bg-surface-container-lowest">
       <table className="w-full min-w-[930px] table-fixed border-collapse lg:min-w-[1000px]">
         <colgroup>
-          <col className="w-[330px] lg:w-[40%]" />
-          <col className="w-[172px] lg:w-[20.8%]" />
-          <col className="w-[200px] lg:w-[15.85%]" />
-          <col className="w-[100px] lg:w-[10%]" />
-          <col className="w-[128px] lg:w-[13.3%]" />
+          <col className="w-[360px] lg:w-[40%]" />
+          <col className="w-[200px] lg:w-[24%]" />
+          <col className="w-[210px] lg:w-[19%]" />
+          <col className="w-[160px] lg:w-[17%]" />
         </colgroup>
         <thead>
           <tr>
             <th className={HEAD_CLASSES}>Proposal</th>
             <th className={`${HEAD_CLASSES} pl-2 lg:pl-4`}>Hasil Pemeriksaan</th>
             <th className={HEAD_CLASSES}>Daftar Pustaka</th>
-            <th className={HEAD_CLASSES}>Batas Waktu</th>
             <th className={`${HEAD_CLASSES} text-right`}>Aksi</th>
           </tr>
         </thead>
@@ -33,7 +31,7 @@ export function ProjectTable({ projects }: ProjectTableProps) {
             <tr>
               <td
                 className="px-4 py-10 text-center text-body-md text-on-surface-variant"
-                colSpan={5}
+                colSpan={4}
               >
                 Tidak ada proyek pada filter ini.
               </td>

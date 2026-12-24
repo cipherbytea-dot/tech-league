@@ -369,7 +369,7 @@ def _identity_rows(context: ReportContext, styles: dict[str, ParagraphStyle]) ->
             Paragraph("Peneliti", styles["label"]),
         ],
         [
-            Paragraph(_text(project.scheme_name), styles["value"]),
+            Paragraph(_text(project.scheme_name or "—"), styles["value"]),
             Paragraph(_text(project.institution), styles["value"]),
             Paragraph(
                 _text(context.owner.full_name if context.owner else "Tidak tersedia"),

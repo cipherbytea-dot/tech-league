@@ -14,9 +14,8 @@ import type {
 import {
   actionLabel,
   actionVariant,
-  deadlineCountdown,
-  deadlineDate,
   projectActionHref,
+  schemeDisplayName,
   statusLabel,
 } from "@/lib/home/summary";
 
@@ -81,19 +80,12 @@ function DocumentChip({
 
 export function ProjectRow({ project }: { project: ProjectListItem }) {
   const hasPenggugur = project.penggugur_open > 0;
-  const submitted = project.status === "submitted";
   const variant = actionVariant(project.status);
   const finding =
     project.finding_summary ??
     (project.readiness_score === null
       ? "Belum ada hasil pemeriksaan"
       : `Skor kesiapan ${project.readiness_score}`);
-  const date = deadlineDate(project.deadline_label);
-  const countdown = submitted
-    ? "Sudah dikirim"
-    : deadlineCountdown(project.days_remaining_wib);
-  const urgent = !submitted && project.days_remaining_wib <= 14;
-
   return (
     <tr className="border-b border-outline-variant last:border-0 hover:bg-surface-container-low/60">
       <td className="px-4 py-4 align-top">
@@ -105,7 +97,7 @@ export function ProjectRow({ project }: { project: ProjectListItem }) {
         </Link>
         <div className="mt-1 flex flex-wrap items-center gap-2">
           <span className="text-[11.7px] leading-[18px] text-on-surface-variant">
-            {project.scheme_name}
+            {schemeDisplayName(project)}
           </span>
           {project.document_badge ? (
             <DocumentChip
@@ -154,17 +146,6 @@ export function ProjectRow({ project }: { project: ProjectListItem }) {
             </p>
           </>
         )}
-      </td>
-
-      <td className="whitespace-nowrap px-4 py-4 align-top">
-        <p className="font-mono text-mono-md text-on-surface">{date}</p>
-        <p
-          className={`mt-1 font-mono text-[10.9px] font-medium leading-[16px] tracking-[-0.5px] ${
-            urgent ? "text-error" : "text-on-surface-variant"
-          }`}
-        >
-          {countdown}
-        </p>
       </td>
 
       <td className="whitespace-nowrap px-4 py-4 text-right align-top">

@@ -37,7 +37,9 @@ export function CompareScreen({
             Perbandingan Versi Proposal ({baseVersion} → {outputVersion})
           </h1>
           <p className="mt-2 max-w-3xl text-body-md text-on-surface-variant">
-            {projectTitle} — {schemeName}. Rincian perubahan dari berkas revisi tercatat.
+            {projectTitle}
+            {schemeName.trim() ? ` — ${schemeName}` : ""}. Rincian perubahan
+            dari berkas revisi tercatat.
           </p>
         </div>
         <div className="flex flex-col gap-2 sm:flex-row">

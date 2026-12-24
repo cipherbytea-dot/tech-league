@@ -60,7 +60,7 @@ export function RulesetNotice({ form }: RulesetNoticeProps) {
                 untuk memuat aturan contoh, lalu muat ulang.
               </>
             ) : (
-              "Belum ada skema untuk jenis proposal yang dipilih. Pilih jenis lain atau muat ulang pustaka aturan."
+              "Belum ada pustaka aturan untuk jenis proposal yang dipilih. Pilih jenis lain atau muat ulang pustaka aturan."
             )}
           </p>
           <button

@@ -14,7 +14,7 @@ export async function generateMetadata({ params }: SharePageProps): Promise<Meta
     const data = await getSharedProject(token);
     return {
       title: `${data.project.title} — Telisik`,
-      description: `Ringkasan pemeriksaan proposal ${data.project.scheme_name}`,
+      description: `Ringkasan pemeriksaan proposal ${data.project.title}`,
       robots: "noindex",
     };
   } catch {
