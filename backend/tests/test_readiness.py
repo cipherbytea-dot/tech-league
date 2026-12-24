@@ -34,7 +34,7 @@ async def _create_project(
     app: Any,
     dataset: Any,
     *,
-    deadline_at: datetime,
+    deadline_at: datetime | None,
     status: ProjectStatus = ProjectStatus.CHECKING,
     with_run: bool = False,
 ) -> uuid.UUID:
@@ -243,3 +243,32 @@ async def test_daftar_proyek_memuat_deadline_state(
     assert item["days_remaining_wib"] == 19
     assert item["deadline_state"] == "on_track"
     assert item["deadline_label"] == "31 Des 2026, 23.59 WIB"
+
+
+@pytest.mark.asyncio
+async def test_readiness_tanpa_tenggat_mengembalikan_null(
+    app: Any,
+    client: AsyncClient,
+    frozen_clock: None,
+) -> None:
+    """Proyek tanpa tenggat mengembalikan medan tenggat null tanpa galat."""
+    dataset = app.state.dataset
+    project_id = await _create_project(
+        app,
+        dataset,
+        deadline_at=None,
+        with_run=True,
+    )
+
+    response = await client.get(
+        f"/api/v1/projects/{project_id}/readiness",
+        headers=auth_headers(app, dataset.owner),
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["deadline_at"] is None
+    assert body["deadline_label"] is None
+    assert body["days_remaining_wib"] is None
+    assert body["deadline_state"] is None
+    assert body["readiness_score"] == 15

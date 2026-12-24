@@ -259,11 +259,16 @@ async def _latest_guide(session: AsyncSession, project_id: uuid.UUID) -> Documen
 
 
 def _project_meta(project: Project, guide: Document | None) -> dict[str, Any]:
+    year = (
+        as_utc(project.deadline_at).astimezone(WIB).year
+        if project.deadline_at
+        else (datetime.now(UTC).astimezone(WIB).year)
+    )
     return {
         "scheme_code": project.scheme_code,
         "institution": project.institution,
         "proposal_type": project.proposal_type.value,
-        "year": as_utc(project.deadline_at).astimezone(WIB).year,
+        "year": year,
         "guide_document_id": str(guide.id) if guide is not None else None,
     }
 

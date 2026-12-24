@@ -124,7 +124,6 @@ export function buildLiveApprovalData(input: LiveApprovalInput): ApprovalData {
     run.status === "cancelled";
   return {
     contextNotice: contextNoticeFor(approvals),
-    daysRemaining: project.days_remaining_wib,
     decidedAtLabel:
       finished && run.finished_at
         ? formatWibDateTime(run.finished_at)

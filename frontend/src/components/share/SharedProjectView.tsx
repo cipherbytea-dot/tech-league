@@ -4,15 +4,8 @@ import { useEffect, useRef } from "react";
 
 import { IconDocument } from "@/components/icons";
 import { StatusBadge } from "@/components/tracking/StatusBadge";
-import { deadlineTone } from "@/lib/tracking/format";
 
 import type { SharedProjectPayload } from "@/lib/api/types";
-
-const DEADLINE_CLASSES = {
-  neutral: "text-on-surface-variant",
-  warning: "text-warning",
-  error: "text-error",
-} as const;
 
 const SEVERITY_TONE: Record<"penggugur" | "catatan", "success" | "warning" | "error"> = {
   penggugur: "error",
@@ -67,17 +60,17 @@ export function SharedProjectView({ data }: SharedProjectViewProps) {
   }, [url]);
 
   const { project, readiness, findings, references, disclaimer } = data;
-  const tone = deadlineTone(0);
 
   return (
     <div className="mx-auto w-full max-w-[720px] px-page-margin py-gutter-xl">
       <header className="mb-gutter-lg">
         <p className="font-mono text-mono-sm text-on-surface-variant">Pratinjau Baca-Saja</p>
         <h1 className="mt-2 font-serif text-display-lg text-on-surface">{project.title}</h1>
-        <div className="mt-3 flex flex-wrap items-center gap-4 text-body-sm text-on-surface-variant">
-          <span>{project.scheme_name}</span>
-          <span className={DEADLINE_CLASSES[tone]}>📅 {project.deadline_label}</span>
-        </div>
+        {project.scheme_name.trim() ? (
+          <div className="mt-3 flex flex-wrap items-center gap-4 text-body-sm text-on-surface-variant">
+            <span>{project.scheme_name}</span>
+          </div>
+        ) : null}
       </header>
 
       <section className="card-surface p-gutter-md mb-gutter-lg">

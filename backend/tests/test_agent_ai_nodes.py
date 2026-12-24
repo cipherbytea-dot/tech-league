@@ -327,6 +327,25 @@ async def test_plan_work_mengirim_goal_ke_prompt(app: Any) -> None:
     assert "read_document" in prompt_text
 
 
+def test_plan_prompt_tanpa_tenggat_tidak_menyebut_tenggat() -> None:
+    from app.agent.prompts.plan_prompt import build_plan_prompt
+    from app.tools import TOOL_CATALOG
+
+    prompt = build_plan_prompt(
+        goal="Periksa proposal.",
+        proposal_type="penelitian",
+        draft_format="docx",
+        deadline_wib=None,
+        ruleset_summary="Pustaka aturan.",
+        tool_catalog=TOOL_CATALOG,
+        has_references=False,
+    )
+
+    assert "Goal pengguna: Periksa proposal." in prompt
+    assert "Tenggat (WIB):" not in prompt
+    assert "Ringkasan ruleset: Pustaka aturan." in prompt
+
+
 def test_resolve_goal_memakai_urutan_run_proyek_default() -> None:
     assert resolve_goal("Goal run", "Goal proyek") == "Goal run"
     assert resolve_goal("", "Goal proyek") == "Goal proyek"

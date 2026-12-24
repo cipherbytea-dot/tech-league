@@ -62,6 +62,18 @@ def _required_text(payload: dict[str, Any], key: str, maximum: int) -> str:
     return cleaned
 
 
+def _optional_text(payload: dict[str, Any], key: str, maximum: int) -> str:
+    value = payload.get(key, "")
+    if value is None:
+        return ""
+    if not isinstance(value, str):
+        raise ToolError(INVALID_INPUT, f"{key} wajib berupa teks.")
+    cleaned = value.strip()
+    if len(cleaned) > maximum:
+        raise ToolError(INVALID_INPUT, f"{key} maksimum {maximum} karakter.")
+    return cleaned
+
+
 def _required_year(payload: dict[str, Any]) -> int:
     value = payload.get("year")
     if isinstance(value, bool) or not isinstance(value, int):
@@ -165,7 +177,7 @@ async def build_checklist(
     started = time.perf_counter()
     resolver = resolve_guide or _default_resolver
     try:
-        scheme_code = _required_text(payload, "scheme_code", 50)
+        scheme_code = _optional_text(payload, "scheme_code", 50)
         institution = _required_text(payload, "institution", 160)
         year = _required_year(payload)
         proposal_type = _proposal_type(payload)

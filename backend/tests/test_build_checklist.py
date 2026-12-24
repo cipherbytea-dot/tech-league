@@ -536,3 +536,55 @@ async def test_llm_extraction_gagal_memetakan_parse_failed(app: Any) -> None:
 
     assert result["ok"] is False
     assert result["error"]["code"] == "PARSE_FAILED"
+
+
+@pytest.mark.asyncio
+async def test_cache_tanpa_scheme_code_cocok_lewat_jenis_dan_institusi(app: Any) -> None:
+    document = await _add_guide(app)
+
+    async with app.state.session_factory() as session:
+        created = await build_checklist(
+            session,
+            _payload(document),
+            resolve_guide=lambda _document: GUIDE_PATH,
+        )
+        cached = await build_checklist(
+            session,
+            _payload(
+                document,
+                scheme_code="",
+                institution="Universitas Contoh",
+                year=2027,
+                proposal_type="penelitian",
+            ),
+            resolve_guide=_must_not_read,
+        )
+
+    assert created["ok"] is True
+    assert cached["ok"] is True
+    assert cached["meta"]["cached"] is True
+    assert cached["data"]["ruleset"]["id"] == created["data"]["ruleset"]["id"]
+    assert cached["data"]["ruleset"]["cache_hit"] is True
+
+
+@pytest.mark.asyncio
+async def test_cache_tanpa_scheme_code_tidak_mencocokkan_jenis_lain(app: Any) -> None:
+    document = await _add_guide(app)
+
+    async with app.state.session_factory() as session:
+        created = await build_checklist(
+            session,
+            _payload(document, proposal_type="penelitian"),
+            resolve_guide=lambda _document: GUIDE_PATH,
+        )
+        other = await build_checklist(
+            session,
+            _payload(document, scheme_code="", proposal_type="pengabdian"),
+            resolve_guide=lambda _document: GUIDE_PATH,
+        )
+
+    assert created["ok"] is True
+    assert other["ok"] is True
+    assert other["data"]["ruleset"]["id"] != created["data"]["ruleset"]["id"]
+    assert other["data"]["ruleset"]["proposal_type"] == "pengabdian"
+    assert other["data"]["ruleset"]["cache_hit"] is False

@@ -12,6 +12,7 @@ from httpx import AsyncClient
 from app.services.run_view import (
     days_remaining_wib,
     deadline_label,
+    deadline_state,
     readiness_score,
 )
 
@@ -30,6 +31,12 @@ def test_tenggat_lewat_menghasilkan_nol_atau_negatif() -> None:
 def test_label_tenggat_dalam_wib() -> None:
     assert deadline_label(DEADLINE) == "26 Des 2026, 23.59 WIB"
     assert deadline_label(datetime(2027, 1, 8, 16, 59, tzinfo=UTC)) == ("08 Jan 2027, 23.59 WIB")
+
+
+def test_tenggat_null_menghasilkan_null() -> None:
+    assert days_remaining_wib(None, NOW) is None
+    assert deadline_label(None) is None
+    assert deadline_state(None) is None
 
 
 def test_skor_kesiapan_dijepit() -> None:

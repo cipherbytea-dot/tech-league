@@ -776,3 +776,172 @@ async def test_proposal_type_tidak_dikenal_ditolak(
     )
 
     assert response.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_buat_proyek_tanpa_skema_gaya_dan_tenggat_berhasil(
+    app: Any,
+    client: AsyncClient,
+) -> None:
+    response = await client.post(
+        "/api/v1/projects",
+        json={
+            "title": "Proposal Tanpa Tenggat",
+            "institution": "Universitas Contoh",
+        },
+        headers=auth_headers(app, app.state.dataset.owner),
+    )
+
+    assert response.status_code == 201
+    body = response.json()
+    assert body["scheme_code"] == ""
+    assert body["scheme_name"] == ""
+    assert body["proposal_type"] == "penelitian"
+    assert body["deadline_at"] is None
+    assert body["deadline_label"] is None
+    assert body["days_remaining_wib"] is None
+    assert body["deadline_state"] is None
+    assert body["warnings"] == [
+        {
+            "code": "RULESET_MISSING",
+            "message": "Pustaka aturan belum tersedia; unggah panduan untuk membangunnya.",
+        }
+    ]
+    async with app.state.session_factory() as session:
+        project = await session.get(Project, uuid.UUID(body["id"]))
+        assert project is not None
+        assert project.citation_style.value == "auto"
+        assert project.deadline_at is None
+
+
+@pytest.mark.asyncio
+async def test_buat_proyek_tanpa_skema_cocok_ruleset_lewat_jenis_dan_institusi(
+    app: Any,
+    client: AsyncClient,
+) -> None:
+    from app.services.run_view import WIB
+
+    year = datetime.now(UTC).astimezone(WIB).year
+    await _add_ruleset(
+        app,
+        scheme_code="SKEMA-LAIN",
+        institution="Universitas Contoh",
+        year=year,
+    )
+    response = await client.post(
+        "/api/v1/projects",
+        json={
+            "title": "Proposal Cocok Jenis",
+            "institution": "Universitas Contoh",
+            "proposal_type": "penelitian",
+        },
+        headers=auth_headers(app, app.state.dataset.owner),
+    )
+
+    assert response.status_code == 201
+    assert response.json()["warnings"] == []
+
+
+@pytest.mark.asyncio
+async def test_buat_proyek_tanpa_skema_ruleset_jenis_lain_memberi_peringatan(
+    app: Any,
+    client: AsyncClient,
+) -> None:
+    from app.services.run_view import WIB
+
+    year = datetime.now(UTC).astimezone(WIB).year
+    await _add_ruleset(app, proposal_type=ProposalType.PENGABDIAN, year=year)
+    response = await client.post(
+        "/api/v1/projects",
+        json={
+            "title": "Proposal Jenis Beda",
+            "institution": "Universitas Contoh",
+            "proposal_type": "penelitian",
+        },
+        headers=auth_headers(app, app.state.dataset.owner),
+    )
+
+    assert response.status_code == 201
+    assert response.json()["warnings"][0]["code"] == "RULESET_MISSING"
+
+
+@pytest.mark.asyncio
+async def test_buat_proyek_tanpa_skema_ruleset_tahun_lain_memberi_peringatan(
+    app: Any,
+    client: AsyncClient,
+) -> None:
+    from app.services.run_view import WIB
+
+    year = datetime.now(UTC).astimezone(WIB).year
+    await _add_ruleset(
+        app,
+        scheme_code="SKEMA-LAMA",
+        institution="Universitas Contoh",
+        year=year - 1,
+    )
+    response = await client.post(
+        "/api/v1/projects",
+        json={
+            "title": "Proposal Tahun Lain",
+            "institution": "Universitas Contoh",
+            "proposal_type": "penelitian",
+        },
+        headers=auth_headers(app, app.state.dataset.owner),
+    )
+
+    assert response.status_code == 201
+    assert response.json()["warnings"][0]["code"] == "RULESET_MISSING"
+
+
+@pytest.mark.asyncio
+async def test_mulai_run_proyek_tanpa_skema_dan_tenggat_memakai_ruleset_cocok(
+    app: Any,
+    client: AsyncClient,
+) -> None:
+    from app.services.run_view import WIB
+
+    year = datetime.now(UTC).astimezone(WIB).year
+    ruleset = await _add_ruleset(app, year=year, deadline_at=None)
+    project = await _create_project(
+        app,
+        client,
+        payload={
+            "title": "Proposal Tanpa Skema",
+            "institution": "Universitas Contoh",
+            "proposal_type": "penelitian",
+        },
+    )
+    guide = await _upload(
+        app,
+        client,
+        project["id"],
+        kind="guide",
+        filename="panduan.pdf",
+        content=GUIDE_BYTES,
+        key="kunci-unggah-panduan-tanpa-skema",
+    )
+    draft = await _upload(
+        app,
+        client,
+        project["id"],
+        key="kunci-unggah-draf-tanpa-skema",
+    )
+    assert guide.status_code == 201
+    assert draft.status_code == 201
+
+    response = await client.post(
+        f"/api/v1/projects/{project['id']}/runs",
+        json={
+            "goal": "Periksa proposal tanpa skema.",
+            "draft_document_id": draft.json()["id"],
+        },
+        headers=auth_headers(app, app.state.dataset.owner),
+    )
+
+    assert response.status_code == 202, response.text
+    run_id = uuid.UUID(response.json()["run_id"])
+    await _await_background_tasks(app)
+    async with app.state.session_factory() as session:
+        run = await session.get(Run, run_id)
+    assert run is not None
+    assert run.ruleset_id == ruleset.id

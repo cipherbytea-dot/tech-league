@@ -3,8 +3,6 @@ import test from "node:test";
 
 import type { PlanStep } from "@/lib/api/types";
 import {
-  deadlineTone,
-  formatDeadline,
   formatDurationMs,
   formatEta,
   formatToolDuration,
@@ -77,14 +75,6 @@ test("formatEta membulatkan ke detik atau menit", () => {
   assert.equal(formatEta(120), "~2 menit");
   assert.equal(formatEta(null), null);
   assert.equal(formatEta(-5), null);
-});
-
-test("formatDeadline dan deadlineTone mengikuti sisa hari", () => {
-  assert.equal(formatDeadline(14), "Batas waktu: 14 hari lagi");
-  assert.equal(formatDeadline(0), "Batas waktu: hari ini");
-  assert.equal(formatDeadline(-2), "Tenggat terlewat 2 hari");
-  assert.equal(deadlineTone(14), "error");
-  assert.equal(deadlineTone(30), "neutral");
 });
 
 test("summarizePlan menghitung langkah selesai dan persentase", () => {

@@ -14,6 +14,7 @@ import pytest
 from conftest import FIXTURES
 from docx import Document as DocxDocument
 
+from app.services.citations import _pick_style
 from app.tools.crosscheck_citations import crosscheck_citations
 
 MANIFEST = json.loads((FIXTURES / "manifest.json").read_text(encoding="utf-8"))
@@ -232,3 +233,39 @@ def test_unexpected_resolver_failure_returns_internal() -> None:
     assert result["ok"] is False
     assert result["error"]["code"] == "INTERNAL"
     assert result["error"]["message"] == "Pemeriksaan sitasi gagal karena kesalahan internal."
+
+
+def test_auto_memilih_apa_saat_kutipan_apa_lebih_banyak() -> None:
+    apa = [{"index": 0}, {"index": 1}]
+    ieee = [{"index": 0}]
+
+    assert _pick_style(apa, ieee) == "apa"
+
+
+def test_auto_memilih_ieee_saat_kutipan_ieee_lebih_banyak() -> None:
+    apa = [{"index": 0}]
+    ieee = [{"index": 0}, {"index": 1}]
+
+    assert _pick_style(apa, ieee) == "ieee"
+
+
+def test_auto_seri_memilih_apa() -> None:
+    assert _pick_style([{"index": 0}], [{"index": 0}]) == "apa"
+
+
+def test_style_auto_mendeteksi_ieee_dari_draf() -> None:
+    record = CITATION_CASES[2]
+
+    result = _run({**record, "style": "auto"})
+
+    assert result["ok"] is True
+    assert result["data"]["style"] == "ieee"
+
+
+def test_style_auto_mendeteksi_apa_dari_draf() -> None:
+    record = CITATION_CASES[0]
+
+    result = _run({**record, "style": "auto"})
+
+    assert result["ok"] is True
+    assert result["data"]["style"] == "apa"

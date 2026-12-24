@@ -281,7 +281,7 @@ class Project(Base):
         default=ProposalType.PENELITIAN,
         server_default=ProposalType.PENELITIAN.value,
     )
-    deadline_at: Mapped[datetime] = mapped_column(sa.DateTime(timezone=True), nullable=False)
+    deadline_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True), nullable=True)
     citation_style: Mapped[CitationStyle] = mapped_column(
         _enum(CitationStyle, "citation_style"),
         nullable=False,

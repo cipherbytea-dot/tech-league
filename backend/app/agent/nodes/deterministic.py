@@ -413,11 +413,17 @@ async def _emit_rule_thought(
         await session.commit()
 
 
+def _project_year(project: Project) -> int:
+    if project.deadline_at is None:
+        return datetime.now(UTC).astimezone(WIB).year
+    return as_utc(project.deadline_at).astimezone(WIB).year
+
+
 def _ruleset_request(project: Project, guide: Document) -> dict[str, Any]:
     return {
         "scheme_code": project.scheme_code,
         "institution": project.institution,
-        "year": as_utc(project.deadline_at).astimezone(WIB).year,
+        "year": _project_year(project),
         "proposal_type": project.proposal_type.value,
         "guide_document_id": str(guide.id),
         "force_refresh": False,

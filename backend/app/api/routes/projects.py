@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import re
 import uuid
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import sqlalchemy as sa
@@ -74,11 +74,11 @@ RULESET_TYPE_MISMATCH_MESSAGE = (
 
 class CreateProjectRequest(BaseModel):
     title: str = Field(min_length=1, max_length=200)
-    scheme_code: str = Field(min_length=1, max_length=50)
-    scheme_name: str = Field(min_length=1, max_length=200)
+    scheme_code: str = Field(default="", max_length=50)
+    scheme_name: str = Field(default="", max_length=200)
     institution: str = Field(min_length=1, max_length=160)
     proposal_type: ProposalType = ProposalType.PENELITIAN
-    deadline_at: datetime
+    deadline_at: datetime | None = None
     citation_style: CitationStyle = CitationStyle.AUTO
 
 
@@ -102,6 +102,21 @@ def _clean_text(value: str, field: str, maximum: int) -> str:
     return cleaned
 
 
+def _clean_optional_text(value: str, field: str, maximum: int) -> str:
+    cleaned = value.strip()
+    if len(cleaned) > maximum:
+        raise ApiError(400, "VALIDATION_ERROR", f"Medan {field} maksimum {maximum} karakter.")
+    return cleaned
+
+
+def _year_wib(deadline_at: datetime | None, now: datetime | None = None) -> int:
+    """Tahun proyek dari tenggat WIB, atau tahun WIB saat ini bila tenggat kosong."""
+    if deadline_at is None:
+        reference = as_utc(now) if now is not None else datetime.now(UTC)
+        return reference.astimezone(WIB).year
+    return as_utc(deadline_at).astimezone(WIB).year
+
+
 def _require_owner(project: Project, user: User) -> None:
     if project.owner_id != user.id:
         raise ApiError(403, "FORBIDDEN", "Hanya pemilik proyek yang boleh mengakses aksi ini.")
@@ -120,8 +135,11 @@ async def _validate_ruleset_proposal_type(
     scheme_code: str,
     institution: str,
     proposal_type: ProposalType,
+    year: int,
 ) -> None:
     """Tolak jenis proposal yang tidak cocok bila skema sudah punya ruleset aktif."""
+    if not scheme_code:
+        return
     available_types = set(
         await session.scalars(
             sa.select(Ruleset.proposal_type)
@@ -129,6 +147,7 @@ async def _validate_ruleset_proposal_type(
                 Ruleset.status == RulesetStatus.ACTIVE,
                 Ruleset.scheme_code == scheme_code,
                 Ruleset.institution == institution,
+                Ruleset.year == year,
             )
             .distinct()
         )
@@ -143,17 +162,17 @@ async def _ruleset_warnings(
     scheme_code: str,
     institution: str,
     proposal_type: ProposalType,
+    year: int,
 ) -> list[dict[str, str]]:
-    available = await session.scalar(
-        sa.select(Ruleset.id)
-        .where(
-            Ruleset.status == RulesetStatus.ACTIVE,
-            Ruleset.scheme_code == scheme_code,
-            Ruleset.institution == institution,
-            Ruleset.proposal_type == proposal_type,
-        )
-        .limit(1)
-    )
+    filters = [
+        Ruleset.status == RulesetStatus.ACTIVE,
+        Ruleset.institution == institution,
+        Ruleset.proposal_type == proposal_type,
+        Ruleset.year == year,
+    ]
+    if scheme_code:
+        filters.append(Ruleset.scheme_code == scheme_code)
+    available = await session.scalar(sa.select(Ruleset.id).where(*filters).limit(1))
     if available is not None:
         return []
     return [{"code": "RULESET_MISSING", "message": RULESET_MISSING_MESSAGE}]
@@ -170,20 +189,23 @@ async def create_project(
     if user.role != Role.PENELITI:
         raise ApiError(403, "FORBIDDEN", "Hanya peneliti yang dapat membuat proyek.")
     title = _clean_text(body.title, "title", 200)
-    scheme_code = _clean_text(body.scheme_code, "scheme_code", 50)
-    scheme_name = _clean_text(body.scheme_name, "scheme_name", 200)
+    scheme_code = _clean_optional_text(body.scheme_code, "scheme_code", 50)
+    scheme_name = _clean_optional_text(body.scheme_name, "scheme_name", 200)
     institution = _clean_text(body.institution, "institution", 160)
+    project_year = _year_wib(body.deadline_at, now)
     await _validate_ruleset_proposal_type(
         session,
         scheme_code=scheme_code,
         institution=institution,
         proposal_type=body.proposal_type,
+        year=project_year,
     )
     warnings = await _ruleset_warnings(
         session,
         scheme_code=scheme_code,
         institution=institution,
         proposal_type=body.proposal_type,
+        year=project_year,
     )
     project = Project(
         id=uuid.uuid4(),
@@ -193,7 +215,7 @@ async def create_project(
         scheme_name=scheme_name,
         institution=institution,
         proposal_type=body.proposal_type,
-        deadline_at=as_utc(body.deadline_at),
+        deadline_at=as_utc(body.deadline_at) if body.deadline_at is not None else None,
         citation_style=body.citation_style,
         status=ProjectStatus.DRAFT,
         created_at=now,
@@ -302,31 +324,43 @@ async def _explicit_document(
     return document
 
 
-def _project_year(project: Project) -> int:
-    return as_utc(project.deadline_at).astimezone(WIB).year
+def _project_year(project: Project, now: datetime | None = None) -> int:
+    return _year_wib(project.deadline_at, now)
 
 
-async def _ruleset_active_match(
+async def _matching_active_ruleset_id(
     session: AsyncSession,
     project: Project,
     ruleset_id: uuid.UUID | None,
-) -> bool:
-    statement = sa.select(Ruleset.id).where(
+    *,
+    now: datetime | None = None,
+) -> uuid.UUID | None:
+    filters = [
         Ruleset.status == RulesetStatus.ACTIVE,
-        Ruleset.scheme_code == project.scheme_code,
         Ruleset.institution == project.institution,
         Ruleset.proposal_type == project.proposal_type,
-        Ruleset.year == _project_year(project),
-    )
+        Ruleset.year == _project_year(project, now),
+    ]
+    if project.scheme_code:
+        filters.append(Ruleset.scheme_code == project.scheme_code)
+    statement = sa.select(Ruleset.id).where(*filters)
     if ruleset_id is not None:
         statement = statement.where(Ruleset.id == ruleset_id)
-    return await session.scalar(statement.limit(1)) is not None
+    return await session.scalar(
+        statement.order_by(
+            Ruleset.scheme_code,
+            Ruleset.version.desc(),
+            Ruleset.id,
+        ).limit(1)
+    )
 
 
 async def _resolve_run_documents(
     session: AsyncSession,
     project: Project,
     body: StartRunRequest,
+    *,
+    now: datetime | None = None,
 ) -> tuple[Document | None, Document | None]:
     draft = (
         await _explicit_document(session, project.id, body.draft_document_id, DocumentKind.DRAFT)
@@ -341,7 +375,16 @@ async def _resolve_run_documents(
     missing: list[str] = []
     if draft is None:
         missing.append("draft")
-    if guide is None and not await _ruleset_active_match(session, project, body.ruleset_id):
+    if (
+        guide is None
+        and await _matching_active_ruleset_id(
+            session,
+            project,
+            body.ruleset_id,
+            now=now,
+        )
+        is None
+    ):
         missing.append("guide")
     if missing:
         raise ApiError(
@@ -399,13 +442,24 @@ async def start_project_run(
 
     goal = _clean_text(body.goal, "goal", 1000)
     await _validate_selected_ruleset(session, body.ruleset_id)
-    draft_document, _guide_document = await _resolve_run_documents(session, project, body)
+    draft_document, _guide_document = await _resolve_run_documents(
+        session,
+        project,
+        body,
+        now=now,
+    )
+    resolved_ruleset_id = body.ruleset_id or await _matching_active_ruleset_id(
+        session,
+        project,
+        None,
+        now=now,
+    )
 
     started_at = as_utc(now)
     run = Run(
         id=uuid.uuid4(),
         project_id=project.id,
-        ruleset_id=body.ruleset_id,
+        ruleset_id=resolved_ruleset_id,
         base_document_id=draft_document.id if draft_document is not None else None,
         goal=goal,
         status=RunStatus.QUEUED,
@@ -495,7 +549,12 @@ async def list_projects(
         await session.scalars(
             sa.select(Project)
             .where(*filters)
-            .order_by(status_order, Project.deadline_at, Project.created_at.desc())
+            .order_by(
+                status_order,
+                Project.deadline_at.is_(None),
+                Project.deadline_at,
+                Project.created_at.desc(),
+            )
             .offset(offset)
             .limit(limit)
         )

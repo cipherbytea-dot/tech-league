@@ -18,6 +18,7 @@ from app.db.models import (
     Confidence,
     Finding,
     Project,
+    ProjectStatus,
     Reference,
     Severity,
     ShareLink,
@@ -285,3 +286,43 @@ async def test_hapus_proyek_menghapus_tautan(client: AsyncClient, app) -> None:
         assert count == 0
     gone = await client.get(f"{BASE}/share/{token}")
     assert gone.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_tautan_proyek_tanpa_tenggat_mengembalikan_label_null(
+    client: AsyncClient,
+    app,
+) -> None:
+    owner = app.state.dataset.owner
+    now = datetime.now(UTC)
+    async with app.state.session_factory() as session:
+        project = Project(
+            id=uuid.uuid4(),
+            owner_id=owner.id,
+            title="Proyek Tanpa Tenggat Publik",
+            scheme_code="",
+            scheme_name="",
+            institution="Universitas Contoh",
+            deadline_at=None,
+            status=ProjectStatus.DRAFT,
+            created_at=now,
+            updated_at=now,
+        )
+        session.add(project)
+        await session.commit()
+
+    created = await client.post(
+        f"{BASE}/projects/{project.id}/share-links",
+        headers=_headers(app, "share-key-tanpa-tenggat"),
+        json={},
+    )
+    assert created.status_code == 201
+    token = created.json()["token"]
+
+    response = await client.get(f"{BASE}/share/{token}")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["project"]["title"] == "Proyek Tanpa Tenggat Publik"
+    assert body["project"]["scheme_name"] == ""
+    assert body["project"]["deadline_label"] is None

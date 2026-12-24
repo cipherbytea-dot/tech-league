@@ -31,9 +31,11 @@ export function HistoryHeader({
     <header className="flex flex-col gap-gutter-lg lg:flex-row lg:items-end lg:justify-between">
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-body-sm text-on-surface-variant">
-            {schemeName}
-          </span>
+          {schemeName.trim() ? (
+            <span className="text-body-sm text-on-surface-variant">
+              {schemeName}
+            </span>
+          ) : null}
           <StatusBadge tone="success" showDot>
             {version === "Belum ada" ? "Riwayat aktif" : `${version} · Final`}
           </StatusBadge>

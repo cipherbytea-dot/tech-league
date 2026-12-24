@@ -115,11 +115,16 @@ def _build_compliance_report(
 ) -> str:
     """Bangun laporan kepatuhan ber-tanggal."""
     tenggat = project.deadline_at.strftime("%d %b %Y %H:%M WIB") if project.deadline_at else "N/A"
+    scheme_line = (
+        f"Skema: {project.scheme_name} ({project.scheme_code or '-'})"
+        if project.scheme_name or project.scheme_code
+        else None
+    )
     lines = [
         "LAPORAN KEPATUHAN PROPOSAL",
         "=" * 50,
         f"Proyek: {project.title}",
-        f"Skema: {project.scheme_name} ({project.scheme_code})",
+        *([scheme_line] if scheme_line else []),
         f"Lembaga: {project.institution}",
         f"Tenggat: {tenggat}",
         f"Run ID: {run.id}",

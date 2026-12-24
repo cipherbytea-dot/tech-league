@@ -1,7 +1,9 @@
 import type {
   ProjectListItem,
   ProjectStatus,
+  ProposalType,
 } from "@/lib/api/types";
+import { PROPOSAL_TYPE_OPTIONS } from "@/lib/new-project/constants";
 
 export type ProjectFilter = "all" | "needs_revision" | "submitted";
 
@@ -56,22 +58,21 @@ export function projectActionHref(
   return `/projects/${projectId}/ruang-kerja`;
 }
 
-export function schemeLabel(schemeName: string): string {
-  return schemeName.replace(/\s*\(?\b(19|20)\d{2}\)?$/u, "").trim();
+export function proposalTypeLabel(type: ProposalType | undefined): string {
+  return (
+    PROPOSAL_TYPE_OPTIONS.find((option) => option.value === type)?.label ??
+    "Proposal"
+  );
 }
 
-export function deadlineCountdown(daysRemaining: number): string {
-  if (daysRemaining > 0) {
-    return `${daysRemaining} hari lagi`;
+export function schemeDisplayName(
+  project: Pick<ProjectListItem, "scheme_name" | "proposal_type">,
+): string {
+  const schemeName = project.scheme_name.trim();
+  if (schemeName) {
+    return schemeName;
   }
-  if (daysRemaining === 0) {
-    return "Hari ini";
-  }
-  return `Lewat ${Math.abs(daysRemaining)} hari`;
-}
-
-export function deadlineDate(label: string): string {
-  return label.split(",")[0] ?? label;
+  return proposalTypeLabel(project.proposal_type);
 }
 
 export function filterProjects(
@@ -90,13 +91,13 @@ export function filterProjects(
     }
     return (
       project.title.toLowerCase().includes(term) ||
-      project.scheme_name.toLowerCase().includes(term)
+      project.scheme_name.toLowerCase().includes(term) ||
+      schemeDisplayName(project).toLowerCase().includes(term)
     );
   });
 }
 
 export interface ProjectSummary {
-  nearestDeadline: ProjectListItem | null;
   openPenggugur: number;
   projectsWithPenggugur: number;
   retractedArticles: number;
@@ -106,17 +107,8 @@ export function summarizeProjects(projects: ProjectListItem[]): ProjectSummary {
   const open = projects.filter(
     (project) => project.status !== "submitted" && project.status !== "archived",
   );
-  const nearestDeadline = open.reduce<ProjectListItem | null>(
-    (nearest, project) =>
-      nearest === null ||
-      project.days_remaining_wib < nearest.days_remaining_wib
-        ? project
-        : nearest,
-    null,
-  );
 
   return {
-    nearestDeadline,
     openPenggugur: open.reduce(
       (total, project) => total + project.penggugur_open,
       0,
