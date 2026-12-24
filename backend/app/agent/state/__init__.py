@@ -64,6 +64,7 @@ class PlanStep:
     status: str  # "pending" | "running" | "done" | "skipped"
     reason: str = ""
     estimated_ms: int | None = None
+    skip_reason: str | None = None
 
 
 @dataclass(frozen=True)

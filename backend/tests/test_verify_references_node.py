@@ -18,7 +18,12 @@ from conftest import FIXTURES, mock_client
 from docx import Document as DocxDocument
 
 from app.agent.graph import build_agent_graph, graph_config
-from app.agent.nodes.references import verify_references
+from app.agent.nodes.references import (
+    CLIENTS_UNAVAILABLE_REASON,
+    NO_BIBLIOGRAPHY_REASON,
+    SOURCE_NOT_NEEDED_REASON,
+    verify_references,
+)
 from app.db.models import (
     CitationStyle,
     Project,
@@ -159,6 +164,10 @@ async def test_verify_references_hanya_crossref_menandai_openalex_doaj_skipped(a
     assert statuses["query_crossref"] == "done"
     assert statuses["query_openalex"] == "skipped"
     assert statuses["query_doaj"] == "skipped"
+    reasons = {step["action"]: step.get("skip_reason") for step in plan}
+    assert reasons["query_crossref"] is None
+    assert reasons["query_openalex"] == SOURCE_NOT_NEEDED_REASON
+    assert reasons["query_doaj"] == SOURCE_NOT_NEEDED_REASON
     rows = await _references(app)
     assert len(rows) == 1
     assert rows[0].status == ReferenceStatus.VERIFIED
@@ -229,6 +238,35 @@ async def test_verify_references_tanpa_pustaka_menandai_semua_skipped(app: Any) 
     assert checked == 0
     statuses = {step["action"]: step["status"] for step in plan}
     assert statuses == {action: "skipped" for action in QUERY_ACTIONS}
+    reasons = {step["action"]: step.get("skip_reason") for step in plan}
+    assert reasons == {action: NO_BIBLIOGRAPHY_REASON for action in QUERY_ACTIONS}
+    assert await _references(app) == []
+
+
+async def test_verify_references_tanpa_klien_menandai_skipped_dengan_alasan(app: Any) -> None:
+    entry = _apa_entry(CASES["ref-01"])
+    run_id = await _prepare_run(app, [entry])
+
+    checked = await verify_references(
+        app.state.session_factory,
+        run_id,
+        crossref=None,
+        openalex=None,
+        doaj=None,
+        storage_root=str(app.state.settings.storage_root) or None,
+    )
+
+    async with app.state.session_factory() as session:
+        run = await session.get(Run, run_id)
+        assert run is not None
+        plan = list(run.plan or [])
+    assert checked == 0
+    assert {step["action"]: step["status"] for step in plan} == {
+        action: "skipped" for action in QUERY_ACTIONS
+    }
+    assert {step["action"]: step.get("skip_reason") for step in plan} == {
+        action: CLIENTS_UNAVAILABLE_REASON for action in QUERY_ACTIONS
+    }
     assert await _references(app) == []
 
 

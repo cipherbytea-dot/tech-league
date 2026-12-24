@@ -62,7 +62,11 @@ export function PlanStageList({ plan, trace, tools }: PlanStageListProps) {
                   <p className="text-title-md">
                     {step.step}. {step.label}
                   </p>
-                  <p className="mt-0.5 text-body-md text-on-surface-variant">
+                  <p
+                    className={`mt-0.5 text-body-md text-on-surface-variant${
+                      step.status === "skipped" ? " italic" : ""
+                    }`}
+                  >
                     {stageNote(step, trace, tools)}
                   </p>
                   {estimate ? (

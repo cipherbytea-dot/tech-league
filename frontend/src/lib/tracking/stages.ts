@@ -38,7 +38,8 @@ export function stageNote(
     return "Menunggu giliran";
   }
   if (step.status === "skipped") {
-    return "Dilewati pada pemeriksaan ini";
+    const reason = step.skip_reason?.trim();
+    return reason ? reason : "Dilewati pada pemeriksaan ini";
   }
 
   const entry = latestEntry(trace, step.action);

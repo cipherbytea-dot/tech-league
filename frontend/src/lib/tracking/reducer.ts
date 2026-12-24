@@ -174,6 +174,10 @@ export function normalizePlan(value: unknown): PlanStep[] {
         estimatedMs !== null && estimatedMs >= 0
           ? Math.round(estimatedMs)
           : undefined;
+      const skipReason =
+        typeof item.skip_reason === "string" && item.skip_reason.trim()
+          ? item.skip_reason
+          : undefined;
 
       return {
         action: item.action,
@@ -182,6 +186,7 @@ export function normalizePlan(value: unknown): PlanStep[] {
         step,
         ...(reason ? { reason } : {}),
         ...(estimate !== undefined ? { estimated_ms: estimate } : {}),
+        ...(skipReason ? { skip_reason: skipReason } : {}),
       };
     })
     .filter((item): item is PlanStep => item !== null);
@@ -204,6 +209,20 @@ function isFullPlanPayload(items: unknown[]): boolean {
   );
 }
 
+function withSkipReason(
+  entry: PlanStep,
+  status: PlanStepStatus,
+  skipReason: string | undefined,
+): PlanStep {
+  const next: PlanStep = { ...entry, status };
+  if (status === "skipped" && skipReason) {
+    next.skip_reason = skipReason;
+  } else {
+    delete next.skip_reason;
+  }
+  return next;
+}
+
 function patchPlanStep(
   plan: PlanStep[],
   item: Record<string, unknown>,
@@ -212,20 +231,38 @@ function patchPlanStep(
 ): PlanStep[] {
   const action = typeof item.action === "string" ? item.action : null;
   const label = typeof item.label === "string" ? item.label : null;
+  const skipReason =
+    typeof item.skip_reason === "string" && item.skip_reason.trim()
+      ? item.skip_reason
+      : undefined;
   const exists = plan.some((entry) => entry.step === step);
 
   if (!exists && action !== null && label !== null) {
-    return [...plan, { action, label, status, step }].sort(byStep);
+    return [
+      ...plan,
+      {
+        action,
+        label,
+        status,
+        step,
+        ...(status === "skipped" && skipReason
+          ? { skip_reason: skipReason }
+          : {}),
+      },
+    ].sort(byStep);
   }
 
   return plan.map((entry) =>
     entry.step === step
-      ? {
-          ...entry,
-          action: action ?? entry.action,
-          label: label ?? entry.label,
+      ? withSkipReason(
+          {
+            ...entry,
+            action: action ?? entry.action,
+            label: label ?? entry.label,
+          },
           status,
-        }
+          skipReason,
+        )
       : entry,
   );
 }

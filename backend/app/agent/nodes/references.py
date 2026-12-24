@@ -40,6 +40,9 @@ SOURCE_STEPS: tuple[tuple[VerifiedVia, str, str], ...] = (
     (VerifiedVia.OPENALEX, "query_openalex", "Menanyakan OpenAlex untuk referensi."),
     (VerifiedVia.DOAJ, "query_doaj", "Menanyakan DOAJ untuk referensi."),
 )
+NO_BIBLIOGRAPHY_REASON = "Tidak ada daftar pustaka yang dapat diekstrak dari dokumen"
+CLIENTS_UNAVAILABLE_REASON = "Klien metadata tidak tersedia"
+SOURCE_NOT_NEEDED_REASON = "Sumber tidak ditanya karena referensi sudah cocok di sumber sebelumnya"
 
 
 def _uuid(value: str | uuid.UUID) -> uuid.UUID:
@@ -78,7 +81,12 @@ async def _mark_source_steps(
     for source, action, message in SOURCE_STEPS:
         bucket = stats.get(source)
         if bucket is None:
-            await _mark_step_skipped(session_factory, run_id, action)
+            await _mark_step_skipped(
+                session_factory,
+                run_id,
+                action,
+                SOURCE_NOT_NEEDED_REASON,
+            )
             continue
         await _tool_call(session_factory, run_id, action, message)
         await _finish_tool(
@@ -98,14 +106,25 @@ async def _mark_step_skipped(
     session_factory: async_sessionmaker[AsyncSession],
     run_id: uuid.UUID,
     action: str,
+    reason: str,
 ) -> None:
     async with session_factory() as session:
         run = await session.get(Run, run_id)
         if run is None:
             raise LookupError("Run tidak ditemukan.")
-        if _mark_plan_step(run, action, "skipped"):
+        if _mark_plan_step(run, action, "skipped", skip_reason=reason):
             await _record_plan_change(session, run)
             await session.commit()
+
+
+async def _skip_all_sources(
+    session_factory: async_sessionmaker[AsyncSession],
+    run_id: uuid.UUID,
+    reason: str,
+) -> None:
+    """Tandai langkah 7–9 ``skipped`` dengan alasan yang sama."""
+    for _source, action, _message in SOURCE_STEPS:
+        await _mark_step_skipped(session_factory, run_id, action, reason)
 
 
 def _record_attempt_stats(
@@ -130,19 +149,34 @@ async def verify_references(
     session_factory: async_sessionmaker[AsyncSession],
     run_id: str | uuid.UUID,
     *,
-    crossref: CrossrefClient,
-    openalex: OpenAlexClient,
-    doaj: DoajClient,
+    crossref: CrossrefClient | None,
+    openalex: OpenAlexClient | None,
+    doaj: DoajClient | None,
     storage_root: str | None = None,
 ) -> int:
     """Verifikasi seluruh referensi draf; kembalikan jumlah referensi diproses."""
     identifier = _uuid(run_id)
+    if crossref is None or openalex is None or doaj is None:
+        await _skip_all_sources(
+            session_factory,
+            identifier,
+            CLIENTS_UNAVAILABLE_REASON,
+        )
+        return 0
     context = await _load_check_context(session_factory, identifier)
     queries = await _bibliography_queries(
         session_factory,
         identifier,
         storage_root=storage_root,
     )
+    if not queries:
+        await _skip_all_sources(
+            session_factory,
+            identifier,
+            NO_BIBLIOGRAPHY_REASON,
+        )
+        logger.info("Verifikasi referensi dilewati: daftar pustaka kosong.")
+        return 0
     sources = build_source_clients(crossref=crossref, openalex=openalex, doaj=doaj)
     stats: dict[VerifiedVia, dict[str, int]] = {}
 
@@ -176,4 +210,10 @@ async def verify_references(
     return len(queries)
 
 
-__all__ = ["SOURCE_STEPS", "verify_references"]
+__all__ = [
+    "CLIENTS_UNAVAILABLE_REASON",
+    "NO_BIBLIOGRAPHY_REASON",
+    "SOURCE_NOT_NEEDED_REASON",
+    "SOURCE_STEPS",
+    "verify_references",
+]

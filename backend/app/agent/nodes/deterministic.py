@@ -72,22 +72,36 @@ def _uuid(value: str | uuid.UUID) -> uuid.UUID:
     return value if isinstance(value, uuid.UUID) else uuid.UUID(str(value))
 
 
-def _mark_plan_step(run: Run, action: str, status: str) -> bool:
+def _mark_plan_step(
+    run: Run,
+    action: str,
+    status: str,
+    *,
+    skip_reason: str | None = None,
+) -> bool:
     """Tandai satu langkah rencana kerja; kembalikan ``True`` bila status berubah.
 
     Rencana adalah sumber kebenaran status langkah di Ruang Kerja. Alat yang
     benar-benar dijalankan wajib ditandai ``done`` agar tidak tampak "Dilewati".
+    Langkah ``skipped`` menyimpan alasan singkat pada ``skip_reason``.
     """
     if not run.plan:
         return False
     updated: list[dict[str, Any]] = []
     changed = False
     for step in run.plan:
-        if step.get("action") == action and step.get("status") != status:
-            updated.append({**step, "status": status})
-            changed = True
-        else:
+        if step.get("action") != action:
             updated.append(step)
+            continue
+        next_step = dict(step)
+        next_step["status"] = status
+        if status == "skipped" and skip_reason:
+            next_step["skip_reason"] = skip_reason
+        else:
+            next_step.pop("skip_reason", None)
+        if next_step != step:
+            changed = True
+        updated.append(next_step)
     if changed:
         run.plan = updated
     return changed

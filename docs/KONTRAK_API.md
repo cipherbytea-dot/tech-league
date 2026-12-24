@@ -4,11 +4,11 @@ Kontrak teknis antara backend, agen, dan frontend: skema basis data, kontrak ant
 
 | Atribut | Nilai |
 |---|---|
-| Versi kontrak | 1.0.31 |
+| Versi kontrak | 1.0.32 |
 | Tanggal | 22 Desember 2026 |
 | Subfase PLAN | 1.2–1.3, 2.1–2.5, 2.7–2.10, 3.1, 3.5–3.7, 4.1–4.5 (Fase 1–4) |
 | Pemilik | APIP (backend/agen) + TEGUH (frontend), sesuai `PLAN.md` §2 |
-| Status | ✅ Disetujui APIP dan TEGUH (1.0.0); 1.0.1–1.0.5 berisi perbaikan non-breaking. 1.0.6–1.0.12 menambah rincian pustaka aturan 2.3, pemeriksaan sitasi/angka 2.4–2.5, medan daftar proyek 2.7, rantai verifikasi referensi 3.1, medan pembuatan proyek 2.8, serta linimasa dan memori antarversi 4.4, pemantauan pascapengajuan 4.5, dan pelacak tenggat 3.5. 1.0.13–1.0.18 memperjelas pemantauan, Gerbang Persetujuan 3.6, eksekusi revisi 4.1, dan pengetatan Gerbang 2; 1.0.18 disetujui APIP/TEGUH pada 17 Des 2026. 1.0.19 menambah kontrak Riwayat 3.7 secara aditif; 1.0.20 menambah `proposal_type` tiga jenis proposal; 1.0.21 melengkapi rincian autentikasi & akun 2.10; 1.0.22 menetapkan sesi geser 60 menit dengan header `X-Refreshed-Token`; 1.0.23 menghapus peran peninjau dan Gerbang 2, mengganti Gerbang 1 dengan Persetujuan Final tunggal untuk peneliti, dan menetapkan masa berlaku tautan baca-saja 1–30 hari (default 7); 1.0.24 mencatat implementasi backend tautan baca-saja tanpa login (Tahap 2); 1.0.25 menambah event `thought` aditif untuk penalaran model; 1.0.26 menambah rencana kerja berbasis `goal` dengan medan aditif `PlanStep.reason` dan payload `plan` `planner`/`reason`; 1.0.27 menambah usulan pengganti aditif `references.replacement`, `replacement_proposals` pada Persetujuan Final, dan kode galat `REFERENCE_NOT_FOUND`; 1.0.28 menyambungkan ekstraksi aturan model di graf, memaksa aturan model `check_method=model`/`severity=catatan`, dan menambah payload `tool_result` `build_checklist` medan `extraction`/`reason`; 1.0.29 merapikan state agen dan menyelaraskan kontrak graf/checkpointer dengan kode (`finalize_audit` dihapus dari kontrak, `InMemorySaver` + tabel domain sebagai sumber kebenaran); 1.0.30 menambah `GET /meta/llm`, event degradasi `status` `kind=llm_degraded`, batas retry model 2 percobaan, dan pemisahan timeout koneksi; 1.0.31 menambah ruleset pelengkap model untuk panduan bertabel, kolom aditif `findings.ai_note` dengan node `interpret_findings`, dan `PlanStep.estimated_ms` opsional |
+| Status | ✅ Disetujui APIP dan TEGUH (1.0.0); 1.0.1–1.0.5 berisi perbaikan non-breaking. 1.0.6–1.0.12 menambah rincian pustaka aturan 2.3, pemeriksaan sitasi/angka 2.4–2.5, medan daftar proyek 2.7, rantai verifikasi referensi 3.1, medan pembuatan proyek 2.8, serta linimasa dan memori antarversi 4.4, pemantauan pascapengajuan 4.5, dan pelacak tenggat 3.5. 1.0.13–1.0.18 memperjelas pemantauan, Gerbang Persetujuan 3.6, eksekusi revisi 4.1, dan pengetatan Gerbang 2; 1.0.18 disetujui APIP/TEGUH pada 17 Des 2026. 1.0.19 menambah kontrak Riwayat 3.7 secara aditif; 1.0.20 menambah `proposal_type` tiga jenis proposal; 1.0.21 melengkapi rincian autentikasi & akun 2.10; 1.0.22 menetapkan sesi geser 60 menit dengan header `X-Refreshed-Token`; 1.0.23 menghapus peran peninjau dan Gerbang 2, mengganti Gerbang 1 dengan Persetujuan Final tunggal untuk peneliti, dan menetapkan masa berlaku tautan baca-saja 1–30 hari (default 7); 1.0.24 mencatat implementasi backend tautan baca-saja tanpa login (Tahap 2); 1.0.25 menambah event `thought` aditif untuk penalaran model; 1.0.26 menambah rencana kerja berbasis `goal` dengan medan aditif `PlanStep.reason` dan payload `plan` `planner`/`reason`; 1.0.27 menambah usulan pengganti aditif `references.replacement`, `replacement_proposals` pada Persetujuan Final, dan kode galat `REFERENCE_NOT_FOUND`; 1.0.28 menyambungkan ekstraksi aturan model di graf, memaksa aturan model `check_method=model`/`severity=catatan`, dan menambah payload `tool_result` `build_checklist` medan `extraction`/`reason`; 1.0.29 merapikan state agen dan menyelaraskan kontrak graf/checkpointer dengan kode (`finalize_audit` dihapus dari kontrak, `InMemorySaver` + tabel domain sebagai sumber kebenaran); 1.0.30 menambah `GET /meta/llm`, event degradasi `status` `kind=llm_degraded`, batas retry model 2 percobaan, dan pemisahan timeout koneksi; 1.0.31 menambah ruleset pelengkap model untuk panduan bertabel, kolom aditif `findings.ai_note` dengan node `interpret_findings`, dan `PlanStep.estimated_ms` opsional; 1.0.32 menambah `PlanStep.skip_reason` untuk langkah `skipped` pada verifikasi pustaka dan pencarian pengganti |
 | Sumber aturan | `AGENTS.md`, `PLAN.md`, `PONDASI_PROYEK.md`, `DESIGN.md` |
 
 **Sifat dokumen.** Dokumen ini normatif untuk penamaan, enum, bentuk payload, dan semantik. Detail implementasi internal (struktur kelas, ORM, antrean) tidak mengikat. Selama `docs/KONTRAK_API.md` belum berubah, frontend dan backend wajib mengikuti dokumen ini.
@@ -1912,6 +1912,8 @@ Kueri DOAJ: `doi:<doi>` bila DOI ada, selain itu `bibjson.title:"<judul>"`; tahu
 
 Setiap percobaan disimpan berurutan pada `verification_attempts` dan dapat dibaca lewat `GET /references/{reference_id}/attempts`. Kueri percobaan berisi DOI ternormalisasi atau judul yang dikirim.
 
+**Catatan implementasi 1.0.32.** Bila tidak ada daftar pustaka yang dapat diekstrak, langkah 7–9 ditandai `skipped` dengan `skip_reason` `Tidak ada daftar pustaka yang dapat diekstrak dari dokumen`. Bila salah satu klien metadata tidak tersedia, ketiga langkah ditandai `skipped` dengan `skip_reason` `Klien metadata tidak tersedia`. Sumber yang tidak ditanya karena sumber sebelumnya sudah cocok diberi `skip_reason` `Sumber tidak ditanya karena referensi sudah cocok di sumber sebelumnya`.
+
 ### 6.10 `find_replacement`
 
 | Atribut | Nilai |
@@ -1940,6 +1942,8 @@ Keluaran:
 - Bila `none_found: true`, frontend menampilkan saran manual, bukan tautan palsu.
 
 **Catatan implementasi 1.0.27.** `limit` default 5, rentang 1–20. `reason` hanya `not_found` atau `retracted`. Pencarian memakai Crossref (`mode=search`) dan OpenAlex (kueri judul) dalam batas 20 detik total; kegagalan satu sumber ditoleransi selama sumber lain menjawab. Kandidat ditarik, duplikat (DOI sama atau judul sama), dan artikel asal (DOI sama) dibuang. `metadata_match_score` 0–100 dari rapidfuzz (judul 70, penulis 10, jurnal 10, tahun 10). `REFERENCE_NOT_FOUND` dikembalikan bila `reference_id` tidak ada. Node `find_replacement` hanya berjalan untuk referensi berstatus `problem`; tanpa target atau tanpa klien metadata, langkah rencana ditandai `skipped` dengan event `tool_result` jujur. Hasil disimpan pada `references.replacement` tanpa mengubah referensi; alat ini hanya mengusulkan.
+
+**Catatan implementasi 1.0.32.** Langkah 10 `find_replacement` selalu diberi status eksplisit: `done` bila ada kandidat pengganti terverifikasi, atau `skipped` dengan `skip_reason` bila tidak ada referensi bermasalah, klien metadata tidak tersedia, layanan metadata gagal, atau kandidat kosong.
 
 ### 6.11 `write_revision`
 
@@ -2058,7 +2062,7 @@ Medan operasional tambahan: `run_id`, `document_ids` (`guide`, `draft`), `status
 
 **Catatan implementasi 1.0.29.** `AgentState` di `backend/app/agent/state/__init__.py` adalah sumber kebenaran state minimal. `AgentGraphState` di `backend/app/agent/graph.py` adalah subset operasional graf LangGraph yang memuat `goal` dan medan yang dipakai node.
 
-`PlanStep`: `{ "step": 1, "action": "measure_format", "label": "Mengukur format draf", "status": "pending|running|done|skipped", "reason": "alasan langkah dari model (opsional, kosong untuk fallback)", "estimated_ms": 8000 }`. `estimated_ms` (aditif 1.0.31) opsional berupa bilangan bulat 0–3.600.000; model boleh mengisinya, nilai tidak valid dibuang, dan fallback memakai perkiraan deterministik per aksi. Struktur serta urutan 11 langkah kanonik tidak berubah.
+`PlanStep`: `{ "step": 1, "action": "measure_format", "label": "Mengukur format draf", "status": "pending|running|done|skipped", "reason": "alasan langkah dari model (opsional, kosong untuk fallback)", "estimated_ms": 8000, "skip_reason": "Tidak ada daftar pustaka yang dapat diekstrak dari dokumen" }`. `estimated_ms` (aditif 1.0.31) opsional berupa bilangan bulat 0–3.600.000; model boleh mengisinya, nilai tidak valid dibuang, dan fallback memakai perkiraan deterministik per aksi. `skip_reason` (aditif 1.0.32) opsional hanya ada pada langkah `skipped` dan berisi alasan singkat berbahasa Indonesia yang ditampilkan UI. Struktur serta urutan 11 langkah kanonik tidak berubah.
 
 ### 7.2 Graf
 
@@ -2113,9 +2117,11 @@ flowchart TD
 | Draf DOCX | Pengukuran pasti | `confidence_by_aspect` = `pasti` |
 | Draf PDF | Pengukuran perkiraan | `confidence_by_aspect` = `perkiraan`, `warnings` |
 | Crossref tidak menemukan | Lanjut OpenAlex, lalu DOAJ | `verification_attempts` berurutan |
-| Tidak ada penggugur | Lewati `find_replacement` | `plan` menandai `skipped` |
+| Tanpa daftar pustaka | Lewati langkah 7–9 | `plan` langkah `skipped` + `skip_reason` |
+| Klien metadata tidak tersedia | Lewati langkah 7–9 | `plan` langkah `skipped` + `skip_reason` |
+| Tidak ada penggugur | Lewati `find_replacement` | `plan` menandai `skipped` + `skip_reason` |
 
-Percabangan `find_replacement` ditegakkan di dalam node: bila proyek tidak memiliki referensi `problem`, langkah ditandai `skipped` dan event `tool_result` mencatat alasan tanpa memanggil jaringan.
+Percabangan `find_replacement` ditegakkan di dalam node: bila proyek tidak memiliki referensi `problem`, langkah ditandai `skipped` dengan `skip_reason` dan event `tool_result` mencatat alasan tanpa memanggil jaringan. Semua langkah `skipped` dari verifikasi pustaka dan pencarian pengganti membawa `skip_reason` yang tampil di UI.
 | Tidak ada temuan | `POST /runs/{id}/final-approval` dengan `decisions: []` mencatat audit `final_approval_skipped_no_findings` lalu melanjutkan agen | audit `final_approval_skipped_no_findings`; tanpa baris `approvals` |
 
 ### 7.5 Checkpointer dan resume
@@ -2313,6 +2319,7 @@ GET  /revisions/{id}/diff              → changes
 | 1.0.29 | 22 Des 2026 | Rapikan state & kontrak: `AgentState` sumber kebenaran, `AgentGraphState` subset operasional dengan `goal`; hapus `finalize_audit` dari diagram/tabel node; §7.5 jujur menyebut `InMemorySaver` + tabel domain sebagai sumber kebenaran (tanpa saver PostgreSQL) | APIP (draf agent, menunggu tinjauan) |
 | 1.0.30 | 22 Des 2026 | Diagnosa dan degradasi model AI: endpoint `GET /meta/llm` (tanpa auth, `no-store`) berisi `configured`/`reachable`/`last_error`/`checked_at`; health-check startup satu panggilan singkat tanpa retry; timeout koneksi 5 detik, retry model maksimal 2 percobaan; event `status` aditif `kind: "llm_degraded"` idempoten satu kali per run; badge frontend "Mode tanpa model AI" | APIP (draf agent, menunggu tinjauan) |
 | 1.0.31 | 22 Des 2026 | Penalaran model Bagian B: ruleset pelengkap model (`draft`, `catatan`/`model`) untuk panduan bertabel dengan medan aditif `supplementary_ruleset`/`supplementary_error` dan `supplementary_ruleset_id`; node `interpret_findings` + kolom `findings.ai_note` untuk temuan `catatan`; `PlanStep.estimated_ms` opsional dari model dengan fallback deterministik; event `thought`/`tool_call`/`tool_result` untuk setiap panggilan model baru; kegagalan non-fatal dicatat `llm_degraded` | APIP (draf agent, menunggu tinjauan) |
+| 1.0.32 | 22 Des 2026 | Alasan `skipped` jujur Bagian C: medan aditif `PlanStep.skip_reason` untuk langkah verifikasi pustaka (tanpa daftar pustaka, klien metadata tidak tersedia, sumber tidak perlu ditanya) dan langkah `find_replacement` (tanpa target, tanpa klien, galat metadata, kandidat kosong); node `verify_references` tetap berjalan saat klien tidak tersedia untuk mencatat alasan; UI menampilkan `skip_reason` dengan tipografi italic | APIP (draf agent, menunggu tinjauan) |
 
 | Peran | Nama | Status | Tanggal |
 |---|---|---|---|

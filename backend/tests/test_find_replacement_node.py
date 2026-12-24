@@ -9,7 +9,7 @@ import httpx
 import sqlalchemy as sa
 from conftest import mock_client, tape_response
 
-from app.agent.nodes.find_replacement import find_replacements
+from app.agent.nodes.find_replacement import SKIP_REASONS, find_replacements
 from app.db.models import Reference, ReferenceStatus, Run, RunEvent, RunStatus
 from app.services.crossref import CrossrefClient
 from app.services.final_approval import pending_approvals
@@ -93,7 +93,9 @@ async def test_find_replacements_menyimpan_usulan_tanpa_mengubah_referensi(app: 
         )
     assert processed == 1
     assert run is not None
-    assert {step["action"]: step["status"] for step in run.plan or []}["find_replacement"] == "done"
+    done_step = next(step for step in run.plan or [] if step["action"] == "find_replacement")
+    assert done_step["status"] == "done"
+    assert "skip_reason" not in done_step
     assert reference is not None
     assert reference.status == ReferenceStatus.PROBLEM
     assert reference.doi == "10.1234/ref.09"
@@ -147,6 +149,8 @@ async def test_find_replacements_tanpa_referensi_problem_menandai_skipped(app: A
     assert run is not None
     statuses = {step["action"]: step["status"] for step in run.plan or []}
     assert statuses["find_replacement"] == "skipped"
+    step = next(item for item in run.plan or [] if item["action"] == "find_replacement")
+    assert step["skip_reason"] == SKIP_REASONS["no_problem_references"]
     skipped = [
         event
         for event in events
@@ -171,6 +175,46 @@ async def test_find_replacements_tanpa_klien_menandai_skipped(app: Any) -> None:
     assert run is not None
     statuses = {step["action"]: step["status"] for step in run.plan or []}
     assert statuses["find_replacement"] == "skipped"
+    step = next(item for item in run.plan or [] if item["action"] == "find_replacement")
+    assert step["skip_reason"] == SKIP_REASONS["clients_unavailable"]
+
+
+async def test_find_replacements_tanpa_kandidat_menandai_skipped_dengan_alasan(
+    app: Any,
+) -> None:
+    run_id, _ = await _prepare(app, with_problem=True)
+
+    def empty(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"found": False, "candidates": []})
+
+    http_client = mock_client(empty)
+    crossref = CrossrefClient(
+        mailto="contoh@telisik.test",
+        client=http_client,
+        retry_delays=(),
+    )
+    openalex = OpenAlexClient(
+        mailto="contoh@telisik.test",
+        client=http_client,
+        retry_delays=(),
+    )
+    try:
+        processed = await find_replacements(
+            app.state.session_factory,
+            run_id,
+            crossref=crossref,
+            openalex=openalex,
+        )
+    finally:
+        await http_client.aclose()
+
+    async with app.state.session_factory() as session:
+        run = await session.get(Run, run_id)
+    assert processed == 1
+    assert run is not None
+    step = next(item for item in run.plan or [] if item["action"] == "find_replacement")
+    assert step["status"] == "skipped"
+    assert step["skip_reason"] == SKIP_REASONS["no_verified_candidates"]
 
 
 async def test_usulan_pengganti_masuk_payload_persetujuan_final(app: Any) -> None:

@@ -37,6 +37,7 @@ export interface PlanStep {
   status: PlanStepStatus;
   reason?: string;
   estimated_ms?: number;
+  skip_reason?: string;
 }
 
 export interface RunEvent {
