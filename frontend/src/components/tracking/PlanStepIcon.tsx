@@ -16,7 +16,11 @@ export function PlanStepIcon({ status, className = "" }: PlanStepIconProps) {
     return <IconCheckCircle className={`text-success ${className}`} />;
   }
   if (status === "running") {
-    return <IconProgress className={`text-primary ${className}`} />;
+    return (
+      <IconProgress
+        className={`animate-soft-pulse text-primary ${className}`}
+      />
+    );
   }
   if (status === "skipped") {
     return <IconSkip className={`text-on-surface-variant ${className}`} />;

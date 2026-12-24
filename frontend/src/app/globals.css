@@ -6,6 +6,10 @@
   :root {
     --sidebar-width: 272px;
     --sidebar-collapsed-width: 72px;
+    --md-sys-color-primary: #002045;
+    --md-sys-color-primary-container: #1a365d;
+    --md-sys-color-surface-container-high: #e2e8f9;
+    --md-sys-color-surface-container-lowest: #ffffff;
   }
 
   html {
@@ -42,6 +46,78 @@
     border-radius: 8px;
     background-color: #ffffff;
   }
+}
+
+@keyframes progress-sweep {
+  0% {
+    background-position: 0% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.progress-active {
+  background-image: linear-gradient(
+    90deg,
+    var(--md-sys-color-primary) 0%,
+    var(--md-sys-color-primary-container) 50%,
+    var(--md-sys-color-primary) 100%
+  );
+  background-size: 200% 100%;
+  animation: progress-sweep 1.6s linear infinite;
+}
+
+@keyframes soft-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.55;
+    transform: scale(0.92);
+  }
+}
+
+.animate-soft-pulse {
+  animation: soft-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-slide-in {
+  animation: slide-in 260ms ease-out both;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--md-sys-color-surface-container-high) 25%,
+    var(--md-sys-color-surface-container-lowest) 50%,
+    var(--md-sys-color-surface-container-high) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+  border-radius: 8px;
 }
 
 @media (prefers-reduced-motion: reduce) {

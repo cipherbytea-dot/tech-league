@@ -180,6 +180,7 @@
 | `fix/llm-healthcheck-degradasi` | `bc64589` | ya | #77 | Menunggu tinjauan APIP/TEGUH dan merge; Bagian A: health-check `GET /meta/llm`, timeout koneksi 5 detik, retry model ≤ 2, event degradasi `llm_degraded`, badge "Mode tanpa model AI", kontrak 1.0.30 |
 | `feat/bagian-b-model-reasoning` | `62afd48` | ya | #78 | Menunggu tinjauan APIP/TEGUH dan merge; stacked di atas #77; Bagian B: ruleset pelengkap model, node `interpret_findings` + `findings.ai_note`, `PlanStep.estimated_ms`, UI `ai_note`/estimasi durasi, kontrak 1.0.31 (§20) |
 | `feat/bagian-c-alasan-dilewati` | `14f1584` | ya | #79 | Menunggu tinjauan APIP/TEGUH dan merge; stacked di atas #78; Bagian C: `PlanStep.skip_reason`, alasan langkah 7–10 `skipped`, tampilan italic di `PlanStageList`, kontrak 1.0.32 (§21) |
+| `feat/bagian-d-animasi-css` | `b3c3f77` | ya | #80 | Menunggu tinjauan TEGUH dan merge; stacked di atas #79; Bagian D: keyframes CSS murni `progress-sweep`/`soft-pulse`/`slide-in`/`shimmer`, skeleton saat rencana belum tiba, kontrak 1.0.33 (§22) |
 
 > **Catatan**: Setiap sesi coding wajib berakhir dengan push ke GitHub. Commit lokal saja = pekerjaan belum selesai.
 
@@ -635,3 +636,25 @@
 | C2 | Uji dokumen dengan/tanpa pustaka, klien tidak tersedia, kandidat kosong | ✅ Selesai (22 Des) |
 | C3 | Normalisasi + tampilan `skip_reason` italic di `PlanStageList` + uji | ✅ Selesai (22 Des) |
 | C4 | Kontrak 1.0.32, dokumentasi, `make check` hijau | ✅ Selesai (22 Des) |
+
+---
+
+## 22. Bagian D — Visual Proses Pengecekan CSS Murni (22 Des 2026)
+
+**Status**: ✅ Selesai (22 Des 2026).
+
+**Keputusan**:
+- `frontend/src/app/globals.css` mendefinisikan token Material 3 yang dipakai animasi (`--md-sys-color-primary`, `--md-sys-color-primary-container`, `--md-sys-color-surface-container-high`, `--md-sys-color-surface-container-lowest`) beserta keyframes dan kelas `progress-active`, `animate-soft-pulse`, `animate-slide-in`, dan `skeleton`.
+- `ProgressPanel` memasang `progress-active` pada bar bagian dalam hanya saat run aktif (`queued`, `running`, `awaiting_approval`); kelas hilang saat run terminal.
+- `PlanStageList` mengganti teks kosong dengan tiga baris `skeleton` (tinggi 16px, lebar 40%/70%/55%) saat `plan.length === 0` dan run aktif; run tidak aktif tetap menampilkan teks lama.
+- `PlanStepIcon` memasang `animate-soft-pulse` pada `IconProgress` saat status langkah `running`.
+- `TraceLog` memasang `animate-slide-in` pada setiap `<li>` agar baris log baru masuk dengan fade dan geser 6px.
+- Komponen menerima prop `active` yang diteruskan dari `LiveTrackingView` dan `StreamingWorkspaceBody`; tanpa wiring ini status run tidak dapat diketahui panel. Animasi hanya memakai opacity/transform/background-position sehingga tidak menimbulkan layout shift.
+- Reset `prefers-reduced-motion` yang sudah ada tetap mematikan seluruh animasi. Tidak ada dependensi baru, perubahan 11 tahap, urutan graf, gerbang Persetujuan Final, 12 alat kanonik, maupun berkas asli pengguna.
+
+| Sub | Isi | Status |
+|---|---|---|
+| D1 | Token M3 + keyframes/utilitas CSS di `globals.css` | ✅ Selesai (22 Des) |
+| D2 | `progress-active` pada `ProgressPanel` sesuai status run | ✅ Selesai (22 Des) |
+| D3 | Skeleton `PlanStageList` + `animate-soft-pulse` `PlanStepIcon` + `animate-slide-in` `TraceLog` | ✅ Selesai (22 Des) |
+| D4 | Wiring prop `active`, kontrak 1.0.33, dokumentasi, `make check` hijau | ✅ Selesai (22 Des) |

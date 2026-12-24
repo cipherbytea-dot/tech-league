@@ -11,9 +11,14 @@ import {
 interface ProgressPanelProps {
   plan: PlanStep[];
   progress: RunProgress;
+  active: boolean;
 }
 
-export function ProgressPanel({ plan, progress }: ProgressPanelProps) {
+export function ProgressPanel({
+  plan,
+  progress,
+  active,
+}: ProgressPanelProps) {
   const summary = summarizePlan(plan);
   const eta = etaProgressLabel(progress);
   const references = referencesProgressLabel(progress);
@@ -53,7 +58,9 @@ export function ProgressPanel({ plan, progress }: ProgressPanelProps) {
         role="progressbar"
       >
         <div
-          className="h-full rounded-full bg-primary transition-[width] duration-200 ease-out"
+          className={`h-full rounded-full bg-primary transition-[width] duration-200 ease-out${
+            active ? " progress-active" : ""
+          }`}
           style={{ width: `${summary.percent}%` }}
         />
       </div>

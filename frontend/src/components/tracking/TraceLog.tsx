@@ -80,7 +80,7 @@ export function TraceLog({ trace, tools, connection }: TraceLogProps) {
         >
           {trace.map((entry) => (
             <li
-              className="flex flex-col gap-1 border-b border-outline-variant px-gutter-md py-2.5 text-body-md last:border-b-0 sm:flex-row sm:gap-gutter-md sm:px-gutter-lg"
+              className="animate-slide-in flex flex-col gap-1 border-b border-outline-variant px-gutter-md py-2.5 text-body-md last:border-b-0 sm:flex-row sm:gap-gutter-md sm:px-gutter-lg"
               key={entry.id}
             >
               <time
