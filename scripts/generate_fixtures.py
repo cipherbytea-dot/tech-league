@@ -2121,6 +2121,9 @@ jurnal nyata di dalam berkas ini.
 | `drafts/check_cases/citation_pdf_smoke.pdf` | Uji asap lintas-cek sitasi pada PDF |
 | `drafts/check_cases/number*.docx` | Lima draf uji konsistensi angka: anggaran, durasi, anggota, judul |
 | `drafts/check_cases/number_pdf_smoke.pdf` | Uji asap konsistensi angka pada PDF |
+| `drafts/penelitian/*.docx` | Tiga draf uji jenis penelitian: bersih, margin menyimpang, sitasi dua arah |
+| `drafts/pengabdian/*.docx` | Tiga draf uji jenis pengabdian: bersih, anggaran melebihi, struktur dan mitra |
+| `drafts/pendidikan/*.docx` | Tiga draf uji jenis pendidikan: bersih, margin menyimpang, CPMK dan modul kosong |
 | `api/references/responses.json` | Rekaman tiga sumber untuk 21 referensi uji: 20 benchmark rantai fallback + 1 mismatch DOAJ |
 | `api/` | Rekaman respons Crossref, OpenAlex, dan DOAJ yang dibangun tangan |
 | `manifest.json` | Nilai yang diharapkan, dipakai uji dan `make seed` |
@@ -2578,6 +2581,245 @@ def write_reference_cases() -> tuple[list[dict[str, object]], dict[str, object]]
     }
 
 
+PKM_CLEAN_PARAGRAPHS = [
+    ("title", "Pemberdayaan Komunitas Pesisir melalui Pengolahan Hasil Laut"),
+    ("h2", "Identitas Program"),
+    (
+        "body",
+        "Program pengabdian ini bermitra dengan kelompok nelayan pesisir untuk "
+        "meningkatkan nilai tambah hasil tangkapan melalui pengolahan sederhana. "
+        "Kegiatan dirancang bersama mitra dan melibatkan mahasiswa sebagai pendamping.",
+    ),
+    ("h2", "Analisis Situasi"),
+    (
+        "body",
+        "Kajian awal menunjukkan kebutuhan pendampingan pengolahan hasil laut "
+        "(Santoso, 2021). Mitra menghadapi keterbatasan wadah dan pencatatan mutu.",
+    ),
+    ("h2", "Metode Pelaksanaan"),
+    (
+        "body",
+        "Pelatihan dilakukan dalam tiga tahap: penyiapan bahan, praktik pengolahan, "
+        "dan pendampingan pencatatan mutu. Evaluasi memakai lembar observasi mitra.",
+    ),
+    ("h2", "Rencana Kegiatan"),
+    ("body", "Pelaksanaan direncanakan 8 bulan sejak penandatanganan kontrak."),
+    ("body", "Tim terdiri atas 4 orang."),
+    ("h2", "Rencana Anggaran"),
+    ("body", "Total anggaran yang diajukan Rp45.000.000."),
+    ("body", "Bahan habis pakai: Rp20.000.000"),
+    ("body", "Perjalanan dinas: Rp15.000.000"),
+    ("body", "Pelatihan mitra: Rp10.000.000"),
+    ("body", "Surat Kesediaan Mitra telah ditandatangani oleh ketua kelompok."),
+    ("body", "Persetujuan Mitra tercatat dalam lampiran administrasi program."),
+    ("h2", "Daftar Pustaka"),
+    (
+        "ref",
+        "Santoso, B. (2021). Perencanaan Biaya Program Pangan. "
+        "Jurnal Fiktif Kebijakan, 8(1), 33-49.",
+    ),
+]
+
+PENDIDIKAN_CLEAN_PARAGRAPHS = [
+    ("title", "Pengembangan Modul Literasi Numerasi Berbasis Proyek di Sekolah Menengah"),
+    ("h2", "Identitas Mata Kuliah"),
+    (
+        "body",
+        "Mata kuliah ini membahas perancangan pembelajaran literasi numerasi berbasis "
+        "proyek untuk jenjang sekolah menengah. Beban kegiatan terbagi merata pada "
+        "lima pertemuan dan satu asesmen akhir proyek.",
+    ),
+    ("h2", "CPMK"),
+    ("body", "CPMK 1: Mahasiswa mampu menganalisis data numerasi kontekstual."),
+    ("body", "CPMK 2: Mahasiswa mampu merancang asesmen proyek literasi numerasi."),
+    ("h2", "Modul"),
+    (
+        "body",
+        "Modul disusun dalam lima pertemuan berbasis proyek dengan lembar kerja "
+        "dan panduan fasilitator untuk setiap pertemuan.",
+    ),
+    ("h2", "Asesmen"),
+    (
+        "body",
+        "Asesmen memakai rubrik proyek, penilaian formatif mingguan, dan umpan balik "
+        "tertulis dari dosen pengampu.",
+    ),
+    ("body", "Total anggaran yang diajukan Rp36.000.000."),
+    ("body", "Bahan ajar: Rp16.000.000"),
+    ("body", "Pelatihan guru: Rp12.000.000"),
+    ("body", "Publikasi modul: Rp8.000.000"),
+    ("body", "Durasi pelaksanaan 6 bulan."),
+    ("body", "Tim terdiri atas 4 orang."),
+]
+
+PENELITIAN_CLEAN_PARAGRAPHS = [
+    ("title", "Analisis Kesiapan Logistik Pangan Pesisir Berbasis Data Terbuka"),
+    ("h2", "Abstrak"),
+    (
+        "body",
+        "Penelitian ini memetakan kesiapan logistik pangan komunitas pesisir dengan "
+        "data terbuka. Pendekatan memakai survei lapangan dan analisis deskriptif.",
+    ),
+    ("h2", "1. Latar Belakang"),
+    (
+        "body",
+        "Ketahanan pangan pesisir memerlukan perencanaan biaya yang teliti "
+        "(Santoso, 2021). Kajian sebelumnya menekankan pentingnya data pengeluaran.",
+    ),
+    ("h2", "Daftar Pustaka"),
+    (
+        "ref",
+        "Santoso, B. (2021). Perencanaan Biaya Program Pangan. "
+        "Jurnal Fiktif Kebijakan, 8(1), 33-49.",
+    ),
+]
+
+TYPE_DRAFTS_SPEC: tuple[dict[str, object], ...] = (
+    {
+        "path": "drafts/penelitian/penelitian01_bersih.docx",
+        "type": "penelitian",
+        "variant": "bersih",
+        "paragraphs": PENELITIAN_CLEAN_PARAGRAPHS,
+        "margins": {"top": 2268, "right": 1701, "bottom": 1701, "left": 2268},
+    },
+    {
+        "path": "drafts/penelitian/penelitian02_margin.docx",
+        "type": "penelitian",
+        "variant": "margin",
+        "paragraphs": PENELITIAN_CLEAN_PARAGRAPHS,
+        "margins": {"top": 2268, "right": 1701, "bottom": 1701, "left": 1417},
+    },
+    {
+        "path": "drafts/penelitian/penelitian03_sitasi.docx",
+        "type": "penelitian",
+        "variant": "sitasi",
+        "paragraphs": [
+            ("title", "Analisis Kesiapan Logistik Pangan Pesisir Berbasis Data Terbuka"),
+            ("h2", "Latar Belakang"),
+            ("body", "Kajian sebelumnya belum memuat rujukan lengkap (Hidayat, 2019)."),
+            ("h2", "Daftar Pustaka"),
+            (
+                "ref",
+                "Rahmawati, S. (2020). Pola Pengeluaran Rumah Tangga Pesisir. "
+                "Jurnal Fiktif Ekonomi, 12(2), 101-118.",
+            ),
+        ],
+        "margins": {"top": 2268, "right": 1701, "bottom": 1701, "left": 2268},
+    },
+    {
+        "path": "drafts/pengabdian/pkm01_bersih.docx",
+        "type": "pengabdian",
+        "variant": "bersih",
+        "paragraphs": PKM_CLEAN_PARAGRAPHS,
+        "margins": {"top": 2268, "right": 1701, "bottom": 1701, "left": 2268},
+    },
+    {
+        "path": "drafts/pengabdian/pkm02_anggaran_melebihi.docx",
+        "type": "pengabdian",
+        "variant": "anggaran_melebihi",
+        "paragraphs": [
+            ("body", "Total anggaran yang diajukan Rp65.000.000.")
+            if text.startswith("Total anggaran")
+            else ("body", "Bahan habis pakai: Rp30.000.000")
+            if text.startswith("Bahan habis pakai")
+            else ("body", "Perjalanan dinas: Rp20.000.000")
+            if text.startswith("Perjalanan dinas")
+            else ("body", "Pelatihan mitra: Rp15.000.000")
+            if text.startswith("Pelatihan mitra")
+            else (kind, text)
+            for kind, text in PKM_CLEAN_PARAGRAPHS
+        ],
+        "margins": {"top": 2268, "right": 1701, "bottom": 1701, "left": 2268},
+    },
+    {
+        "path": "drafts/pengabdian/pkm03_struktur_mitra.docx",
+        "type": "pengabdian",
+        "variant": "struktur_mitra",
+        "paragraphs": [
+            (kind, text)
+            for kind, text in PKM_CLEAN_PARAGRAPHS
+            if text != "Rencana Kegiatan"
+            and not text.startswith("Pelaksanaan direncanakan")
+            and not text.startswith("Surat Kesediaan")
+            and not text.startswith("Persetujuan Mitra")
+        ],
+        "margins": {"top": 2268, "right": 1701, "bottom": 1701, "left": 2268},
+    },
+    {
+        "path": "drafts/pendidikan/pend01_bersih.docx",
+        "type": "pendidikan",
+        "variant": "bersih",
+        "paragraphs": PENDIDIKAN_CLEAN_PARAGRAPHS,
+        "margins": {"top": 1701, "right": 1701, "bottom": 1701, "left": 2268},
+    },
+    {
+        "path": "drafts/pendidikan/pend02_margin.docx",
+        "type": "pendidikan",
+        "variant": "margin",
+        "paragraphs": PENDIDIKAN_CLEAN_PARAGRAPHS,
+        "margins": {"top": 1701, "right": 1701, "bottom": 1701, "left": 1417},
+    },
+    {
+        "path": "drafts/pendidikan/pend03_cpmk_kosong.docx",
+        "type": "pendidikan",
+        "variant": "cpmk_kosong",
+        "paragraphs": [
+            ("title", "Panduan Literasi Numerasi Berbasis Proyek di Sekolah Menengah"),
+            ("h2", "Identitas Mata Kuliah"),
+            (
+                "body",
+                "Mata kuliah ini membahas perancangan pembelajaran literasi numerasi "
+                "untuk jenjang sekolah menengah dengan beban kegiatan terbagi merata.",
+            ),
+            ("body", "Total anggaran yang diajukan Rp36.000.000."),
+            ("body", "Bahan panduan: Rp16.000.000"),
+            ("body", "Pelatihan guru: Rp12.000.000"),
+            ("body", "Publikasi panduan: Rp8.000.000"),
+            ("body", "Durasi pelaksanaan 6 bulan."),
+            ("body", "Tim terdiri atas 4 orang."),
+        ],
+        "margins": {"top": 1701, "right": 1701, "bottom": 1701, "left": 2268},
+    },
+)
+
+
+def _type_docx_xml(
+    paragraphs: list[tuple[str, str]],
+    margins: dict[str, int],
+) -> str:
+    """Bangun XML DOCX sederhana untuk draf uji tiga jenis proposal."""
+    style = {"font": "Times New Roman", "sz": 24, "spacing": 360}
+    body = [docx_block(kind, text, style) for kind, text in paragraphs]
+    body.append(docx_section_properties(margins))
+    return (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" '
+        'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+        "<w:body>" + "".join(body) + "</w:body></w:document>"
+    )
+
+
+def write_type_drafts() -> list[dict[str, object]]:
+    """Tulis tiga draf uji untuk tiap jenis proposal dan kembalikan entri manifest."""
+    records: list[dict[str, object]] = []
+    for spec in TYPE_DRAFTS_SPEC:
+        target = FIXTURES / str(spec["path"])
+        xml = _type_docx_xml(
+            list(spec["paragraphs"]),  # type: ignore[arg-type]
+            dict(spec["margins"]),  # type: ignore[arg-type]
+        )
+        write_docx(target, xml)
+        records.append(
+            {
+                "path": str(spec["path"]),
+                "proposal_type": str(spec["type"]),
+                "variant": str(spec["variant"]),
+                "sha256": digest(target),
+            }
+        )
+    return records
+
+
 def main() -> int:
     pages = build_guide(GUIDE_PATH)
     draft = build_draft(DRAFT_PATH)
@@ -2586,6 +2828,7 @@ def main() -> int:
     citation_records, citation_smoke = write_citation_cases()
     number_records, number_smoke = write_number_cases()
     reference_records, reference_responses = write_reference_cases()
+    type_draft_records = write_type_drafts()
     api_records = write_tapes(api_tapes())
     (FIXTURES / "README.md").write_text(FIXTURES_README, encoding="utf-8")
     manifest = {
@@ -2630,6 +2873,7 @@ def main() -> int:
         "reference_cases": reference_records,
         "reference_demo": list(REFERENCE_DEMO_CASES),
         "reference_responses": reference_responses,
+        "type_drafts": type_draft_records,
         "api": api_records,
     }
     MANIFEST_PATH.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -2639,6 +2883,7 @@ def main() -> int:
     print(f"pdf     : {len(pdf_case_records)} draf pdf di fixtures/drafts/format_cases/")
     print(f"sitasi  : {len(citation_records)} draf docx + 1 pdf di fixtures/drafts/check_cases/")
     print(f"angka   : {len(number_records)} draf docx + 1 pdf di fixtures/drafts/check_cases/")
+    print(f"jenis   : {len(type_draft_records)} draf docx di fixtures/drafts/<jenis>/")
     print(f"referensi: {len(reference_records)} kasus rantai fallback di fixtures/api/references/")
     print(f"rekaman : {len(api_records)} berkas di fixtures/api/")
     print(f"manifest: {MANIFEST_PATH.relative_to(ROOT)}")

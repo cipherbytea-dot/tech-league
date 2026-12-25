@@ -31,6 +31,8 @@ def crosscheck_citations(
     document_id: str,
     style: str,
     resolve: DocumentResolver,
+    *,
+    citation_required: bool = True,
 ) -> dict:
     """Jalankan lintas-cek sitasi dengan amplop kontrak §6.0."""
     started = time.perf_counter()
@@ -46,10 +48,16 @@ def crosscheck_citations(
             ToolError(INVALID_INPUT, "style wajib salah satu dari apa, ieee, atau auto."),
             started,
         )
+    if not isinstance(citation_required, bool):
+        return failure(
+            TOOL_NAME,
+            ToolError(INVALID_INPUT, "citation_required wajib berupa boolean."),
+            started,
+        )
     try:
         document_format, blocks = read_text_blocks(resolve(document_id))
         data = {"document_id": document_id, "format": document_format}
-        data.update(crosscheck_blocks(blocks, style))
+        data.update(crosscheck_blocks(blocks, style, citation_required=citation_required))
         return success(TOOL_NAME, data, started)
     except FileNotFoundError:
         return failure(

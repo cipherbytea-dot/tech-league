@@ -14,11 +14,22 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.agent.state import Evidence, FindingDraft, Proposal
 from app.db.models import Finding, Project, ProjectStatus, Run, RunStatus
+from app.services.finding_store import CITATION_UNCITED_CODE, CITATION_UNMATCHED_CODE
+from app.services.proposal_types import normalize_proposal_type
 from app.services.run_events import record_event
 from app.services.version_memory import mark_fixed_findings
 
 READINESS_WEIGHT_PENGGUGUR = 20
 READINESS_WEIGHT_CATATAN = 5
+CITATION_FINDING_CODES = frozenset(
+    {
+        CITATION_UNMATCHED_CODE,
+        CITATION_UNCITED_CODE,
+        "CITATION_STYLE",
+        "MIN_REFERENCES",
+        "CITATION_TWO_WAY",
+    }
+)
 FINAL_APPROVAL_ACTION = "final_approval"
 
 
@@ -32,6 +43,16 @@ def _count_open(findings: list[FindingDraft], severity: str) -> int:
     Semua findings di state dianggap open karena Persetujuan Final belum dieksekusi.
     """
     return sum(1 for f in findings if f.severity == severity)
+
+
+def _scored_findings(
+    findings: list[FindingDraft],
+    proposal_type: str | None,
+) -> list[FindingDraft]:
+    """Pendidikan tidak menghitung temuan sitasi karena sitasi opsional."""
+    if proposal_type != "pendidikan":
+        return findings
+    return [finding for finding in findings if finding.code not in CITATION_FINDING_CODES]
 
 
 async def _persist_scores(
@@ -69,18 +90,21 @@ async def persist_triage_scores(
     run_id: UUID,
     findings: list[FindingDraft],
     session_factory,
+    *,
+    proposal_type: object | None = None,
 ) -> tuple[int, int, int]:
-    """Hitung dan simpan skor triase ke tabel runs.
+    """Hitung dan simpan skor triase ke tabel runs; sadar jenis proposal.
 
-    Returns: (penggugur_open, catatan_open, readiness_score)
+    Pendidikan tidak menghitung temuan sitasi karena sitasi opsional. Bobot
+    default tetap 20/5 untuk ketiga jenis sesuai kontrak §9.1.
     """
-    penggugur_open = _count_open(findings, "penggugur")
-    catatan_open = _count_open(findings, "catatan")
-    raw = (
-        100
-        - (READINESS_WEIGHT_PENGGUGUR * penggugur_open)
-        - (READINESS_WEIGHT_CATATAN * catatan_open)
-    )
+    mode = normalize_proposal_type(proposal_type)
+    scored = _scored_findings(findings, mode)
+    weight_penggugur = READINESS_WEIGHT_PENGGUGUR
+    weight_catatan = READINESS_WEIGHT_CATATAN
+    penggugur_open = _count_open(scored, "penggugur")
+    catatan_open = _count_open(scored, "catatan")
+    raw = 100 - (weight_penggugur * penggugur_open) - (weight_catatan * catatan_open)
     readiness_score = max(0, min(100, raw))
 
     await _persist_scores(
@@ -161,6 +185,11 @@ async def triage_run(
     Mengembalikan ``(jumlah_temuan, penggugur_open, catatan_open, readiness_score)``.
     """
     async with session_factory() as session:
+        run = await session.get(Run, run_id)
+        if run is None:
+            raise LookupError("Run tidak ditemukan.")
+        project = await session.get(Project, run.project_id)
+        proposal_type = project.proposal_type.value if project is not None else None
         rows = list(
             await session.scalars(
                 select(Finding)
@@ -170,7 +199,7 @@ async def triage_run(
         )
     drafts = [to_finding_draft(item) for item in rows]
     penggugur_open, catatan_open, readiness_score = await persist_triage_scores(
-        run_id, drafts, session_factory
+        run_id, drafts, session_factory, proposal_type=proposal_type
     )
     async with session_factory() as session:
         run = await session.get(Run, run_id)
@@ -204,6 +233,7 @@ async def triage_run(
 
 
 __all__ = [
+    "CITATION_FINDING_CODES",
     "READINESS_WEIGHT_CATATAN",
     "READINESS_WEIGHT_PENGGUGUR",
     "persist_triage_scores",

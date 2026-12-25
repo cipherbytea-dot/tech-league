@@ -22,7 +22,7 @@ import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.config import Settings
-from app.db.models import Document, DocumentKind, Project, Run, RunStatus
+from app.db.models import Document, DocumentKind, Project, ProposalType, Run, RunStatus
 from app.services.finding_store import (
     citation_finding_items,
     compliance_finding_items,
@@ -164,6 +164,8 @@ async def _load_check_context(
             "document_id": str(document.id),
             "storage_key": document.storage_key,
             "ruleset_id": run.ruleset_id,
+            "proposal_type": project.proposal_type.value,
+            "citation_required": project.proposal_type != ProposalType.PENDIDIKAN,
             "citation_style": project.citation_style.value,
             "guide_page": guide_page,
         }
@@ -269,12 +271,30 @@ async def _finish_tool(
         return len(created)
 
 
+async def _mark_tool_skipped(
+    session_factory: async_sessionmaker[AsyncSession],
+    run_id: uuid.UUID,
+    action: str,
+) -> None:
+    """Tandai satu langkah rencana ``skipped`` tanpa menjalankan alatnya."""
+    async with session_factory() as session:
+        run = await session.get(Run, run_id)
+        if run is None or not _mark_plan_step(run, action, "skipped"):
+            return
+        await _record_plan_change(session, run)
+        await session.commit()
+
+
 async def _run_citations(
     session_factory: async_sessionmaker[AsyncSession],
     context: dict[str, Any],
     resolver: DOCUMENT_RESOLVER,
 ) -> int:
     run_id = context["run_id"]
+    if not context.get("citation_required", True):
+        logger.info("Lintas-cek sitasi dilewati: sitasi opsional untuk jenis ini.")
+        await _mark_tool_skipped(session_factory, run_id, CROSSCHECK_CITATIONS)
+        return 0
     await _tool_call(
         session_factory,
         run_id,
@@ -288,13 +308,12 @@ async def _run_citations(
         resolver,
     )
     items: list[dict[str, Any]] = []
+    progress: dict[str, Any] | None = None
     if result.get("ok"):
         data = result.get("data") or {}
         items = citation_finding_items(data, guide_page=context["guide_page"])
         total = len(data.get("citations") or [])
         progress = {"checked_refs": total, "total_refs": total}
-    else:
-        progress = None
     return await _finish_tool(
         session_factory,
         run_id,
@@ -331,6 +350,7 @@ async def _run_numbers(
             str(context["ruleset_id"]),
             session,
             resolver,
+            proposal_type=context.get("proposal_type"),
         )
     items = number_finding_items(result.get("data") or {}) if result.get("ok") else []
     return await _finish_tool(

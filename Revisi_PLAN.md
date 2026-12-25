@@ -19,11 +19,11 @@
 
 | Subfase | Tanggal | Tanggung Jawab | Keluaran | Status |
 |---|---|---|---|---|
-| **2.1** Ruleset PKM | 14-16 Des | APIP | Migrasi DB `proposal_type` selesai; tabel aturan PKM contoh belum | ◐ |
-| **2.2** Ruleset Pendidikan | 17-19 Des | APIP | Tabel aturan Pendidikan, aturan non-sitasi (format, angka, struktur) | ☐ |
+| **2.1** Ruleset PKM | 14-16 Des | APIP | Migrasi DB `proposal_type` selesai; ruleset demo `PPS-2026` 21 aturan (format, struktur, sitasi, angka, administratif) | ☑ |
+| **2.2** Ruleset Pendidikan | 17-19 Des | APIP | Ruleset demo `PD-2026` 18 aturan non-sitasi (format, struktur, CPMK, asesmen, modul, angka) | ☑ |
 | **2.3** UI Pemilih Jenis | 14-16 Des | TEGUH | Dropdown "Jenis Proposal" di Buat Proyek, validasi bersyarat | ☑ |
 | **2.4** Integrasi Ruleset Engine | 17-19 Des | APIP | `build_checklist` terima `proposal_type`, pilih ruleset sesuai | ◐ |
-| **2.5** Uji 3 Jenis | 20-22 Des | ALL | Uji enum & isolasi ruleset lulus; 3 draf uji per jenis belum | ◐ |
+| **2.5** Uji 3 Jenis | 20-22 Des | ALL | Uji enum & isolasi ruleset lulus; 9 draf uji (3 per jenis) dan uji ruleset PKM/Pendidikan | ☑ |
 | **2.6** Update Kontrak API | 14-15 Des | APIP | `docs/KONTRAK_API.md` v1.0.20 tambah `proposal_type` di proyek, ruleset, alat, state | ☑ |
 | **2.10** Autentikasi & Akun | 18-20 Des | APIP + TEGUH | Register, reset sandi, tiga layar auth, penjaga sesi, dialog keluar, uji | ◐ |
 
@@ -118,9 +118,9 @@
 ## 7. Checklist Selesai per Subfase
 
 ### Subfase 2.1-2.2 (Ruleset)
-- [ ] Migrasi `proposal_type` diterapkan (`alembic upgrade head`)
-- [ ] Ruleset PKM minimal 15 aturan (format, struktur, sitasi, angka, administrasi)
-- [ ] Ruleset Pendidikan minimal 10 aturan (format, struktur, angka, CPMK, asesmen, modul)
+- [x] Migrasi `proposal_type` diterapkan (`alembic upgrade head`)
+- [x] Ruleset PKM minimal 15 aturan (format, struktur, sitasi, angka, administrasi)
+- [x] Ruleset Pendidikan minimal 10 aturan (format, struktur, angka, CPMK, asesmen, modul)
 - [x] `build_checklist` load ruleset benar per `proposal_type`
 
 ### Subfase 2.3 (UI)
@@ -130,12 +130,12 @@
 
 ### Subfase 2.4 (Engine)
 - [x] `build_checklist` filter ruleset by `proposal_type`
-- [ ] `crosscheck_citations` skip untuk Pendidikan (belum ada titik pemanggilan alat)
-- [ ] `check_numbers` pakai limits per jenis (belum ada titik pemanggilan alat)
-- [ ] Triage & scoring aware `proposal_type`
+- [x] `crosscheck_citations` skip untuk Pendidikan (flag `citation_required`, node deterministik, dan verifikasi referensi menandai langkah `skipped`)
+- [x] `check_numbers` pakai limits per jenis (`limits_from_rules(rules, proposal_type)`, penimpaan `params.by_proposal_type`)
+- [x] Triage & scoring aware `proposal_type` (temuan sitasi Pendidikan dikecualikan dari skor)
 
 ### Subfase 2.5 (Uji)
-- [ ] 3 draf uji per jenis di `tests/fixtures/`
+- [x] 3 draf uji per jenis di `fixtures/drafts/{penelitian,pengabdian,pendidikan}/` (9 draf, tercatat di `fixtures/manifest.json`)
 - [x] `make test` lolos (backend + frontend)
 - [x] `make check` hijau
 
@@ -177,6 +177,7 @@
 | `feat/find-replacement` | `5a19a0c` | ya | #74 | Digabung ke `main` melalui PR #76 (stacked; Tugas 2 Fase 3: alat dan node `find_replacement`, usulan aditif `references.replacement` + `replacement_proposals`, kode galat `REFERENCE_NOT_FOUND`; kontrak 1.0.27) |
 | `feat/rule-extraction-model` | `8be2e24` | ya | #75 | Digabung ke `main` melalui PR #76 (stacked; Tugas 3 Fase 3: provider ekstraksi aturan diteruskan ke `build_checklist`, aturan model dipaksa `model`/`catatan`, event `thought` + `tool_result` `build_checklist` `extraction`/`reason`; kontrak 1.0.28) |
 | `feat/rapikan-state-kontrak` | `012f5a4` | ya | #76 | Digabung ke `main`; Fase 3 lengkap: Tugas 4, 1, 2, 3, 5 (kontrak 1.0.25–1.0.29; `InMemorySaver` + tabel domain sebagai sumber kebenaran) |
+| `feat/sprint-d-tiga-jenis` | `d6cdb43` | ya | #85 | Menunggu peninjauan APIP/TEGUH dan merge; Sprint D: ruleset PPS-2026 (21 aturan) & PD-2026 (18 aturan non-sitasi), skip sitasi/referensi Pendidikan, batas angka per jenis, triage sadar jenis, 9 draf uji, kontrak 1.0.34 |
 | `fix/llm-healthcheck-degradasi` | `bc64589` | ya | #77 | Menunggu tinjauan APIP/TEGUH dan merge; Bagian A: health-check `GET /meta/llm`, timeout koneksi 5 detik, retry model ≤ 2, event degradasi `llm_degraded`, badge "Mode tanpa model AI", kontrak 1.0.30 |
 | `feat/sprint-a-alur-live` | `3a8a2fb` | ya | #82 | Sprint A alur live: endpoint temuan, 6 alat kanonik, worker pra-Persetujuan Final, checkpointer PostgreSQL, seed draf nyata; menunggu tinjauan APIP/TEGUH dan merge |
 | `feat/hapus-tenggat-skema-gaya` | `c344c2d` | ya | #83 | PR A (§21): hapus tenggat serta pilihan skema/gaya pustaka; kontrak 1.0.32; menunggu tinjauan APIP/TEGUH dan merge |

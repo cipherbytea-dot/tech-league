@@ -80,6 +80,7 @@ class AgentGraphState(TypedDict, total=False):
     run_id: str
     project_id: str
     goal: str
+    proposal_type: str
     status: str
     pending: list[dict[str, Any]]
     approvals_complete: bool
@@ -161,6 +162,7 @@ def build_agent_graph(
             return {
                 "project_id": str(run.project_id),
                 "goal": resolve_goal(run.goal, project.goal if project else None),
+                "proposal_type": project.proposal_type.value if project else "penelitian",
                 "status": run.status.value,
                 "pending": pending["findings"],
                 "approvals_complete": complete,

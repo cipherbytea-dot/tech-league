@@ -15,6 +15,7 @@ from rapidfuzz import fuzz
 
 from app.db.models import Rule
 from app.services.document_text import TextBlock
+from app.services.proposal_types import normalize_proposal_type
 
 TITLE_THRESHOLD = 85
 RUPIAH = re.compile(r"Rp\s*([\d.,]+)\s*(juta|jt|miliar|m)?", re.IGNORECASE)
@@ -52,6 +53,7 @@ class NumberLimits:
     member_min: int | None
     member_max: int | None
     rules: dict[str, Rule]
+    proposal_type: str | None = None
 
 
 def _integer(value: object) -> int | None:
@@ -60,27 +62,45 @@ def _integer(value: object) -> int | None:
     return value
 
 
-def _param(rule: Rule, *names: str) -> int | None:
+def _effective_params(rule: Rule, proposal_type: str | None) -> dict[str, object]:
+    """Gabungkan params aturan dengan penimpaan ``by_proposal_type`` bila ada."""
+    params = dict(rule.params or {})
+    overrides = params.get("by_proposal_type")
+    if proposal_type is None or not isinstance(overrides, dict):
+        return params
+    selected = overrides.get(proposal_type)
+    if isinstance(selected, dict):
+        params.update(selected)
+    return params
+
+
+def _param(rule: Rule, proposal_type: str | None, *names: str) -> int | None:
+    params = _effective_params(rule, proposal_type)
     for name in names:
-        value = _integer(rule.params.get(name))
+        value = _integer(params.get(name))
         if value is not None:
             return value
     return None
 
 
-def limits_from_rules(rules: list[Rule]) -> NumberLimits:
-    """Petakan kode aturan kanonik ke batas pemeriksaan angka."""
+def limits_from_rules(
+    rules: list[Rule],
+    proposal_type: object | None = None,
+) -> NumberLimits:
+    """Petakan kode aturan kanonik ke batas angka; sadar jenis proposal."""
+    mode = normalize_proposal_type(proposal_type)
     mapped = {rule.code.upper(): rule for rule in rules}
     budget = mapped.get(RULE_BUDGET)
     duration = mapped.get(RULE_DURATION)
     member_max = mapped.get(RULE_MEMBER_MAX)
     member_min = mapped.get(RULE_MEMBER_MIN)
     return NumberLimits(
-        budget_ceiling=_param(budget, "max_idr", "max") if budget else None,
-        duration_limit_months=_param(duration, "months") if duration else None,
-        member_min=_param(member_min, "min_members", "min") if member_min else None,
-        member_max=_param(member_max, "max_members", "max") if member_max else None,
+        budget_ceiling=_param(budget, mode, "max_idr", "max") if budget else None,
+        duration_limit_months=_param(duration, mode, "months") if duration else None,
+        member_min=_param(member_min, mode, "min_members", "min") if member_min else None,
+        member_max=_param(member_max, mode, "max_members", "max") if member_max else None,
         rules=mapped,
+        proposal_type=mode,
     )
 
 

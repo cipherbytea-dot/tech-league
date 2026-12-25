@@ -12,6 +12,9 @@ jurnal nyata di dalam berkas ini.
 | `drafts/check_cases/citation_pdf_smoke.pdf` | Uji asap lintas-cek sitasi pada PDF |
 | `drafts/check_cases/number*.docx` | Lima draf uji konsistensi angka: anggaran, durasi, anggota, judul |
 | `drafts/check_cases/number_pdf_smoke.pdf` | Uji asap konsistensi angka pada PDF |
+| `drafts/penelitian/*.docx` | Tiga draf uji jenis penelitian: bersih, margin menyimpang, sitasi dua arah |
+| `drafts/pengabdian/*.docx` | Tiga draf uji jenis pengabdian: bersih, anggaran melebihi, struktur dan mitra |
+| `drafts/pendidikan/*.docx` | Tiga draf uji jenis pendidikan: bersih, margin menyimpang, CPMK dan modul kosong |
 | `api/references/responses.json` | Rekaman tiga sumber untuk 21 referensi uji: 20 benchmark rantai fallback + 1 mismatch DOAJ |
 | `api/` | Rekaman respons Crossref, OpenAlex, dan DOAJ yang dibangun tangan |
 | `manifest.json` | Nilai yang diharapkan, dipakai uji dan `make seed` |

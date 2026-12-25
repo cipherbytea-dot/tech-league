@@ -156,6 +156,8 @@ async def _read_context(
 
 
 async def _detect_references(context: dict[str, Any], storage_root: str | None) -> bool:
+    if context["proposal_type"] == "pendidikan":
+        return False
     if context["has_stored_references"]:
         return True
     document_id = context["document_id"]

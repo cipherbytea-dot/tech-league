@@ -12,6 +12,7 @@ from collections.abc import Callable
 from typing import Any
 
 from app.db.models import CheckMethod, Rule
+from app.services.document_text import TextBlock
 
 A4_WIDTH_CM = 21.0
 A4_HEIGHT_CM = 29.7
@@ -25,6 +26,7 @@ _MARGIN_SIDE_BY_CODE = {
 }
 _MARGIN_LABEL = {"left": "kiri", "top": "atas", "right": "kanan", "bottom": "bawah"}
 ComplianceCheck = Callable[[Rule, dict[str, Any]], list[dict[str, Any]]]
+TextComplianceCheck = Callable[[Rule, list[TextBlock]], list[dict[str, Any]]]
 
 
 def _cm(value: float) -> str:
@@ -238,6 +240,117 @@ for _code, _side in _MARGIN_SIDE_BY_CODE.items():
     _CHECKS[_code] = lambda rule, measurements, side=_side: _check_margin(rule, measurements, side)
 
 
+def _normalized(text: str) -> str:
+    return " ".join(text.casefold().split())
+
+
+def _keywords(rule: Rule) -> list[str]:
+    raw = rule.params.get("keywords")
+    if not isinstance(raw, list):
+        return []
+    return [str(item) for item in raw if isinstance(item, str) and item.strip()]
+
+
+def _text_finding(
+    rule: Rule,
+    *,
+    title: str,
+    description: str,
+    block: TextBlock | None,
+) -> dict[str, Any]:
+    """Temuan berbasis teks; kutipan proposal tidak disalin ke temuan."""
+    return {
+        "code": rule.code,
+        "title": title,
+        "description": description,
+        "severity": rule.severity.value,
+        "confidence": "pasti",
+        "evidence": {
+            "guide_page": rule.guide_page,
+            "draft_page": block.page if block is not None else None,
+            "draft_locator": {
+                "section": block.section_index if block is not None else 0,
+                "paragraph": block.paragraph_index if block is not None else 0,
+                "char": 0,
+            },
+            "excerpt": None,
+        },
+        "proposal": None,
+    }
+
+
+def _check_required_sections(rule: Rule, blocks: list[TextBlock]) -> list[dict[str, Any]]:
+    raw = rule.params.get("sections")
+    if not isinstance(raw, list):
+        return []
+    sections = [str(item) for item in raw if isinstance(item, str) and item.strip()]
+    texts = [_normalized(block.text) for block in blocks]
+    missing = [name for name in sections if not any(_normalized(name) in text for text in texts)]
+    if not missing:
+        return []
+    return [
+        _text_finding(
+            rule,
+            title="Bagian wajib belum ditemukan",
+            description=("Bagian berikut tidak ditemukan pada draf: " + ", ".join(missing) + "."),
+            block=blocks[0] if blocks else None,
+        )
+    ]
+
+
+def _check_keywords_present(rule: Rule, blocks: list[TextBlock]) -> list[dict[str, Any]]:
+    keywords = _keywords(rule)
+    if not keywords:
+        return []
+    texts = [_normalized(block.text) for block in blocks]
+    if any(_normalized(keyword) in text for keyword in keywords for text in texts):
+        return []
+    return [
+        _text_finding(
+            rule,
+            title="Unsur wajib belum ditemukan",
+            description=f"Ketentuan '{rule.title}' belum ditemukan pada draf.",
+            block=blocks[0] if blocks else None,
+        )
+    ]
+
+
+def _check_cpmk(rule: Rule, blocks: list[TextBlock]) -> list[dict[str, Any]]:
+    keyword = _normalized(str(rule.params.get("keyword") or "CPMK"))
+    minimum = rule.params.get("min_items")
+    if not keyword or not _is_number(minimum):
+        return []
+    count = sum(1 for block in blocks if keyword in _normalized(block.text))
+    if count >= int(minimum):
+        return []
+    return [
+        _text_finding(
+            rule,
+            title="Butir CPMK belum mencukupi",
+            description=(f"CPMK yang ditemukan {count} butir, minimal {int(minimum)} butir."),
+            block=blocks[0] if blocks else None,
+        )
+    ]
+
+
+_TEXT_CHECKS: dict[str, TextComplianceCheck] = {
+    "STRUCTURE_SECTIONS": _check_required_sections,
+    "REQUIRED_SECTIONS": _check_required_sections,
+    "CPMK_PRESENT": _check_cpmk,
+    "ASSESSMENT_PRESENT": _check_keywords_present,
+    "MODULE_PRESENT": _check_keywords_present,
+    "ADMIN_PARTNER_LETTER": _check_keywords_present,
+    "ADMIN_CONSENT": _check_keywords_present,
+}
+
+
+def needs_text_blocks(rules: list[Rule]) -> bool:
+    """True bila ada aturan aktif yang memerlukan pembacaan teks draf."""
+    return any(
+        rule.check_method != CheckMethod.MODEL and rule.code in _TEXT_CHECKS for rule in rules
+    )
+
+
 def _skip_reason(rule: Rule) -> str:
     """Alasan jujur mengapa sebuah aturan tidak diperiksa di sini."""
     if rule.check_method == CheckMethod.MODEL:
@@ -250,11 +363,14 @@ def _skip_reason(rule: Rule) -> str:
 def check_format_compliance(
     rules: list[Rule],
     measurements: dict[str, Any],
+    *,
+    blocks: list[TextBlock] | None = None,
 ) -> dict[str, Any]:
-    """Periksa aturan format terhadap pengukuran; keluaran §6.4.
+    """Periksa aturan terhadap pengukuran dan teks draf; keluaran §6.4.
 
-    Mengembalikan ``checked_rules``, ``skipped_rules`` (dengan alasan), dan
-    ``findings``. Satu aturan menghasilkan maksimal satu temuan.
+    Aturan format memakai ``measurements``; aturan struktur/administratif
+    memakai ``blocks`` bila tersedia. Tanpa ``blocks`` aturan teks dilewati
+    dengan alasan jujur. Satu aturan menghasilkan maksimal satu temuan.
     """
     findings: list[dict[str, Any]] = []
     skipped: list[dict[str, Any]] = []
@@ -264,12 +380,20 @@ def check_format_compliance(
             skipped.append({"code": rule.code, "reason": "check_method=model"})
             continue
         check = _CHECKS.get(rule.code)
-        if check is None:
+        if check is not None:
+            checked += 1
+            findings.extend(check(rule, measurements))
+            continue
+        text_check = _TEXT_CHECKS.get(rule.code)
+        if text_check is None:
             skipped.append({"code": rule.code, "reason": _skip_reason(rule)})
             continue
+        if blocks is None:
+            skipped.append({"code": rule.code, "reason": "teks dokumen tidak tersedia"})
+            continue
         checked += 1
-        findings.extend(check(rule, measurements))
+        findings.extend(text_check(rule, blocks))
     return {"checked_rules": checked, "skipped_rules": skipped, "findings": findings}
 
 
-__all__ = ["check_format_compliance"]
+__all__ = ["check_format_compliance", "needs_text_blocks"]

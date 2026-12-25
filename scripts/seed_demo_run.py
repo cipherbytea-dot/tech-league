@@ -12,7 +12,6 @@ import hashlib
 import json
 import sys
 import uuid
-from dataclasses import dataclass
 from datetime import UTC, datetime, time, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -33,7 +32,6 @@ from app.db.models import (  # noqa: E402
     Artifact,
     ArtifactKind,
     AuditLog,
-    CheckMethod,
     Document,
     DocumentKind,
     ExtractionStrategy,
@@ -74,6 +72,7 @@ from app.services.demo_data import (  # noqa: E402
     demo_id,
     load_fixture,
 )
+from app.services.demo_rulesets import DEMO_RULESETS  # noqa: E402
 from app.services.reference_verification import (  # noqa: E402
     ReferenceQuery,
     metadata_match,
@@ -121,6 +120,7 @@ EXTRA_PROJECTS = (
         "title": "Optimalisasi Rantai Pasok Pangan Lokal di Wilayah Pesisir Jawa Barat",
         "scheme_code": "PT-2026",
         "scheme_name": "Penelitian Terapan 2026",
+        "proposal_type": ProposalType.PENELITIAN,
         "deadline_days": 26,
         "status": ProjectStatus.CHECKING,
         "penggugur_open": 0,
@@ -131,7 +131,8 @@ EXTRA_PROJECTS = (
         "key": "pascasarjana",
         "title": "Model Prediksi Risiko Banjir Rob Menggunakan Citra Satelit Terbuka",
         "scheme_code": "PPS-2026",
-        "scheme_name": "Penelitian Pascasarjana 2026",
+        "scheme_name": "Pengabdian kepada Masyarakat 2026",
+        "proposal_type": ProposalType.PENGABDIAN,
         "deadline_days": 26,
         "status": ProjectStatus.NEEDS_REVISION,
         "penggugur_open": 1,
@@ -142,7 +143,8 @@ EXTRA_PROJECTS = (
         "key": "dasar",
         "title": "Pemetaan Keragaman Hayati Mangrove Berbasis Analisis Akustik",
         "scheme_code": "PD-2026",
-        "scheme_name": "Penelitian Dasar 2026",
+        "scheme_name": "Pendidikan 2026",
+        "proposal_type": ProposalType.PENDIDIKAN,
         "deadline_days": -11,
         "status": ProjectStatus.SUBMITTED,
         "penggugur_open": 0,
@@ -167,6 +169,7 @@ async def upsert_extra_projects(
         project.title = item["title"]
         project.scheme_code = item["scheme_code"]
         project.scheme_name = item["scheme_name"]
+        project.proposal_type = item["proposal_type"]
         project.institution = "Universitas Contoh"
         project.deadline_at = deadline_after_days(now, item["deadline_days"])
         project.status = item["status"]
@@ -203,200 +206,6 @@ async def upsert_extra_projects(
     return len(EXTRA_PROJECTS)
 
 
-@dataclass(frozen=True)
-class DemoRule:
-    code: str
-    title: str
-    category: str
-    requirement: str
-    check_method: CheckMethod
-    severity: Severity
-    guide_page: int | None
-    params: dict[str, object]
-
-
-@dataclass(frozen=True)
-class DemoRuleset:
-    scheme_code: str
-    scheme_name: str
-    institution: str
-    proposal_type: ProposalType
-    year: int
-    deadline_days: int
-    rules: tuple[DemoRule, ...]
-
-
-def _decimal_label(value: float) -> str:
-    """Tampilkan angka desimal dengan koma sesuai penulisan Indonesia."""
-    return f"{value:g}".replace(".", ",")
-
-
-def _rupiah_label(value: int) -> str:
-    """Tampilkan nominal rupiah dengan titik pemisah ribuan."""
-    return f"Rp{value:,}".replace(",", ".")
-
-
-def _rule(
-    *,
-    code: str,
-    title: str,
-    category: str,
-    severity: Severity,
-    params: dict[str, object],
-    requirement: str | None = None,
-) -> DemoRule:
-    """Bentuk satu aturan panduan dengan halaman tabel dan metode pasti."""
-    text = requirement or title
-    return DemoRule(
-        code=code,
-        title=title,
-        category=category,
-        requirement=text,
-        check_method=CheckMethod.PASTI,
-        severity=severity,
-        guide_page=3,
-        params=params,
-    )
-
-
-def _format_rules(
-    *,
-    margin_left_cm: float,
-    margin_right_cm: float,
-    margin_top_cm: float,
-    margin_bottom_cm: float,
-    font_family: str,
-    font_size_pt: float,
-    paper_size: str = "A4",
-    line_spacing: float = 1.5,
-    max_pages: int = 20,
-    max_title_words: int = 20,
-    min_references: int = 15,
-    max_budget_idr: int = 50_000_000,
-    duration_months: int = 8,
-    max_team_members: int = 3,
-) -> tuple[DemoRule, ...]:
-    """Susun delapan belas aturan panduan yang sama dengan tabel manifest."""
-    margin_specs = (
-        ("MARGIN_KIRI_MIN", "Margin kiri", margin_left_cm),
-        ("MARGIN_ATAS_MIN", "Margin atas", margin_top_cm),
-        ("MARGIN_KANAN_MIN", "Margin kanan", margin_right_cm),
-        ("MARGIN_BAWAH_MIN", "Margin bawah", margin_bottom_cm),
-    )
-    rules: list[DemoRule] = [
-        _rule(
-            code="PAPER_SIZE",
-            title=f"Proposal memakai kertas {paper_size}.",
-            category="format",
-            severity=Severity.PENGGUGUR,
-            params={"paper_size": paper_size},
-        ),
-        *[
-            _rule(
-                code=code,
-                title=f"{label} minimal {_decimal_label(value)} cm.",
-                category="format",
-                severity=Severity.PENGGUGUR,
-                params={"min_cm": value},
-            )
-            for code, label, value in margin_specs
-        ],
-        _rule(
-            code="FONT_NAME",
-            title=f"Badan proposal memakai huruf {font_family}.",
-            category="format",
-            severity=Severity.PENGGUGUR,
-            params={"family": font_family},
-        ),
-        _rule(
-            code="FONT_SIZE",
-            title=f"Ukuran huruf badan proposal {font_size_pt:g} pt.",
-            category="format",
-            severity=Severity.PENGGUGUR,
-            params={"pt": font_size_pt},
-        ),
-        _rule(
-            code="LINE_SPACING",
-            title=f"Spasi baris proposal {_decimal_label(line_spacing)}.",
-            category="format",
-            severity=Severity.PENGGUGUR,
-            params={"value": line_spacing},
-        ),
-        _rule(
-            code="MAX_PAGES",
-            title=f"Panjang proposal maksimum {max_pages} halaman.",
-            category="format",
-            severity=Severity.PENGGUGUR,
-            params={"max": max_pages},
-        ),
-        _rule(
-            code="MAX_TITLE_WORDS",
-            title=f"Judul usulan maksimum {max_title_words} kata.",
-            category="format",
-            severity=Severity.CATATAN,
-            params={"max_words": max_title_words},
-        ),
-        _rule(
-            code="MIN_REFERENCES",
-            title=f"Daftar pustaka paling sedikit {min_references} rujukan.",
-            category="sitasi",
-            severity=Severity.PENGGUGUR,
-            params={"min": min_references},
-        ),
-        _rule(
-            code="MAX_BUDGET",
-            title=f"Anggaran maksimum {_rupiah_label(max_budget_idr)}.",
-            category="angka",
-            severity=Severity.PENGGUGUR,
-            params={"max_idr": max_budget_idr},
-        ),
-        _rule(
-            code="DURATION_MONTHS",
-            title=f"Durasi pelaksanaan {duration_months} bulan.",
-            category="angka",
-            severity=Severity.PENGGUGUR,
-            params={"months": duration_months},
-        ),
-        _rule(
-            code="MAX_TEAM_MEMBERS",
-            title=f"Anggota tim maksimum {max_team_members} orang.",
-            category="angka",
-            severity=Severity.PENGGUGUR,
-            params={"max": max_team_members},
-        ),
-        _rule(
-            code="BUDGET_CONSISTENCY",
-            title="Rincian anggaran konsisten dengan total.",
-            category="angka",
-            severity=Severity.PENGGUGUR,
-            params={},
-        ),
-        _rule(
-            code="CITATION_TWO_WAY",
-            title="Setiap kutipan dan rujukan harus saling cocok.",
-            category="sitasi",
-            severity=Severity.PENGGUGUR,
-            params={},
-        ),
-        _rule(
-            code="NUMBER_CONSISTENCY",
-            title="Angka durasi, anggota, dan anggaran harus sama.",
-            category="angka",
-            severity=Severity.PENGGUGUR,
-            params={},
-        ),
-        _rule(
-            code="FINAL_FORMAT_PDF",
-            title="Berkas akhir dikirim dalam format PDF.",
-            category="administratif",
-            severity=Severity.CATATAN,
-            params={"format": "pdf"},
-        ),
-    ]
-    return tuple(rules)
-
-
-DEMO_DRAFT_VERSION = "v1"
 DEMO_INSTITUTION = "Universitas Contoh"
 
 
@@ -407,74 +216,6 @@ def _deadline_year(now: datetime, deadline_days: int) -> int:
 
 def _ruleset_id(scheme_code: str, year: int) -> uuid.UUID:
     return demo_id(f"ruleset:{scheme_code}:{year}")
-
-
-DEMO_RULESETS: tuple[DemoRuleset, ...] = (
-    DemoRuleset(
-        scheme_code="PDP-2026",
-        scheme_name="Penelitian Dosen Pemula (2026)",
-        institution=DEMO_INSTITUTION,
-        proposal_type=ProposalType.PENELITIAN,
-        year=2026,
-        deadline_days=11,
-        rules=_format_rules(
-            margin_left_cm=4.0,
-            margin_right_cm=3.0,
-            margin_top_cm=3.0,
-            margin_bottom_cm=3.0,
-            font_family="Times New Roman",
-            font_size_pt=12.0,
-        ),
-    ),
-    DemoRuleset(
-        scheme_code="PT-2026",
-        scheme_name="Penelitian Terapan (2026)",
-        institution=DEMO_INSTITUTION,
-        proposal_type=ProposalType.PENELITIAN,
-        year=2026,
-        deadline_days=26,
-        rules=_format_rules(
-            margin_left_cm=2.5,
-            margin_right_cm=2.0,
-            margin_top_cm=2.5,
-            margin_bottom_cm=2.5,
-            font_family="Arial",
-            font_size_pt=11.0,
-        ),
-    ),
-    DemoRuleset(
-        scheme_code="PPS-2026",
-        scheme_name="Penelitian Pascasarjana (2026)",
-        institution=DEMO_INSTITUTION,
-        proposal_type=ProposalType.PENGABDIAN,
-        year=2026,
-        deadline_days=26,
-        rules=_format_rules(
-            margin_left_cm=4.0,
-            margin_right_cm=3.0,
-            margin_top_cm=4.0,
-            margin_bottom_cm=3.0,
-            font_family="Times New Roman",
-            font_size_pt=12.0,
-        ),
-    ),
-    DemoRuleset(
-        scheme_code="PD-2026",
-        scheme_name="Penelitian Dasar (2026)",
-        institution=DEMO_INSTITUTION,
-        proposal_type=ProposalType.PENDIDIKAN,
-        year=2026,
-        deadline_days=-11,
-        rules=_format_rules(
-            margin_left_cm=4.0,
-            margin_right_cm=3.0,
-            margin_top_cm=3.0,
-            margin_bottom_cm=3.0,
-            font_family="Times New Roman",
-            font_size_pt=12.0,
-        ),
-    ),
-)
 
 
 async def upsert_rulesets(session: AsyncSession, now: datetime) -> int:
