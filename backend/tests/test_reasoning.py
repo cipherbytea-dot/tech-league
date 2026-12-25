@@ -56,7 +56,6 @@ def _provider(client: httpx.AsyncClient | None = None) -> ReasoningProvider:
         base_url="https://contoh.test/v1",
         api_key="kunci-uji",
         model="model-uji",
-        timeout=60.0,
         client=client,
         sleep=_no_sleep,
     )
@@ -65,7 +64,13 @@ def _provider(client: httpx.AsyncClient | None = None) -> ReasoningProvider:
 def test_load_settings_llm_nonaktif_tanpa_kunci() -> None:
     settings = load_settings({"APP_ENV": "development"})
     assert settings.llm_enabled is False
-    assert settings.llm_timeout_seconds == 60.0
+    assert not hasattr(settings, "llm_timeout_seconds")
+
+
+def test_load_settings_mengabaikan_llm_timeout_seconds_lama() -> None:
+    settings = load_settings(_env(LLM_TIMEOUT_SECONDS="60"))
+    assert not hasattr(settings, "llm_timeout_seconds")
+    assert build_reasoning_provider(settings) is not None
 
 
 def test_load_settings_llm_aktif_bila_lengkap() -> None:
@@ -103,6 +108,9 @@ async def test_complete_mengirim_permintaan_gaya_openai() -> None:
     body = json.loads(request.content)
     assert body["model"] == "model-uji"
     assert body["messages"][0]["content"] == "Buat usulan."
+    timeout = request.extensions["timeout"]
+    assert timeout["connect"] == 5.0
+    assert timeout["read"] is None
 
 
 @pytest.mark.asyncio
@@ -144,7 +152,6 @@ async def test_complete_tidak_tersedia_tanpa_kunci() -> None:
         base_url="https://contoh.test/v1",
         api_key="",
         model="model-uji",
-        timeout=60.0,
     )
     assert provider.available is False
     assert await provider.complete([{"role": "user", "content": "Halo"}]) is None
@@ -259,7 +266,6 @@ async def test_complete_result_timeout_maksimal_dua_percobaan() -> None:
             base_url="https://contoh.test/v1",
             api_key="kunci-uji",
             model="model-uji",
-            timeout=60.0,
             client=client,
             sleep=fake_sleep,
         )

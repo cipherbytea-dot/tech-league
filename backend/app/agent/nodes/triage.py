@@ -13,7 +13,7 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.agent.state import Evidence, FindingDraft, Proposal
-from app.db.models import Finding, Project, ProjectStatus, Run, RunStatus
+from app.db.models import Finding, Project, ProjectStatus, Run
 from app.services.finding_store import CITATION_UNCITED_CODE, CITATION_UNMATCHED_CODE
 from app.services.proposal_types import normalize_proposal_type
 from app.services.run_events import record_event
@@ -30,7 +30,6 @@ CITATION_FINDING_CODES = frozenset(
         "CITATION_TWO_WAY",
     }
 )
-FINAL_APPROVAL_ACTION = "final_approval"
 
 
 def _count_open(findings: list[FindingDraft], severity: str) -> int:
@@ -118,29 +117,6 @@ async def persist_triage_scores(
     return penggugur_open, catatan_open, readiness_score
 
 
-def _finalize_plan(plan: list[dict[str, Any]] | None) -> list[dict[str, Any]] | None:
-    """Tutup rencana tanpa menghapus pekerjaan yang sudah tercatat.
-
-    Langkah ``done``/``skipped`` yang sudah ditetapkan node sebelumnya dipertahankan
-    agar alat yang benar-benar dijalankan tidak tampak "Dilewati". Hanya langkah
-    Persetujuan Final yang dipaksa ``running``; langkah ``pending`` yang tersisa
-    (seharusnya tidak ada) ditutup sebagai ``skipped``.
-    """
-    if not plan:
-        return plan
-    updated: list[dict[str, Any]] = []
-    for step in plan:
-        action = step.get("action")
-        status = step.get("status")
-        if action == FINAL_APPROVAL_ACTION:
-            updated.append({**step, "status": "running"})
-        elif status in ("done", "skipped"):
-            updated.append(step)
-        else:
-            updated.append({**step, "status": "skipped"})
-    return updated
-
-
 def _proposal(value: Any) -> Proposal | None:
     """Ubah proposal JSON dari baris temuan menjadi ``Proposal`` state."""
     if not isinstance(value, dict):
@@ -180,7 +156,7 @@ async def triage_run(
     session_factory: async_sessionmaker[AsyncSession],
     run_id: UUID,
 ) -> tuple[int, int, int, int]:
-    """Triase temuan run, simpan skor, lalu pindah run ke ``awaiting_approval``.
+    """Triase temuan run dan simpan skor tanpa menghentikan pipeline.
 
     Mengembalikan ``(jumlah_temuan, penggugur_open, catatan_open, readiness_score)``.
     """
@@ -205,28 +181,12 @@ async def triage_run(
         run = await session.get(Run, run_id)
         if run is None:
             raise LookupError("Run tidak ditemukan.")
-        run.status = RunStatus.AWAITING_APPROVAL
-        run.plan = _finalize_plan(run.plan)
-        await record_event(
-            session,
-            run,
-            "plan",
-            message="Rencana kerja diperbarui.",
-            payload={"plan": run.plan},
-        )
         await record_event(
             session,
             run,
             "status",
-            message="Pemeriksaan selesai; menunggu Persetujuan Final.",
-            payload={"status": RunStatus.AWAITING_APPROVAL.value},
-        )
-        await record_event(
-            session,
-            run,
-            "gate",
-            message="Persetujuan Final menunggu keputusan.",
-            payload={"gate": 1},
+            message="Pemeriksaan selesai; menyusun usulan perbaikan.",
+            payload={"status": "running"},
         )
         await session.commit()
     return len(drafts), penggugur_open, catatan_open, readiness_score

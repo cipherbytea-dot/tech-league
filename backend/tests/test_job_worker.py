@@ -1,4 +1,4 @@
-"""Uji integrasi worker antrean: queued sampai jeda Persetujuan Final."""
+"""Uji integrasi worker antrean: queued sampai status terminal."""
 
 from __future__ import annotations
 
@@ -37,7 +37,11 @@ from app.db.models import (
     Severity,
 )
 from app.main import _psycopg_url
-from app.services.job_worker import process_next_queued_run, process_run
+from app.services.job_worker import (
+    _close_completed_plan,
+    process_next_queued_run,
+    process_run,
+)
 
 MANIFEST = json.loads((FIXTURES / "manifest.json").read_text(encoding="utf-8"))
 GUIDE_RULES = MANIFEST["guide"]["rule_table"]["rules"]
@@ -222,7 +226,7 @@ async def _process(application: Any, run_id: uuid.UUID) -> RunStatus | None:
     )
 
 
-async def test_process_run_reaches_final_approval_without_permanent_writes(
+async def test_process_run_reaches_completed_with_auto_approval(
     app: Any,
 ) -> None:
     project, run = await _queued_run(app)
@@ -247,12 +251,12 @@ async def test_process_run_reaches_final_approval_without_permanent_writes(
         settings=app.state.settings,
     )
 
-    assert status == RunStatus.AWAITING_APPROVAL
+    assert status == RunStatus.COMPLETED
     async with app.state.session_factory() as session:
         refreshed = await session.get(Run, run.id)
         assert refreshed is not None
-        assert refreshed.status == RunStatus.AWAITING_APPROVAL
-        assert refreshed.finished_at is None
+        assert refreshed.status == RunStatus.COMPLETED
+        assert refreshed.finished_at is not None
         assert refreshed.readiness_score is not None
         steps = {step["action"]: step["status"] for step in refreshed.plan}
         assert len(steps) == 8
@@ -263,11 +267,11 @@ async def test_process_run_reaches_final_approval_without_permanent_writes(
         assert steps["triage_and_score"] == "done"
         assert steps["find_replacement"] == "skipped"
         assert steps["build_proposals"] == "done"
-        assert steps["final_approval"] == "running"
+        assert steps["final_approval"] == "done"
 
         stored_project = await session.get(Project, project.id)
         assert stored_project is not None
-        assert stored_project.status == ProjectStatus.NEEDS_REVISION
+        assert stored_project.status == ProjectStatus.SUBMITTED
 
         findings = list(await session.scalars(sa.select(Finding).where(Finding.run_id == run.id)))
         codes = {finding.code for finding in findings}
@@ -282,6 +286,7 @@ async def test_process_run_reaches_final_approval_without_permanent_writes(
             assert finding.severity.value in {"penggugur", "catatan"}
             assert finding.confidence.value in {"pasti", "perkiraan", "model"}
             assert finding.evidence.get("draft_locator") is not None
+            assert finding.status.value == "accepted"
 
         references = list(
             await session.scalars(sa.select(Reference).where(Reference.project_id == project.id))
@@ -289,9 +294,26 @@ async def test_process_run_reaches_final_approval_without_permanent_writes(
         assert len(references) == 12
         assert all(reference.status.value == "review" for reference in references)
 
-        for model in (Approval, Revision, Artifact):
-            count = await session.scalar(sa.select(sa.func.count()).select_from(model))
-            assert count == 0
+        approvals = list(
+            await session.scalars(sa.select(Approval).where(Approval.run_id == run.id))
+        )
+        assert len(approvals) == len(findings)
+        assert {item.decision.value for item in approvals} == {"accept"}
+        assert all(item.note == "Diputuskan otomatis oleh sistem." for item in approvals)
+        revisions = int(
+            await session.scalar(
+                sa.select(sa.func.count()).select_from(Revision).where(Revision.run_id == run.id)
+            )
+            or 0
+        )
+        assert revisions == 1
+        artifacts = int(
+            await session.scalar(
+                sa.select(sa.func.count()).select_from(Artifact).where(Artifact.run_id == run.id)
+            )
+            or 0
+        )
+        assert artifacts >= 1
 
         events = list(
             await session.scalars(
@@ -302,33 +324,46 @@ async def test_process_run_reaches_final_approval_without_permanent_writes(
         assert "plan" in types
         assert types.count("tool_call") >= 6
         assert "finding" in types
-        gate = next(event for event in events if event.type == "gate")
-        assert gate.payload == {"gate": 1}
-        awaiting = [
+        assert "gate" not in types
+        assert not any(
+            event.type == "status" and event.payload.get("status") == "awaiting_approval"
+            for event in events
+        )
+        auto_result = next(
             event
             for event in events
-            if event.type == "status" and event.payload.get("status") == "awaiting_approval"
+            if event.type == "tool_result" and event.tool_name == "final_approval"
+        )
+        assert auto_result.payload.get("auto") is True
+        running_messages = [
+            event.message
+            for event in events
+            if event.type == "status" and event.payload.get("status") == "running"
         ]
-        assert len(awaiting) == 1
+        assert "Pemeriksaan selesai; menyusun usulan perbaikan." in running_messages
 
     assert crossref.calls
     assert openalex.calls
     assert doaj.calls
     snapshot = await graph.aget_state(graph_config(run.id))
-    assert "final_approval" in tuple(snapshot.next)
+    assert not tuple(snapshot.next)
 
 
 async def test_process_run_is_idempotent_for_non_queued_run(app: Any) -> None:
     _project_row, run = await _queued_run(app)
-    assert await _process(app, run.id) == RunStatus.AWAITING_APPROVAL
-    assert await _process(app, run.id) == RunStatus.AWAITING_APPROVAL
+    assert await _process(app, run.id) == RunStatus.COMPLETED
+    assert await _process(app, run.id) == RunStatus.COMPLETED
     async with app.state.session_factory() as session:
         findings = list(await session.scalars(sa.select(Finding).where(Finding.run_id == run.id)))
         assert len(findings) == len({finding.code for finding in findings})
 
 
 async def test_process_next_queued_run_processes_oldest_queued(app: Any) -> None:
-    graph = build_agent_graph(app.state.session_factory)
+    graph = build_agent_graph(
+        app.state.session_factory,
+        storage_root=app.state.settings.storage_root or None,
+        settings=app.state.settings,
+    )
     assert (
         await process_next_queued_run(
             app.state.session_factory,
@@ -356,7 +391,95 @@ async def test_process_next_queued_run_processes_oldest_queued(app: Any) -> None
     async with app.state.session_factory() as session:
         refreshed = await session.get(Run, run.id)
         assert refreshed is not None
-        assert refreshed.status == RunStatus.AWAITING_APPROVAL
+        assert refreshed.status == RunStatus.COMPLETED
+
+
+async def test_close_completed_plan_menutup_langkah_generik_dan_idempoten(app: Any) -> None:
+    _project, run = await _queued_run(app)
+    async with app.state.session_factory() as session:
+        stored = await session.get(Run, run.id)
+        assert stored is not None
+        stored.status = RunStatus.COMPLETED
+        stored.plan = [
+            {"step": 1, "action": "read_document", "label": "Baca", "status": "done"},
+            {"step": 2, "action": "write_revision", "label": "Revisi", "status": "running"},
+            {"step": 3, "action": "send_package", "label": "Kirim", "status": "pending"},
+            {"step": 4, "action": "crosscheck_citations", "label": "Sitasi", "status": "skipped"},
+        ]
+        await session.commit()
+    await _close_completed_plan(app.state.session_factory, app.state.broker, run.id)
+    await _close_completed_plan(app.state.session_factory, app.state.broker, run.id)
+    async with app.state.session_factory() as session:
+        stored = await session.get(Run, run.id)
+        assert stored is not None
+        plan = {step["action"]: step["status"] for step in stored.plan}
+        events = list(
+            await session.scalars(
+                sa.select(RunEvent)
+                .where(RunEvent.run_id == run.id, RunEvent.type == "plan")
+                .order_by(RunEvent.seq)
+            )
+        )
+    assert plan == {
+        "read_document": "done",
+        "write_revision": "done",
+        "send_package": "done",
+        "crosscheck_citations": "skipped",
+    }
+    assert len(events) == 1
+    assert events[0].payload["plan"] == stored.plan
+
+
+async def test_close_completed_plan_tidak_menutup_run_gagal(app: Any) -> None:
+    _project, run = await _queued_run(app)
+    async with app.state.session_factory() as session:
+        stored = await session.get(Run, run.id)
+        assert stored is not None
+        stored.status = RunStatus.FAILED
+        stored.plan = [{"step": 1, "action": "read_document", "label": "Baca", "status": "running"}]
+        await session.commit()
+    await _close_completed_plan(app.state.session_factory, app.state.broker, run.id)
+    async with app.state.session_factory() as session:
+        stored = await session.get(Run, run.id)
+        assert stored is not None
+        assert stored.plan is not None
+        assert stored.plan[0]["status"] == "running"
+
+
+async def test_process_run_menandai_failed_bila_graf_gagal_sebelum_terminal(app: Any) -> None:
+    _project, run = await _queued_run(app)
+
+    class BrokenGraph:
+        async def ainvoke(self, *_args: Any, **_kwargs: Any) -> dict[str, Any]:
+            raise RuntimeError("graf gagal")
+
+    status = await process_run(
+        app.state.session_factory,
+        run.id,
+        graph=BrokenGraph(),
+        broker=app.state.broker,
+        storage_root=app.state.settings.storage_root or None,
+        crossref=EmptyMetadataClient(),
+        openalex=EmptyMetadataClient(),
+        doaj=EmptyMetadataClient(),
+        settings=app.state.settings,
+    )
+    assert status == RunStatus.FAILED
+    async with app.state.session_factory() as session:
+        refreshed = await session.get(Run, run.id)
+        assert refreshed is not None
+        assert refreshed.status == RunStatus.FAILED
+        assert refreshed.error_code == "INTERNAL"
+        assert refreshed.finished_at is not None
+        failures = list(
+            await session.scalars(
+                sa.select(RunEvent).where(
+                    RunEvent.run_id == run.id,
+                    RunEvent.type == "error",
+                )
+            )
+        )
+    assert failures and failures[0].payload["code"] == "INTERNAL"
 
 
 @pytest.mark.parametrize(

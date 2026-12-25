@@ -259,6 +259,7 @@ async def _invoke_graph(app: Any, run_id: Any) -> dict[str, Any]:
     graph = build_agent_graph(
         app.state.session_factory,
         storage_root=str(app.state.settings.storage_root) or None,
+        settings=app.state.settings,
         crossref=crossref,
         openalex=openalex,
         doaj=doaj,
@@ -269,23 +270,23 @@ async def _invoke_graph(app: Any, run_id: Any) -> dict[str, Any]:
         await http_client.aclose()
 
 
-async def test_graf_verifikasi_referensi_crossref_saja_menghentikan_di_persetujuan(
+async def test_graf_verifikasi_referensi_crossref_saja_berjalan_sampai_selesai(
     app: Any,
 ) -> None:
     run_id = await _prepare_graph_run(app, [_apa_entry(CASES["ref-01"])])
 
     result = await _invoke_graph(app, run_id)
 
-    assert "__interrupt__" in result
+    assert "__interrupt__" not in result
     async with app.state.session_factory() as session:
         run = await session.get(Run, run_id)
     assert run is not None
-    assert run.status == RunStatus.AWAITING_APPROVAL
+    assert run.status == RunStatus.COMPLETED
     statuses = {step["action"]: step["status"] for step in (run.plan or [])}
     assert statuses["query_crossref"] == "done"
     assert statuses["query_openalex"] == "skipped"
     assert statuses["query_doaj"] == "skipped"
-    assert statuses["final_approval"] == "running"
+    assert statuses["final_approval"] == "done"
     rows = await _references(app)
     assert len(rows) == 1
     assert rows[0].status == ReferenceStatus.VERIFIED
@@ -303,15 +304,16 @@ async def test_graf_verifikasi_referensi_rantai_penuh_menandai_semua_sumber(app:
 
     result = await _invoke_graph(app, run_id)
 
-    assert "__interrupt__" in result
+    assert "__interrupt__" not in result
     async with app.state.session_factory() as session:
         run = await session.get(Run, run_id)
     assert run is not None
-    assert run.status == RunStatus.AWAITING_APPROVAL
+    assert run.status == RunStatus.COMPLETED
     statuses = {step["action"]: step["status"] for step in (run.plan or [])}
     assert statuses["query_crossref"] == "done"
     assert statuses["query_openalex"] == "done"
     assert statuses["query_doaj"] == "done"
+    assert statuses["final_approval"] == "done"
     rows = {row.doi: row for row in await _references(app)}
     assert rows["10.1234/ref.14"].status == ReferenceStatus.VERIFIED
     assert rows["10.1234/ref.14"].verified_via is not None

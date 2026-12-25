@@ -10,7 +10,7 @@ export interface PlanSummary {
 }
 
 export function summarizePlan(plan: PlanStep[]): PlanSummary {
-  const total = plan.length;
+  const total = plan.filter((step) => step.status !== "skipped").length;
   const done = plan.filter((step) => step.status === "done").length;
   const percent = total === 0 ? 0 : Math.round((done / total) * 100);
   return { done, percent, total };

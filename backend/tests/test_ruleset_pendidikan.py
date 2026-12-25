@@ -477,7 +477,7 @@ async def test_verify_references_pendidikan_menandai_semua_sumber_skipped(app: A
 
 
 @pytest.mark.asyncio
-async def test_graf_pendidikan_melewati_sitasi_dan_referensi_sampai_gerbang(app: Any) -> None:
+async def test_graf_pendidikan_melewati_sitasi_dan_referensi_sampai_selesai(app: Any) -> None:
     ruleset_id = await _add_ruleset(app)
     run_id = await _prepare_pendidikan_run(
         app,
@@ -494,7 +494,7 @@ async def test_graf_pendidikan_melewati_sitasi_dan_referensi_sampai_gerbang(app:
 
     result = await graph.ainvoke({"run_id": str(run_id)}, graph_config(run_id))
 
-    assert "__interrupt__" in result
+    assert "__interrupt__" not in result
     async with app.state.session_factory() as session:
         run = await session.get(Run, run_id)
         findings = list(await session.scalars(sa.select(Finding).where(Finding.run_id == run_id)))
@@ -505,13 +505,13 @@ async def test_graf_pendidikan_melewati_sitasi_dan_referensi_sampai_gerbang(app:
             )
         )
     assert run is not None
-    assert run.status == RunStatus.AWAITING_APPROVAL
+    assert run.status == RunStatus.COMPLETED
     plan = {step["action"]: step["status"] for step in (run.plan or [])}
     assert plan["check_compliance"] == "done"
     assert plan["check_numbers"] == "done"
     assert plan["crosscheck_citations"] == "skipped"
     assert all(plan[action] == "skipped" for action in QUERY_ACTIONS)
-    assert plan["final_approval"] == "running"
+    assert plan["final_approval"] == "done"
     codes = {item.code for item in findings}
     assert codes == {
         "REQUIRED_SECTIONS",

@@ -17,7 +17,6 @@ import sqlalchemy as sa
 from conftest import auth_headers
 from docx import Document as DocxDocument
 from httpx import AsyncClient
-from langgraph.types import Command
 
 from app.agent.graph import build_agent_graph, graph_config
 from app.db.models import (
@@ -438,7 +437,9 @@ async def test_endpoint_revisi_diff_dan_berkas_menjaga_akses(app: Any, client: A
 
 
 @pytest.mark.asyncio
-async def test_graf_tanpa_temuan_tetap_menulis_revisi_dan_paket(app: Any) -> None:
+async def test_graf_tanpa_temuan_otomatis_melewati_persetujuan_dan_mengirim_paket(
+    app: Any,
+) -> None:
     async with app.state.session_factory() as session:
         run = await session.get(Run, app.state.dataset.run.id)
         run.status = RunStatus.AWAITING_APPROVAL
@@ -453,31 +454,15 @@ async def test_graf_tanpa_temuan_tetap_menulis_revisi_dan_paket(app: Any) -> Non
         await session.commit()
         run_id = run.id
     graph = build_agent_graph(
-        app.state.session_factory, storage_root=app.state.settings.storage_root or None
+        app.state.session_factory,
+        storage_root=app.state.settings.storage_root or None,
+        settings=app.state.settings,
     )
-    first = await graph.ainvoke({"run_id": str(run_id)}, graph_config(run_id))
-    assert "__interrupt__" in first
+    result = await graph.ainvoke({"run_id": str(run_id)}, graph_config(run_id))
+    assert "__interrupt__" not in result
     async with app.state.session_factory() as session:
         run = await session.get(Run, run_id)
-        run.status = RunStatus.RUNNING
-        session.add(
-            AuditLog(
-                project_id=run.project_id,
-                run_id=run_id,
-                action="final_approval_skipped_no_findings",
-                target_type="run",
-                target_id=run_id,
-                metadata_={"run_id": str(run_id)},
-                created_at=datetime.now(UTC),
-            )
-        )
-        await session.commit()
-    resumed = await graph.ainvoke(
-        Command(resume={"run_id": str(run_id)}),
-        graph_config(run_id),
-    )
-    assert resumed.get("revision_id")
-    async with app.state.session_factory() as session:
+        audit = list(await session.scalars(sa.select(AuditLog).where(AuditLog.run_id == run_id)))
         revision = await session.scalar(sa.select(Revision).where(Revision.run_id == run_id))
         artifact = await session.scalar(
             sa.select(Artifact).where(
@@ -485,5 +470,15 @@ async def test_graf_tanpa_temuan_tetap_menulis_revisi_dan_paket(app: Any) -> Non
                 Artifact.kind == ArtifactKind.PACKAGE_ZIP,
             )
         )
+        events = list(await session.scalars(sa.select(RunEvent).where(RunEvent.run_id == run_id)))
+    assert run is not None and run.status == RunStatus.COMPLETED
+    assert "final_approval_skipped_no_findings" in {item.action for item in audit}
     assert revision is not None and revision.diff == []
     assert artifact is not None and artifact.kind == ArtifactKind.PACKAGE_ZIP
+    skipped = next(
+        event
+        for event in events
+        if event.type == "tool_result" and event.tool_name == "final_approval"
+    )
+    assert skipped.message == "Tidak ada temuan; Persetujuan Final dilewati otomatis."
+    assert skipped.payload.get("auto") is True

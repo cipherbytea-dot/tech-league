@@ -1,10 +1,9 @@
-"""Worker antrean run: menjalankan pipeline pra-persetujuan secara live.
+"""Worker antrean run: menjalankan pipeline sampai status terminal.
 
 Worker mengambil run berstatus ``queued``, mengklaimnya menjadi ``running``,
-lalu menjalankan seluruh langkah deterministik dan verifikasi referensi sebelum
-berhenti di jeda Persetujuan Final. Worker tidak pernah membuat baris
-``approvals``, revisi, atau artifact; semua tindakan permanen menunggu keputusan
-manusia (``AGENTS.md`` §5).
+lalu menjalankan langkah deterministik, verifikasi referensi, dan fase akhir
+graf. Keputusan Persetujuan Final ditangani otomatis oleh layanan domain atas
+nama pemilik proyek; worker menutup rencana kerja setelah run selesai.
 """
 
 from __future__ import annotations
@@ -91,7 +90,7 @@ PLAN_STEPS: tuple[tuple[str, str], ...] = (
     ("triage_and_score", "Menghitung skor kesiapan"),
     ("find_replacement", "Mencari referensi pengganti"),
     ("build_proposals", "Menyusun usulan perbaikan"),
-    ("final_approval", "Menunggu Persetujuan Final"),
+    ("final_approval", "Memutuskan temuan (otomatis)"),
 )
 STEP_NUMBERS = {action: index for index, (action, _label) in enumerate(PLAN_STEPS, start=1)}
 ALLOWED_PROPOSALS = frozenset(
@@ -204,6 +203,29 @@ async def _set_step(
         )
         await session.commit()
     broker.publish(state.run_id, view)
+
+
+async def _close_completed_plan(
+    session_factory: async_sessionmaker[AsyncSession],
+    broker: RunEventBroker,
+    run_id: uuid.UUID,
+) -> None:
+    """Tutup langkah tersisa setelah run selesai dan siarkan rencana final."""
+    async with session_factory() as session:
+        run = await lock_run(session, run_id)
+        if run.status != RunStatus.COMPLETED:
+            return
+        plan = run.plan or []
+        updated = [
+            {**step, "status": "done"} if step.get("status") in {"pending", "running"} else step
+            for step in plan
+        ]
+        if updated == plan:
+            return
+        run.plan = updated
+        view = await record_event(session, run, "plan", payload={"plan": updated})
+        await session.commit()
+    broker.publish(run_id, view)
 
 
 async def _claim_queued_run(
@@ -1115,44 +1137,34 @@ async def _replace_findings(
     await _set_step(session_factory, broker, state, "find_replacement", "done")
 
 
-async def _await_final_approval(
+async def _finish_examination(
     session_factory: async_sessionmaker[AsyncSession],
     broker: RunEventBroker,
     graph: Any,
     state: WorkerState,
 ) -> None:
-    """Tandai run menunggu Persetujuan Final lalu pasang jeda graf."""
-    await _set_step(session_factory, broker, state, "build_proposals", "done")
+    """Jalankan fase akhir graf sampai selesai tanpa jeda persetujuan."""
+    await _set_step(session_factory, broker, state, "build_proposals", "running")
     await _set_step(session_factory, broker, state, "final_approval", "running")
-    async with session_factory() as session:
-        run = await lock_run(session, state.run_id)
-        run.status = RunStatus.AWAITING_APPROVAL
-        run.plan = state.plan
-        gate_view = await record_event(
-            session,
-            run,
-            "gate",
-            message="Menunggu Persetujuan Final peneliti.",
-            payload={"gate": 1},
-        )
-        status_view = await record_event(
-            session,
-            run,
-            "status",
-            message="Pemeriksaan selesai; menunggu Persetujuan Final.",
-            payload={"status": RunStatus.AWAITING_APPROVAL.value},
-        )
-        await session.commit()
-    broker.publish(state.run_id, gate_view)
-    broker.publish(state.run_id, status_view)
+    await _publish_event(
+        session_factory,
+        broker,
+        state.run_id,
+        "status",
+        message="Pemeriksaan selesai; menyusun usulan perbaikan.",
+        payload={"status": RunStatus.RUNNING.value},
+    )
     try:
         await graph.ainvoke({"run_id": str(state.run_id)}, graph_config(state.run_id))
-    except Exception as error:  # noqa: BLE001 - keputusan tetap dapat dilanjutkan dari tabel domain
+    except Exception as error:
         logger.error(
-            "Gagal memasang jeda Persetujuan Final untuk run %s: %s.",
+            "Fase akhir pemeriksaan gagal untuk run %s: %s.",
             state.run_id,
             type(error).__name__,
         )
+        if await _current_status(session_factory, state.run_id) not in TERMINAL_RUN_STATUSES:
+            raise
+    await _close_completed_plan(session_factory, broker, state.run_id)
 
 
 async def _execute_pipeline(
@@ -1171,7 +1183,7 @@ async def _execute_pipeline(
     await _verify_references(session_factory, broker, state, clients, moment)
     await _triage(session_factory, broker, state, moment)
     await _replace_findings(session_factory, broker, state, clients)
-    await _await_final_approval(session_factory, broker, graph, state)
+    await _finish_examination(session_factory, broker, graph, state)
 
 
 async def _fail_run(
@@ -1277,7 +1289,7 @@ async def process_run(
     settings: Settings | None = None,
     now: datetime | None = None,
 ) -> RunStatus | None:
-    """Proses satu run ``queued`` sampai berhenti di Persetujuan Final."""
+    """Proses satu run ``queued`` sampai mencapai status terminal."""
     run_uuid = uuid.UUID(str(run_id))
     moment = now or datetime.now(UTC)
     active_broker = broker or RunEventBroker()

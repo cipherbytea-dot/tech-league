@@ -47,6 +47,16 @@ CITATION_FIXTURE = FIXTURES / "drafts" / "check_cases" / "citation02_apa_dua_ara
 LANDSCAPE_FIXTURE = FIXTURES / "drafts" / "format_cases" / "case05_landscape.docx"
 
 
+@pytest.fixture(autouse=True)
+def _tanpa_jaringan_referensi(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Ganti verifikasi referensi dengan no-op agar uji tidak memanggil sumber luar."""
+
+    async def fake_verify(*_args: Any, **_kwargs: Any) -> int:
+        return 0
+
+    monkeypatch.setattr("app.agent.graph.verify_references", fake_verify)
+
+
 async def _add_ruleset(
     app: Any,
     *,
@@ -121,6 +131,7 @@ async def _invoke(app: Any, run_id: uuid.UUID) -> dict[str, Any]:
     graph = build_agent_graph(
         app.state.session_factory,
         storage_root=app.state.settings.storage_root or None,
+        settings=app.state.settings,
     )
     return await graph.ainvoke({"run_id": str(run_id)}, graph_config(run_id))
 
@@ -203,7 +214,7 @@ async def test_graf_meneruskan_settings_dan_provider_ke_ensure_ruleset(
 
 
 @pytest.mark.asyncio
-async def test_irisan_vertikal_menjalankan_cek_menyimpan_temuan_dan_menunggu_persetujuan(
+async def test_irisan_vertikal_menjalankan_cek_menyimpan_temuan_dan_selesai(
     app: Any,
 ) -> None:
     ruleset = await _add_ruleset(app)
@@ -211,7 +222,7 @@ async def test_irisan_vertikal_menjalankan_cek_menyimpan_temuan_dan_menunggu_per
 
     result = await _invoke(app, run_id)
 
-    assert "__interrupt__" in result
+    assert "__interrupt__" not in result
     async with app.state.session_factory() as session:
         run = await session.get(Run, run_id)
         project = await session.get(Project, app.state.dataset.project.id)
@@ -222,8 +233,9 @@ async def test_irisan_vertikal_menjalankan_cek_menyimpan_temuan_dan_menunggu_per
             )
         )
     assert run is not None and project is not None
-    assert run.status == RunStatus.AWAITING_APPROVAL
-    assert project.status == ProjectStatus.NEEDS_REVISION
+    assert run.status == RunStatus.COMPLETED
+    assert run.finished_at is not None
+    assert project.status == ProjectStatus.SUBMITTED
     assert {item.code for item in findings} == {
         "DURATION_INCONSISTENT",
         "DURATION_OVER_LIMIT",
@@ -231,13 +243,20 @@ async def test_irisan_vertikal_menjalankan_cek_menyimpan_temuan_dan_menunggu_per
     assert run.penggugur_open == 2
     assert run.catatan_open == 0
     assert run.readiness_score == 60
-    assert all(item.status.value == "open" for item in findings)
+    assert all(item.status.value == "accepted" for item in findings)
     assert all(item.evidence.get("guide_page") for item in findings)
 
     statuses = [event.payload.get("status") for event in events if event.type.value == "status"]
     assert "running" in statuses
-    assert "awaiting_approval" in statuses
-    assert any(event.type.value == "gate" and event.payload.get("gate") == 1 for event in events)
+    assert "awaiting_approval" not in statuses
+    assert not any(event.type.value == "gate" for event in events)
+    auto_result = next(
+        event
+        for event in events
+        if event.type.value == "tool_result" and event.tool_name == "final_approval"
+    )
+    assert auto_result.message == "Seluruh temuan diputuskan otomatis; pemeriksaan dilanjutkan."
+    assert auto_result.payload.get("auto") is True
     tool_results = {
         event.tool_name
         for event in events
@@ -253,7 +272,8 @@ async def test_langkah_alat_yang_jalan_ditandai_done_di_rencana(app: Any) -> Non
     """Alat yang benar-benar jalan harus ``done``, bukan ``Dilewati``.
 
     Fase 0 menjamin sitasi+angka; Fase 1 menambah baca, ukur, ruleset, dan
-    kepatuhan. Verifikasi referensi (Fase 2) belum ada sehingga tetap ``skipped``.
+    kepatuhan. Graf langsung tanpa klien metadata tidak menutup langkah
+    verifikasi sebagai ``skipped``; penutupan dilakukan worker setelah selesai.
     """
     ruleset = await _add_ruleset(app)
     run_id = await _prepare_queued_run(app, ruleset_id=ruleset.id, fixture=NUMBER_FIXTURE)
@@ -270,9 +290,9 @@ async def test_langkah_alat_yang_jalan_ditandai_done_di_rencana(app: Any) -> Non
     assert plan["check_compliance"] == "done"
     assert plan["crosscheck_citations"] == "done"
     assert plan["check_numbers"] == "done"
-    assert plan["final_approval"] == "running"
-    # Langkah verifikasi referensi belum diimplementasi (Fase 2) -> jujur skipped.
-    assert plan["query_crossref"] == "skipped"
+    assert plan["final_approval"] == "done"
+    # Tanpa klien metadata langkah verifikasi tidak dijalankan dan tidak ditutup dini.
+    assert plan["query_crossref"] == "pending"
 
 
 @pytest.mark.asyncio
@@ -289,7 +309,7 @@ async def test_fase1_menyimpan_temuan_kepatuhan_format(app: Any) -> None:
     assert "PAPER_SIZE" in codes
     paper = next(item for item in findings if item.code == "PAPER_SIZE")
     assert paper.severity == Severity.PENGGUGUR
-    assert paper.status.value == "open"
+    assert paper.status.value == "accepted"
     # Ukuran halaman tidak punya aksi revisi otomatis; ditinjau manual.
     assert paper.proposal is None
 
@@ -339,11 +359,12 @@ async def test_lintas_cek_sitasi_menyimpan_temuan_dua_arah(app: Any) -> None:
         run = await session.get(Run, run_id)
         findings = list(await session.scalars(sa.select(Finding).where(Finding.run_id == run_id)))
     assert run is not None
-    assert run.status == RunStatus.AWAITING_APPROVAL
+    assert run.status == RunStatus.COMPLETED
     assert {item.code for item in findings} == {
         "SITASI_TANPA_RUJUKAN",
         "RUJUKAN_TIDAK_DIKUTIP",
     }
+    assert all(item.status.value == "accepted" for item in findings)
     assert run.penggugur_open == 2
     assert run.readiness_score == 60
     assert all(item.severity == Severity.PENGGUGUR for item in findings)
@@ -421,15 +442,18 @@ async def test_pemicu_run_menjadwalkan_eksekusi_graf_sampai_temuan_tampil(
     events = await client.get(f"/api/v1/runs/{run_id}/events", headers=headers)
     approvals = await client.get(f"/api/v1/runs/{run_id}/approvals", headers=headers)
     assert detail.status_code == 200
-    assert detail.json()["status"] == "awaiting_approval"
+    assert detail.json()["status"] == "completed"
     assert detail.json()["penggugur_open"] > 0
     assert detail.json()["readiness_score"] < 100
     assert approvals.status_code == 200
-    assert (
-        len(approvals.json()["findings"])
-        == detail.json()["penggugur_open"] + detail.json()["catatan_open"]
-    )
+    assert approvals.json()["status"] == "completed"
+    assert approvals.json()["pending_approval"] is False
+    assert approvals.json()["findings"] == []
     event_types = [item["type"] for item in events.json()["items"]]
     assert "tool_call" in event_types and "tool_result" in event_types
-    assert "gate" in event_types
+    assert "gate" not in event_types
     assert events.json()["items"][0]["payload"]["status"] == "queued"
+    statuses = [
+        item["payload"].get("status") for item in events.json()["items"] if item["type"] == "status"
+    ]
+    assert "awaiting_approval" not in statuses

@@ -4,11 +4,11 @@ Kontrak teknis antara backend, agen, dan frontend: skema basis data, kontrak ant
 
 | Atribut | Nilai |
 |---|---|
-| Versi kontrak | 1.0.34 |
+| Versi kontrak | 1.0.35 |
 | Tanggal | 25 Desember 2026 |
 | Subfase PLAN | 1.2–1.3, 2.1–2.5, 2.7–2.10, 3.1, 3.5–3.7, 4.1–4.5 (Fase 1–4) |
 | Pemilik | APIP (backend/agen) + TEGUH (frontend), sesuai `PLAN.md` §2 |
-| Status | ✅ Disetujui APIP dan TEGUH (1.0.0); 1.0.1–1.0.5 berisi perbaikan non-breaking. 1.0.6–1.0.12 menambah rincian pustaka aturan 2.3, pemeriksaan sitasi/angka 2.4–2.5, medan daftar proyek 2.7, rantai verifikasi referensi 3.1, medan pembuatan proyek 2.8, serta linimasa dan memori antarversi 4.4, pemantauan pascapengajuan 4.5, dan pelacak tenggat 3.5. 1.0.13–1.0.18 memperjelas pemantauan, Gerbang Persetujuan 3.6, eksekusi revisi 4.1, dan pengetatan Gerbang 2; 1.0.18 disetujui APIP/TEGUH pada 17 Des 2026. 1.0.19 menambah kontrak Riwayat 3.7 secara aditif; 1.0.20 menambah `proposal_type` tiga jenis proposal; 1.0.21 melengkapi rincian autentikasi & akun 2.10; 1.0.22 menetapkan sesi geser 60 menit dengan header `X-Refreshed-Token`; 1.0.23 menghapus peran peninjau dan Gerbang 2, mengganti Gerbang 1 dengan Persetujuan Final tunggal untuk peneliti, dan menetapkan masa berlaku tautan baca-saja 1–30 hari (default 7); 1.0.24 mencatat implementasi backend tautan baca-saja tanpa login (Tahap 2); 1.0.25 menambah event `thought` aditif untuk penalaran model; 1.0.26 menambah rencana kerja berbasis `goal` dengan medan aditif `PlanStep.reason` dan payload `plan` `planner`/`reason`; 1.0.27 menambah usulan pengganti aditif `references.replacement`, `replacement_proposals` pada Persetujuan Final, dan kode galat `REFERENCE_NOT_FOUND`; 1.0.28 menyambungkan ekstraksi aturan model di graf, memaksa aturan model `check_method=model`/`severity=catatan`, dan menambah payload `tool_result` `build_checklist` medan `extraction`/`reason`; 1.0.29 merapikan state agen dan menyelaraskan kontrak graf/checkpointer dengan kode (`finalize_audit` dihapus dari kontrak, `InMemorySaver` + tabel domain sebagai sumber kebenaran); 1.0.30 menambah `GET /meta/llm`, event degradasi `status` `kind=llm_degraded`, batas retry model 2 percobaan, dan pemisahan timeout koneksi; 1.0.31 menggabungkan Sprint A alur live (worker antrean, 6 alat kanonik, endpoint temuan, checkpointer PostgreSQL) dan seluruh Fase 3; 1.0.32 menjadikan tenggat, skema, dan gaya pustaka opsional pada `POST /projects`, mencocokkan ruleset berdasarkan jenis proposal + institusi bila skema kosong, dan menghapus tampilan tenggat/skema dari UI; 1.0.33 mencatat perubahan internal ekstraksi aturan bertahap dan log panggilan model tanpa mengubah payload; 1.0.34 melengkapi Sprint D tiga jenis proposal: aturan teks struktur/administratif 6.4, flag `citation_required` 6.5, batas angka per jenis 6.6, `proposal_type` di state graf 7.1, dan pengecualian temuan sitasi Pendidikan pada skor 9.1 |
+| Status | ✅ Disetujui APIP dan TEGUH (1.0.0); 1.0.1–1.0.5 berisi perbaikan non-breaking. 1.0.6–1.0.12 menambah rincian pustaka aturan 2.3, pemeriksaan sitasi/angka 2.4–2.5, medan daftar proyek 2.7, rantai verifikasi referensi 3.1, medan pembuatan proyek 2.8, serta linimasa dan memori antarversi 4.4, pemantauan pascapengajuan 4.5, dan pelacak tenggat 3.5. 1.0.13–1.0.18 memperjelas pemantauan, Gerbang Persetujuan 3.6, eksekusi revisi 4.1, dan pengetatan Gerbang 2; 1.0.18 disetujui APIP/TEGUH pada 17 Des 2026. 1.0.19 menambah kontrak Riwayat 3.7 secara aditif; 1.0.20 menambah `proposal_type` tiga jenis proposal; 1.0.21 melengkapi rincian autentikasi & akun 2.10; 1.0.22 menetapkan sesi geser 60 menit dengan header `X-Refreshed-Token`; 1.0.23 menghapus peran peninjau dan Gerbang 2, mengganti Gerbang 1 dengan Persetujuan Final tunggal untuk peneliti, dan menetapkan masa berlaku tautan baca-saja 1–30 hari (default 7); 1.0.24 mencatat implementasi backend tautan baca-saja tanpa login (Tahap 2); 1.0.25 menambah event `thought` aditif untuk penalaran model; 1.0.26 menambah rencana kerja berbasis `goal` dengan medan aditif `PlanStep.reason` dan payload `plan` `planner`/`reason`; 1.0.27 menambah usulan pengganti aditif `references.replacement`, `replacement_proposals` pada Persetujuan Final, dan kode galat `REFERENCE_NOT_FOUND`; 1.0.28 menyambungkan ekstraksi aturan model di graf, memaksa aturan model `check_method=model`/`severity=catatan`, dan menambah payload `tool_result` `build_checklist` medan `extraction`/`reason`; 1.0.29 merapikan state agen dan menyelaraskan kontrak graf/checkpointer dengan kode (`finalize_audit` dihapus dari kontrak, `InMemorySaver` + tabel domain sebagai sumber kebenaran); 1.0.30 menambah `GET /meta/llm`, event degradasi `status` `kind=llm_degraded`, batas retry model 2 percobaan, dan pemisahan timeout koneksi; 1.0.31 menggabungkan Sprint A alur live (worker antrean, 6 alat kanonik, endpoint temuan, checkpointer PostgreSQL) dan seluruh Fase 3; 1.0.32 menjadikan tenggat, skema, dan gaya pustaka opsional pada `POST /projects`, mencocokkan ruleset berdasarkan jenis proposal + institusi bila skema kosong, dan menghapus tampilan tenggat/skema dari UI; 1.0.33 mencatat perubahan internal ekstraksi aturan bertahap dan log panggilan model tanpa mengubah payload; 1.0.34 melengkapi Sprint D tiga jenis proposal: aturan teks struktur/administratif 6.4, flag `citation_required` 6.5, batas angka per jenis 6.6, `proposal_type` di state graf 7.1, dan pengecualian temuan sitasi Pendidikan pada skor 9.1; 1.0.35 mengotomatiskan Persetujuan Final atas nama pemilik dengan audit `auto` dan menghapus `LLM_TIMEOUT_SECONDS` (panggilan model tanpa batas baca) |
 | Sumber aturan | `AGENTS.md`, `PLAN.md`, `PONDASI_PROYEK.md`, `DESIGN.md` |
 
 **Sifat dokumen.** Dokumen ini normatif untuk penamaan, enum, bentuk payload, dan semantik. Detail implementasi internal (struktur kelas, ORM, antrean) tidak mengikat. Selama `docs/KONTRAK_API.md` belum berubah, frontend dan backend wajib mengikuti dokumen ini.
@@ -188,8 +188,8 @@ Batas layanan luar (Crossref, OpenAlex, DOAJ) dikelola backend lewat antrean, ca
 | `citation_style` | `apa`, `ieee`, `auto` | Gaya penulisan pustaka proyek; `auto` mendeteksi dari draf |
 | `document_kind` | `guide`, `draft`, `endorsement` | `endorsement` = PDF pengesahan |
 | `proposal_type` | `penelitian`, `pengabdian`, `pendidikan` | Jenis proposal akademik; default `penelitian` |
-| `run_status` | `queued`, `running`, `awaiting_approval`, `completed`, `rejected`, `failed`, `cancelled` | `awaiting_approval` = menunggu Persetujuan Final; `rejected` dipertahankan untuk data lama |
-| `run_event_type` | `plan`, `tool_call`, `tool_result`, `finding`, `gate`, `status`, `error`, `thought` | `thought` = penalaran model (aditif 1.0.25) |
+| `run_status` | `queued`, `running`, `awaiting_approval`, `completed`, `rejected`, `failed`, `cancelled` | `awaiting_approval` = menunggu Persetujuan Final untuk run warisan; alur baru tidak memasukinya. `rejected` dipertahankan untuk data lama |
+| `run_event_type` | `plan`, `tool_call`, `tool_result`, `finding`, `gate`, `status`, `error`, `thought` | `thought` = penalaran model (aditif 1.0.25); `gate` dipertahankan untuk run warisan |
 | `severity` | `penggugur`, `catatan` | Dua kelas temuan |
 | `confidence` | `pasti`, `perkiraan`, `model` | Keyakinan bukti |
 | `check_method` | `pasti`, `perkiraan`, `model` | Cara aturan diperiksa |
@@ -1125,7 +1125,7 @@ Bila sumber tidak terjangkau, entri memuat `error_code` (`UPSTREAM_TIMEOUT`, `UP
 
 #### `GET /runs/{run_id}/approvals`
 
-Hanya pemilik proyek. Mengembalikan keadaan Persetujuan Final yang sedang menunggu keputusan beserta temuan `open` dan pratinjau revisi.
+Hanya pemilik proyek. Mengembalikan keadaan Persetujuan Final yang sedang menunggu keputusan beserta temuan `open` dan pratinjau revisi. Endpoint ini dipertahankan untuk run warisan; alur baru memutuskan temuan otomatis dan tidak berhenti di `awaiting_approval`.
 
 ```json
 {
@@ -1142,7 +1142,7 @@ Hanya pemilik proyek. Mengembalikan keadaan Persetujuan Final yang sedang menung
 
 #### `POST /runs/{run_id}/final-approval`
 
-Pemilik proyek (peneliti). Wajib `Idempotency-Key`. Semua temuan berstatus `open` harus diputuskan. Keputusan per temuan.
+Pemilik proyek (peneliti). Wajib `Idempotency-Key`. Endpoint manual dipertahankan untuk run warisan `awaiting_approval`. Semua temuan berstatus `open` harus diputuskan. Keputusan per temuan.
 
 ```json
 {
@@ -1175,6 +1175,8 @@ Pemilik proyek (peneliti). Wajib `Idempotency-Key`. Semua temuan berstatus `open
 `INCOMPLETE_APPROVAL` berarti masih ada temuan `status=open` pada run itu. `ALREADY_DECIDED` berarti keputusan dikirim ulang dengan nilai berbeda atau temuan sudah diputuskan. Keputusan hanya dicatat sekali; mengirim keputusan identik dua kali mengembalikan `202` yang sama (idempoten).
 
 **Catatan implementasi.** `edited_payload` dinormalkan sebelum disimpan: hanya `action` dan `params` menurut §6.11, nilai numerik diubah ke bentuk bakunya, medan asing dibuang. Payload yang tidak lolos skema menghasilkan `422 POLICY_VIOLATION` dan tidak ada baris `approvals` yang ditulis. Bila graf gagal dilanjutkan setelah commit, keputusan tetap tersimpan, status run kembali ke `awaiting_approval` sesuai §8.4 butir 5, kegagalan dicatat sebagai event `error` berkode `APPROVAL_RESUME_FAILED` tanpa isi proposal, dan kiriman ulang dengan `Idempotency-Key` yang sama mengembalikan respons pertama. Bila semua temuan sudah diputuskan dan agen berhasil dilanjutkan, respons `202` memuat status akhir yang sebenarnya (`running`, `completed`, atau `failed`).
+
+**Alur otomatis 1.0.35.** Node `final_approval` tidak lagi memanggil `interrupt()`. Bila keputusan belum lengkap, agen memanggil layanan keputusan otomatis lalu melanjutkan graf sampai `END`. Setiap temuan `open` menjadi `accepted` dengan baris `approvals` gate 1 bertarget temuan, keputusan `accept`, aktor pemilik proyek (peran `peneliti`), dan catatan `Diputuskan otomatis oleh sistem.`; temuan warisan yang tidak konsisten dilengkapi atau dinormalkan agar `final_approval_complete` benar. Audit `final_approval.decided` memuat `metadata.auto: true` beserta jumlah `accepted`, `edited`, dan `rejected`. Run tanpa temuan mencatat audit `final_approval_skipped_no_findings` tanpa baris `approvals`. Alur baru tidak menghasilkan event `gate`, tidak mengubah run ke `awaiting_approval`, dan tetap menjaga `run.status = running` sampai revisi serta paket selesai. Keputusan otomatis idempoten dan tidak menduplikasi `approvals`, audit, atau event.
 
 `revisions_preview[].element` memakai nama unsur yang sama dengan `write_revision` (`margin_kiri`, `margin_kanan`, `margin_atas`, `margin_bawah`, `jenis_huruf`, `ukuran_huruf`, `spasi_baris`, `gaya_sitasi`). `before` diisi potongan bukti sampai 300 karakter (dipotong 120 karakter untuk tampilan) karena nilai terukur tersimpan pada `revisions.diff` setelah subfase 4.1.
 
@@ -1430,14 +1432,15 @@ Hanya pemilik proyek terkait. Respons `204`; `403 FORBIDDEN` bila bukan pemilik.
 |---|---|---|
 | `POST /runs` | — | `queued` |
 | Worker mulai | `queued` | `running` |
-| Node `final_approval` interrupt | `running` | `awaiting_approval` |
-| `POST /runs/{id}/final-approval` diterima | `awaiting_approval` | `running` |
+| Node `final_approval` memutuskan temuan otomatis (alur baru) | `running` | `running` (tetap, tanpa `awaiting_approval`) |
+| Node `final_approval` interrupt (run warisan) | `running` | `awaiting_approval` |
+| `POST /runs/{id}/final-approval` diterima (run warisan) | `awaiting_approval` | `running` |
 | Paket terkirim dan audit selesai | `running` | `completed` |
 | Galat tak terpulihkan | `queued`, `running`, `awaiting_approval` | `failed` |
 | `POST /runs/{id}/send` berhasil setelah gagal | `failed` | `completed` |
 | `POST /runs/{id}/cancel` | `queued`, `running`, `awaiting_approval` | `cancelled` |
 
-Status `rejected` dipertahankan di enum untuk data lama dan tidak dihasilkan oleh alur Persetujuan Final tunggal. Setiap transisi menulis `run_events` bertipe `status` dan memperbarui `projects.status` dalam transaksi yang sama.
+Status `rejected` dipertahankan di enum untuk data lama dan tidak dihasilkan oleh alur Persetujuan Final tunggal. `awaiting_approval` hanya dipertahankan untuk run warisan; alur baru bergerak dari `running` ke `completed` atau `failed`. Setiap transisi menulis `run_events` bertipe `status` dan memperbarui `projects.status` dalam transaksi yang sama.
 
 ---
 
@@ -2057,7 +2060,7 @@ State minimal (wajib, sesuai `AGENTS.md` §3):
 | `references` | list[Reference] | Entri pustaka dan statusnya |
 | `plan` | list[PlanStep] | Rencana kerja yang ditampilkan |
 | `proposals` | list[Proposal] | Usulan perbaikan per temuan |
-| `approvals` | list[Approval] | Keputusan manusia |
+| `approvals` | list[Approval] | Keputusan Persetujuan Final (otomatis atas nama pemilik atau manual untuk run warisan) |
 | `artifacts` | list[Artifact] | Berkas keluaran |
 | `audit` | list[AuditEntry] | Jejak langkah |
 
@@ -2090,7 +2093,7 @@ flowchart TD
   M -- ya --> N[find_replacement]
   M -- tidak --> O[build_proposals]
   N --> O
-  O --> P[[final_approval interrupt]]
+  O --> P[final_approval otomatis]
   P --> Q[execute_revisions]
   Q --> S[package_and_send]
 ```
@@ -2108,7 +2111,7 @@ flowchart TD
 | `triage_and_score` | Pisahkan penggugur/catatan, hitung skor lewat `triage_run` | — |
 | `find_replacement` | Cari pengganti hanya bila ada penggugur terkait | `find_replacement` |
 | `build_proposals` | Susun usulan perbaikan | `ReasoningProvider` opsional |
-| `final_approval` | **Interrupt** menunggu Persetujuan Final peneliti | — |
+| `final_approval` | Memutuskan temuan otomatis atas nama pemilik dengan audit `auto`; tanpa `interrupt` atau event `gate` pada alur baru | — |
 | `execute_revisions` | Tulis berkas baru | `write_revision` |
 | `package_and_send` | Paket + surel | `send_package` |
 
@@ -2121,20 +2124,22 @@ flowchart TD
 | Draf PDF | Pengukuran perkiraan | `confidence_by_aspect` = `perkiraan`, `warnings` |
 | Crossref tidak menemukan | Lanjut OpenAlex, lalu DOAJ | `verification_attempts` berurutan |
 | Tidak ada penggugur | Lewati `find_replacement` | `plan` menandai `skipped` |
+| Tidak ada temuan | Node `final_approval` otomatis mencatat audit `final_approval_skipped_no_findings` lalu melanjutkan agen (endpoint manual `decisions: []` tetap ada untuk run warisan) | audit `final_approval_skipped_no_findings`; tanpa baris `approvals` |
 
 Percabangan `find_replacement` ditegakkan di dalam node: bila proyek tidak memiliki referensi `problem`, langkah ditandai `skipped` dan event `tool_result` mencatat alasan tanpa memanggil jaringan.
-| Tidak ada temuan | `POST /runs/{id}/final-approval` dengan `decisions: []` mencatat audit `final_approval_skipped_no_findings` lalu melanjutkan agen | audit `final_approval_skipped_no_findings`; tanpa baris `approvals` |
 
 ### 7.5 Checkpointer dan resume
 
 - `thread_id` = `run_id`.
-- Checkpointer graf saat ini `InMemorySaver` dalam proses; saver PostgreSQL belum dipasang.
+- Checkpointer graf memakai `InMemorySaver` di uji/SQLite dan `AsyncPostgresSaver` saat `DATABASE_URL` PostgreSQL (lihat catatan implementasi di bawah).
 - Tabel domain `runs`, `findings`, `references`, `approvals` adalah sumber kebenaran state dan keputusan. API tidak bergantung pada tabel internal checkpointer.
-- Resume setelah Persetujuan Final dilakukan dari tabel domain: endpoint menyimpan keputusan dan mengubah status run, lalu graf melanjutkan dari `run_id`.
+- Alur baru menjalankan graf sampai `END` tanpa jeda. Resume setelah Persetujuan Final manual hanya berlaku untuk run warisan: endpoint menyimpan keputusan dan mengubah status run, lalu graf melanjutkan dari `run_id`; node `final_approval` versi baru tidak memanggil `interrupt()`.
 
-Status implementasi 4.2/Sprint A: saat aplikasi berjalan dengan `DATABASE_URL` PostgreSQL, lifespan membuka `AsyncPostgresSaver` (URL `postgresql+asyncpg://` dikonversi menjadi `postgresql://`), menjalankan `setup()`, dan merakit ulang graf dengan saver tersebut sehingga jeda bertahan lintas proses deployment. Uji dan SQLite tetap memakai `InMemorySaver`. Keputusan manusia dan status run tetap di tabel domain.
+Status implementasi 4.2/Sprint A: saat aplikasi berjalan dengan `DATABASE_URL` PostgreSQL, lifespan membuka `AsyncPostgresSaver` (URL `postgresql+asyncpg://` dikonversi menjadi `postgresql://`), menjalankan `setup()`, dan merakit ulang graf dengan saver tersebut sehingga jeda run warisan bertahan lintas proses deployment. Uji dan SQLite tetap memakai `InMemorySaver`. Keputusan dan status run tetap di tabel domain.
 
-**Catatan implementasi Sprint A (22 Des 2026; digabung dengan Fase 3 pada 24 Des 2026).** Bawaan `WORKER_ENABLED=false`: endpoint run menjadwalkan graf LangGraph 11 tahap sebagai eksekutor tunggal. Bila `WORKER_ENABLED=true`, worker antrean opsional di `backend/app/services/job_worker.py` berjalan di lifespan (`WORKER_POLL_SECONDS=2`) dan endpoint tidak menjadwalkan graf bersamaan untuk menghindari pemrosesan ganda; worker mengambil run `queued` paling lama, mengklaimnya menjadi `running`, lalu menjalankan urutan `ensure_ruleset` (memakai ruleset tersimpan atau `build_checklist`; `skipped` bila `cache_hit`), `read_and_measure` (`read_document` + `measure_format`), `run_deterministic_checks` (`check_compliance`, `crosscheck_citations`, `check_numbers`), `verify_references` (rantai Crossref -> OpenAlex -> DOAJ, satu referensi gagal tetap `review`), `triage_and_score` (`persist_triage_scores`), `find_replacement` (hanya untuk artikel ditarik; selain itu `skipped`), `build_proposals`, lalu menjeda di `final_approval` dengan status `awaiting_approval` dan event `gate {gate:1}`. Worker tidak pernah membuat baris `approvals`, revisi, atau artifact. Kegagalan consent, draf hilang, ruleset hilang, atau galat internal menandai run `failed` dengan `error_code` kontrak (`POLICY_VIOLATION`, `DOCUMENT_NOT_FOUND`, `RULESET_NOT_FOUND`, `INTERNAL`), event `error` + `status`, dan audit `run.failed`. Variabel lingkungan baru: `OPENALEX_MAILTO`, `OPENALEX_API_KEY`, `WORKER_ENABLED`, `WORKER_POLL_SECONDS`.
+**Catatan implementasi 1.0.35.** Worker `WORKER_ENABLED=true` menjalankan run sampai status terminal `completed` atau `failed`: tidak ada perubahan ke `awaiting_approval`, event `gate`, atau pesan menunggu. Fase akhir menandai `build_proposals` selesai dan `final_approval` berjalan, memancarkan status `running` `"Pemeriksaan selesai; menyusun usulan perbaikan."`, lalu memanggil graf sampai `END`. Setelah run `completed`, langkah rencana `pending`/`running` ditutup generik menjadi `done` tanpa mengubah langkah `skipped`, dan event `plan` final disiarkan agar progres 100%. Galat graf yang meninggalkan run nonterminal diteruskan agar `process_run` mencatat `failed` dengan kode kontrak. Triase tidak lagi memindahkan run ke `awaiting_approval` atau memancarkan event `plan`/`gate`. Variabel lingkungan worker tetap: `OPENALEX_MAILTO`, `OPENALEX_API_KEY`, `WORKER_ENABLED`, `WORKER_POLL_SECONDS`.
+
+**Catatan implementasi Sprint A (22 Des 2026; historis, diganti 1.0.35).** Bawaan `WORKER_ENABLED=false`: endpoint run menjadwalkan graf LangGraph 11 tahap sebagai eksekutor tunggal. Bila `WORKER_ENABLED=true`, worker antrean opsional di `backend/app/services/job_worker.py` berjalan di lifespan (`WORKER_POLL_SECONDS=2`) dan endpoint tidak menjadwalkan graf bersamaan untuk menghindari pemrosesan ganda; worker mengambil run `queued` paling lama, mengklaimnya menjadi `running`, lalu menjalankan urutan `ensure_ruleset` (memakai ruleset tersimpan atau `build_checklist`; `skipped` bila `cache_hit`), `read_and_measure` (`read_document` + `measure_format`), `run_deterministic_checks` (`check_compliance`, `crosscheck_citations`, `check_numbers`), `verify_references` (rantai Crossref -> OpenAlex -> DOAJ, satu referensi gagal tetap `review`), `triage_and_score` (`persist_triage_scores`), `find_replacement` (hanya untuk artikel ditarik; selain itu `skipped`), `build_proposals`, lalu menjeda di `final_approval` dengan status `awaiting_approval` dan event `gate {gate:1}`. Worker tidak pernah membuat baris `approvals`, revisi, atau artifact. Kegagalan consent, draf hilang, ruleset hilang, atau galat internal menandai run `failed` dengan `error_code` kontrak (`POLICY_VIOLATION`, `DOCUMENT_NOT_FOUND`, `RULESET_NOT_FOUND`, `INTERNAL`), event `error` + `status`, dan audit `run.failed`. Variabel lingkungan baru: `OPENALEX_MAILTO`, `OPENALEX_API_KEY`, `WORKER_ENABLED`, `WORKER_POLL_SECONDS`.
 
 ---
 
@@ -2145,21 +2150,22 @@ Status implementasi 4.2/Sprint A: saat aplikasi berjalan dengan `DATABASE_URL` P
 1. Tidak ada penulisan permanen atau pengiriman paket sebelum keputusan Persetujuan Final lengkap tercatat, atau sebelum audit `final_approval_skipped_no_findings` dicatat untuk run tanpa temuan.
 2. `write_revision` menolak dengan `APPROVAL_REQUIRED` bila Persetujuan Final belum lengkap.
 3. `send_package` menolak dengan `APPROVAL_REQUIRED` bila Persetujuan Final belum lengkap dan menolak `POLICY_VIOLATION` bila hash paket berubah dari artifact.
-4. Persetujuan Final hanya oleh pemilik proyek (`owner_id`) dengan peran `peneliti`; tidak ada peninjau dan tidak ada Gerbang 2.
-5. Agen tidak pernah membuat baris `approvals`; hanya endpoint manusia.
+4. Keputusan manual hanya oleh pemilik proyek (`owner_id`) dengan peran `peneliti`; keputusan otomatis dicatat atas nama pemilik yang sama dengan metadata audit `auto: true`. Tidak ada peninjau dan tidak ada Gerbang 2.
+5. Agen membuat baris `approvals` hanya melalui layanan keputusan otomatis pada alur baru, atas nama pemilik dengan catatan `Diputuskan otomatis oleh sistem.` dan audit `auto: true`; endpoint manual tetap tersedia untuk run warisan.
 6. Setiap keputusan menulis `audit_log` dalam transaksi yang sama.
 7. Keputusan bersifat final; perubahan memerlukan run baru.
-8. Run tanpa temuan hanya dilewati setelah peneliti mengirim `decisions: []` ke endpoint Persetujuan Final dan audit pelewatan tercatat.
+8. Run tanpa temuan, baik otomatis maupun manual, hanya dilewati setelah audit `final_approval_skipped_no_findings` tercatat dan tidak ada baris `approvals` yang dibuat.
 
 ### 8.2 Persetujuan Final
 
-- Payload interrupt memuat seluruh temuan `open` + pratinjau revisi.
+- **Alur baru (1.0.35).** Node `final_approval` memanggil layanan keputusan otomatis. Semua temuan `open` diterima otomatis (`accepted` + `Approval` `accept`); temuan warisan tidak konsisten dilengkapi atau dinormalkan agar keputusan lengkap. Bila tidak ada temuan, audit `final_approval_skipped_no_findings` dicatat. Alur tidak memakai `interrupt`, tidak menghasilkan event `gate`, dan tidak berhenti di `awaiting_approval`; status run tetap `running` sampai `completed` atau `failed`.
+- **Run warisan.** Payload interrupt (bila ada) memuat seluruh temuan `open` + pratinjau revisi; endpoint `POST /runs/{id}/final-approval` tetap menerima keputusan manual.
 - Setiap temuan harus diputuskan: `accept`, `reject`, atau `edit`.
-- `edit` menyimpan `edited_payload` yang tervalidasi; `write_revision` memakai payload itu.
+- `edit` menyimpan `edited_payload` yang tervalidasi; `write_revision` memakai payload itu. Keputusan otomatis tidak membuat payload `edit`; temuan `edited` tanpa payload yang sah dinormalkan menjadi `accept`.
 - Temuan `reject` tidak diterapkan; statusnya menjadi `rejected` dan tetap dihitung belum diperbaiki pada run berikutnya.
 - Semua `reject` atau tidak ada temuan yang dapat dieksekusi tetap menghasilkan revisi baru tanpa perubahan dan paket final.
-- Bila tidak ada temuan, endpoint mencatat audit `final_approval_skipped_no_findings` dan melanjutkan agen.
-- Setelah semua keputusan sah, status `awaiting_approval` → `running`; node `execute_revisions` berjalan.
+- Bila tidak ada temuan, endpoint manual mencatat audit `final_approval_skipped_no_findings` dan melanjutkan agen; alur baru mencatat audit yang sama secara otomatis.
+- Setelah semua keputusan sah, status `running` (atau `awaiting_approval` untuk run warisan) → `running`; node `execute_revisions` berjalan.
 
 ### 8.3 Pengiriman paket
 
@@ -2174,8 +2180,8 @@ Status implementasi 4.2/Sprint A: saat aplikasi berjalan dengan `DATABASE_URL` P
 1. Validasi pemilik proyek dan kelengkapan keputusan.
 2. Tulis `approvals` + `audit_log` + status run dalam satu transaksi.
 3. Commit.
-4. Resume graf dengan `thread_id = run_id`.
-5. Bila resume gagal, status kembali `awaiting_approval`; permintaan ulang dengan `Idempotency-Key` sama mengembalikan hasil pertama dan tidak menggandakan keputusan.
+4. Untuk alur baru, graf melanjutkan tanpa jeda; untuk run warisan, resume graf dengan `thread_id = run_id` atau lanjutkan dari tabel domain.
+5. Bila resume run warisan gagal, status kembali `awaiting_approval`; permintaan ulang dengan `Idempotency-Key` sama mengembalikan hasil pertama dan tidak menggandakan keputusan. Keputusan otomatis idempoten dan tidak menduplikasi `approvals`, audit, atau event.
 
 ### 8.5 Aksi audit
 
@@ -2183,7 +2189,7 @@ Status implementasi 4.2/Sprint A: saat aplikasi berjalan dengan `DATABASE_URL` P
 
 `project.deleted` dan `project.purged` ditulis ke log aplikasi, bukan `audit_log`, karena seluruh baris audit ikut terhapus bersama proyek. Keduanya hanya memuat hash proyek tanpa isi.
 
-`metadata` hanya berisi angka, status, dan ID; tidak pernah teks proposal. Audit `final_approval.decided` memuat jumlah `accepted`, `edited`, dan `rejected`; catatan bebas hanya berada pada `approvals.note`.
+`metadata` hanya berisi angka, status, dan ID; tidak pernah teks proposal. Audit `final_approval.decided` memuat jumlah `accepted`, `edited`, dan `rejected`, serta `auto: true` untuk keputusan otomatis; catatan bebas hanya berada pada `approvals.note`.
 
 ---
 
@@ -2193,7 +2199,7 @@ Status implementasi 4.2/Sprint A: saat aplikasi berjalan dengan `DATABASE_URL` P
 
 ### 9.1 Skor kesiapan
 
-- Sumber: run terakhir berstatus `completed` atau yang sedang menunggu Persetujuan Final (`awaiting_approval`).
+- Sumber: run terakhir berstatus `completed` atau run warisan yang sedang menunggu Persetujuan Final (`awaiting_approval`).
 - `penggugur_open` = jumlah temuan `severity=penggugur` yang belum `fixed` (status `open`, `accepted`, `edited`, atau `rejected`).
 - `catatan_open` = jumlah temuan `severity=catatan` yang belum `fixed`.
 - Rumus default:
@@ -2238,7 +2244,7 @@ readiness_score = clamp(0, 100, 100 - (20 × penggugur_open) - (5 × catatan_ope
 - Istilah terlarang pada API dan UI: "plagiat", "palsu", "dijamin lolos". Gunakan "Perlu Ditinjau", "Ditarik penerbit", "Bermasalah".
 - Data demo sintetis; surel demo hanya ke kotak uji tim.
 - Penyedia model AI dipilih per lingkungan lewat `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`, dan `LLM_DATA_POLICY`. Nilai `synthetic_only` menutup endpoint unggah dokumen; data sintetis hanya dimuat lewat `make seed`. Nilai `no_training` untuk penyedia berbayar yang tidak memakai data untuk pelatihan.
-- Panggilan model memakai `LLM_TIMEOUT_SECONDS` untuk batas baca, timeout koneksi maksimum 5 detik yang gagal cepat, dan maksimal 2 percobaan dengan jeda retry 1 detik. `UPSTREAM_TIMEOUT` berarti endpoint tidak menjawab dalam batas waktu, `UPSTREAM_UNAVAILABLE` berarti DNS/koneksi/5xx gagal, `UPSTREAM_RATE_LIMITED` berarti 429, `UPSTREAM_REJECTED` berarti status HTTP non-200 non-retry, dan `INVALID_RESPONSE` berarti badan respons tidak memuat jawaban yang dapat dibaca.
+- Panggilan model tidak memakai batas baca (`LLM_TIMEOUT_SECONDS` dihapus pada 1.0.35). Timeout koneksi maksimum 5 detik yang gagal cepat, health-check startup dibatasi maksimum 5 detik tanpa retry, dan panggilan biasa maksimal 2 percobaan dengan jeda retry 1 detik. `UPSTREAM_TIMEOUT` berarti koneksi atau health-check melewati batas waktu, `UPSTREAM_UNAVAILABLE` berarti DNS/koneksi/5xx gagal, `UPSTREAM_RATE_LIMITED` berarti 429, `UPSTREAM_REJECTED` berarti status HTTP non-200 non-retry, dan `INVALID_RESPONSE` berarti badan respons tidak memuat jawaban yang dapat dibaca.
 - Janji "proposal Anda tidak dipakai untuk melatih model AI" hanya berlaku bila `LLM_DATA_POLICY=no_training`. Pada `synthetic_only`, unggahan ditolak dengan `403 DATA_POLICY_RESTRICTED` dan alasannya tampil di UI.
 - Keputusan penyedia dan rincian ketentuannya tercatat di `PLAN.md` §4.1.
 
@@ -2255,10 +2261,8 @@ POST /projects/{id}/consent            → data_consent_at
 POST /projects/{id}/documents (guide)  → document
 POST /projects/{id}/documents (draft)  → document v1
 POST /projects/{id}/runs               → run queued
-GET  /runs/{id}/events (SSE)           → thought, plan, tool_call, finding, gate
-GET  /runs/{id}/approvals              → pending_approval=true
-POST /runs/{id}/final-approval         → completed
-GET  /runs/{id}/events (SSE)           → tool_result (write_revision), tool_result (send_package), status completed
+GET  /runs/{id}/events (SSE)           → thought, plan, tool_call, finding, tool_result (final_approval), tool_result (write_revision), tool_result (send_package), status completed
+GET  /runs/{id}/approvals              → status completed, pending_approval=false
 GET  /revisions/{id}/diff              → changes
 ```
 
@@ -2326,6 +2330,7 @@ GET  /revisions/{id}/diff              → changes
 | 1.0.32 | 24 Des 2026 | Tenggat, skema, dan gaya pustaka opsional: `POST /projects` menerima `deadline_at`, `scheme_code`, `scheme_name`, `citation_style` opsional (default `null`/`""`/`""`/`auto`); migrasi `0015_proyek_tanpa_tenggat` menjadikan `projects.deadline_at` nullable; pencocokan ruleset aktif memakai `institution + year + proposal_type` (plus `scheme_code` bila diisi) dengan fallback tahun WIB saat ini; `build_checklist` `scheme_code` kosong memakai nama `Pustaka Aturan Umum {year}`; medan tenggat (`deadline_at`, `deadline_label`, `days_remaining_wib`, `deadline_state`) dipertahankan usang dan bernilai `null` bila tanpa tenggat; urutan daftar proyek menaruh tenggat `null` terakhir lalu `created_at` terbaru; UI menghapus tampilan tenggat serta pilihan skema/gaya pustaka | APIP/TEGUH (draf agent, menunggu tinjauan) |
 | 1.0.33 | 24 Des 2026 | Perubahan internal tanpa perubahan payload: ekstraksi aturan prosa dipecah per bagian maksimal 10.000 karakter dan digabung berurutan; kegagalan sebagian dicatat, semua gagal tetap `PARSE_FAILED`; jalur tabel tetap tanpa model; log kegagalan model memuat pemanggil, kode, jumlah percobaan, dan durasi percobaan terakhir tanpa isi prompt; modal konfirmasi hapus proyek di Riwayat dan Beranda memakai `DELETE /projects/{id}` yang sudah ada | APIP/TEGUH (draf agent, menunggu tinjauan) |
 | 1.0.34 | 25 Des 2026 | Sprint D tiga jenis proposal: ruleset demo `PPS-2026` (21 aturan) dan `PD-2026` (18 aturan non-sitasi), aturan teks struktur/administratif `check_compliance` §6.4 (aditif `blocks`), flag `citation_required` dan hasil `skipped` pada `crosscheck_citations` §6.5, `proposal_type` + `by_proposal_type` pada `check_numbers` §6.6, `proposal_type` di `AgentGraphState` dan skip sitasi/referensi Pendidikan §7.1, pengecualian temuan sitasi Pendidikan pada skor kesiapan §9.1, tiga draf uji per jenis di `fixtures/` | APIP (draf agent, menunggu tinjauan) |
+| 1.0.35 | 25 Des 2026 | Pipeline selesai otomatis tanpa jeda Persetujuan Final: node `final_approval` memutuskan temuan otomatis atas nama pemilik dengan audit `auto: true`, agen membuat baris `approvals` melalui layanan otomatis, tanpa `interrupt`/event `gate`/`awaiting_approval` pada alur baru; endpoint manual, enum `awaiting_approval`, dan jalur resume dipertahankan untuk run warisan; `LLM_TIMEOUT_SECONDS` dihapus dan panggilan model tanpa batas baca (koneksi 5 detik, health-check 5 detik, retry tetap); progres frontend memakai penyebut langkah non-`skipped` | APIP (draf agent, menunggu tinjauan) |
 
 | Peran | Nama | Status | Tanggal |
 |---|---|---|---|
