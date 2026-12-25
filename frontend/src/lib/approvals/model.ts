@@ -1,4 +1,5 @@
 import type {
+  Confidence,
   FinalApprovalDecisionRequest,
   RevisionActionPayload,
   RunStatus,
@@ -14,12 +15,20 @@ export type ApprovalDecisionKind = "accept" | "edit" | "reject";
 export type ApprovalScenario = "menunggu" | "terkirim";
 export type ApprovalDraftFormat = "docx" | "pdf" | null;
 
+export interface ApprovalEvidenceView {
+  guidePage: number | null;
+  draftPage: number | null;
+  excerpt: string | null;
+}
+
 export interface ApprovalFindingView {
   id: string;
   title: string;
   severity: Severity;
   suggestedAction: string;
   metadata: string;
+  confidence: Confidence | null;
+  evidence: ApprovalEvidenceView | null;
   oldLabel: string;
   oldText: string;
   newLabel: string;

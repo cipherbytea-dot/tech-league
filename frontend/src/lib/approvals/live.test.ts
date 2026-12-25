@@ -3,6 +3,7 @@ import test from "node:test";
 
 import type {
   AuthUser,
+  Finding,
   ProjectDetail,
   Run,
   RunApprovals,
@@ -115,6 +116,23 @@ const APPROVALS: RunApprovals = {
   status: "awaiting_approval",
 };
 
+const DETAIL: Finding = {
+  code: "MARGIN_KIRI_MIN",
+  confidence: "pasti",
+  description: "Margin kiri di bawah batas.",
+  evidence: {
+    draft_locator: { char: 0, paragraph: 0, section: 0 },
+    draft_page: 12,
+    excerpt: "Margin kiri 2,54 cm.",
+    guide_page: 8,
+  },
+  id: "finding-1",
+  proposal: null,
+  severity: "penggugur",
+  status: "open",
+  title: "Margin kiri kurang",
+};
+
 test("liveFindings_memadukan_temuan_dengan_pratinjau_revisi_server", () => {
   const findings = liveFindings(APPROVALS, "v2", "v3");
   assert.equal(findings.length, 1);
@@ -142,9 +160,37 @@ test("liveFindings_memadukan_temuan_dengan_pratinjau_revisi_server", () => {
   );
 });
 
+test("liveFindings_menggabungkan_bukti_dan_keyakinan_berdasarkan_id", () => {
+  const [finding] = liveFindings(APPROVALS, "v2", "v3", [
+    DETAIL,
+    { ...DETAIL, confidence: "model", id: "finding-lain" },
+  ]);
+  assert.ok(finding);
+  assert.equal(finding.confidence, "pasti");
+  assert.deepEqual(finding.evidence, {
+    draftPage: 12,
+    excerpt: "Margin kiri 2,54 cm.",
+    guidePage: 8,
+  });
+  assert.equal(finding.title, "Margin kiri kurang");
+});
+
+test("liveFindings_menandai_bukti_belum_ada_saat_rincian_tidak_termuat", () => {
+  const tanpaRincian = liveFindings(APPROVALS, "v2", "v3", null);
+  assert.equal(tanpaRincian[0]?.confidence, null);
+  assert.equal(tanpaRincian[0]?.evidence, null);
+
+  const idBerbeda = liveFindings(APPROVALS, "v2", "v3", [
+    { ...DETAIL, id: "finding-lain" },
+  ]);
+  assert.equal(idBerbeda[0]?.confidence, null);
+  assert.equal(idBerbeda[0]?.evidence, null);
+});
+
 test("buildLiveApprovalData_menyusun_layar_peneliti_dari_data_nyata", () => {
   const data = buildLiveApprovalData({
     approvals: APPROVALS,
+    findingDetails: [DETAIL],
     project: PROJECT,
     referenceSummary: { problem: 0, review: 2, total: 15, verified: 13 },
     run: RUN_AWAITING_APPROVAL,
@@ -155,6 +201,8 @@ test("buildLiveApprovalData_menyusun_layar_peneliti_dari_data_nyata", () => {
   assert.equal(data.draftFormat, "docx");
   assert.equal(data.researcherName, "Dr. Pemilik Sintetis");
   assert.equal(data.pendingApproval, true);
+  assert.equal(data.findings[0]?.confidence, "pasti");
+  assert.equal(data.findings[0]?.evidence?.guidePage, 8);
   assert.equal(data.runStatus, "awaiting_approval");
   assert.equal(data.contextNotice, null);
   assert.equal(data.decidedAtLabel, null);

@@ -6,6 +6,8 @@ import {
   type ApprovalFindingView,
 } from "@/lib/approvals/model";
 
+import { FindingEvidence } from "./FindingEvidence";
+
 interface FindingComparisonCardProps {
   finding: ApprovalFindingView;
   state: ApprovalDecisionState;
@@ -72,6 +74,8 @@ export function FindingComparisonCard({
           </p>
         </div>
       </div>
+
+      <FindingEvidence finding={finding} />
 
       {state.decision === "edit" && state.editedAction ? (
         <p className="mt-3 font-mono text-mono-sm text-primary">

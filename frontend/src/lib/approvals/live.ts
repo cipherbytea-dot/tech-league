@@ -1,12 +1,14 @@
 import type {
   AuthUser,
   DocumentSummary,
+  Finding,
   ProjectDetail,
   ReferenceCounts,
   Run,
   RunApprovals,
 } from "@/lib/api/types";
 
+import { approvalEvidenceView } from "./evidence";
 import {
   formatWibDateTime,
   nextVersionOf,
@@ -28,6 +30,7 @@ export interface LiveApprovalInput {
   approvals: RunApprovals;
   user: AuthUser;
   referenceSummary: ReferenceCounts | null;
+  findingDetails?: Finding[] | null;
 }
 
 function latestDocument(
@@ -69,6 +72,7 @@ export function liveFindings(
   approvals: RunApprovals,
   draftVersion: string,
   nextVersion: string,
+  findingDetails: Finding[] | null = null,
 ): ApprovalFindingView[] {
   const previews = new Map(
     approvals.revisions_preview.map((preview) => [
@@ -76,8 +80,12 @@ export function liveFindings(
       preview,
     ]),
   );
+  const detailsById = new Map(
+    (findingDetails ?? []).map((finding) => [finding.id, finding]),
+  );
   return approvals.findings.map((finding) => {
     const preview = previews.get(finding.finding_id);
+    const detail = detailsById.get(finding.finding_id);
     const suggested =
       finding.suggested_action.trim() ||
       "Tinjau manual; tidak ada usulan otomatis.";
@@ -85,9 +93,11 @@ export function liveFindings(
       ? `Pratinjau ${previewElementLabel(preview.element)} · ${suggested}`
       : suggested;
     return {
+      confidence: detail?.confidence ?? null,
       editableProposal: preview
         ? inferRevisionAction(preview.element, preview.after)
         : null,
+      evidence: detail ? approvalEvidenceView(detail.evidence) : null,
       id: finding.finding_id,
       metadata,
       newLabel: `Baru (${nextVersion} · Pratinjau revisi)`,
@@ -112,11 +122,17 @@ function contextNoticeFor(approvals: RunApprovals): string | null {
 
 /** Menyusun model layar Persetujuan Final dari respons API nyata tanpa mengarang data. */
 export function buildLiveApprovalData(input: LiveApprovalInput): ApprovalData {
-  const { project, run, approvals, user, referenceSummary } = input;
+  const { project, run, approvals, user, referenceSummary, findingDetails } =
+    input;
   const draft = latestDocument(project, "draft");
   const draftVersion = normalizeDraftVersion(draft?.version_label);
   const nextVersion = nextVersionOf(draftVersion);
-  const findings = liveFindings(approvals, draftVersion, nextVersion);
+  const findings = liveFindings(
+    approvals,
+    draftVersion,
+    nextVersion,
+    findingDetails,
+  );
   const finished =
     run.status === "completed" ||
     run.status === "failed" ||
