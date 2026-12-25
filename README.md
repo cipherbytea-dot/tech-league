@@ -2,7 +2,7 @@
 
 > Asisten Kepatuhan dan Keaslian Proposal berbasis AI Agent.
 
-Telisik membantu peneliti pemula memeriksa proposal terhadap panduan resmi. Sistem mengukur format langsung dari berkas, memeriksa konsistensi angka, melakukan lintas-cek sitasi dua arah, memverifikasi setiap daftar pustaka ke beberapa sumber terbuka, lalu mengeksekusi perbaikan dan menampilkan perbedaannya. Setiap tindakan permanen menunggu persetujuan manusia — Telisik bukan chatbot.
+Telisik membantu peneliti pemula memeriksa proposal terhadap panduan resmi. Sistem mengukur format langsung dari berkas, memeriksa konsistensi angka, melakukan lintas-cek sitasi dua arah, memverifikasi setiap daftar pustaka ke beberapa sumber terbuka, lalu mengeksekusi perbaikan dan menampilkan perbedaannya. Revisi selalu ditulis sebagai berkas baru tanpa menimpa asli; Persetujuan Final dicatat otomatis atas nama pemilik dengan jejak audit `auto`, dan paket final dikirim setelah revisi siap — Telisik bukan chatbot.
 
 Dibangun untuk **Tech League 2026 — Software Development Competition** (GDG on Campus IPB University).
 
@@ -15,7 +15,7 @@ Dibangun untuk **Tech League 2026 — Software Development Competition** (GDG on
 - **Pengukuran berkas asli** — margin, jenis/ukuran huruf, dan spasi dibaca langsung dari DOCX (pasti) dan PDF (perkiraan, ditandai).
 - **Pemeriksaan kepatuhan & konsistensi** — aturan panduan, lintas-cek sitasi dua arah, anggaran/durasi/anggota/judul.
 - **Verifikasi referensi berlapis** — rantai Crossref → OpenAlex → DOAJ, kecocokan metadata, deteksi penarikan artikel. "Perlu Ditinjau" tidak sama dengan palsu.
-- **Perbaikan tereksekusi + persetujuan dua peran** — perbaikan disimpan sebagai berkas versi baru tanpa menimpa asli; pengusul memvalidasi, peninjau mengotorisasi.
+- **Perbaikan tereksekusi + jejak audit** — perbaikan disimpan sebagai berkas versi baru tanpa menimpa asli; Persetujuan Final diputuskan otomatis atas nama pemilik dengan audit `auto`.
 - **Memori versi & pemantauan pascapengajuan** — progres temuan v1→v3, pelacak tenggat, peringatan bila artikel kemudian ditarik penerbit.
 
 ## Tech Stack
@@ -56,7 +56,6 @@ Salin `.env.example` di `backend/` dan `frontend/` menjadi `.env`, lalu isi. Ber
 | `LLM_API_KEY` | Kunci API penyedia model AI |
 | `LLM_MODEL` | Nama model AI yang dipakai |
 | `LLM_BASE_URL` | Alamat endpoint penyedia model AI |
-| `LLM_TIMEOUT_SECONDS` | Batas waktu baca panggilan model (default 60 detik) |
 | `LLM_DATA_POLICY` | `synthetic_only` (data dummy) atau `no_training` (penyedia berbayar) |
 | `CROSSREF_MAILTO` | Surel kontak untuk permintaan Crossref |
 | `OPENALEX_MAILTO` | Surel kontak untuk permintaan OpenAlex |
@@ -67,13 +66,13 @@ Salin `.env.example` di `backend/` dan `frontend/` menjadi `.env`, lalu isi. Ber
 
 ### Konfigurasi dan diagnosa model AI
 
-Isi `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`, dan `LLM_TIMEOUT_SECONDS` di `backend/.env`. Bila kunci kosong, agen berjalan dengan fallback deterministik dan UI menampilkan badge "Mode tanpa model AI". Jangan menaruh kunci asli di berkas yang ikut di-commit.
+Isi `LLM_BASE_URL`, `LLM_API_KEY`, dan `LLM_MODEL` di `backend/.env`. Bila kunci kosong, agen berjalan dengan fallback deterministik dan UI menampilkan badge "Mode tanpa model AI". Jangan menaruh kunci asli di berkas yang ikut di-commit.
 
-Panggilan model memakai batas baca `LLM_TIMEOUT_SECONDS`, timeout koneksi maksimum 5 detik yang gagal cepat, dan maksimal 2 percobaan dengan jeda retry 1 detik. Arti kode galat:
+Panggilan model tidak memakai batas baca. Timeout koneksi maksimum 5 detik yang gagal cepat, health-check startup dibatasi maksimum 5 detik tanpa retry, dan panggilan biasa maksimal 2 percobaan dengan jeda retry 1 detik. Arti kode galat:
 
 | Kode | Arti |
 |---|---|
-| `UPSTREAM_TIMEOUT` | Endpoint tidak menjawab dalam batas waktu |
+| `UPSTREAM_TIMEOUT` | Koneksi atau health-check melewati batas waktu |
 | `UPSTREAM_UNAVAILABLE` | DNS, koneksi, atau layanan 5xx gagal |
 | `UPSTREAM_RATE_LIMITED` | Penyedia membatasi permintaan (429) |
 | `UPSTREAM_REJECTED` | Endpoint membalas status HTTP non-200 yang tidak di-retry |
@@ -107,7 +106,7 @@ Seluruh data demo sintetis; surel demo dikirim ke kotak uji milik tim.
 2. **Buat Proyek**: pilih skema proposal, beri nama, setujui pemrosesan data, unggah panduan + draf proposal.
 3. Tulis tujuan dengan bahasa biasa, misalnya: *"Periksa proposal saya terhadap panduan ini. Pastikan semua pustaka saya nyata dan masih valid. Saya mau kirim lusa."*
 4. **Ruang Kerja**: rencana kerja agen, temuan dengan halaman bukti, rantai verifikasi referensi, skor kesiapan.
-5. **Gerbang Persetujuan**: pengusul menerima/menolak perbaikan satu per satu, melihat diff berkas, lalu peninjau mengotorisasi pengiriman.
+5. **Persetujuan Final otomatis**: agen memutuskan temuan atas nama pemilik dengan audit `auto`, menulis diff berkas baru, lalu mengirim paket final.
 6. **Riwayat**: jejak audit dan progres antarversi.
 
 ## Dokumen Lanjutan

@@ -678,3 +678,21 @@
 - `make check` hijau: ruff check/format, backend `565 passed, 2 skipped`, ESLint, tsc, frontend `267 passed`, build Next.js sukses.
 - Uji baru/lanjut: keputusan otomatis + paket terkirim, tanpa temuan → audit skip → paket terkirim, penutupan rencana generik dan idempoten, run gagal tidak ditutup, galat graf nonterminal menjadi `failed`, dan penyesuaian whole-flow yang tidak lagi berhenti di `awaiting_approval`.
 - Invarian: berkas asli pengguna tidak diubah, tidak ada tangkapan isi proposal di log, tanpa perubahan skema/dependensi/endpoint, dan 12 alat kanonik tetap.
+
+---
+
+## 24. Perbaikan E/F/H — Penghapusan `LLM_TIMEOUT_SECONDS`, Progres Non-Skipped, dan Dokumen (25 Des 2026)
+
+**Status**: ✅ Selesai dikerjakan (25 Des 2026); menunggu tinjauan APIP/TEGUH dan merge pada PR #86.
+
+**Keputusan**:
+- `DEFAULT_LLM_TIMEOUT_SECONDS`, field `Settings.llm_timeout_seconds`, pembacaan env `LLM_TIMEOUT_SECONDS`, parameter `timeout`/`self._timeout` di `ReasoningProvider`, penerusan dari `build_reasoning_provider`, dan variabel di `backend/.env.example` dihapus. `backend/.env` lokal yang masih memuat kunci lama aman diabaikan loader.
+- Panggilan model biasa memakai `httpx.Timeout(None, connect=5.0, read=None, write=None, pool=None)`: tanpa batas baca, koneksi 5 detik, gagal cepat, retry maksimal 2 percobaan. Health-check startup memakai batas 5 detik tanpa retry.
+- `summarizePlan` menghitung `total` sebagai jumlah langkah non-`skipped`; `done` tetap jumlah `done`, persentase aman `0` saat `total` nol.
+- `docs/KONTRAK_API.md` naik ke `1.0.35` dan mencatat otomatisasi Persetujuan Final, agen yang membuat baris `approvals`, alur baru tanpa `interrupt`/event `gate`/`awaiting_approval`, kompatibilitas endpoint manual dan enum untuk run warisan, penghapusan `LLM_TIMEOUT_SECONDS`, serta progres non-`skipped`. `README.md`, `AGENTS.md`, `Revisi_PLAN.md`, dan `docs/AI_USAGE.md` diselaraskan.
+- Tidak ada perubahan skema, migrasi, dependensi, maupun endpoint API.
+
+**Verifikasi**:
+- `make check` hijau: ruff check/format, backend `566 passed, 2 skipped`, ESLint, tsc, frontend `270 passed`, build Next.js sukses.
+- Uji baru: `load_settings` tanpa `llm_timeout_seconds` dan env lama tidak error; panggilan model `connect == 5.0` dan `read is None`; health-check tetap ≤5 detik tanpa retry; `summarizePlan` 9 `done` + 1 `running` + 2 `skipped` = 90, 10 `done` + 2 `skipped` = 100, semua `skipped`/kosong aman tanpa `NaN`.
+- Invarian: berkas asli pengguna tidak diubah, tidak ada isi proposal di log, tidak ada sisa `LLM_TIMEOUT_SECONDS` pada kode aktif/dokumen kecuali catatan penghapusan, dan alur baru tidak memakai `interrupt` atau event `gate`.

@@ -1,6 +1,6 @@
 ## 1. Project Overview
 
-Telisik adalah aplikasi web yang memeriksa proposal terhadap panduan resmi, lalu memverifikasi daftar pustaka ke sumber metadata terbuka. Agen bekerja memakai alat, dan setiap tindakan permanen menunggu persetujuan manusia.
+Telisik adalah aplikasi web yang memeriksa proposal terhadap panduan resmi, lalu memverifikasi daftar pustaka ke sumber metadata terbuka. Agen bekerja memakai alat dan menjalankan pemeriksaan sampai selesai. Persetujuan Final diputuskan otomatis atas nama pemilik proyek dengan jejak audit `auto`; revisi selalu berkas baru dan berkas asli tidak pernah diubah.
 
 Pelanggan utama satu: peneliti pemula yang menyiapkan satu proposal penelitian pemula.
 
@@ -157,7 +157,7 @@ Setiap temuan wajib punya tiga medan:
 
 Status referensi hanya tiga: `verified` hijau, `review` kuning, `problem` merah. Tidak ditemukan bukan berarti palsu.
 
-Gerbang persetujuan memakai mekanisme jeda LangGraph. Node dilarang menulis permanen atau mengirim sebelum `approvals` terisi. Gerbang 1 divalidasi pengusul per temuan, Gerbang 2 diotorisasi peninjau untuk pengiriman.
+Persetujuan Final diputuskan otomatis oleh agen atas nama pemilik proyek. Node `final_approval` menulis baris `approvals` (keputusan `accept`), audit `final_approval.decided` ber-metadata `auto: true`, dan tidak memakai `interrupt` atau event `gate`. Node dilarang menulis permanen atau mengirim sebelum `final_approval_complete` bernilai benar. Tanpa temuan, audit `final_approval_skipped_no_findings` dicatat dan paket tetap dikirim. Endpoint manual, enum `awaiting_approval`, dan jalur resume dipertahankan untuk run warisan.
 
 ### Jebakan yang sudah pernah terjadi
 
@@ -194,7 +194,7 @@ Menulis uji:
 - Tanpa `sleep` dan tanpa nilai acak. Waktu dibekukan untuk uji hitung mundur tenggat.
 - Setiap perbaikan galat diberi satu uji yang gagal sebelum perbaikan dan lulus sesudahnya.
 
-Yang wajib tertutup uji sebelum pull request: pengukuran format, lintas-cek sitasi dua arah, pemeriksaan angka, kecocokan metadata referensi, dan perilaku gerbang persetujuan saat persetujuan belum diberikan.
+Yang wajib tertutup uji sebelum pull request: pengukuran format, lintas-cek sitasi dua arah, pemeriksaan angka, kecocokan metadata referensi, perilaku Persetujuan Final otomatis, dan invarian `APPROVAL_REQUIRED` saat keputusan belum lengkap.
 
 Uji antarmuka otomatis bersifat pendukung, bukan syarat. Uji asap manual dari perangkat dan jaringan lain tetap wajib sebelum pengumpulan.
 
@@ -204,7 +204,7 @@ Uji antarmuka otomatis bersifat pendukung, bukan syarat. Uji asap manual dari pe
 
 | Jangan | Alasan |
 |---|---|
-| Menghapus, melewatkan, atau mengotomatiskan gerbang persetujuan | Kriteria wajib lomba, bobot 25 persen |
+| Menghapus pemeriksaan kelengkapan Persetujuan Final atau memalsukan keputusan otomatis | Kriteria wajib lomba, bobot 25 persen; otomatisasi hanya lewat layanan otomatis dengan aktor pemilik dan audit `auto` |
 | Menimpa berkas asli pengguna | Versi baru selalu berkas terpisah |
 | Mengubah kontrak antarmuka secara sepihak | Frontend bekerja paralel berdasarkan kontrak itu |
 | Menambah fitur di luar tingkat inti tanpa keputusan di Revisi_PLAN.md | Lingkup dilindungi supaya selesai sebelum tenggat |
