@@ -1022,3 +1022,257 @@ body {
 .stack-line-d {
   top: 1038px;
 }
+
+/* ======================================================
+   POSTER E — Hibrida Ilustrasi + Deskripsi + Ikon
+   ====================================================== */
+.hero-e {
+  position: absolute;
+  top: 120px;
+  left: 56px;
+  width: 968px;
+  display: flex;
+  gap: 28px;
+  align-items: flex-start;
+}
+.hero-e-text {
+  width: 620px;
+  flex: 0 0 auto;
+}
+.title-e {
+  font-family: "PT Serif", serif;
+  font-weight: 700;
+  font-size: 58px;
+  line-height: 1.02;
+  letter-spacing: -1.2px;
+  color: var(--navy);
+  margin-top: 7px;
+}
+.sub-e {
+  font-family: "PT Serif", serif;
+  font-style: italic;
+  font-size: 20px;
+  line-height: 1.3;
+  color: var(--navy-2);
+  margin-top: 7px;
+}
+.hero-illus {
+  width: 300px;
+  height: 194px;
+  flex: 0 0 auto;
+  display: block;
+}
+.desc-card {
+  position: absolute;
+  top: 322px;
+  left: 56px;
+  width: 968px;
+  background: var(--white);
+  border: 1px solid var(--hair);
+  border-radius: 8px;
+  padding: 13px 22px 12px;
+}
+.desc-card p {
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: #273141;
+}
+.desc-runin {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 10px;
+  font-family: "Spline Sans Mono", monospace;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 1.2px;
+  color: var(--navy);
+  vertical-align: 1px;
+  white-space: nowrap;
+}
+.ui-icon {
+  flex: 0 0 auto;
+  display: block;
+  overflow: visible;
+}
+.ui-icon-inline {
+  width: 16px;
+  height: 16px;
+  color: var(--navy);
+}
+.ui-icon-sm {
+  width: 16px;
+  height: 16px;
+  color: var(--sky);
+}
+.ui-icon-action {
+  width: 18px;
+  height: 18px;
+  color: var(--sky);
+}
+.ui-icon-label {
+  width: 14px;
+  height: 14px;
+  color: var(--navy-2);
+}
+.poster-e .delta-card-e {
+  top: 423px;
+}
+.poster-e .delta-box {
+  height: 100px;
+  padding: 11px 18px 9px;
+}
+.poster-e .delta-num {
+  font-size: 44px;
+}
+.poster-e .delta-word {
+  font-size: 17px;
+}
+.poster-e .delta-sub {
+  font-size: 12px;
+}
+.poster-e .delta-gate {
+  justify-content: flex-start;
+  padding-top: 2px;
+}
+.poster-e .gate-arrow {
+  font-size: 22px;
+  line-height: 1;
+  margin-bottom: 2px;
+}
+.poster-e .gate-pill {
+  padding: 7px 18px;
+  font-size: 15px;
+}
+.poster-e .gate-note {
+  font-size: 10px;
+  line-height: 1.35;
+  margin-top: 6px;
+}
+.poster-e .gate-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+.poster-e .arch-panel-e {
+  top: 535px;
+  padding: 16px 22px 13px;
+}
+.arch-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  height: 24px;
+}
+.step-icon {
+  width: 23px;
+  height: 23px;
+  color: var(--sky);
+}
+.arch-gate .step-icon {
+  color: var(--amber);
+}
+.poster-e .arch-flow {
+  gap: 8px;
+  margin-top: 8px;
+}
+.poster-e .arch-tool {
+  margin-top: 4px;
+}
+.poster-e .arch-desc {
+  margin-top: 4px;
+}
+.poster-e .arch-after {
+  margin-top: 8px;
+}
+.poster-e .arch-actions {
+  margin-top: 6px;
+}
+.poster-e .arch-action {
+  padding: 6px 12px;
+}
+.poster-e .arch-step {
+  min-height: 136px;
+  padding: 9px 9px 10px;
+}
+.poster-e .arch-tool {
+  font-size: 9.5px;
+  line-height: 1.32;
+}
+.poster-e .arch-title {
+  font-size: 13.5px;
+}
+.poster-e .arch-desc {
+  font-size: 11.3px;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.arch-action-e {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.poster-e .window-e {
+  top: 803px;
+  left: 184px;
+  width: 712px;
+}
+.poster-e .proof-card-e {
+  top: 1012px;
+  padding: 12px 24px 10px;
+}
+.poster-e .proof-types {
+  margin-top: 10px;
+  padding-top: 9px;
+}
+.label-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.poster-e .proof-privacy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.poster-e .stack-line-e {
+  top: 1124px;
+}
+.poster-e .footer-e {
+  height: 202px;
+  padding: 20px 56px 12px;
+}
+.poster-e .qr-tile {
+  width: 106px;
+  height: 106px;
+  padding: 6px;
+}
+.poster-e .qr {
+  width: 94px;
+  height: 94px;
+}
+.poster-e .preview-title {
+  font-size: 17px;
+}
+.poster-e .preview-url {
+  font-size: 12.5px;
+  margin-top: 6px;
+}
+.poster-e .preview-meta {
+  font-size: 11.5px;
+  margin-top: 5px;
+}
+.poster-e .team-names {
+  font-size: 13.5px;
+  line-height: 1.42;
+  margin-top: 5px;
+}
+.poster-e .team-affil {
+  font-size: 11.5px;
+  margin-top: 4px;
+}
+.poster-e .disclaimer {
+  font-size: 10.5px;
+  padding-top: 8px;
+}
