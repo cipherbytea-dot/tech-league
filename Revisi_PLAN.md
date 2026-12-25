@@ -182,6 +182,7 @@
 | `feat/sprint-a-alur-live` | `3a8a2fb` | ya | #82 | Sprint A alur live: endpoint temuan, 6 alat kanonik, worker pra-Persetujuan Final, checkpointer PostgreSQL, seed draf nyata; menunggu tinjauan APIP/TEGUH dan merge |
 | `feat/hapus-tenggat-skema-gaya` | `c344c2d` | ya | #83 | PR A (§21): hapus tenggat serta pilihan skema/gaya pustaka; kontrak 1.0.32; menunggu tinjauan APIP/TEGUH dan merge |
 | `feat/modal-hapus-stabilitas-llm` | `d19deef` | ya | #84 | PR B (§22): modal hapus proyek di Riwayat/Beranda dan stabilisasi panggilan model AI; kontrak 1.0.33; menunggu tinjauan APIP/TEGUH dan merge |
+| `fix/pipeline-selesai-otomatis` | `bf2bb05` | ya | belum dibuat | Perbaikan A/B/C (§23): pipeline mencapai status terminal, Persetujuan Final otomatis dengan audit `auto`, rencana ditutup setelah selesai; menunggu tinjauan APIP/TEGUH |
 
 > **Catatan**: Setiap sesi coding wajib berakhir dengan push ke GitHub. Commit lokal saja = pekerjaan belum selesai.
 
@@ -658,3 +659,22 @@
 - Uji baru: render modal hapus dan tombol hapus baris proyek, batas/urutan chunk, ekstraksi beberapa bagian, kegagalan sebagian, semua gagal `PARSE_FAILED`, panduan bertabel tanpa model, log pemanggil/kode/percobaan/durasi, dan `last_attempt_ms` pada `UpstreamError`.
 - Invarian: payload API tidak berubah, 11 tahap/urutan graf, Persetujuan Final, 12 alat kanonik, berkas asli pengguna tidak berubah; tanpa dependensi atau rahasia baru.
 - Kesenjangan jujur: interaksi fokus/Esc/klik luar diverifikasi manual (bukan uji DOM otomatis); smoke peramban dan panggilan model nyata belum dijalankan di sesi ini.
+
+---
+
+## 23. Perbaikan A/B/C — Pipeline Selesai Otomatis Tanpa Jeda Persetujuan (25 Des 2026)
+
+**Status**: ✅ Selesai dikerjakan (25 Des 2026); menunggu tinjauan APIP/TEGUH dan merge. Perbaikan E (hapus `LLM_TIMEOUT_SECONDS`), F (frontend `summarizePlan`), dan dokumentasi H belum dikerjakan pada sesi ini.
+
+**Keputusan**:
+- Worker `_finish_examination` tidak lagi mengubah run ke `awaiting_approval`, tidak mencatat event `gate`, dan memanggil graf sampai `END`. Bila graf gagal sebelum status terminal, galat diteruskan agar `process_run` mencatat `failed`.
+- `_close_completed_plan` menutup langkah `pending`/`running` menjadi `done` hanya untuk run `completed`, mempertahankan `skipped`, dan idempoten.
+- Node `final_approval` memanggil `auto_resolve_final_approval`: temuan `open` menjadi `accepted` dengan `Approval` `accept`, temuan lama tidak konsisten dilengkapi sesuai statusnya (`EDIT` tanpa payload dinormalkan `accept`, `REJECTED` dipertahankan `reject`), tanpa temuan mencatat audit `final_approval_skipped_no_findings`.
+- Semua keputusan otomatis memakai pemilik proyek sebagai actor, catatan `Diputuskan otomatis oleh sistem.`, audit `final_approval.decided` ber-`metadata.auto=true`, serta event `tool_result final_approval` netral. Fungsi idempoten dan tidak menduplikasi `Approval`.
+- `triage_run` tidak mengubah status run, tidak memanggil `_finalize_plan`, dan hanya memancarkan status `running` `"Pemeriksaan selesai; menyusun usulan perbaikan."`. `route_after_load` bergantung pada `approvals_complete` saja.
+- `write_revision` melewati usulan dengan aksi tak dikenal sebagai peringatan, bukan `POLICY_VIOLATION`.
+
+**Verifikasi**:
+- `make check` hijau: ruff check/format, backend `565 passed, 2 skipped`, ESLint, tsc, frontend `267 passed`, build Next.js sukses.
+- Uji baru/lanjut: keputusan otomatis + paket terkirim, tanpa temuan → audit skip → paket terkirim, penutupan rencana generik dan idempoten, run gagal tidak ditutup, galat graf nonterminal menjadi `failed`, dan penyesuaian whole-flow yang tidak lagi berhenti di `awaiting_approval`.
+- Invarian: berkas asli pengguna tidak diubah, tidak ada tangkapan isi proposal di log, tanpa perubahan skema/dependensi/endpoint, dan 12 alat kanonik tetap.
