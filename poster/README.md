@@ -1,6 +1,6 @@
 # Contoh Poster Telisik — Tech League 2026
 
-Tiga konsep poster 4:5 (1080×1350 dan master 2160×2700) untuk Tim **Besoq Aza**.
+Empat konsep poster 4:5 (1080×1350 dan master 2160×2700) untuk Tim **Besoq Aza**.
 Semua tangkapan layar berasal dari aplikasi live dengan data demo sintetis.
 
 ## Hasil
@@ -10,6 +10,7 @@ Semua tangkapan layar berasal dari aplikasi live dengan data demo sintetis.
 | A — Lembar Preflight | `contoh/A-lembar-preflight-1080x1350.png` | Editorial kertas arsip: judul besar, layar Persetujuan Final, lima fitur utama |
 | B — Rantai Bukti | `contoh/B-rantai-bukti-1080x1350.png` | Arsitektur: graf LangGraph lima tahap, jeda Persetujuan Final, tiga status referensi |
 | C — Dari 3 ke 0 | `contoh/C-dari-3-ke-0-1080x1350.png` | Sebelum–sesudah: split merah/hijau v2 → v3 dengan bukti baris diff |
+| D — Hibrida 3 ke 0 + Rantai Bukti | `contoh/D-hibrida-3-ke-0-1080x1350.png` | Hook "3 penggugur ke 0" (C) di atas, graf LangGraph 12 alat kanonik + `interrupt()` (B) di tengah, bukti diff Persetujuan Final (C) di bawah; seimbang untuk juri Preliminary dan voting Favorit |
 
 Masing-masing juga tersedia dalam `-2160x2700.png`.
 
@@ -21,8 +22,8 @@ aktif minimal sampai 19 Januari 2027.
 
 1. Buat tautan `/share/{token}` atau halaman landing, lalu buat QR baru, misalnya dengan `segno`:
    `uv run --no-project --with segno python -c "import segno; segno.make('https://URL-FINAL').save('poster/src/qr-final.svg', scale=10, border=4, dark='#002045', light='#FFFFFF')"`
-   (simpan sebagai `poster/src/qr-contoh.svg` atau ubah `src` di ketiga HTML).
-2. Ganti juga teks `telisik.example/pratinjau` dan catatan "Tautan contoh" di footer ketiga HTML.
+   (simpan sebagai `poster/src/qr-contoh.svg` atau ubah `src` di keempat HTML).
+2. Ganti juga teks `telisik.example/pratinjau` dan catatan "Tautan contoh" di footer keempat HTML.
 3. Render ulang, lalu uji pindai PNG hasilnya.
 
 ## Render ulang
@@ -39,7 +40,7 @@ selesai dimuat, lalu menyimpan PNG ke `contoh/`.
 
 Berkas pendukung:
 
-- `src/poster.css` — token warna dan tata letak ketiga poster (mengikuti `DESIGN.md`).
+- `src/poster.css` — token warna dan tata letak semua poster (mengikuti `DESIGN.md`).
 - `src/fonts/` — PT Serif, PT Sans, Spline Sans Mono beserta lisensi OFL.
 - `src/shoot.mjs` — mengambil `screenshots/*.png` dari aplikasi live (`localhost:3000`, `localhost:8000`).
 - `screenshots/crops/` — potongan yang dipakai poster (`crop-a-wide.png`, `crop-c-diff.png`, `crop-c-one.png`).

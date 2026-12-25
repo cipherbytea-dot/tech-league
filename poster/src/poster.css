@@ -912,3 +912,113 @@ body {
   letter-spacing: 1.2px;
   color: var(--navy-2);
 }
+
+/* ======================================================
+   POSTER D — Hibrida: 3 ke 0 + Rantai Bukti
+   ====================================================== */
+.hero-d {
+  position: absolute;
+  top: 124px;
+  left: 56px;
+  width: 968px;
+}
+.title-d {
+  font-family: "PT Serif", serif;
+  font-weight: 700;
+  font-size: 68px;
+  line-height: 1.02;
+  letter-spacing: -1.4px;
+  color: var(--navy);
+  margin-top: 7px;
+}
+.sub-d {
+  font-family: "PT Serif", serif;
+  font-style: italic;
+  font-size: 21px;
+  line-height: 1.3;
+  color: var(--navy-2);
+  margin-top: 7px;
+}
+.delta-card-d {
+  top: 254px;
+  grid-template-columns: 292px 1fr 292px;
+  gap: 16px;
+}
+.poster-d .delta-box {
+  height: 124px;
+  padding: 14px 18px 12px;
+}
+.poster-d .delta-num {
+  font-size: 52px;
+}
+.poster-d .delta-word {
+  font-size: 18px;
+}
+.poster-d .delta-sub {
+  font-size: 12.5px;
+}
+.arch-panel-d {
+  top: 390px;
+  padding: 18px 22px 16px;
+}
+.poster-d .arch-flow {
+  gap: 8px;
+  margin-top: 12px;
+}
+.poster-d .arch-step {
+  min-height: 146px;
+  padding: 10px 9px 11px;
+}
+.poster-d .arch-title {
+  font-size: 14px;
+}
+.poster-d .arch-tool {
+  font-size: 9.5px;
+  line-height: 1.35;
+}
+.poster-d .arch-desc {
+  font-size: 11.8px;
+  line-height: 1.34;
+}
+.poster-d .arch-after {
+  margin-top: 10px;
+}
+.poster-d .arch-actions {
+  margin-top: 7px;
+}
+.poster-d .arch-action {
+  padding: 7px 12px;
+  font-size: 12px;
+}
+.window-d {
+  top: 654px;
+}
+.window-d .window-bar {
+  height: 32px;
+}
+.proof-card-d {
+  top: 928px;
+  padding: 15px 24px 13px;
+}
+.proof-legend-d {
+  border-top: none;
+  margin-top: 0;
+  padding-top: 0;
+}
+.proof-types {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-top: 1px solid var(--hair);
+  margin-top: 13px;
+  padding-top: 12px;
+}
+.proof-privacy {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--slate);
+  white-space: nowrap;
+}
+.stack-line-d {
+  top: 1038px;
+}

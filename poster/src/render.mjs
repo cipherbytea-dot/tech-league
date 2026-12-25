@@ -18,6 +18,7 @@ const POSTERS = [
   { html: "poster-a.html", slug: "A-lembar-preflight" },
   { html: "poster-b.html", slug: "B-rantai-bukti" },
   { html: "poster-c.html", slug: "C-dari-3-ke-0" },
+  { html: "poster-d.html", slug: "D-hibrida-3-ke-0" },
 ];
 const requested = process.argv.slice(2);
 const selected = requested.length
