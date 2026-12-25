@@ -182,6 +182,7 @@
 | `feat/sprint-a-alur-live` | `3a8a2fb` | ya | #82 | Sprint A alur live: endpoint temuan, 6 alat kanonik, worker pra-Persetujuan Final, checkpointer PostgreSQL, seed draf nyata; menunggu tinjauan APIP/TEGUH dan merge |
 | `feat/hapus-tenggat-skema-gaya` | `c344c2d` | ya | #83 | PR A (§21): hapus tenggat serta pilihan skema/gaya pustaka; kontrak 1.0.32; menunggu tinjauan APIP/TEGUH dan merge |
 | `feat/modal-hapus-stabilitas-llm` | `d19deef` | ya | #84 | PR B (§22): modal hapus proyek di Riwayat/Beranda dan stabilisasi panggilan model AI; kontrak 1.0.33; menunggu tinjauan APIP/TEGUH dan merge |
+| `fix/lengkapi-frontend-audit` | `d92d57e` | ya | #87 | Menunggu tinjauan TEGUH/APIP dan merge; audit web frontend (§23): bukti/keyakinan temuan, nama skema demo, hapus akun aman, header keamanan/CSP, aksesibilitas 390px; celah backend `POST /runs/{id}/send` dan cookie HttpOnly dicatat |
 
 > **Catatan**: Setiap sesi coding wajib berakhir dengan push ke GitHub. Commit lokal saja = pekerjaan belum selesai.
 
@@ -658,3 +659,29 @@
 - Uji baru: render modal hapus dan tombol hapus baris proyek, batas/urutan chunk, ekstraksi beberapa bagian, kegagalan sebagian, semua gagal `PARSE_FAILED`, panduan bertabel tanpa model, log pemanggil/kode/percobaan/durasi, dan `last_attempt_ms` pada `UpstreamError`.
 - Invarian: payload API tidak berubah, 11 tahap/urutan graf, Persetujuan Final, 12 alat kanonik, berkas asli pengguna tidak berubah; tanpa dependensi atau rahasia baru.
 - Kesenjangan jujur: interaksi fokus/Esc/klik luar diverifikasi manual (bukan uji DOM otomatis); smoke peramban dan panggilan model nyata belum dijalankan di sesi ini.
+
+---
+
+## 23. Audit Web Frontend: Bukti Temuan, Hapus Akun, Header Keamanan, dan Aksesibilitas (25 Des 2026)
+
+**Status**: Selesai dikerjakan (25 Des 2026); menunggu tinjauan TEGUH/APIP dan merge (PR #87).
+
+**Kontrak**: tidak berubah (`1.0.34`). **Backend/migrasi**: tidak ada perubahan.
+
+### Ringkasan Keputusan
+
+- Persetujuan Final menampilkan bukti dan tingkat keyakinan temuan. `ApprovalFindingView` memuat `confidence` dan `evidence`; `approvalEvidenceView`/`evidencePagesLabel` memformatnya untuk tampilan. Rincian dimuat gagal-lunak dari `GET /runs/{id}/findings` lewat `loadRunFindingDetails` (batas 100, paginasi sampai `total`) dan digabung berdasarkan id; bila rincian tidak termuat, UI menyatakan bukti/keyakinan belum tersedia tanpa menghentikan alur persetujuan.
+- Nama skema demo disatukan di `demoSchemes.ts`: `PDP-2026` → Penelitian Dosen Pemula (2026), `PT-2026` → Penelitian Terapan (2026), `PPS-2026` → Pengabdian kepada Masyarakat (2026), `PD-2026` → Pendidikan (2026). Beranda, Buat Proyek, Pelacakan, dan Riwayat memakai sumber yang sama.
+- Hapus akun di form masuk memakai `removeAccount.ts` dan `useAccountRemoval.ts`. Untuk akun yang sedang menjadi sesi aktif, identitas diverifikasi lewat `GET /auth/me`, lalu `DELETE /auth/me` dipanggil lebih dulu. Token dan entri lokal hanya dibersihkan setelah server sukses; bila verifikasi atau penghapusan gagal, sesi dan entri lokal dipertahankan serta galat ditampilkan. Sesi yang sudah berakhir (401) atau akun bukan sesi aktif cukup dihapus dari daftar lokal. Dialog `RemoveAccountDialog` memakai `role="alertdialog"`, `aria-modal`, `aria-labelledby`/`aria-describedby`, fokus awal ke Batal, Esc/klik luar menutup, dan tombol dinonaktifkan saat proses berjalan.
+- Header keamanan disusun murni di `src/lib/security/headers.ts` dan dipasang untuk semua path di `next.config.ts`. CSP mengizinkan origin API (`NEXT_PUBLIC_API_URL`) dan `https://api.qrserver.com` untuk QR, melarang objek/frame, serta hanya menambahkan `unsafe-eval` dan WebSocket pada pengembangan; `upgrade-insecure-requests`, HSTS, dan `poweredByHeader: false` aktif pada produksi. Implementasi tidak mengklaim token HttpOnly: token tetap di penyimpanan peramban yang ada dan migrasi ke cookie HttpOnly dicatat sebagai kebutuhan backend.
+- Aksesibilitas layar auth: `AuthLayout` memakai landmark `main`, nama aksesibel brand cocok dengan teks terlihat, tautan auth dan pemicu `PrivacyDialog` memiliki tinggi target sentuh minimal 24px, dan tombol tampilkan kata sandi berukuran 24px. Pemeriksaan 390px tidak menemukan overflow horizontal.
+- Tombol retry kirim paket sengaja tidak ditambahkan di frontend: backend belum menyediakan route `POST /runs/{id}/send` meskipun kontrak mencantumkannya, sehingga diperlukan implementasi backend terlebih dahulu.
+
+### Verifikasi
+
+- `npm run lint`, `npx tsc --noEmit`, `npm test` (288 lulus), dan `npm run build` hijau.
+- Server produksi lokal: `GET /login` 200, tanpa `X-Powered-By`, CSP memuat origin API + QR + `frame-ancestors 'none'` + `upgrade-insecure-requests`, HSTS aktif.
+- Chromium headless/CDP 390×844: `/login`, `/daftar`, `/lupa-sandi`, `/reset-sandi` memiliki `scrollWidth=390`, `main` tersedia, tidak ada target sentuh terlihat di bawah 24px; dialog hapus akun terbuka dengan label/deskripsi ARIA, fokus awal Batal, Esc menutup, dan konfirmasi akun tanpa sesi menghapus entri lokal serta menampilkan notice.
+- Uji baru: `removeAccount.test.ts` (7), `headers.test.ts` (4), `evidence.test.ts`, `findingDetails.test.ts`, `demoSchemes.test.ts`, dan perluasan `live.test.ts`.
+- Invarian: tidak ada perubahan backend, kontrak API, dependensi, atau rahasia; gerbang Persetujuan Final tidak dilewati/diubah dan tidak ada penulisan permanen/kirim sebelum persetujuan; berkas asli pengguna tetap tidak ditimpa.
+- Kesenjangan jujur: verifikasi 390px/aksesibilitas baru dilakukan di Chromium headless dan server produksi lokal, belum di perangkat/jaringan nyata; penghapusan akun berantai/relasi FK dan migrasi cookie HttpOnly tetap pekerjaan backend; retry kirim paket menunggu endpoint backend.
