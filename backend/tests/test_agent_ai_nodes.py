@@ -47,7 +47,6 @@ def _reasoning(client: httpx.AsyncClient) -> ReasoningProvider:
         base_url="https://contoh.test/v1",
         api_key="kunci-uji",
         model="model-uji",
-        timeout=60.0,
         client=client,
         sleep=_no_sleep,
     )

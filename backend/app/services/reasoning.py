@@ -20,7 +20,6 @@ import httpx
 from app.config import (
     DEFAULT_LLM_CONNECT_TIMEOUT_SECONDS,
     DEFAULT_LLM_HEALTHCHECK_TIMEOUT_SECONDS,
-    DEFAULT_LLM_TIMEOUT_SECONDS,
     Settings,
 )
 from app.services.http import UpstreamError, post_json
@@ -94,7 +93,6 @@ class ReasoningProvider:
         base_url: str,
         api_key: str,
         model: str,
-        timeout: float = DEFAULT_LLM_TIMEOUT_SECONDS,
         client: httpx.AsyncClient | None = None,
         sleep: Callable[[float], Any] | None = None,
         retry_delays: Sequence[float] = LLM_RETRY_DELAYS,
@@ -102,7 +100,6 @@ class ReasoningProvider:
         self._base_url = base_url.rstrip("/")
         self._api_key = api_key
         self._model = model
-        self._timeout = timeout
         self._client = client
         self._sleep = sleep
         self._retry_delays = tuple(retry_delays)
@@ -146,7 +143,6 @@ class ReasoningProvider:
             body["max_tokens"] = max_tokens
         headers = {"Authorization": f"Bearer {self._api_key}"}
         client = self._client or httpx.AsyncClient()
-        total_timeout = self._timeout if timeout is None else timeout
         delays = self._retry_delays if retry_delays is None else tuple(retry_delays)
         try:
             response = await post_json(
@@ -154,7 +150,7 @@ class ReasoningProvider:
                 f"{self._base_url}{CHAT_COMPLETIONS_PATH}",
                 json_body=body,
                 headers=headers,
-                timeout=_build_timeout(total_timeout),
+                timeout=_build_timeout(timeout),
                 retry_delays=delays,
                 sleep=self._sleep,
                 fail_fast_connect=True,
@@ -228,18 +224,25 @@ class ReasoningProvider:
         """Health-check singkat tanpa retry untuk endpoint model."""
         if not self.available:
             return CompletionResult(None, PROVIDER_NOT_CONFIGURED)
-        timeout = min(DEFAULT_LLM_HEALTHCHECK_TIMEOUT_SECONDS, self._timeout)
         return await self.complete_result(
             [{"role": "user", "content": "ping"}],
             temperature=0.0,
             max_tokens=1,
-            timeout=timeout,
+            timeout=DEFAULT_LLM_HEALTHCHECK_TIMEOUT_SECONDS,
             retry_delays=(),
             caller="health_check",
         )
 
 
-def _build_timeout(total_seconds: float) -> httpx.Timeout:
+def _build_timeout(total_seconds: float | None) -> httpx.Timeout:
+    if total_seconds is None:
+        return httpx.Timeout(
+            None,
+            connect=DEFAULT_LLM_CONNECT_TIMEOUT_SECONDS,
+            read=None,
+            write=None,
+            pool=None,
+        )
     connect = min(DEFAULT_LLM_CONNECT_TIMEOUT_SECONDS, total_seconds)
     return httpx.Timeout(total_seconds, connect=connect)
 
@@ -372,7 +375,6 @@ def build_reasoning_provider(
         base_url=settings.llm_base_url,
         api_key=settings.llm_api_key,
         model=settings.llm_model,
-        timeout=settings.llm_timeout_seconds,
         client=client,
         sleep=sleep,
     )
