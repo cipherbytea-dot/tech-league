@@ -1,6 +1,6 @@
 # Contoh Poster Telisik — Tech League 2026
 
-Enam konsep poster 4:5 (1080×1350 dan master 2160×2700) untuk Tim **Besoq Aza**.
+Tujuh konsep poster 4:5 (1080×1350 dan master 2160×2700) untuk Tim **Besoq Aza**.
 Semua tangkapan layar berasal dari aplikasi live dengan data demo sintetis.
 
 ## Hasil
@@ -13,6 +13,7 @@ Semua tangkapan layar berasal dari aplikasi live dengan data demo sintetis.
 | D — Hibrida 3 ke 0 + Rantai Bukti | `contoh/D-hibrida-3-ke-0-1080x1350.png` | Hook "3 penggugur ke 0" (C) di atas, graf LangGraph 12 alat kanonik + `interrupt()` (B) di tengah, bukti diff Persetujuan Final (C) di bawah; seimbang untuk juri Preliminary dan voting Favorit |
 | E — Ilustrasi + Rantai Bukti | `contoh/E-ilustrasi-rantai-bukti-1080x1350.png` | Seperti D, ditambah ilustrasi vektor peneliti formal memegang lembaran proposal (SVG inline `poster-e.html`), kartu deskripsi singkat "Tentang Telisik" (masalah & solusi), dan ikon fungsi di tiap tahap agen (buku, penggaris, kalkulator, perisai, clipboard, pena, surel, kunci) |
 | F — Ilustrasi Ceria + Rantai Bukti | `contoh/F-ilustrasi-ceria-1080x1350.png` | Seperti E, tapi ilustrasi diganti artstyle flat ceria referensi (dua peneliti bertukar/memeriksa lembaran proposal bersama, kertas kuning melayang, latar biru langit, ekspresi wajah hidup) yang dipadukan ke palet Telisik; ikon dan deskripsi sama dengan E |
+| G — Ilustrasi Anime 2D + Rantai Bukti | `contoh/G-ilustrasi-anime2d-1080x1350.png` | Seperti F, tapi ilustrasi digambar ulang gaya anime 2D mengikuti referensi Jagoding: peneliti utama anime memegang proposal menghadap pembaca (referensi 1), robot asisten kecil memegang clipboard di atas lembaran (referensi 2), peninjau memberi jempol; mata besar ber-highlight, helai & highlight rambut, bayangan wajah sel; kartu fitur bernomor di referensi menjadi 5 tahap LangGraph |
 
 Masing-masing juga tersedia dalam `-2160x2700.png`.
 
@@ -24,8 +25,8 @@ aktif minimal sampai 19 Januari 2027.
 
 1. Buat tautan `/share/{token}` atau halaman landing, lalu buat QR baru, misalnya dengan `segno`:
    `uv run --no-project --with segno python -c "import segno; segno.make('https://URL-FINAL').save('poster/src/qr-final.svg', scale=10, border=4, dark='#002045', light='#FFFFFF')"`
-   (simpan sebagai `poster/src/qr-contoh.svg` atau ubah `src` di keenam HTML).
-2. Ganti juga teks `telisik.example/pratinjau` dan catatan "Tautan contoh" di footer keenam HTML.
+   (simpan sebagai `poster/src/qr-contoh.svg` atau ubah `src` di ketujuh HTML).
+2. Ganti juga teks `telisik.example/pratinjau` dan catatan "Tautan contoh" di footer ketujuh HTML.
 3. Render ulang, lalu uji pindai PNG hasilnya.
 
 ## Render ulang
