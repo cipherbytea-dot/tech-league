@@ -20,6 +20,7 @@ const POSTERS = [
   { html: "poster-c.html", slug: "C-dari-3-ke-0" },
   { html: "poster-d.html", slug: "D-hibrida-3-ke-0" },
   { html: "poster-e.html", slug: "E-ilustrasi-rantai-bukti" },
+  { html: "poster-f.html", slug: "F-ilustrasi-ceria" },
 ];
 const requested = process.argv.slice(2);
 const selected = requested.length
