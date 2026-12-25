@@ -1,0 +1,85 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 968 452" width="968" height="452" fill="none">
+  <!-- Dinding -->
+  <rect width="968" height="452" fill="#F3E9DA"/>
+  <rect x="20" y="18" width="762" height="286" rx="18" fill="#F7EFE2" stroke="#E3D2BC" stroke-width="2"/>
+
+  <!-- Jendela -->
+  <rect x="24" y="34" width="38" height="214" rx="14" fill="#F9F9FF" stroke="#1A365D" stroke-width="3.5"/>
+  <path d="M 34 56 Q 42 120 32 220 M 48 48 Q 54 130 50 232" stroke="#C4C6CF" stroke-width="2.5" stroke-linecap="round"/>
+  <rect x="206" y="34" width="38" height="214" rx="14" fill="#F9F9FF" stroke="#1A365D" stroke-width="3.5"/>
+  <path d="M 216 56 Q 224 120 214 220 M 230 48 Q 236 130 232 232" stroke="#C4C6CF" stroke-width="2.5" stroke-linecap="round"/>
+  <rect x="48" y="50" width="172" height="190" rx="10" fill="#D6E3FF" stroke="#1A365D" stroke-width="4"/>
+  <rect x="58" y="60" width="72" height="78" rx="4" fill="#C6DBFF" stroke="#1A365D" stroke-width="3"/>
+  <rect x="138" y="60" width="72" height="78" rx="4" fill="#D6E3FF" stroke="#1A365D" stroke-width="3"/>
+  <rect x="58" y="146" width="72" height="84" rx="4" fill="#D6E3FF" stroke="#1A365D" stroke-width="3"/>
+  <rect x="138" y="146" width="72" height="84" rx="4" fill="#C6DBFF" stroke="#1A365D" stroke-width="3"/>
+  <circle cx="190" cy="80" r="16" fill="#FEF3C7" stroke="#D9A441" stroke-width="2.5"/>
+  <ellipse cx="90" cy="96" rx="24" ry="11" fill="#FFFFFF"/>
+  <ellipse cx="110" cy="90" rx="18" ry="10" fill="#FFFFFF"/>
+  <ellipse cx="176" cy="170" rx="22" ry="10" fill="#FFFFFF"/>
+  <ellipse cx="158" cy="164" rx="16" ry="9" fill="#FFFFFF"/>
+  <rect x="38" y="238" width="192" height="12" rx="4" fill="#FDF6EC" stroke="#1A365D" stroke-width="4"/>
+
+  <!-- Rak buku kanan -->
+  <rect x="786" y="40" width="152" height="228" rx="10" fill="#FDF6EC" stroke="#1A365D" stroke-width="4"/>
+  <rect x="798" y="116" width="128" height="9" rx="3" fill="#D9B48E" stroke="#1A365D" stroke-width="3"/>
+  <rect x="798" y="196" width="128" height="9" rx="3" fill="#D9B48E" stroke="#1A365D" stroke-width="3"/>
+  <!-- Buku rak atas -->
+  <rect x="808" y="64" width="16" height="52" rx="3" fill="#1A365D" stroke="#002045" stroke-width="3"/>
+  <rect x="826" y="72" width="14" height="44" rx="3" fill="#F2BC82" stroke="#002045" stroke-width="3"/>
+  <rect x="842" y="60" width="18" height="56" rx="3" fill="#166534" stroke="#002045" stroke-width="3"/>
+  <rect x="862" y="76" width="14" height="40" rx="3" fill="#FFDAD6" stroke="#002045" stroke-width="3"/>
+  <rect x="878" y="66" width="18" height="50" rx="3" fill="#C4C6CF" stroke="#002045" stroke-width="3"/>
+  <rect x="898" y="72" width="14" height="44" rx="3" fill="#92400E" stroke="#002045" stroke-width="3"/>
+  <circle cx="892" cy="100" r="6" fill="#FEF3C7" stroke="#002045" stroke-width="2.5" opacity="0"/>
+  <!-- Buku rak tengah -->
+  <rect x="808" y="144" width="18" height="52" rx="3" fill="#166534" stroke="#002045" stroke-width="3"/>
+  <rect x="828" y="136" width="14" height="60" rx="3" fill="#D6E3FF" stroke="#002045" stroke-width="3"/>
+  <rect x="844" y="148" width="16" height="48" rx="3" fill="#1A365D" stroke="#002045" stroke-width="3"/>
+  <path d="M 866 196 L 894 144 L 906 148 L 878 196 Z" fill="#F2BC82" stroke="#002045" stroke-width="3" stroke-linejoin="round"/>
+  <rect x="882" y="152" width="34" height="44" rx="5" fill="#FFDAD6" stroke="#002045" stroke-width="3"/>
+  <!-- Buku rak bawah -->
+  <rect x="808" y="220" width="20" height="38" rx="3" fill="#92400E" stroke="#002045" stroke-width="3"/>
+  <rect x="830" y="212" width="16" height="46" rx="3" fill="#F2BC82" stroke="#002045" stroke-width="3"/>
+  <rect x="848" y="224" width="18" height="34" rx="3" fill="#D6E3FF" stroke="#002045" stroke-width="3"/>
+  <rect x="868" y="216" width="14" height="42" rx="3" fill="#166534" stroke="#002045" stroke-width="3"/>
+  <rect x="884" y="226" width="28" height="32" rx="4" fill="#F9F9FF" stroke="#002045" stroke-width="3"/>
+
+  <!-- Catatan tempel di dinding -->
+  <rect x="262" y="70" width="48" height="48" rx="4" fill="#FEF3C7" stroke="#1A365D" stroke-width="3" transform="rotate(-4 286 94)"/>
+  <path d="M 274 84 H 298 M 274 94 H 292" stroke="#B48A3C" stroke-width="3" stroke-linecap="round" transform="rotate(-4 286 94)"/>
+  <rect x="724" y="56" width="42" height="42" rx="4" fill="#DCFCE7" stroke="#1A365D" stroke-width="3" transform="rotate(5 745 77)"/>
+  <path d="M 735 72 L 743 80 L 757 64" stroke="#166534" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" transform="rotate(5 745 77)"/>
+
+  <!-- Meja kayu -->
+  <rect x="0" y="306" width="968" height="16" fill="#D2A77B"/>
+  <rect x="0" y="320" width="968" height="132" fill="#E6C7A3"/>
+  <path d="M 0 344 H 968 M 0 372 H 968" stroke="#D9B48E" stroke-width="3"/>
+  <path d="M 70 358 Q 150 352 230 358 M 640 384 Q 730 378 820 384" stroke="#D9B48E" stroke-width="2.5" stroke-linecap="round"/>
+  <rect x="0" y="306" width="968" height="4" fill="#002045" opacity="0.06"/>
+
+  <!-- Tumpukan buku kiri -->
+  <rect x="56" y="286" width="118" height="18" rx="4" fill="#1A365D" stroke="#002045" stroke-width="3.5"/>
+  <rect x="62" y="291" width="106" height="4" rx="2" fill="#D6E3FF"/>
+  <rect x="64" y="268" width="104" height="18" rx="4" fill="#F2BC82" stroke="#002045" stroke-width="3.5"/>
+  <rect x="70" y="273" width="92" height="4" rx="2" fill="#FEF3C7"/>
+  <rect x="58" y="250" width="112" height="18" rx="4" fill="#166534" stroke="#002045" stroke-width="3.5"/>
+  <rect x="64" y="255" width="100" height="4" rx="2" fill="#DCFCE7"/>
+
+  <!-- Cangkir -->
+  <path d="M 232 274 H 274 V 298 C 274 308 266 314 256 314 H 250 C 240 314 232 308 232 298 Z" fill="#FDF6EC" stroke="#1A365D" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M 274 282 H 282 C 292 282 294 298 280 300" stroke="#1A365D" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M 244 262 Q 238 254 246 246 M 258 262 Q 252 254 260 246" stroke="#C4C6CF" stroke-width="3" stroke-linecap="round"/>
+
+  <!-- Tanaman kanan -->
+  <path d="M 852 300 C 828 286 816 262 822 246 C 842 252 854 274 856 298 Z" fill="#166534" stroke="#002045" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M 862 300 C 888 288 902 264 896 246 C 874 254 862 274 858 298 Z" fill="#2F7D4E" stroke="#002045" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M 856 298 C 856 274 858 248 866 228 C 878 246 880 276 870 300 Z" fill="#3E8E5C" stroke="#002045" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M 838 300 H 888 L 878 348 C 876 354 870 358 862 358 H 864 C 856 358 850 354 848 348 Z" fill="#F2BC82" stroke="#1A365D" stroke-width="3.5" stroke-linejoin="round"/>
+  <rect x="832" y="292" width="62" height="12" rx="5" fill="#FDF6EC" stroke="#1A365D" stroke-width="3.5"/>
+
+  <!-- Pensil dan penghapus di meja -->
+  <path d="M 190 336 L 242 326 L 244 334 L 192 344 Z" fill="#F2BC82" stroke="#002045" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M 190 336 L 180 340 L 188 344 Z" fill="#FDF6EC" stroke="#002045" stroke-width="3" stroke-linejoin="round"/>
+  <rect x="736" y="344" width="34" height="16" rx="3" fill="#FFDAD6" stroke="#002045" stroke-width="3" transform="rotate(-6 753 352)"/>
+</svg>

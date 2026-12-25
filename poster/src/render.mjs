@@ -22,6 +22,7 @@ const POSTERS = [
   { html: "poster-e.html", slug: "E-ilustrasi-rantai-bukti" },
   { html: "poster-f.html", slug: "F-ilustrasi-ceria" },
   { html: "poster-g.html", slug: "G-ilustrasi-anime2d" },
+  { html: "poster-h.html", slug: "H-tiga-langkah-anime" },
 ];
 const requested = process.argv.slice(2);
 const selected = requested.length

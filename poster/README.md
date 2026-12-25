@@ -1,6 +1,6 @@
 # Contoh Poster Telisik — Tech League 2026
 
-Tujuh konsep poster 4:5 (1080×1350 dan master 2160×2700) untuk Tim **Besoq Aza**.
+Delapan konsep poster 4:5 (1080×1350 dan master 2160×2700) untuk Tim **Besoq Aza**.
 Semua tangkapan layar berasal dari aplikasi live dengan data demo sintetis.
 
 ## Hasil
@@ -14,6 +14,7 @@ Semua tangkapan layar berasal dari aplikasi live dengan data demo sintetis.
 | E — Ilustrasi + Rantai Bukti | `contoh/E-ilustrasi-rantai-bukti-1080x1350.png` | Seperti D, ditambah ilustrasi vektor peneliti formal memegang lembaran proposal (SVG inline `poster-e.html`), kartu deskripsi singkat "Tentang Telisik" (masalah & solusi), dan ikon fungsi di tiap tahap agen (buku, penggaris, kalkulator, perisai, clipboard, pena, surel, kunci) |
 | F — Ilustrasi Ceria + Rantai Bukti | `contoh/F-ilustrasi-ceria-1080x1350.png` | Seperti E, tapi ilustrasi diganti artstyle flat ceria referensi (dua peneliti bertukar/memeriksa lembaran proposal bersama, kertas kuning melayang, latar biru langit, ekspresi wajah hidup) yang dipadukan ke palet Telisik; ikon dan deskripsi sama dengan E |
 | G — Ilustrasi Anime 2D + Rantai Bukti | `contoh/G-ilustrasi-anime2d-1080x1350.png` | Seperti F, tapi ilustrasi digambar ulang gaya anime 2D mengikuti referensi Jagoding: peneliti utama anime memegang proposal menghadap pembaca (referensi 1), robot asisten kecil memegang clipboard di atas lembaran (referensi 2), peninjau memberi jempol; mata besar ber-highlight, helai & highlight rambut, bayangan wajah sel; kartu fitur bernomor di referensi menjadi 5 tahap LangGraph |
+| H — Tiga Langkah + Ilustrasi Anime 2D | `contoh/H-tiga-langkah-anime-1080x1350.png` | Eksperimen komposisi ala poster referensi Jagoding: maskot anime 2D (vektor asli) mengintip di atas pil judul "3 LANGKAH SEBELUM KIRIM PROPOSAL", tiga kartu langkah bergaya kapsul, deretan badge status referensi, panel ilustrasi ruang belajar anime dengan laptop menampilkan layar asli Persetujuan Final, footer pil QR + tim |
 
 Masing-masing juga tersedia dalam `-2160x2700.png`.
 
@@ -25,7 +26,7 @@ aktif minimal sampai 19 Januari 2027.
 
 1. Buat tautan `/share/{token}` atau halaman landing, lalu buat QR baru, misalnya dengan `segno`:
    `uv run --no-project --with segno python -c "import segno; segno.make('https://URL-FINAL').save('poster/src/qr-final.svg', scale=10, border=4, dark='#002045', light='#FFFFFF')"`
-   (simpan sebagai `poster/src/qr-contoh.svg` atau ubah `src` di ketujuh HTML).
+   (simpan sebagai `poster/src/qr-contoh.svg` atau ubah `src` di kedelapan HTML).
 2. Ganti juga teks `telisik.example/pratinjau` dan catatan "Tautan contoh" di footer ketujuh HTML.
 3. Render ulang, lalu uji pindai PNG hasilnya.
 
@@ -47,6 +48,7 @@ Berkas pendukung:
 - `src/fonts/` — PT Serif, PT Sans, Spline Sans Mono beserta lisensi OFL.
 - `src/shoot.mjs` — mengambil `screenshots/*.png` dari aplikasi live (`localhost:3000`, `localhost:8000`).
 - `screenshots/crops/` — potongan yang dipakai poster (`crop-a-wide.png`, `crop-c-diff.png`, `crop-c-one.png`).
+- `src/ilustrasi/` — ilustrasi vektor asli gaya anime 2D untuk poster H (`karakter-chibi.svg`, `latar-ruang.svg`).
 
 ## Tangkapan layar mentah antarmuka
 
