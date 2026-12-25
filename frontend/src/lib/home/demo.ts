@@ -1,4 +1,5 @@
 import type { ProjectListItem } from "@/lib/api/types";
+import { DEMO_SCHEME_NAMES } from "@/lib/demoSchemes";
 import { DEMO_PROJECT, DEMO_RUN_ID } from "@/lib/tracking/demo";
 
 export const DEMO_PROJECTS: ProjectListItem[] = [
@@ -7,7 +8,7 @@ export const DEMO_PROJECTS: ProjectListItem[] = [
     title:
       "Deteksi Dini Kualitas Air Tambak Berbasis Sensor IoT Hemat Daya",
     scheme_code: "PDP-2026",
-    scheme_name: "Penelitian Dosen Pemula 2026",
+    scheme_name: DEMO_SCHEME_NAMES["PDP-2026"],
     institution: "Universitas Contoh",
     proposal_type: "penelitian",
     status: "needs_revision",
@@ -33,7 +34,7 @@ export const DEMO_PROJECTS: ProjectListItem[] = [
     title:
       "Optimalisasi Rantai Pasok Pangan Lokal di Wilayah Pesisir Jawa Barat",
     scheme_code: "PT-2026",
-    scheme_name: "Penelitian Terapan 2026",
+    scheme_name: DEMO_SCHEME_NAMES["PT-2026"],
     institution: "Universitas Contoh",
     proposal_type: "penelitian",
     status: "checking",
@@ -58,7 +59,7 @@ export const DEMO_PROJECTS: ProjectListItem[] = [
     id: "demo-pascasarjana-2026",
     title: "Model Prediksi Risiko Banjir Rob Menggunakan Citra Satelit Terbuka",
     scheme_code: "PPS-2026",
-    scheme_name: "Penelitian Pascasarjana 2026",
+    scheme_name: DEMO_SCHEME_NAMES["PPS-2026"],
     institution: "Universitas Contoh",
     proposal_type: "pengabdian",
     status: "needs_revision",
@@ -83,7 +84,7 @@ export const DEMO_PROJECTS: ProjectListItem[] = [
     id: "demo-dasar-2026",
     title: "Pemetaan Keragaman Hayati Mangrove Berbasis Analisis Akustik",
     scheme_code: "PD-2026",
-    scheme_name: "Penelitian Dasar 2026",
+    scheme_name: DEMO_SCHEME_NAMES["PD-2026"],
     institution: "Universitas Contoh",
     proposal_type: "pendidikan",
     status: "submitted",
