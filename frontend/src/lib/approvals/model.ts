@@ -1,5 +1,6 @@
 import type {
   Confidence,
+  DraftLocator,
   FinalApprovalDecisionRequest,
   RevisionActionPayload,
   RunStatus,
@@ -18,6 +19,7 @@ export type ApprovalDraftFormat = "docx" | "pdf" | null;
 export interface ApprovalEvidenceView {
   guidePage: number | null;
   draftPage: number | null;
+  draftLocator: DraftLocator | null;
   excerpt: string | null;
 }
 
@@ -163,6 +165,24 @@ export function decisionBadge(
     return { label: "Diedit", tone: "primary" };
   }
   return { label: "Disetujui", tone: "success" };
+}
+
+const SEVERITY_LABELS: Record<Severity, string> = {
+  penggugur: "Wajib diperbaiki",
+  catatan: "Saran perbaikan",
+};
+
+const SEVERITY_TONES: Record<Severity, "error" | "warning"> = {
+  penggugur: "error",
+  catatan: "warning",
+};
+
+export function severityLabel(severity: Severity): string {
+  return SEVERITY_LABELS[severity];
+}
+
+export function severityTone(severity: Severity): "error" | "warning" {
+  return SEVERITY_TONES[severity];
 }
 
 export function editSummaryText(action: RevisionActionPayload): string {

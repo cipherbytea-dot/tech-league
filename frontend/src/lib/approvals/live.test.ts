@@ -168,6 +168,7 @@ test("liveFindings_menggabungkan_bukti_dan_keyakinan_berdasarkan_id", () => {
   assert.ok(finding);
   assert.equal(finding.confidence, "pasti");
   assert.deepEqual(finding.evidence, {
+    draftLocator: { char: 0, paragraph: 0, section: 0 },
     draftPage: 12,
     excerpt: "Margin kiri 2,54 cm.",
     guidePage: 8,

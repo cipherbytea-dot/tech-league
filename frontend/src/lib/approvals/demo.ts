@@ -36,6 +36,7 @@ export const DEMO_APPROVAL_FINDINGS: ApprovalFindingView[] = [
     confidence: "pasti",
     editableProposal: null,
     evidence: {
+      draftLocator: null,
       draftPage: 14,
       excerpt:
         "Total RAB: Rp 52.000.000 (melebihi pagu Rp 50.000.000).",
@@ -58,6 +59,7 @@ export const DEMO_APPROVAL_FINDINGS: ApprovalFindingView[] = [
     confidence: "pasti",
     editableProposal: null,
     evidence: {
+      draftLocator: null,
       draftPage: 19,
       excerpt:
         "Wijaya, B. et al. (2021). Water Quality IoT Mesh. DOI: 10.1016/j.aqua.2021.04.012",
@@ -82,6 +84,7 @@ export const DEMO_APPROVAL_FINDINGS: ApprovalFindingView[] = [
       params: { value: 1.5 },
     },
     evidence: {
+      draftLocator: null,
       draftPage: 2,
       excerpt: "Spasi baris badan teks 1.15.",
       guidePage: 5,
