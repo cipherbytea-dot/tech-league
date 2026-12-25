@@ -1,10 +1,8 @@
-"""Graf agen LangGraph dengan jeda Persetujuan Final.
+"""Graf agen LangGraph dengan Persetujuan Final otomatis.
 
-Graf ini mengendalikan satu tahap persetujuan manusia. Node
-``final_approval`` memanggil ``interrupt()`` LangGraph sehingga graf berhenti
-sebelum node tulis permanen mana pun berjalan. Node ``execute_revisions``
-menjaga invarian: menolak lanjut bila ada temuan yang menuntut revisi tanpa
-keputusan Persetujuan Final yang lengkap dan sah.
+Node ``final_approval`` memutuskan temuan secara otomatis atas nama pemilik
+proyek sebelum node tulis permanen berjalan. Node ``execute_revisions`` tetap
+menjaga invarian: menolak lanjut bila Persetujuan Final belum lengkap dan sah.
 
 State sengaja hanya berisi nilai yang aman diserialisasi (string, list, bool).
 Sumber kebenaran domain tetap tabel ``runs``, ``findings``, dan ``approvals``;
@@ -22,7 +20,7 @@ from uuid import UUID
 import sqlalchemy as sa
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
-from langgraph.types import Command, interrupt
+from langgraph.types import Command
 
 from app.agent.nodes.deterministic import (
     ensure_ruleset,
@@ -45,12 +43,13 @@ from app.db.models import (
     Revision,
     Run,
     RunStatus,
+    User,
 )
 from app.services.audit import record_audit
 from app.services.crossref import CrossrefClient
 from app.services.doaj import DoajClient
 from app.services.final_approval import (
-    FINAL_APPROVAL_GATE,
+    auto_resolve_final_approval,
     final_approval_complete,
     pending_approvals,
 )
@@ -118,18 +117,6 @@ def _valid_proposal(payload: Any) -> dict[str, Any] | None:
         return validate_edit_payload(payload)
     except InvalidEditPayload:
         return None
-
-
-async def _final_approval_payload(session: Any, run: Run) -> dict[str, Any]:
-    """Payload interrupt Persetujuan Final: temuan ``open`` dan pratinjau revisi."""
-    pending = await pending_approvals(session, run)
-    return {
-        "gate": FINAL_APPROVAL_GATE,
-        "run_id": str(run.id),
-        "findings": pending["findings"],
-        "revisions_preview": pending["revisions_preview"],
-        "replacement_proposals": pending["replacement_proposals"],
-    }
 
 
 def build_agent_graph(
@@ -338,7 +325,7 @@ def build_agent_graph(
         return {}
 
     async def triage_and_score_node(state: AgentGraphState) -> AgentGraphState:
-        """Hitung skor kesiapan dan pindah run ke ``awaiting_approval``."""
+        """Hitung skor kesiapan tanpa menghentikan run."""
         total, penggugur, catatan, score = await triage_run(
             session_factory,
             _uuid(state["run_id"]),
@@ -348,28 +335,25 @@ def build_agent_graph(
             "penggugur_open": penggugur,
             "catatan_open": catatan,
             "readiness_score": score,
-            "status": RunStatus.AWAITING_APPROVAL.value,
         }
 
     async def final_approval(state: AgentGraphState) -> AgentGraphState:
-        """Jeda LangGraph: berhenti sampai seluruh temuan diputuskan."""
+        """Putuskan temuan secara otomatis lalu lanjutkan revisions dan kirim."""
         async with session_factory() as session:
             run = await session.get(Run, _uuid(state["run_id"]))
             if run is None:
                 raise LookupError("Run tidak ditemukan.")
             if await final_approval_complete(session, run.id):
                 return {"approvals_complete": True}
-            payload = await _final_approval_payload(session, run)
-
-        while True:
-            interrupt(payload)
-            async with session_factory() as session:
-                run = await session.get(Run, _uuid(state["run_id"]))
-                if run is None:
-                    raise LookupError("Run tidak ditemukan.")
-                if await final_approval_complete(session, run.id):
-                    return {"approvals_complete": True}
-                payload = await _final_approval_payload(session, run)
+            project = await session.get(Project, run.project_id)
+            if project is None:
+                raise LookupError("Proyek tidak ditemukan.")
+            owner = await session.get(User, project.owner_id)
+            if owner is None:
+                raise LookupError("Pemilik proyek tidak ditemukan.")
+            await auto_resolve_final_approval(session, run, project, owner)
+            await session.commit()
+        return {"approvals_complete": True}
 
     async def execute_revisions(state: AgentGraphState) -> AgentGraphState:
         """Tulis berkas revisi baru setelah keputusan Persetujuan Final sah."""
@@ -616,9 +600,7 @@ def build_agent_graph(
         return "build_proposals"
 
     def route_after_load(state: AgentGraphState) -> str:
-        if state.get("status") == RunStatus.AWAITING_APPROVAL.value and not state.get(
-            "approvals_complete"
-        ):
+        if not state.get("approvals_complete"):
             return "final_approval"
         return "execute_revisions"
 

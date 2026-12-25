@@ -117,20 +117,29 @@ async def _assert_triage_result(
     async with app.state.session_factory() as session:
         run = await session.get(Run, run_id)
         assert run is not None
-        assert run.status == RunStatus.AWAITING_APPROVAL
+        assert run.status == RunStatus.RUNNING
         assert run.penggugur_open == expected_penggugur
         assert run.catatan_open == expected_catatan
         assert run.readiness_score == expected_score
         assert run.plan is not None
         assert run.plan[0]["status"] == "done"
-        assert run.plan[1]["status"] == "running"
+        assert run.plan[1]["status"] == "pending"
         events = list(
             await session.scalars(
                 sa.select(RunEvent).where(RunEvent.run_id == run_id).order_by(RunEvent.seq)
             )
         )
     event_types = {event.type.value for event in events}
-    assert {"plan", "status", "gate"} <= event_types
+    assert "status" in event_types
+    assert "gate" not in event_types
+    triage_status = [
+        event
+        for event in events
+        if event.type.value == "status"
+        and event.message == "Pemeriksaan selesai; menyusun usulan perbaikan."
+    ]
+    assert len(triage_status) == 1
+    assert triage_status[0].payload["status"] == "running"
 
 
 @pytest.mark.asyncio

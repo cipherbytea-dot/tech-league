@@ -1,4 +1,4 @@
-"""Uji Persetujuan Final: jeda agen, kelengkapan keputusan, idempotensi, kirim.
+"""Uji Persetujuan Final: keputusan otomatis, jalur warisan, idempotensi, kirim.
 
 Deterministik, tanpa jaringan, tanpa model AI. Seluruh data sintetis.
 """
@@ -36,6 +36,7 @@ from app.db.models import (
     RunStatus,
     Severity,
 )
+from app.services.final_approval import auto_resolve_final_approval
 from app.services.idempotency import (
     normalize_key,
     request_fingerprint,
@@ -169,47 +170,73 @@ def test_sidik_jari_bergantung_isi_dan_cakupan() -> None:
     assert first != fourth
 
 
-# --- Jeda graf ----------------------------------------------------------------
+# --- Keputusan otomatis --------------------------------------------------------
 
 
 @pytest.mark.asyncio
-async def test_graf_berhenti_di_persetujuan_final_tanpa_menulis_apa_pun(app: Any) -> None:
+async def test_graf_memutuskan_temuan_otomatis_lalu_paket_terkirim(app: Any) -> None:
     ids = await prepare_final_approval(app)
     graph = build_agent_graph(
-        app.state.session_factory, storage_root=app.state.settings.storage_root or None
+        app.state.session_factory,
+        storage_root=app.state.settings.storage_root or None,
+        settings=app.state.settings,
     )
 
     result = await graph.ainvoke({"run_id": str(ids["run_id"])}, graph_config(ids["run_id"]))
 
-    assert "__interrupt__" in result
-    payload = result["__interrupt__"][0].value
-    assert payload["gate"] == 1
-    assert len(payload["findings"]) == 2
-    assert payload["revisions_preview"][0]["element"] == "margin_kiri"
-    assert payload["revisions_preview"][0]["after"] == "3,00 cm"
-    assert await count_rows(app, Approval) == 0
+    assert "__interrupt__" not in result
+    assert await count_rows(app, Approval) == 2
     async with app.state.session_factory() as session:
         run = await session.get(Run, ids["run_id"])
+        project = await session.get(Project, app.state.dataset.project.id)
         findings = list(
             await session.scalars(sa.select(Finding).where(Finding.run_id == ids["run_id"]))
         )
-    assert run.status == RunStatus.AWAITING_APPROVAL
-    assert all(item.status == FindingStatus.OPEN for item in findings)
-
+        approvals = list(
+            await session.scalars(sa.select(Approval).where(Approval.run_id == ids["run_id"]))
+        )
+        audit = list(
+            await session.scalars(sa.select(AuditLog).where(AuditLog.run_id == ids["run_id"]))
+        )
+        revision = await session.scalar(sa.select(Revision).where(Revision.run_id == ids["run_id"]))
+        package = await session.scalar(
+            sa.select(Artifact).where(
+                Artifact.run_id == ids["run_id"],
+                Artifact.kind == ArtifactKind.PACKAGE_ZIP,
+            )
+        )
+    assert run is not None and run.status == RunStatus.COMPLETED
+    assert run.finished_at is not None
+    assert project is not None and project.status == ProjectStatus.SUBMITTED
+    assert all(item.status == FindingStatus.ACCEPTED for item in findings)
+    assert len(approvals) == 2
+    assert {item.decision for item in approvals} == {ApprovalDecision.ACCEPT}
+    assert all(item.actor_id == app.state.dataset.owner.id for item in approvals)
+    assert all(item.note == "Diputuskan otomatis oleh sistem." for item in approvals)
+    decided = next(item for item in audit if item.action == "final_approval.decided")
+    assert decided.metadata_.get("auto") is True
+    assert decided.metadata_.get("accepted") == 2
+    assert revision is not None
+    assert package is not None
     snapshot = await graph.aget_state(graph_config(ids["run_id"]))
-    assert "final_approval" in snapshot.next
+    assert not tuple(snapshot.next)
 
 
 @pytest.mark.asyncio
-async def test_graf_menolak_revisi_tanpa_persetujuan(app: Any) -> None:
+async def test_graf_menolak_revisi_tanpa_persetujuan(
+    app: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     ids = await prepare_final_approval(app)
     async with app.state.session_factory() as session:
-        run = await session.get(Run, ids["run_id"])
-        run.status = RunStatus.RUNNING
         finding = await session.get(Finding, ids["margin"])
         finding.status = FindingStatus.ACCEPTED
         await session.commit()
 
+    async def tanpa_keputusan(*_args: Any, **_kwargs: Any) -> None:
+        return None
+
+    monkeypatch.setattr("app.agent.graph.auto_resolve_final_approval", tanpa_keputusan)
     graph = build_agent_graph(
         app.state.session_factory, storage_root=app.state.settings.storage_root or None
     )
@@ -676,24 +703,51 @@ async def test_kiriman_ulang_keputusan_tidak_mengirim_paket_ganda(
 
 
 @pytest.mark.asyncio
-async def test_keputusan_melanjutkan_graf_dari_jeda_persetujuan_final(
-    app: Any, client: AsyncClient
-) -> None:
+async def test_auto_resolve_melengkapi_temuan_warisan_dan_idempoten(app: Any) -> None:
     ids = await prepare_final_approval(app)
-    graph = build_agent_graph(
-        app.state.session_factory, storage_root=app.state.settings.storage_root or None
-    )
-    app.state.agent_graph = graph
-    await graph.ainvoke({"run_id": str(ids["run_id"])}, graph_config(ids["run_id"]))
-    paused = await graph.aget_state(graph_config(ids["run_id"]))
-    assert "final_approval" in paused.next
-
-    response = await post_final_approval(client, app, ids["run_id"], decisions_for(ids))
-
-    assert response.status_code == 202
-    assert response.json() == {"run_id": str(ids["run_id"]), "status": "completed"}
-    resumed = await graph.aget_state(graph_config(ids["run_id"]))
-    assert not resumed.next
     async with app.state.session_factory() as session:
-        revision = await session.scalar(sa.select(Revision).where(Revision.run_id == ids["run_id"]))
-    assert revision is not None
+        margin = await session.get(Finding, ids["margin"])
+        manual = await session.get(Finding, ids["manual"])
+        margin.status = FindingStatus.EDITED
+        manual.status = FindingStatus.REJECTED
+        run = await session.get(Run, ids["run_id"])
+        project = await session.get(Project, app.state.dataset.project.id)
+        owner = await session.get(type(app.state.dataset.owner), app.state.dataset.owner.id)
+        result = await auto_resolve_final_approval(session, run, project, owner)
+        await session.commit()
+        run_id = run.id
+    assert len(result.events) == 1
+    async with app.state.session_factory() as session:
+        run = await session.get(Run, run_id)
+        findings = list(await session.scalars(sa.select(Finding).where(Finding.run_id == run_id)))
+        approvals = list(
+            await session.scalars(sa.select(Approval).where(Approval.run_id == run_id))
+        )
+        audit = list(
+            await session.scalars(
+                sa.select(AuditLog).where(
+                    AuditLog.run_id == run_id,
+                    AuditLog.action == "final_approval.decided",
+                )
+            )
+        )
+        project = await session.get(Project, app.state.dataset.project.id)
+        owner = await session.get(type(app.state.dataset.owner), app.state.dataset.owner.id)
+        second = await auto_resolve_final_approval(session, run, project, owner)
+        await session.commit()
+    assert second.events == ()
+    assert {item.status for item in findings} == {
+        FindingStatus.ACCEPTED,
+        FindingStatus.REJECTED,
+    }
+    assert len(approvals) == 2
+    assert {item.decision for item in approvals} == {
+        ApprovalDecision.ACCEPT,
+        ApprovalDecision.REJECT,
+    }
+    assert len(audit) == 1
+    assert audit[0].metadata_.get("auto") is True
+    assert audit[0].metadata_.get("accepted") == 1
+    assert audit[0].metadata_.get("rejected") == 1
+    async with app.state.session_factory() as session:
+        assert await session.scalar(sa.select(sa.func.count()).select_from(Approval)) == 2

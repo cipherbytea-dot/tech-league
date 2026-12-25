@@ -1,7 +1,7 @@
 """Uji node AI graf agen: plan_work dan build_proposals.
 
 Seluruh uji tanpa jaringan; transport httpx dipalsukan dan respons model dibaca
-dari ``fixtures/llm/``. Invarian gerbang Persetujuan Final tidak berubah.
+dari ``fixtures/llm/``. Persetujuan Final diputuskan otomatis dan run selesai.
 """
 
 from __future__ import annotations
@@ -101,6 +101,7 @@ async def _invoke(
     graph = build_agent_graph(
         app.state.session_factory,
         storage_root=app.state.settings.storage_root or None,
+        settings=app.state.settings,
         reasoning_provider=reasoning,
     )
     return await graph.ainvoke({"run_id": str(run_id)}, graph_config(run_id))
@@ -116,7 +117,7 @@ async def test_plan_work_mengisi_plan_kosong_dengan_rencana_kanonik(app: Any) ->
 
     result = await _invoke(app, ids["run_id"])
 
-    assert "__interrupt__" in result
+    assert "__interrupt__" not in result
     async with app.state.session_factory() as session:
         run = await session.get(Run, ids["run_id"])
         events = list(
@@ -131,11 +132,12 @@ async def test_plan_work_mengisi_plan_kosong_dengan_rencana_kanonik(app: Any) ->
     assert run.plan is not None
     assert run.plan[0]["action"] == "read_document"
     assert run.plan[-1]["action"] == "final_approval"
-    assert run.plan[-1]["status"] == "running"
+    assert run.plan[-1]["status"] == "done"
     assert all({"step", "action", "label", "status"} <= set(step) for step in run.plan)
     assert [step["step"] for step in run.plan] == list(range(1, len(run.plan) + 1))
     assert len(events) == 1
-    assert events[0].payload["plan"] == run.plan
+    assert events[0].payload["plan"][:-1] == run.plan[:-1]
+    assert events[0].payload["plan"][-1]["status"] == "running"
     assert events[0].payload["planner"] == "fallback_deterministic"
     assert events[0].payload["reason"] == "provider_not_configured"
     assert all(step["reason"] == "" for step in run.plan)
@@ -167,8 +169,10 @@ async def test_plan_work_tidak_menimpa_plan_yang_sudah_ada(app: Any) -> None:
             .select_from(RunEvent)
             .where(RunEvent.run_id == ids["run_id"], RunEvent.type == "plan")
         )
-    assert run is not None
-    assert run.plan == existing
+    assert run is not None and run.plan is not None
+    assert run.plan[0] == existing[0]
+    assert run.plan[-1]["action"] == "final_approval"
+    assert run.plan[-1]["status"] == "done"
     assert plan_events == 0
 
 
@@ -366,7 +370,7 @@ async def test_plan_work_provider_gagal_mencatat_degradasi(app: Any) -> None:
     async with mock_client(handler) as client:
         result = await _invoke(app, ids["run_id"], reasoning=_reasoning(client))
 
-    assert "__interrupt__" in result
+    assert "__interrupt__" not in result
     async with app.state.session_factory() as session:
         run = await session.get(Run, ids["run_id"])
         events = list(
@@ -434,7 +438,7 @@ async def test_build_proposals_mengisi_proposal_kosong_dari_model(app: Any) -> N
     async with mock_client(handler) as client:
         result = await _invoke(app, ids["run_id"], reasoning=_reasoning(client))
 
-    assert "__interrupt__" in result
+    assert "__interrupt__" not in result
     async with app.state.session_factory() as session:
         filled = await session.get(Finding, ids["finding_ids"][0])
         existing = await session.get(Finding, ids["finding_ids"][1])
@@ -486,7 +490,7 @@ async def test_build_proposals_model_gagal_mencatat_degradasi_dan_tetap_selesai(
     async with mock_client(handler) as client:
         result = await _invoke(app, ids["run_id"], reasoning=_reasoning(client))
 
-    assert "__interrupt__" in result
+    assert "__interrupt__" not in result
     async with app.state.session_factory() as session:
         finding = await session.get(Finding, ids["finding_ids"][0])
         events = list(
@@ -525,7 +529,7 @@ async def test_build_proposals_mengabaikan_keluaran_tidak_valid(app: Any) -> Non
     async with mock_client(handler) as client:
         result = await _invoke(app, ids["run_id"], reasoning=_reasoning(client))
 
-    assert "__interrupt__" in result
+    assert "__interrupt__" not in result
     async with app.state.session_factory() as session:
         finding = await session.get(Finding, ids["finding_ids"][0])
     assert finding is not None
@@ -538,7 +542,7 @@ async def test_build_proposals_tanpa_provider_tidak_menyentuh_proposal(app: Any)
 
     result = await _invoke(app, ids["run_id"])
 
-    assert "__interrupt__" in result
+    assert "__interrupt__" not in result
     async with app.state.session_factory() as session:
         finding = await session.get(Finding, ids["finding_ids"][0])
     assert finding is not None

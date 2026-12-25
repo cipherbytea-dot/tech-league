@@ -61,7 +61,12 @@ METADATA_KEYS: dict[str, dict[str, str]] = {
     },
     "run.failed": {"run_id": "uuid", "error_code": "error_code"},
     "run.cancelled": {"run_id": "uuid", "reason_code": "reason_code"},
-    "final_approval.decided": {"accepted": "int", "edited": "int", "rejected": "int"},
+    "final_approval.decided": {
+        "accepted": "int",
+        "edited": "int",
+        "rejected": "int",
+        "auto": "bool",
+    },
     "final_approval_skipped_no_findings": {"run_id": "uuid"},
     "revision.written": {
         "revision_id": "uuid",

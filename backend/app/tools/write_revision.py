@@ -261,6 +261,13 @@ async def _load_actions(session: Any, run: Run) -> tuple[list[dict[str, Any]], l
             warnings.append(f"Temuan {finding.code}: tidak ada usulan otomatis; tinjau manual.")
             skipped += 1
             continue
+        raw_action = payload.get("action") if isinstance(payload, dict) else None
+        if raw_action not in FORMAT_ACTIONS and raw_action not in MANUAL_ACTIONS:
+            warnings.append(
+                f"Temuan {finding.code}: usulan {raw_action or 'tanpa aksi'} ditinjau manual."
+            )
+            skipped += 1
+            continue
         try:
             normalized = validate_edit_payload(payload)
         except InvalidEditPayload as error:
@@ -272,8 +279,6 @@ async def _load_actions(session: Any, run: Run) -> tuple[list[dict[str, Any]], l
             )
             skipped += 1
             continue
-        if action not in FORMAT_ACTIONS:
-            raise ToolError(POLICY_VIOLATION, f"Aksi revisi tidak diizinkan: {action}.")
         actions.append(
             {
                 "finding_id": str(finding.id),

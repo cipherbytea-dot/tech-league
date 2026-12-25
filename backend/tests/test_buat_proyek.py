@@ -513,7 +513,7 @@ async def test_mulai_run_tanpa_dokumen_melaporkan_kekurangan(
 
 
 @pytest.mark.asyncio
-async def test_mulai_run_menjadwalkan_graf_sampai_awaiting_approval(
+async def test_mulai_run_menjadwalkan_graf_sampai_selesai(
     app: Any,
     client: AsyncClient,
 ) -> None:
@@ -566,11 +566,19 @@ async def test_mulai_run_menjadwalkan_graf_sampai_awaiting_approval(
                 sa.select(RunEvent).where(RunEvent.run_id == run_id).order_by(RunEvent.seq)
             )
         )
-    assert run is not None and run.status == RunStatus.AWAITING_APPROVAL
-    # Draf fixture menghasilkan temuan, sehingga proyek bergerak ke needs_revision.
-    assert stored_project is not None and stored_project.status == ProjectStatus.NEEDS_REVISION
+    assert run is not None and run.status == RunStatus.COMPLETED
+    assert run.finished_at is not None
+    assert stored_project is not None and stored_project.status == ProjectStatus.SUBMITTED
     assert events[0].type.value == "status"
     assert events[0].payload["status"] == "queued"
+    types = [event.type.value for event in events]
+    assert "gate" not in types
+    assert not any(
+        event.type.value == "status" and event.payload.get("status") == "awaiting_approval"
+        for event in events
+    )
+    plan = {step["action"]: step["status"] for step in (run.plan or [])}
+    assert plan["final_approval"] == "done"
 
 
 @pytest.mark.asyncio
@@ -656,14 +664,20 @@ async def test_mulai_run_saat_run_aktif_ditolak(app: Any, client: AsyncClient) -
         json=payload,
         headers=headers,
     )
+    assert first.status_code == 202
     await _await_background_tasks(app)
+    first_run_id = uuid.UUID(first.json()["run_id"])
+    async with app.state.session_factory() as session:
+        first_run = await session.get(Run, first_run_id)
+        assert first_run is not None
+        first_run.status = RunStatus.RUNNING
+        await session.commit()
     second = await client.post(
         f"/api/v1/projects/{project['id']}/runs",
         json=payload,
         headers=headers,
     )
 
-    assert first.status_code == 202
     assert second.status_code == 409
     assert second.json()["error"]["code"] == "RUN_IN_PROGRESS"
 

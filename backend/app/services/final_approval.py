@@ -1,10 +1,10 @@
-"""Logika Persetujuan Final: pratinjau temuan dan keputusan peneliti.
+"""Logika Persetujuan Final: keputusan otomatis dan jalur manual warisan.
 
-Persetujuan Final adalah satu-satunya tahap persetujuan manusia. Hanya pemilik proyek
-(peneliti) yang boleh memutuskan setiap temuan ``open`` dengan
-``accept``/``edit``/``reject`` sebelum agen menulis revisi atau mengirim paket.
-Keputusan menulis ``approvals``, mengubah ``findings.status``, menambah
-``audit_log``, dan mengubah status run dalam satu transaksi pemanggil.
+Alur baru memutuskan seluruh temuan secara otomatis atas nama pemilik proyek
+dengan penanda audit ``auto``. Jalur manual ``accept``/``edit``/``reject`` tetap
+tersedia untuk run warisan yang berstatus ``awaiting_approval``. Keputusan
+menulis ``approvals``, mengubah ``findings.status``, menambah ``audit_log``,
+dan mengubah status run dalam satu transaksi pemanggil.
 
 Bagian ini murni terhadap basis data: tanpa jaringan dan tanpa model AI.
 """
@@ -47,6 +47,9 @@ PREVIEW_BEFORE_MAX = 120
 SKIP_AUDIT_ACTION = "final_approval_skipped_no_findings"
 DECIDED_AUDIT_ACTION = "final_approval.decided"
 PLAN_ACTION = "final_approval"
+AUTO_NOTE = "Diputuskan otomatis oleh sistem."
+AUTO_DECIDED_MESSAGE = "Seluruh temuan diputuskan otomatis; pemeriksaan dilanjutkan."
+AUTO_SKIPPED_MESSAGE = "Tidak ada temuan; Persetujuan Final dilewati otomatis."
 ACTION_LABELS = {
     "set_margin": "Atur margin",
     "set_font_family": "Ganti jenis huruf",
@@ -126,7 +129,11 @@ async def _load_findings(session: AsyncSession, run_id: UUID) -> list[Finding]:
 async def _load_approvals(session: AsyncSession, run_id: UUID) -> list[Approval]:
     statement = (
         sa.select(Approval)
-        .where(Approval.run_id == run_id, Approval.gate == FINAL_APPROVAL_GATE)
+        .where(
+            Approval.run_id == run_id,
+            Approval.gate == FINAL_APPROVAL_GATE,
+            Approval.target_type == ApprovalTarget.FINDING,
+        )
         .order_by(Approval.created_at)
     )
     return list(await session.scalars(statement))
@@ -338,7 +345,16 @@ def _audit(
     accepted: int,
     edited: int,
     rejected: int,
+    *,
+    auto: bool = False,
 ) -> None:
+    metadata: dict[str, Any] = {
+        "accepted": accepted,
+        "edited": edited,
+        "rejected": rejected,
+    }
+    if auto:
+        metadata["auto"] = True
     record_audit(
         session,
         project_id=project.id,
@@ -347,11 +363,7 @@ def _audit(
         target_id=run.id,
         actor_id=actor.id,
         run_id=run.id,
-        metadata={
-            "accepted": accepted,
-            "edited": edited,
-            "rejected": rejected,
-        },
+        metadata=metadata,
         now=datetime.now(UTC),
     )
 
@@ -536,6 +548,122 @@ async def decide_final_approval(
     return DecisionResult(str(run.id), run.status.value, executable, tuple(events))
 
 
+def _approval_satisfies(finding: Finding, approval: Approval | None) -> bool:
+    if approval is None:
+        return False
+    if finding.status == FindingStatus.ACCEPTED:
+        return approval.decision == ApprovalDecision.ACCEPT
+    if finding.status == FindingStatus.EDITED:
+        return approval.decision == ApprovalDecision.EDIT and approval.edited_payload is not None
+    if finding.status == FindingStatus.REJECTED:
+        return approval.decision == ApprovalDecision.REJECT
+    return False
+
+
+def _auto_decision(finding: Finding) -> tuple[ApprovalDecision, FindingStatus]:
+    if finding.status == FindingStatus.REJECTED:
+        return ApprovalDecision.REJECT, FindingStatus.REJECTED
+    return ApprovalDecision.ACCEPT, FindingStatus.ACCEPTED
+
+
+async def auto_resolve_final_approval(
+    session: AsyncSession,
+    run: Run,
+    project: Project,
+    owner: User,
+    *,
+    retention_days: int = DEFAULT_DATA_RETENTION_DAYS,
+) -> DecisionResult:
+    """Putuskan seluruh temuan tanpa menunggu tindakan manusia.
+
+    Pemanggil wajib ``commit`` dan menyiarkan ``events``. Fungsi ini idempoten:
+    temuan dan approval yang sudah sah tidak ditulis ulang.
+    """
+    run = await lock_run(session, run.id)
+    findings = await _load_findings(session, run.id)
+    existing = await _load_approvals(session, run.id)
+    existing_by_target = {item.target_id: item for item in existing if item.target_id is not None}
+    now = datetime.now(UTC)
+    if not findings:
+        if await has_skipped_audit(session, run.id):
+            return DecisionResult(str(run.id), run.status.value, False, ())
+        extend_retention(project, now, retention_days)
+        _skip_without_findings(session, run, project, owner)
+        run.plan = _mark_approval_done(run.plan)
+        run.status = RunStatus.RUNNING
+        event = await record_event(
+            session,
+            run,
+            "tool_result",
+            tool_name=PLAN_ACTION,
+            message=AUTO_SKIPPED_MESSAGE,
+            payload={"status": "done", "auto": True},
+            now=now,
+        )
+        return DecisionResult(str(run.id), run.status.value, False, (event,))
+
+    counts = {"accept": 0, "edit": 0, "reject": 0}
+    changed = False
+    for finding in findings:
+        approval = existing_by_target.get(finding.id)
+        if _approval_satisfies(finding, approval):
+            continue
+        changed = True
+        decision, status = _auto_decision(finding)
+        if approval is None:
+            session.add(
+                Approval(
+                    project_id=project.id,
+                    run_id=run.id,
+                    gate=FINAL_APPROVAL_GATE,
+                    actor_id=owner.id,
+                    actor_role=owner.role,
+                    target_type=ApprovalTarget.FINDING,
+                    target_id=finding.id,
+                    decision=decision,
+                    note=AUTO_NOTE,
+                    edited_payload=None,
+                    created_at=now,
+                )
+            )
+        else:
+            approval.actor_id = owner.id
+            approval.actor_role = owner.role
+            approval.decision = decision
+            approval.note = AUTO_NOTE
+            approval.edited_payload = None
+        finding.status = status
+        finding.updated_at = now
+        counts[decision.value] += 1
+
+    if not changed:
+        return DecisionResult(str(run.id), run.status.value, False, ())
+
+    extend_retention(project, now, retention_days)
+    _audit(
+        session,
+        run,
+        project,
+        owner,
+        accepted=counts["accept"],
+        edited=counts["edit"],
+        rejected=counts["reject"],
+        auto=True,
+    )
+    run.plan = _mark_approval_done(run.plan)
+    run.status = RunStatus.RUNNING
+    event = await record_event(
+        session,
+        run,
+        "tool_result",
+        tool_name=PLAN_ACTION,
+        message=AUTO_DECIDED_MESSAGE,
+        payload={"status": "done", "auto": True, **counts},
+        now=now,
+    )
+    return DecisionResult(str(run.id), run.status.value, True, (event,))
+
+
 def _already_resolved(
     run: Run,
     existing: list[Approval],
@@ -573,7 +701,7 @@ def _mark_approval_done(plan: list[dict[str, Any]] | None) -> list[dict[str, Any
         return plan
     updated: list[dict[str, Any]] = []
     for step in plan:
-        if step.get("action") == PLAN_ACTION and step.get("status") == "running":
+        if step.get("action") == PLAN_ACTION and step.get("status") in ("pending", "running"):
             updated.append({**step, "status": "done"})
         else:
             updated.append(step)
