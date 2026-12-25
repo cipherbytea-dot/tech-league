@@ -82,6 +82,63 @@ test("summarizePlan menghitung langkah selesai dan persentase", () => {
   assert.deepEqual(summarizePlan([]), { done: 0, percent: 0, total: 0 });
 });
 
+test("summarizePlan mengecualikan langkah skipped dari penyebut", () => {
+  const plan: PlanStep[] = [
+    ...Array.from({ length: 9 }, (_, index) => ({
+      action: `langkah_${index + 1}`,
+      label: `Langkah ${index + 1}`,
+      status: "done" as const,
+      step: index + 1,
+    })),
+    {
+      action: "final_approval",
+      label: "Memutuskan temuan",
+      status: "running",
+      step: 10,
+    },
+    {
+      action: "query_openalex",
+      label: "Cek OpenAlex",
+      status: "skipped",
+      step: 11,
+    },
+    { action: "query_doaj", label: "Cek DOAJ", status: "skipped", step: 12 },
+  ];
+  assert.deepEqual(summarizePlan(plan), { done: 9, percent: 90, total: 10 });
+});
+
+test("summarizePlan mencapai 100 persen saat semua langkah non-skipped selesai", () => {
+  const plan: PlanStep[] = [
+    ...Array.from({ length: 10 }, (_, index) => ({
+      action: `langkah_${index + 1}`,
+      label: `Langkah ${index + 1}`,
+      status: "done" as const,
+      step: index + 1,
+    })),
+    {
+      action: "query_openalex",
+      label: "Cek OpenAlex",
+      status: "skipped",
+      step: 11,
+    },
+    { action: "query_doaj", label: "Cek DOAJ", status: "skipped", step: 12 },
+  ];
+  assert.deepEqual(summarizePlan(plan), { done: 10, percent: 100, total: 10 });
+});
+
+test("summarizePlan aman bila semua langkah skipped", () => {
+  const plan: PlanStep[] = [
+    {
+      action: "query_openalex",
+      label: "Cek OpenAlex",
+      status: "skipped",
+      step: 1,
+    },
+    { action: "query_doaj", label: "Cek DOAJ", status: "skipped", step: 2 },
+  ];
+  assert.deepEqual(summarizePlan(plan), { done: 0, percent: 0, total: 0 });
+});
+
 test("stageNote memakai pesan hasil terakhir untuk langkah berjalan", () => {
   assert.equal(
     stageNote(PLAN[1] as PlanStep, TRACE, []),
