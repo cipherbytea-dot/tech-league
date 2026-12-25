@@ -5,6 +5,7 @@ import {
   IconAlertCircle,
   IconCheckCircle,
   IconCircle,
+  IconTrash,
 } from "@/components/icons";
 import type {
   ProjectDocumentBadge,
@@ -14,9 +15,8 @@ import type {
 import {
   actionLabel,
   actionVariant,
-  deadlineCountdown,
-  deadlineDate,
   projectActionHref,
+  schemeDisplayName,
   statusLabel,
 } from "@/lib/home/summary";
 
@@ -79,21 +79,19 @@ function DocumentChip({
   );
 }
 
-export function ProjectRow({ project }: { project: ProjectListItem }) {
+interface ProjectRowProps {
+  project: ProjectListItem;
+  onDelete: (project: ProjectListItem) => void;
+}
+
+export function ProjectRow({ project, onDelete }: ProjectRowProps) {
   const hasPenggugur = project.penggugur_open > 0;
-  const submitted = project.status === "submitted";
   const variant = actionVariant(project.status);
   const finding =
     project.finding_summary ??
     (project.readiness_score === null
       ? "Belum ada hasil pemeriksaan"
       : `Skor kesiapan ${project.readiness_score}`);
-  const date = deadlineDate(project.deadline_label);
-  const countdown = submitted
-    ? "Sudah dikirim"
-    : deadlineCountdown(project.days_remaining_wib);
-  const urgent = !submitted && project.days_remaining_wib <= 14;
-
   return (
     <tr className="border-b border-outline-variant last:border-0 hover:bg-surface-container-low/60">
       <td className="px-4 py-4 align-top">
@@ -105,7 +103,7 @@ export function ProjectRow({ project }: { project: ProjectListItem }) {
         </Link>
         <div className="mt-1 flex flex-wrap items-center gap-2">
           <span className="text-[11.7px] leading-[18px] text-on-surface-variant">
-            {project.scheme_name}
+            {schemeDisplayName(project)}
           </span>
           {project.document_badge ? (
             <DocumentChip
@@ -156,29 +154,29 @@ export function ProjectRow({ project }: { project: ProjectListItem }) {
         )}
       </td>
 
-      <td className="whitespace-nowrap px-4 py-4 align-top">
-        <p className="font-mono text-mono-md text-on-surface">{date}</p>
-        <p
-          className={`mt-1 font-mono text-[10.9px] font-medium leading-[16px] tracking-[-0.5px] ${
-            urgent ? "text-error" : "text-on-surface-variant"
-          }`}
-        >
-          {countdown}
-        </p>
-      </td>
-
       <td className="whitespace-nowrap px-4 py-4 text-right align-top">
-        <Link
-          className={[
-            "inline-flex items-center rounded px-3.5 py-1 text-label-md transition-colors duration-100 ease-out",
-            variant === "primary"
-              ? "bg-primary text-on-primary hover:bg-primary-container"
-              : "border border-outline bg-surface-container-lowest text-primary hover:bg-surface-container-low",
-          ].join(" ")}
-          href={projectActionHref(project.id, project.status)}
-        >
-          {actionLabel(project.status)}
-        </Link>
+        <div className="flex items-center justify-end gap-2">
+          <Link
+            className={[
+              "inline-flex items-center rounded px-3.5 py-1 text-label-md transition-colors duration-100 ease-out",
+              variant === "primary"
+                ? "bg-primary text-on-primary hover:bg-primary-container"
+                : "border border-outline bg-surface-container-lowest text-primary hover:bg-surface-container-low",
+            ].join(" ")}
+            href={projectActionHref(project.id, project.status)}
+          >
+            {actionLabel(project.status)}
+          </Link>
+          <button
+            aria-label={`Hapus proyek ${project.title}`}
+            className="inline-flex items-center justify-center rounded-full border border-outline-variant p-1.5 text-on-surface-variant transition-colors duration-100 ease-out hover:border-error hover:bg-error-container hover:text-error"
+            onClick={() => onDelete(project)}
+            title="Hapus proyek"
+            type="button"
+          >
+            <IconTrash className="size-4" />
+          </button>
+        </div>
       </td>
     </tr>
   );

@@ -5,11 +5,9 @@ import type { ProjectListItem } from "@/lib/api/types";
 import {
   actionLabel,
   actionVariant,
-  deadlineCountdown,
-  deadlineDate,
   filterProjects,
   projectActionHref,
-  schemeLabel,
+  schemeDisplayName,
   summarizeProjects,
 } from "@/lib/home/summary";
 
@@ -20,6 +18,7 @@ function makeProject(overrides: Partial<ProjectListItem> = {}): ProjectListItem 
     scheme_code: "PDP-2026",
     scheme_name: "Penelitian Dosen Pemula 2026",
     institution: "Universitas Contoh",
+    proposal_type: "penelitian",
     status: "needs_revision",
     deadline_at: "2026-12-25T16:59:00Z",
     deadline_label: "25 Des 2026, 23.59 WIB",
@@ -33,24 +32,20 @@ function makeProject(overrides: Partial<ProjectListItem> = {}): ProjectListItem 
   };
 }
 
-test("ringkasan memilih tenggat terdekat dan menjumlahkan penggugur", () => {
+test("ringkasan menjumlahkan penggugur dan peringatan referensi", () => {
   const summary = summarizeProjects([
     makeProject({ retracted_count: 1 }),
     makeProject({
       id: "project-2",
-      deadline_label: "06 Jan 2027, 23.59 WIB",
-      days_remaining_wib: 24,
       penggugur_open: 0,
     }),
     makeProject({
       id: "project-3",
       status: "submitted",
-      days_remaining_wib: -3,
       penggugur_open: 9,
     }),
   ]);
 
-  assert.equal(summary.nearestDeadline?.id, "project-1");
   assert.equal(summary.openPenggugur, 3);
   assert.equal(summary.projectsWithPenggugur, 1);
   assert.equal(summary.retractedArticles, 1);
@@ -61,8 +56,21 @@ test("proyek terkirim tidak dihitung pada ringkasan terbuka", () => {
     makeProject({ status: "submitted", penggugur_open: 4 }),
   ]);
 
-  assert.equal(summary.nearestDeadline, null);
   assert.equal(summary.openPenggugur, 0);
+});
+
+test("proyek tanpa tenggat tetap dihitung pada ringkasan terbuka", () => {
+  const summary = summarizeProjects([
+    makeProject({
+      deadline_at: null,
+      deadline_label: null,
+      days_remaining_wib: null,
+      penggugur_open: 2,
+    }),
+  ]);
+
+  assert.equal(summary.openPenggugur, 2);
+  assert.equal(summary.projectsWithPenggugur, 1);
 });
 
 test("filter status dan pencarian judul atau skema", () => {
@@ -83,11 +91,28 @@ test("filter status dan pencarian judul atau skema", () => {
   assert.equal(filterProjects(projects, "all", "tidak ada").length, 0);
 });
 
-test("label hitung mundur dan tanggal tenggat", () => {
-  assert.equal(deadlineCountdown(12), "12 hari lagi");
-  assert.equal(deadlineCountdown(0), "Hari ini");
-  assert.equal(deadlineCountdown(-3), "Lewat 3 hari");
-  assert.equal(deadlineDate("25 Des 2026, 23.59 WIB"), "25 Des 2026");
+test("nama skema kosong memakai label jenis proposal sebagai fallback", () => {
+  assert.equal(
+    schemeDisplayName(
+      makeProject({ scheme_name: "", proposal_type: "penelitian" }),
+    ),
+    "Penelitian",
+  );
+  assert.equal(
+    schemeDisplayName(
+      makeProject({ scheme_name: "  ", proposal_type: "pengabdian" }),
+    ),
+    "Pengabdian Masyarakat",
+  );
+  assert.equal(
+    schemeDisplayName(
+      makeProject({
+        scheme_name: "Penelitian Terapan 2026",
+        proposal_type: "penelitian",
+      }),
+    ),
+    "Penelitian Terapan 2026",
+  );
 });
 
 test("label aksi mengikuti status proyek", () => {
@@ -108,18 +133,6 @@ test("tombol lihat riwayat menuju ke layar riwayat", () => {
     projectActionHref("project-1", "needs_revision"),
     "/projects/project-1/ruang-kerja",
   );
-});
-
-test("label skema membuang tahun di ujung", () => {
-  assert.equal(
-    schemeLabel("Penelitian Dosen Pemula 2026"),
-    "Penelitian Dosen Pemula",
-  );
-  assert.equal(
-    schemeLabel("Penelitian Terapan (2026)"),
-    "Penelitian Terapan",
-  );
-  assert.equal(schemeLabel("Penelitian Dasar"), "Penelitian Dasar");
 });
 
 test("varian aksi mengikuti status proyek", () => {

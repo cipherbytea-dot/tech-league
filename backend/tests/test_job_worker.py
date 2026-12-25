@@ -1,0 +1,433 @@
+"""Uji integrasi worker antrean: queued sampai jeda Persetujuan Final."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import uuid
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from typing import Any
+
+import pytest
+import sqlalchemy as sa
+from conftest import FIXTURES
+
+from app.agent.graph import build_agent_graph, graph_config
+from app.db.models import (
+    Approval,
+    Artifact,
+    AuditLog,
+    CheckMethod,
+    Document,
+    DocumentKind,
+    ExtractionStrategy,
+    Finding,
+    Project,
+    ProjectStatus,
+    ProposalType,
+    Reference,
+    Revision,
+    Rule,
+    Ruleset,
+    RulesetStatus,
+    Run,
+    RunEvent,
+    RunStatus,
+    Severity,
+)
+from app.main import _psycopg_url
+from app.services.job_worker import process_next_queued_run, process_run
+
+MANIFEST = json.loads((FIXTURES / "manifest.json").read_text(encoding="utf-8"))
+GUIDE_RULES = MANIFEST["guide"]["rule_table"]["rules"]
+DRAFT_PATH = FIXTURES / "drafts" / "proposal_fiktif_v1.docx"
+DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+PROJECT_NAME = "Proposal Uji Worker"
+INSTITUTION = "Universitas Uji Worker"
+SCHEME_CODE = "UJI-2027"
+DEADLINE = datetime(2027, 6, 30, 16, 59, tzinfo=UTC)
+
+
+class EmptyMetadataClient:
+    """Klien metadata palsu yang selalu tidak menemukan kandidat."""
+
+    def __init__(self) -> None:
+        self.calls: list[dict[str, Any]] = []
+
+    async def query(self, **kwargs: Any) -> dict[str, Any]:
+        self.calls.append(kwargs)
+        return {
+            "found": False,
+            "candidates": [],
+            "meta": {"http_status": 200, "latency_ms": 1},
+        }
+
+    async def aclose(self) -> None:
+        return None
+
+
+async def _ruleset(session: Any) -> Ruleset:
+    ruleset = Ruleset(
+        id=uuid.uuid4(),
+        scheme_code=SCHEME_CODE,
+        institution=INSTITUTION,
+        proposal_type=ProposalType.PENELITIAN,
+        year=DEADLINE.year,
+        version=1,
+        name="Skema Uji Worker",
+        deadline_at=DEADLINE,
+        status=RulesetStatus.ACTIVE,
+        extraction_strategy=ExtractionStrategy.STRUCTURED,
+        warnings=[],
+    )
+    session.add(ruleset)
+    await session.flush()
+    for item in GUIDE_RULES:
+        session.add(
+            Rule(
+                ruleset_id=ruleset.id,
+                code=item["code"],
+                title=item["title"],
+                category=item["category"],
+                requirement=item["requirement"],
+                check_method=CheckMethod(item["check_method"]),
+                severity=Severity(item["severity"]),
+                guide_page=item["guide_page"],
+                params=dict(item["params"]),
+            )
+        )
+    return ruleset
+
+
+def _project(
+    session: Any,
+    owner_id: uuid.UUID,
+    *,
+    consent: bool = True,
+) -> Project:
+    now = datetime.now(UTC)
+    project = Project(
+        id=uuid.uuid4(),
+        owner_id=owner_id,
+        title=PROJECT_NAME,
+        scheme_code=SCHEME_CODE,
+        scheme_name="Skema Uji Worker 2027",
+        institution=INSTITUTION,
+        proposal_type=ProposalType.PENELITIAN,
+        deadline_at=DEADLINE,
+        status=ProjectStatus.CHECKING,
+        goal="Periksa proposal uji worker.",
+        data_consent_at=now if consent else None,
+        retention_expires_at=now + timedelta(days=7),
+        created_at=now,
+        updated_at=now,
+    )
+    session.add(project)
+    return project
+
+
+def _draft(
+    session: Any,
+    project: Project,
+    owner_id: uuid.UUID,
+    storage_root: Path,
+    *,
+    write_file: bool = True,
+) -> Document:
+    data = DRAFT_PATH.read_bytes()
+    storage_key = f"projects/{project.id}/draft/proposal_v1.docx"
+    document = Document(
+        id=uuid.uuid4(),
+        project_id=project.id,
+        kind=DocumentKind.DRAFT,
+        version_label="v1",
+        original_filename="proposal_v1.docx",
+        mime_type=DOCX_MIME,
+        size_bytes=len(data),
+        sha256=hashlib.sha256(data).hexdigest(),
+        storage_key=storage_key,
+        uploaded_by=owner_id,
+        created_at=datetime.now(UTC),
+    )
+    session.add(document)
+    if write_file:
+        target = storage_root / storage_key
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data)
+    return document
+
+
+async def _queued_run(
+    application: Any,
+    *,
+    consent: bool = True,
+    ruleset_id: Any = "valid",
+    draft_file: bool = True,
+    attach_draft: bool = True,
+) -> tuple[Project, Run]:
+    session_factory = application.state.session_factory
+    storage_root = Path(application.state.settings.storage_root)
+    owner = application.state.dataset.owner
+    async with session_factory() as session:
+        project = _project(session, owner.id, consent=consent)
+        await session.flush()
+        ruleset = await _ruleset(session) if ruleset_id == "valid" else None
+        if ruleset is not None:
+            await session.flush()
+        document = _draft(
+            session,
+            project,
+            owner.id,
+            storage_root,
+            write_file=draft_file,
+        )
+        await session.flush()
+        resolved_ruleset = (
+            ruleset.id
+            if ruleset is not None
+            else (uuid.uuid4() if ruleset_id is None else ruleset_id)
+        )
+        run = Run(
+            id=uuid.uuid4(),
+            project_id=project.id,
+            ruleset_id=resolved_ruleset,
+            base_document_id=document.id if attach_draft else None,
+            goal="Periksa proposal uji worker.",
+            status=RunStatus.QUEUED,
+            created_by=owner.id,
+            created_at=datetime.now(UTC),
+        )
+        session.add(run)
+        await session.commit()
+        return project, run
+
+
+async def _process(application: Any, run_id: uuid.UUID) -> RunStatus | None:
+    graph = build_agent_graph(
+        application.state.session_factory,
+        storage_root=application.state.settings.storage_root or None,
+        settings=application.state.settings,
+    )
+    return await process_run(
+        application.state.session_factory,
+        run_id,
+        graph=graph,
+        broker=application.state.broker,
+        storage_root=application.state.settings.storage_root or None,
+        crossref=EmptyMetadataClient(),
+        openalex=EmptyMetadataClient(),
+        doaj=EmptyMetadataClient(),
+        settings=application.state.settings,
+    )
+
+
+async def test_process_run_reaches_final_approval_without_permanent_writes(
+    app: Any,
+) -> None:
+    project, run = await _queued_run(app)
+    graph = build_agent_graph(
+        app.state.session_factory,
+        storage_root=app.state.settings.storage_root or None,
+        settings=app.state.settings,
+    )
+    crossref = EmptyMetadataClient()
+    openalex = EmptyMetadataClient()
+    doaj = EmptyMetadataClient()
+
+    status = await process_run(
+        app.state.session_factory,
+        run.id,
+        graph=graph,
+        broker=app.state.broker,
+        storage_root=app.state.settings.storage_root or None,
+        crossref=crossref,
+        openalex=openalex,
+        doaj=doaj,
+        settings=app.state.settings,
+    )
+
+    assert status == RunStatus.AWAITING_APPROVAL
+    async with app.state.session_factory() as session:
+        refreshed = await session.get(Run, run.id)
+        assert refreshed is not None
+        assert refreshed.status == RunStatus.AWAITING_APPROVAL
+        assert refreshed.finished_at is None
+        assert refreshed.readiness_score is not None
+        steps = {step["action"]: step["status"] for step in refreshed.plan}
+        assert len(steps) == 8
+        assert steps["ensure_ruleset"] == "skipped"
+        assert steps["read_and_measure"] == "done"
+        assert steps["run_deterministic_checks"] == "done"
+        assert steps["verify_references"] == "done"
+        assert steps["triage_and_score"] == "done"
+        assert steps["find_replacement"] == "skipped"
+        assert steps["build_proposals"] == "done"
+        assert steps["final_approval"] == "running"
+
+        stored_project = await session.get(Project, project.id)
+        assert stored_project is not None
+        assert stored_project.status == ProjectStatus.NEEDS_REVISION
+
+        findings = list(await session.scalars(sa.select(Finding).where(Finding.run_id == run.id)))
+        codes = {finding.code for finding in findings}
+        assert {
+            "BUDGET_OVER_CEILING",
+            "BUDGET_ITEM_MISMATCH",
+            "MEMBER_COUNT_OUT_OF_RANGE",
+            "MIN_REFERENCES",
+            "SITASI_TANPA_RUJUKAN",
+        } <= codes
+        for finding in findings:
+            assert finding.severity.value in {"penggugur", "catatan"}
+            assert finding.confidence.value in {"pasti", "perkiraan", "model"}
+            assert finding.evidence.get("draft_locator") is not None
+
+        references = list(
+            await session.scalars(sa.select(Reference).where(Reference.project_id == project.id))
+        )
+        assert len(references) == 12
+        assert all(reference.status.value == "review" for reference in references)
+
+        for model in (Approval, Revision, Artifact):
+            count = await session.scalar(sa.select(sa.func.count()).select_from(model))
+            assert count == 0
+
+        events = list(
+            await session.scalars(
+                sa.select(RunEvent).where(RunEvent.run_id == run.id).order_by(RunEvent.seq)
+            )
+        )
+        types = [event.type for event in events]
+        assert "plan" in types
+        assert types.count("tool_call") >= 6
+        assert "finding" in types
+        gate = next(event for event in events if event.type == "gate")
+        assert gate.payload == {"gate": 1}
+        awaiting = [
+            event
+            for event in events
+            if event.type == "status" and event.payload.get("status") == "awaiting_approval"
+        ]
+        assert len(awaiting) == 1
+
+    assert crossref.calls
+    assert openalex.calls
+    assert doaj.calls
+    snapshot = await graph.aget_state(graph_config(run.id))
+    assert "final_approval" in tuple(snapshot.next)
+
+
+async def test_process_run_is_idempotent_for_non_queued_run(app: Any) -> None:
+    _project_row, run = await _queued_run(app)
+    assert await _process(app, run.id) == RunStatus.AWAITING_APPROVAL
+    assert await _process(app, run.id) == RunStatus.AWAITING_APPROVAL
+    async with app.state.session_factory() as session:
+        findings = list(await session.scalars(sa.select(Finding).where(Finding.run_id == run.id)))
+        assert len(findings) == len({finding.code for finding in findings})
+
+
+async def test_process_next_queued_run_processes_oldest_queued(app: Any) -> None:
+    graph = build_agent_graph(app.state.session_factory)
+    assert (
+        await process_next_queued_run(
+            app.state.session_factory,
+            graph=graph,
+            crossref=EmptyMetadataClient(),
+            openalex=EmptyMetadataClient(),
+            doaj=EmptyMetadataClient(),
+            settings=app.state.settings,
+            storage_root=app.state.settings.storage_root or None,
+        )
+        is None
+    )
+    _project, run = await _queued_run(app)
+    processed = await process_next_queued_run(
+        app.state.session_factory,
+        graph=graph,
+        broker=app.state.broker,
+        crossref=EmptyMetadataClient(),
+        openalex=EmptyMetadataClient(),
+        doaj=EmptyMetadataClient(),
+        settings=app.state.settings,
+        storage_root=app.state.settings.storage_root or None,
+    )
+    assert processed == run.id
+    async with app.state.session_factory() as session:
+        refreshed = await session.get(Run, run.id)
+        assert refreshed is not None
+        assert refreshed.status == RunStatus.AWAITING_APPROVAL
+
+
+@pytest.mark.parametrize(
+    ("options", "expected_error"),
+    [
+        ({"consent": False}, "POLICY_VIOLATION"),
+        ({"ruleset_id": uuid.uuid4()}, "RULESET_NOT_FOUND"),
+        ({"draft_file": False}, "DOCUMENT_NOT_FOUND"),
+    ],
+)
+async def test_process_run_marks_failed_with_contract_error(
+    app: Any,
+    options: dict[str, Any],
+    expected_error: str,
+) -> None:
+    project, run = await _queued_run(app, **options)
+    assert await _process(app, run.id) == RunStatus.FAILED
+    async with app.state.session_factory() as session:
+        refreshed = await session.get(Run, run.id)
+        assert refreshed is not None
+        assert refreshed.status == RunStatus.FAILED
+        assert refreshed.error_code == expected_error
+        assert refreshed.finished_at is not None
+        audits = list(
+            await session.scalars(
+                sa.select(AuditLog).where(
+                    AuditLog.action == "run.failed",
+                    AuditLog.run_id == run.id,
+                )
+            )
+        )
+        assert audits
+        assert audits[-1].metadata_.get("error_code") == expected_error
+        assert await session.scalar(sa.select(sa.func.count()).select_from(Finding)) == 0
+        assert await session.scalar(sa.select(sa.func.count()).select_from(Approval)) == 0
+        stored_project = await session.get(Project, project.id)
+        assert stored_project is not None
+        assert stored_project.status != ProjectStatus.CHECKING
+
+
+async def test_lifespan_starts_and_cancels_worker(app: Any) -> None:
+    async with app.router.lifespan_context(app):
+        assert app.state.agent_graph is not None
+
+
+def test_psycopg_url_strips_asyncpg_driver_and_keeps_password() -> None:
+    converted = _psycopg_url("postgresql+asyncpg://user:rahasia@db.example:6543/telisik")
+    assert converted == "postgresql://user:rahasia@db.example:6543/telisik"
+
+
+def test_project_meta_tanpa_tenggat_memakai_tahun_wib() -> None:
+    from app.services.job_worker import _project_meta
+    from app.services.run_view import WIB
+
+    project = Project(
+        id=uuid.uuid4(),
+        owner_id=uuid.uuid4(),
+        title="Proyek Tanpa Tenggat",
+        scheme_code="",
+        scheme_name="",
+        institution=INSTITUTION,
+        proposal_type=ProposalType.PENELITIAN,
+        deadline_at=None,
+        status=ProjectStatus.DRAFT,
+        created_at=datetime.now(UTC),
+        updated_at=datetime.now(UTC),
+    )
+
+    meta = _project_meta(project, None)
+
+    assert meta["scheme_code"] == ""
+    assert meta["institution"] == INSTITUTION
+    assert meta["year"] == datetime.now(UTC).astimezone(WIB).year
+    assert meta["guide_document_id"] is None

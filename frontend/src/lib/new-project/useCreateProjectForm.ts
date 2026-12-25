@@ -17,8 +17,7 @@ import {
 } from "@/lib/new-project/demo";
 import {
   availableProposalTypes,
-  resolveSchemeCode,
-  schemesForProposalType,
+  rulesetsForProposalType,
 } from "@/lib/new-project/proposalTypes";
 import {
   describeApiError,
@@ -44,22 +43,18 @@ const DEMO_CLIENT = createDemoClient();
 const makeDemoKey = createDemoIdempotencyKey();
 
 const INITIAL_VALUES: NewProjectForm = {
-  citationStyle: "apa",
   consent: false,
   draftFile: null,
   goal: "",
   guideFile: null,
   proposalType: "penelitian",
-  schemeCode: "",
   title: "",
 };
 
 export interface UseCreateProjectFormResult {
   values: NewProjectForm;
   rulesets: RulesetSummary[];
-  /** Skema yang tersedia untuk jenis proposal terpilih. */
-  schemes: RulesetSummary[];
-  /** Jenis yang punya minimal satu skema; kosong saat aturan belum dimuat. */
+  /** Jenis yang punya minimal satu aturan; kosong saat aturan belum dimuat. */
   availableProposalTypes: ProposalType[];
   ruleset: RulesetSummary | null;
   loadingRulesets: boolean;
@@ -156,55 +151,36 @@ export function useCreateProjectForm(
     setReloadKey((key) => key + 1);
   }, []);
 
-  const currentValues = useMemo<NewProjectForm>(() => {
-    const schemes = schemesForProposalType(rulesets, values.proposalType);
-    const schemeCode = resolveSchemeCode(values.schemeCode, schemes);
-    if (schemeCode === values.schemeCode) {
-      return values;
-    }
-    return { ...values, schemeCode };
-  }, [rulesets, values]);
-
-  const schemes = useMemo(
-    () => schemesForProposalType(rulesets, currentValues.proposalType),
-    [currentValues.proposalType, rulesets],
-  );
-
   const availableTypes = useMemo(
     () => availableProposalTypes(rulesets),
     [rulesets],
   );
 
   const ruleset = useMemo(
-    () =>
-      schemes.find((item) => item.scheme_code === currentValues.schemeCode) ??
-      null,
-    [currentValues.schemeCode, schemes],
+    () => rulesetsForProposalType(rulesets, values.proposalType)[0] ?? null,
+    [rulesets, values.proposalType],
   );
 
   const canSubmit = useMemo(
     () =>
-      Boolean(currentValues.draftFile) &&
-      currentValues.consent &&
-      currentValues.title.trim().length > 0 &&
-      currentValues.goal.trim().length > 0 &&
-      Boolean(ruleset?.deadline_at) &&
+      Boolean(values.draftFile) &&
+      values.consent &&
+      values.title.trim().length > 0 &&
+      values.goal.trim().length > 0 &&
+      Boolean(ruleset) &&
       !submitting,
-    [currentValues, ruleset, submitting],
+    [ruleset, submitting, values],
   );
 
   const submit = useCallback(async () => {
     if (!ruleset) {
       setErrors({
-        schemeCode:
-          schemes.length === 0
-            ? "Belum ada skema untuk jenis proposal ini."
-            : "Pilih skema proposal.",
+        form: "Belum ada pustaka aturan untuk jenis proposal ini. Muat ulang pustaka aturan atau pilih jenis lain.",
       });
       return;
     }
 
-    const result = validateNewProject(currentValues, ruleset);
+    const result = validateNewProject(values);
     setErrors(result.errors);
     if (!result.valid) {
       return;
@@ -214,7 +190,7 @@ export function useCreateProjectForm(
     setSubmitError(null);
     try {
       const outcome = await submitNewProject(
-        currentValues,
+        values,
         ruleset,
         {
           client: effectiveDemo ? DEMO_CLIENT : LIVE_CLIENT,
@@ -237,7 +213,7 @@ export function useCreateProjectForm(
     } finally {
       setSubmitting(false);
     }
-  }, [createdProjectId, currentValues, effectiveDemo, router, ruleset, schemes.length]);
+  }, [createdProjectId, effectiveDemo, router, ruleset, values]);
 
   return {
     availableProposalTypes: availableTypes,
@@ -248,11 +224,10 @@ export function useCreateProjectForm(
     ruleset,
     rulesetError,
     rulesets,
-    schemes,
     setField,
     submit,
     submitError,
     submitting,
-    values: currentValues,
+    values,
   };
 }

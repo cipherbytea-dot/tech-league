@@ -11,18 +11,54 @@ from __future__ import annotations
 import json
 import logging
 from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import Any
 
 import httpx
 
-from app.config import Settings
-from app.services.http import DEFAULT_RETRY_DELAYS, UpstreamError, post_json
+from app.config import (
+    DEFAULT_LLM_CONNECT_TIMEOUT_SECONDS,
+    DEFAULT_LLM_HEALTHCHECK_TIMEOUT_SECONDS,
+    DEFAULT_LLM_TIMEOUT_SECONDS,
+    Settings,
+)
+from app.services.http import UpstreamError, post_json
 from app.tools.envelope import PARSE_FAILED, ToolError
 
 logger = logging.getLogger(__name__)
 
 CHAT_COMPLETIONS_PATH = "/chat/completions"
 DEFAULT_SERVICE_NAME = "Layanan model AI"
+LLM_RETRY_DELAYS: tuple[float, ...] = (1.0,)
+UPSTREAM_REJECTED = "UPSTREAM_REJECTED"
+INVALID_RESPONSE = "INVALID_RESPONSE"
+PROVIDER_NOT_CONFIGURED = "provider_not_configured"
+
+
+@dataclass(frozen=True)
+class CompletionResult:
+    """Hasil panggilan model beserta kode galat yang aman ditampilkan."""
+
+    text: str | None
+    error_code: str | None = None
+
+    @property
+    def ok(self) -> bool:
+        return self.error_code is None and self.text is not None
+
+
+@dataclass(frozen=True)
+class JsonCompletionResult:
+    """Hasil panggilan model yang sudah diparse menjadi JSON."""
+
+    value: Any | None
+    error_code: str | None = None
+
+    @property
+    def ok(self) -> bool:
+        return self.error_code is None
+
 
 RULE_EXTRACTION_SYSTEM_PROMPT = (
     "Anda mengekstrak aturan pemeriksaan proposal dari panduan resmi. "
@@ -58,10 +94,10 @@ class ReasoningProvider:
         base_url: str,
         api_key: str,
         model: str,
-        timeout: float = 60.0,
+        timeout: float = DEFAULT_LLM_TIMEOUT_SECONDS,
         client: httpx.AsyncClient | None = None,
         sleep: Callable[[float], Any] | None = None,
-        retry_delays: Sequence[float] = DEFAULT_RETRY_DELAYS,
+        retry_delays: Sequence[float] = LLM_RETRY_DELAYS,
     ) -> None:
         self._base_url = base_url.rstrip("/")
         self._api_key = api_key
@@ -80,37 +116,103 @@ class ReasoningProvider:
         messages: list[dict[str, str]],
         *,
         temperature: float | None = None,
+        caller: str = "unknown",
     ) -> str | None:
         """Kembalikan teks jawaban model, atau ``None`` bila gagal."""
+        result = await self.complete_result(
+            messages,
+            temperature=temperature,
+            caller=caller,
+        )
+        return result.text
+
+    async def complete_result(
+        self,
+        messages: list[dict[str, str]],
+        *,
+        temperature: float | None = None,
+        max_tokens: int | None = None,
+        timeout: float | None = None,
+        retry_delays: Sequence[float] | None = None,
+        caller: str = "unknown",
+    ) -> CompletionResult:
+        """Panggil model dan kembalikan teks beserta kode galat yang aman."""
         if not self.available:
-            return None
+            return CompletionResult(None, PROVIDER_NOT_CONFIGURED)
         body: dict[str, Any] = {"model": self._model, "messages": messages}
         if temperature is not None:
             body["temperature"] = temperature
+        if max_tokens is not None:
+            body["max_tokens"] = max_tokens
         headers = {"Authorization": f"Bearer {self._api_key}"}
         client = self._client or httpx.AsyncClient()
+        total_timeout = self._timeout if timeout is None else timeout
+        delays = self._retry_delays if retry_delays is None else tuple(retry_delays)
         try:
             response = await post_json(
                 client,
                 f"{self._base_url}{CHAT_COMPLETIONS_PATH}",
                 json_body=body,
                 headers=headers,
-                timeout=self._timeout,
-                retry_delays=self._retry_delays,
+                timeout=_build_timeout(total_timeout),
+                retry_delays=delays,
                 sleep=self._sleep,
+                fail_fast_connect=True,
                 service_name=DEFAULT_SERVICE_NAME,
             )
         except UpstreamError as error:
-            # Hanya kode galat yang dicatat; pesan dan isi tidak pernah ditulis.
-            logger.warning("Panggilan model AI gagal: %s", error.code)
-            return None
+            # Hanya metadata galat yang dicatat; pesan dan isi tidak pernah ditulis.
+            logger.warning(
+                "Panggilan model AI gagal: caller=%s code=%s attempts=%s duration_ms=%s",
+                caller,
+                error.code,
+                error.attempts,
+                error.last_attempt_ms if error.last_attempt_ms is not None else error.latency_ms,
+            )
+            return CompletionResult(None, error.code)
         finally:
             if self._client is None:
                 await client.aclose()
         if response.status != 200:
-            logger.warning("Panggilan model AI ditolak: status %s", response.status)
-            return None
-        return _message_content(response.body)
+            logger.warning(
+                "Panggilan model AI ditolak: caller=%s code=%s attempts=%s duration_ms=%s",
+                caller,
+                UPSTREAM_REJECTED,
+                response.attempts,
+                response.latency_ms,
+            )
+            return CompletionResult(None, UPSTREAM_REJECTED)
+        content = _message_content(response.body)
+        if content is None:
+            logger.warning(
+                "Panggilan model AI gagal: caller=%s code=%s attempts=%s duration_ms=%s",
+                caller,
+                INVALID_RESPONSE,
+                response.attempts,
+                response.latency_ms,
+            )
+            return CompletionResult(None, INVALID_RESPONSE)
+        return CompletionResult(content, None)
+
+    async def complete_json_result(
+        self,
+        prompt: str,
+        *,
+        system: str | None = None,
+        caller: str = "unknown",
+    ) -> JsonCompletionResult:
+        """Kirim satu prompt dan kembalikan JSON beserta kode galat."""
+        messages: list[dict[str, str]] = []
+        if system:
+            messages.append({"role": "system", "content": system})
+        messages.append({"role": "user", "content": prompt})
+        result = await self.complete_result(messages, caller=caller)
+        if not result.ok:
+            return JsonCompletionResult(None, result.error_code or INVALID_RESPONSE)
+        parsed = parse_json_content(result.text or "")
+        if parsed is None:
+            return JsonCompletionResult(None, INVALID_RESPONSE)
+        return JsonCompletionResult(parsed, None)
 
     async def complete_json(
         self,
@@ -119,14 +221,57 @@ class ReasoningProvider:
         system: str | None = None,
     ) -> Any | None:
         """Kirim satu prompt dan kembalikan JSON yang sudah diparse."""
-        messages: list[dict[str, str]] = []
-        if system:
-            messages.append({"role": "system", "content": system})
-        messages.append({"role": "user", "content": prompt})
-        content = await self.complete(messages)
-        if content is None:
-            return None
-        return parse_json_content(content)
+        result = await self.complete_json_result(prompt, system=system)
+        return result.value
+
+    async def probe(self) -> CompletionResult:
+        """Health-check singkat tanpa retry untuk endpoint model."""
+        if not self.available:
+            return CompletionResult(None, PROVIDER_NOT_CONFIGURED)
+        timeout = min(DEFAULT_LLM_HEALTHCHECK_TIMEOUT_SECONDS, self._timeout)
+        return await self.complete_result(
+            [{"role": "user", "content": "ping"}],
+            temperature=0.0,
+            max_tokens=1,
+            timeout=timeout,
+            retry_delays=(),
+            caller="health_check",
+        )
+
+
+def _build_timeout(total_seconds: float) -> httpx.Timeout:
+    connect = min(DEFAULT_LLM_CONNECT_TIMEOUT_SECONDS, total_seconds)
+    return httpx.Timeout(total_seconds, connect=connect)
+
+
+def _iso_z(value: datetime) -> str:
+    return value.astimezone(UTC).isoformat().replace("+00:00", "Z")
+
+
+async def check_llm_health(provider: ReasoningProvider | None) -> dict[str, Any]:
+    """Jalankan satu health-check; hasilnya aman dibaca endpoint meta."""
+    if provider is None or not provider.available:
+        return {
+            "configured": False,
+            "reachable": None,
+            "last_error": None,
+            "checked_at": None,
+        }
+    try:
+        result = await provider.probe()
+    except Exception:  # pragma: no cover - jaring pengaman startup
+        return {
+            "configured": True,
+            "reachable": False,
+            "last_error": UPSTREAM_REJECTED,
+            "checked_at": _iso_z(datetime.now(UTC)),
+        }
+    return {
+        "configured": True,
+        "reachable": result.ok,
+        "last_error": result.error_code,
+        "checked_at": _iso_z(datetime.now(UTC)),
+    }
 
 
 def _message_content(body: Any) -> str | None:
@@ -184,6 +329,12 @@ class LLMRuleExtractionProvider:
 
     def __init__(self, provider: ReasoningProvider) -> None:
         self._provider = provider
+        self._last_error: str | None = None
+
+    @property
+    def last_error(self) -> str | None:
+        """Kode galat panggilan terakhir, bila ada."""
+        return self._last_error
 
     async def extract_rules(
         self,
@@ -192,14 +343,19 @@ class LLMRuleExtractionProvider:
         source_name: str,
     ) -> list[dict[str, Any]]:
         prompt = f"Sumber panduan: {source_name}\n\nTeks panduan:\n{text}"
-        parsed = await self._provider.complete_json(
+        result = await self._provider.complete_json_result(
             prompt,
             system=RULE_EXTRACTION_SYSTEM_PROMPT,
+            caller="extract_rules",
         )
-        if parsed is None:
+        if not result.ok:
+            self._last_error = result.error_code or INVALID_RESPONSE
             raise ToolError(PARSE_FAILED, "Ekstraksi aturan dengan model gagal.")
+        parsed = result.value
         if not isinstance(parsed, list):
+            self._last_error = INVALID_RESPONSE
             raise ToolError(PARSE_FAILED, "Keluaran model bukan daftar aturan.")
+        self._last_error = None
         return [row for row in parsed if isinstance(row, dict)]
 
 

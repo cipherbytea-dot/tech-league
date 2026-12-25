@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -35,7 +36,10 @@ from app.tools.envelope import (
     ToolError,
 )
 
+logger = logging.getLogger(__name__)
+
 CODE_PATTERN = re.compile(r"^[A-Z][A-Z0-9_]{2,63}$")
+RULE_EXTRACTION_CHUNK_CHARS = 10_000
 CATEGORIES = {"format", "struktur", "sitasi", "angka", "administratif"}
 METHODS = {item.value for item in CheckMethod}
 SEVERITIES = {item.value for item in Severity}
@@ -308,6 +312,61 @@ def _no_rules_message(base: str, warnings: list[str]) -> str:
     return f"{base} Peringatan: {sample}"
 
 
+def split_guidance_chunks(
+    text: str,
+    *,
+    limit: int = RULE_EXTRACTION_CHUNK_CHARS,
+) -> list[str]:
+    """Pecah teks panduan berurutan pada batas paragraf, baris, atau spasi."""
+    remaining = text.strip()
+    chunks: list[str] = []
+    while len(remaining) > limit:
+        cut = _chunk_boundary(remaining, limit)
+        chunk = remaining[:cut].strip()
+        if chunk:
+            chunks.append(chunk)
+        remaining = remaining[cut:].lstrip()
+    if remaining:
+        chunks.append(remaining)
+    return chunks
+
+
+def _chunk_boundary(text: str, limit: int) -> int:
+    minimum = limit // 2
+    for separator in ("\n\n", "\n", " "):
+        cut = text.rfind(separator, 0, limit + 1)
+        if cut >= minimum:
+            return cut
+    return limit
+
+
+async def _extract_model_rules(
+    text: str,
+    *,
+    provider: RuleExtractionProvider,
+    source_name: str,
+) -> tuple[list[dict[str, Any]], list[str], bool]:
+    """Ekstrak per bagian; kembalikan baris, peringatan, dan status semua gagal."""
+    chunks = split_guidance_chunks(text)
+    rows: list[dict[str, Any]] = []
+    warnings: list[str] = []
+    failures = 0
+    for index, chunk in enumerate(chunks, start=1):
+        chunk_name = f"{source_name} bagian {index}/{len(chunks)}"
+        try:
+            rows.extend(await provider.extract_rules(chunk, source_name=chunk_name))
+        except Exception as error:
+            failures += 1
+            logger.warning(
+                "Ekstraksi aturan bagian %s/%s gagal: %s",
+                index,
+                len(chunks),
+                type(error).__name__,
+            )
+            warnings.append(f"Bagian {index} dari {len(chunks)} gagal diekstrak model.")
+    return rows, warnings, bool(chunks) and failures == len(chunks)
+
+
 async def extract_rules(
     path: Path,
     *,
@@ -336,28 +395,30 @@ async def extract_rules(
                 warnings,
             ),
         )
-    try:
-        provider_rows = await provider.extract_rules(text, source_name=path.name)
-    except ToolError:
-        raise
-    except Exception as error:
-        raise ToolError(PARSE_FAILED, "Ekstraksi aturan dengan model gagal.") from error
+    provider_rows, chunk_warnings, all_failed = await _extract_model_rules(
+        text,
+        provider=provider,
+        source_name=path.name,
+    )
+    if all_failed:
+        raise ToolError(PARSE_FAILED, "Ekstraksi aturan dengan model gagal.")
     model_rules, model_warnings = _rules_from_provider_rows(
         provider_rows,
         source_name=path.name,
     )
+    combined_warnings = [*warnings, *chunk_warnings, *model_warnings]
     if not model_rules:
         raise ToolError(
             RULESET_NOT_FOUND,
             _no_rules_message(
                 "Pustaka aturan belum tersedia; model tidak menghasilkan aturan valid.",
-                [*warnings, *model_warnings],
+                combined_warnings,
             ),
         )
     return ExtractionOutcome(
         rules=model_rules,
         strategy=ExtractionStrategy.MODEL,
-        warnings=[*warnings, *model_warnings],
+        warnings=combined_warnings,
         needs_human_review=True,
     )
 
@@ -365,28 +426,34 @@ async def extract_rules(
 async def find_cached_ruleset(
     session: AsyncSession,
     *,
-    scheme_code: str,
+    scheme_code: str | None = None,
     institution: str,
     year: int,
     proposal_type: ProposalType = ProposalType.PENELITIAN,
 ) -> Ruleset | None:
-    """Ruleset non-arsip terbaru untuk satu kombinasi skema/lembaga/jenis/tahun.
+    """Ruleset non-arsip terbaru untuk satu kombinasi lembaga/jenis/tahun.
 
-    Versi ``active`` selalu didahulukan dari ``draft`` agar hasil model yang
-    belum ditinjau tidak menggantikan pustaka yang sudah sah.
+    ``scheme_code`` kosong mencocokkan ruleset aktif berdasarkan jenis proposal
+    dan institusi tanpa filter skema. Versi ``active`` selalu didahulukan dari
+    ``draft`` agar hasil model yang belum ditinjau tidak menggantikan pustaka
+    yang sudah sah.
     """
+    filters = [
+        Ruleset.institution == institution,
+        Ruleset.proposal_type == proposal_type,
+        Ruleset.year == year,
+        Ruleset.status != RulesetStatus.ARCHIVED,
+    ]
+    if scheme_code:
+        filters.append(Ruleset.scheme_code == scheme_code)
     return await session.scalar(
         sa.select(Ruleset)
-        .where(
-            Ruleset.scheme_code == scheme_code,
-            Ruleset.institution == institution,
-            Ruleset.proposal_type == proposal_type,
-            Ruleset.year == year,
-            Ruleset.status != RulesetStatus.ARCHIVED,
-        )
+        .where(*filters)
         .order_by(
             sa.case((Ruleset.status == RulesetStatus.ACTIVE, 0), else_=1),
             Ruleset.version.desc(),
+            Ruleset.scheme_code,
+            Ruleset.id,
         )
         .limit(1)
     )
@@ -483,7 +550,7 @@ async def store_ruleset(
         proposal_type=proposal_type,
         year=year,
         version=version,
-        name=f"Pustaka Aturan {scheme_code} {year}",
+        name=f"Pustaka Aturan {scheme_code or 'Umum'} {year}",
         source_document_id=guide_document_id,
         status=status,
         extraction_strategy=outcome.strategy,

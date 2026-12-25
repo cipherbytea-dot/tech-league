@@ -16,11 +16,12 @@ import {
 import { DEMO_PROJECT } from "@/lib/tracking/demo";
 
 const RULESET: RulesetSummary = {
-  deadline_at: "2026-12-31T16:59:00Z",
-  deadline_label: "31 Des 2026, 23.59 WIB",
+  deadline_at: null,
+  deadline_label: null,
   id: "ruleset-1",
   institution: "Kemendikbudristek",
   name: "Penelitian Dosen Pemula (2026)",
+  proposal_type: "penelitian",
   rule_count: 24,
   scheme_code: "PDP-2026",
   version: 1,
@@ -52,12 +53,10 @@ function makeDraftFile(): File {
 
 function makeValues(overrides: Partial<NewProjectForm> = {}): NewProjectForm {
   return {
-    citationStyle: "apa",
     consent: true,
     draftFile: makeDraftFile(),
     goal: "  Periksa proposal saya.  ",
     guideFile: makeGuideFile(),
-    schemeCode: "PDP-2026",
     proposalType: "penelitian",
     title: "  Proposal PDP 2026  ",
     ...overrides,
@@ -75,7 +74,7 @@ function makeClient(options: FakeClientOptions = {}) {
 
   const client: NewProjectClient = {
     async createProject(input) {
-      calls.push(`create:${input.scheme_code}:${input.citation_style ?? "-"}`);
+      calls.push(`create:${input.scheme_code ?? "-"}:${input.citation_style ?? "-"}`);
       createdInputs.push(input);
       return CREATED;
     },
@@ -146,7 +145,7 @@ test("happy path runs project, consent, guide, draft, then run in order", async 
   );
 
   assert.deepEqual(fake.calls, [
-    "create:PDP-2026:apa",
+    "create:-:-",
     "consent:project-1",
     "upload:guide:-",
     "upload:draft:v1",
@@ -156,20 +155,33 @@ test("happy path runs project, consent, guide, draft, then run in order", async 
   assert.equal(result.runId, "run-1");
 });
 
-test("project input carries trimmed title, ruleset metadata, and citation style", async () => {
+test("project input only sends title, institution, and proposal type", async () => {
   const fake = makeClient();
 
   await submitNewProject(makeValues(), RULESET, makeDeps(fake.client));
 
   assert.deepEqual(fake.createdInputs[0], {
-    citation_style: "apa",
-    deadline_at: "2026-12-31T16:59:00Z",
     institution: "Kemendikbudristek",
-    scheme_code: "PDP-2026",
-    scheme_name: "Penelitian Dosen Pemula (2026)",
     proposal_type: "penelitian",
     title: "Proposal PDP 2026",
   });
+  assert.equal("deadline_at" in (fake.createdInputs[0] ?? {}), false);
+  assert.equal("scheme_code" in (fake.createdInputs[0] ?? {}), false);
+  assert.equal("scheme_name" in (fake.createdInputs[0] ?? {}), false);
+  assert.equal("citation_style" in (fake.createdInputs[0] ?? {}), false);
+});
+
+test("submission succeeds when ruleset has no deadline", async () => {
+  const fake = makeClient();
+
+  const result = await submitNewProject(
+    makeValues(),
+    { ...RULESET, deadline_at: null, deadline_label: null },
+    makeDeps(fake.client),
+  );
+
+  assert.equal(result.projectId, "project-1");
+  assert.equal(fake.calls.at(-1), "run:ruleset-1:doc-guide:doc-draft");
 });
 
 test("guide upload is skipped when no guide file is chosen", async () => {
@@ -182,7 +194,7 @@ test("guide upload is skipped when no guide file is chosen", async () => {
   );
 
   assert.deepEqual(fake.calls, [
-    "create:PDP-2026:apa",
+    "create:-:-",
     "consent:project-1",
     "upload:draft:v1",
     "run:ruleset-1:null:doc-draft",
@@ -304,9 +316,9 @@ test("describeApiError maps a missing endpoint to the failed step", () => {
 
 test("describeApiError keeps server validation messages", () => {
   const message = describeApiError(
-    new ApiError(400, "VALIDATION_ERROR", "deadline_at wajib diisi."),
+    new ApiError(400, "VALIDATION_ERROR", "Medan title wajib diisi."),
     "project",
   );
 
-  assert.equal(message, "deadline_at wajib diisi.");
+  assert.equal(message, "Medan title wajib diisi.");
 });

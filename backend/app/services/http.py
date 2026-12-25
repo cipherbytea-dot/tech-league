@@ -19,6 +19,7 @@ import httpx
 DEFAULT_TIMEOUT_SECONDS = 8.0
 DEFAULT_RETRY_DELAYS: tuple[float, ...] = (1.0, 3.0)
 JITTER_RATIO = 0.25
+Timeout = float | httpx.Timeout
 
 UPSTREAM_TIMEOUT = "UPSTREAM_TIMEOUT"
 UPSTREAM_RATE_LIMITED = "UPSTREAM_RATE_LIMITED"
@@ -49,6 +50,7 @@ class UpstreamError(Exception):
         retryable: bool,
         http_status: int | None = None,
         latency_ms: int | None = None,
+        last_attempt_ms: int | None = None,
         retry_after: float | None = None,
         attempts: int = 0,
     ) -> None:
@@ -58,6 +60,7 @@ class UpstreamError(Exception):
         self.retryable = retryable
         self.http_status = http_status
         self.latency_ms = latency_ms
+        self.last_attempt_ms = last_attempt_ms
         self.retry_after = retry_after
         self.attempts = attempts
 
@@ -68,11 +71,12 @@ async def request_json(
     *,
     params: Mapping[str, Any] | None = None,
     headers: Mapping[str, str] | None = None,
-    timeout: float = DEFAULT_TIMEOUT_SECONDS,
+    timeout: Timeout = DEFAULT_TIMEOUT_SECONDS,
     retry_delays: Sequence[float] = DEFAULT_RETRY_DELAYS,
     sleep: Callable[[float], Any] | None = None,
     jitter: bool = True,
     stop_on_daily_budget: bool = False,
+    fail_fast_connect: bool = False,
 ) -> HttpResponse:
     """Ambil JSON dengan coba ulang terbatas untuk 429 dan 5xx.
 
@@ -92,6 +96,7 @@ async def request_json(
         sleep=sleep,
         jitter=jitter,
         stop_on_daily_budget=stop_on_daily_budget,
+        fail_fast_connect=fail_fast_connect,
         service_name="Layanan metadata",
     )
 
@@ -102,11 +107,12 @@ async def post_json(
     *,
     json_body: Mapping[str, Any] | None = None,
     headers: Mapping[str, str] | None = None,
-    timeout: float = DEFAULT_TIMEOUT_SECONDS,
+    timeout: Timeout = DEFAULT_TIMEOUT_SECONDS,
     retry_delays: Sequence[float] = DEFAULT_RETRY_DELAYS,
     sleep: Callable[[float], Any] | None = None,
     jitter: bool = True,
     stop_on_daily_budget: bool = False,
+    fail_fast_connect: bool = False,
     service_name: str = "Layanan metadata",
 ) -> HttpResponse:
     """Kirim JSON dengan aturan coba ulang yang sama seperti ``request_json``."""
@@ -122,6 +128,7 @@ async def post_json(
         sleep=sleep,
         jitter=jitter,
         stop_on_daily_budget=stop_on_daily_budget,
+        fail_fast_connect=fail_fast_connect,
         service_name=service_name,
     )
 
@@ -134,11 +141,12 @@ async def _request_json(
     params: Mapping[str, Any] | None,
     headers: Mapping[str, str] | None,
     json_body: Mapping[str, Any] | None,
-    timeout: float,
+    timeout: Timeout,
     retry_delays: Sequence[float],
     sleep: Callable[[float], Any] | None,
     jitter: bool,
     stop_on_daily_budget: bool,
+    fail_fast_connect: bool,
     service_name: str,
 ) -> HttpResponse:
     pause = sleep or _sleep
@@ -159,13 +167,35 @@ async def _request_json(
                 json_body=json_body,
                 timeout=timeout,
             )
+        except httpx.ConnectError as error:
+            if fail_fast_connect or attempt == attempts_allowed:
+                raise UpstreamError(
+                    UPSTREAM_UNAVAILABLE,
+                    f"{service_name} tidak dapat dihubungi.",
+                    retryable=True,
+                    latency_ms=_elapsed_ms(started),
+                    last_attempt_ms=_elapsed_ms(attempt_started),
+                    attempts=attempt,
+                ) from error
+            await pause(_retry_delay(delays[attempt - 1], None, jitter))
+            continue
         except httpx.TimeoutException as error:
+            if fail_fast_connect and isinstance(error, httpx.ConnectTimeout):
+                raise UpstreamError(
+                    UPSTREAM_TIMEOUT,
+                    f"{service_name} tidak merespons.",
+                    retryable=True,
+                    latency_ms=_elapsed_ms(started),
+                    last_attempt_ms=_elapsed_ms(attempt_started),
+                    attempts=attempt,
+                ) from error
             if attempt == attempts_allowed:
                 raise UpstreamError(
                     UPSTREAM_TIMEOUT,
                     f"{service_name} tidak merespons.",
                     retryable=True,
                     latency_ms=_elapsed_ms(started),
+                    last_attempt_ms=_elapsed_ms(attempt_started),
                     attempts=attempt,
                 ) from error
             await pause(_retry_delay(delays[attempt - 1], None, jitter))
@@ -177,6 +207,7 @@ async def _request_json(
                     f"{service_name} tidak dapat dihubungi.",
                     retryable=True,
                     latency_ms=_elapsed_ms(started),
+                    last_attempt_ms=_elapsed_ms(attempt_started),
                     attempts=attempt,
                 ) from error
             await pause(_retry_delay(delays[attempt - 1], None, jitter))
@@ -194,6 +225,7 @@ async def _request_json(
                     retryable=True,
                     http_status=response.status_code,
                     latency_ms=_elapsed_ms(started),
+                    last_attempt_ms=_elapsed_ms(attempt_started),
                     attempts=attempt,
                 )
             return HttpResponse(
@@ -220,6 +252,7 @@ async def _request_json(
                 retryable=False,
                 http_status=response.status_code,
                 latency_ms=_elapsed_ms(started),
+                last_attempt_ms=_elapsed_ms(attempt_started),
                 retry_after=retry_after,
                 attempts=attempt,
             )
@@ -237,6 +270,7 @@ async def _request_json(
                 retryable=True,
                 http_status=response.status_code,
                 latency_ms=_elapsed_ms(started),
+                last_attempt_ms=_elapsed_ms(attempt_started),
                 retry_after=retry_after,
                 attempts=attempt,
             )
@@ -248,6 +282,7 @@ async def _request_json(
         f"{service_name} tidak dapat dihubungi.",
         retryable=True,
         latency_ms=_elapsed_ms(started),
+        last_attempt_ms=_elapsed_ms(attempt_started),
         attempts=attempts_allowed,
     )
 
@@ -260,7 +295,7 @@ async def _send_request(
     params: Mapping[str, Any] | None,
     headers: Mapping[str, str] | None,
     json_body: Mapping[str, Any] | None,
-    timeout: float,
+    timeout: Timeout,
 ) -> httpx.Response:
     if method == "POST":
         if json_body is None:

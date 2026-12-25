@@ -56,7 +56,6 @@ export interface ApprovalData {
   draftVersion: string;
   nextVersion: string;
   draftFormat: ApprovalDraftFormat;
-  daysRemaining: number;
   researcherName: string;
   runStatus: RunStatus;
   pendingApproval: boolean;

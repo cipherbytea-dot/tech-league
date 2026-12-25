@@ -29,8 +29,13 @@ from app.db.models import (
     Severity,
 )
 from app.services.reasoning import LLMRuleExtractionProvider, ReasoningProvider
-from app.services.rulesets import extract_rules, load_rules
+from app.services.rulesets import (
+    extract_rules,
+    load_rules,
+    split_guidance_chunks,
+)
 from app.tools.build_checklist import build_checklist
+from app.tools.envelope import PARSE_FAILED, ToolError
 
 MANIFEST = json.loads((FIXTURES / "manifest.json").read_text(encoding="utf-8"))
 GUIDE_PATH = FIXTURES / MANIFEST["guide"]["path"]
@@ -46,13 +51,32 @@ PAYLOAD = {
 
 @pytest.fixture(autouse=True)
 def no_network(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Pustaka aturan tidak boleh membuka koneksi jaringan."""
+    """Pustaka aturan tidak boleh membuka koneksi jaringan luar.
 
-    def blocked_connect(*args: object, **kwargs: object) -> None:
+    Soket loopback tetap diizinkan karena event loop Windows membuat
+    ``socketpair`` lewat ``127.0.0.1`` saat fixture async disiapkan.
+    """
+    original_connect = socket.socket.connect
+    original_create_connection = socket.create_connection
+    loopback = {"127.0.0.1", "::1", "localhost"}
+
+    def is_loopback(address: object) -> bool:
+        return isinstance(address, tuple) and len(address) >= 1 and address[0] in loopback
+
+    def guarded_connect(self: socket.socket, address: object) -> None:
+        if is_loopback(address):
+            return original_connect(self, address)
         raise AssertionError("Uji pustaka aturan tidak boleh membuka jaringan.")
 
-    monkeypatch.setattr(socket.socket, "connect", blocked_connect)
-    monkeypatch.setattr(socket, "create_connection", blocked_connect)
+    def guarded_create_connection(
+        address: tuple[str, int], *args: object, **kwargs: object
+    ) -> socket.socket:
+        if is_loopback(address):
+            return original_create_connection(address, *args, **kwargs)
+        raise AssertionError("Uji pustaka aturan tidak boleh membuka jaringan.")
+
+    monkeypatch.setattr(socket.socket, "connect", guarded_connect)
+    monkeypatch.setattr(socket, "create_connection", guarded_create_connection)
 
 
 def _digest(path: Path) -> str:
@@ -517,3 +541,172 @@ async def test_llm_extraction_gagal_memetakan_parse_failed(app: Any) -> None:
 
     assert result["ok"] is False
     assert result["error"]["code"] == "PARSE_FAILED"
+
+
+@pytest.mark.asyncio
+async def test_cache_tanpa_scheme_code_cocok_lewat_jenis_dan_institusi(app: Any) -> None:
+    document = await _add_guide(app)
+
+    async with app.state.session_factory() as session:
+        created = await build_checklist(
+            session,
+            _payload(document),
+            resolve_guide=lambda _document: GUIDE_PATH,
+        )
+        cached = await build_checklist(
+            session,
+            _payload(
+                document,
+                scheme_code="",
+                institution="Universitas Contoh",
+                year=2027,
+                proposal_type="penelitian",
+            ),
+            resolve_guide=_must_not_read,
+        )
+
+    assert created["ok"] is True
+    assert cached["ok"] is True
+    assert cached["meta"]["cached"] is True
+    assert cached["data"]["ruleset"]["id"] == created["data"]["ruleset"]["id"]
+    assert cached["data"]["ruleset"]["cache_hit"] is True
+
+
+@pytest.mark.asyncio
+async def test_cache_tanpa_scheme_code_tidak_mencocokkan_jenis_lain(app: Any) -> None:
+    document = await _add_guide(app)
+
+    async with app.state.session_factory() as session:
+        created = await build_checklist(
+            session,
+            _payload(document, proposal_type="penelitian"),
+            resolve_guide=lambda _document: GUIDE_PATH,
+        )
+        other = await build_checklist(
+            session,
+            _payload(document, scheme_code="", proposal_type="pengabdian"),
+            resolve_guide=lambda _document: GUIDE_PATH,
+        )
+
+    assert created["ok"] is True
+    assert other["ok"] is True
+    assert other["data"]["ruleset"]["id"] != created["data"]["ruleset"]["id"]
+    assert other["data"]["ruleset"]["proposal_type"] == "pengabdian"
+    assert other["data"]["ruleset"]["cache_hit"] is False
+
+
+def _write_long_guide(path: Path) -> None:
+    document = DocxDocument()
+    document.add_paragraph("A" * 6000)
+    document.add_paragraph("B" * 6000)
+    document.save(path)
+
+
+class ChunkProvider:
+    """Provider palsu yang mengembalikan kode berbeda per bagian."""
+
+    def __init__(self, *, fail_on: int | None = None, fail_all: bool = False) -> None:
+        self.calls: list[tuple[str, str]] = []
+        self._fail_on = fail_on
+        self._fail_all = fail_all
+
+    async def extract_rules(
+        self,
+        text: str,
+        *,
+        source_name: str,
+    ) -> list[dict[str, Any]]:
+        self.calls.append((text, source_name))
+        if self._fail_all or self._fail_on == len(self.calls):
+            raise ToolError(PARSE_FAILED, "bagian gagal")
+        return [
+            {
+                "code": f"CHUNK_{len(self.calls)}",
+                "title": "Aturan bagian",
+                "requirement": "Aturan ini masih perlu ditinjau manusia.",
+                "category": "struktur",
+                "check_method": "model",
+                "severity": "catatan",
+                "guide_page": 1,
+                "params": {},
+            }
+        ]
+
+
+def test_split_guidance_chunks_menjaga_urutan_dan_batas() -> None:
+    chunks = split_guidance_chunks("SATU " * 20 + "\n\n" + "DUA " * 20, limit=50)
+
+    assert len(chunks) >= 2
+    assert all(len(chunk) <= 50 for chunk in chunks)
+    assert chunks[0].startswith("SATU")
+    assert chunks[-1].endswith("DUA")
+
+
+def test_split_guidance_chunks_memotong_kata_panjang() -> None:
+    chunks = split_guidance_chunks("X" * 25, limit=10)
+
+    assert [len(chunk) for chunk in chunks] == [10, 10, 5]
+
+
+@pytest.mark.asyncio
+async def test_extract_rules_memecah_panduan_panjang_per_bagian(tmp_path: Path) -> None:
+    path = tmp_path / "panduan-panjang.docx"
+    _write_long_guide(path)
+    provider = ChunkProvider()
+
+    outcome = await extract_rules(path, provider=provider)
+
+    assert outcome.strategy is ExtractionStrategy.MODEL
+    assert len(provider.calls) == 2
+    assert all(len(text) <= 10_000 for text, _ in provider.calls)
+    assert [rule.code for rule in outcome.rules] == ["CHUNK_1", "CHUNK_2"]
+    assert provider.calls[0][1].endswith("bagian 1/2")
+
+
+@pytest.mark.asyncio
+async def test_extract_rules_kegagalan_sebagian_mempertahankan_bagian_lain(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "panduan-panjang.docx"
+    _write_long_guide(path)
+    provider = ChunkProvider(fail_on=2)
+
+    outcome = await extract_rules(path, provider=provider)
+
+    assert [rule.code for rule in outcome.rules] == ["CHUNK_1"]
+    assert outcome.needs_human_review is True
+    assert any("Bagian 2 dari 2 gagal" in warning for warning in outcome.warnings)
+
+
+@pytest.mark.asyncio
+async def test_extract_rules_semua_bagian_gagal_mengangkat_parse_failed(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "panduan-panjang.docx"
+    _write_long_guide(path)
+
+    with pytest.raises(ToolError) as caught:
+        await extract_rules(path, provider=ChunkProvider(fail_all=True))
+
+    assert caught.value.code == PARSE_FAILED
+
+
+@pytest.mark.asyncio
+async def test_extract_rules_panduan_ber_tabel_tidak_memanggil_model(tmp_path: Path) -> None:
+    document = DocxDocument()
+    table = document.add_table(rows=2, cols=6)
+    headers = ("Kode", "Ketentuan", "Kategori", "Metode", "Severity", "Params")
+    values = ("TABLE_ONLY", "Aturan dari tabel.", "format", "pasti", "catatan", "{}")
+    for index, value in enumerate(headers):
+        table.rows[0].cells[index].text = value
+    for index, value in enumerate(values):
+        table.rows[1].cells[index].text = value
+    path = tmp_path / "panduan-tabel.docx"
+    document.save(path)
+    provider = ChunkProvider()
+
+    outcome = await extract_rules(path, provider=provider)
+
+    assert outcome.strategy is ExtractionStrategy.STRUCTURED
+    assert [rule.code for rule in outcome.rules] == ["TABLE_ONLY"]
+    assert provider.calls == []

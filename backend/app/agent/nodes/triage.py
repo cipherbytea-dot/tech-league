@@ -15,16 +15,12 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.agent.state import Evidence, FindingDraft, Proposal
 from app.db.models import Finding, Project, ProjectStatus, Run, RunStatus
 from app.services.finding_store import CITATION_UNCITED_CODE, CITATION_UNMATCHED_CODE
+from app.services.proposal_types import normalize_proposal_type
 from app.services.run_events import record_event
 from app.services.version_memory import mark_fixed_findings
 
 READINESS_WEIGHT_PENGGUGUR = 20
 READINESS_WEIGHT_CATATAN = 5
-READINESS_WEIGHTS_BY_PROPOSAL_TYPE: dict[str, tuple[int, int]] = {
-    "penelitian": (READINESS_WEIGHT_PENGGUGUR, READINESS_WEIGHT_CATATAN),
-    "pengabdian": (READINESS_WEIGHT_PENGGUGUR, READINESS_WEIGHT_CATATAN),
-    "pendidikan": (READINESS_WEIGHT_PENGGUGUR, READINESS_WEIGHT_CATATAN),
-}
 CITATION_FINDING_CODES = frozenset(
     {
         CITATION_UNMATCHED_CODE,
@@ -47,22 +43,6 @@ def _count_open(findings: list[FindingDraft], severity: str) -> int:
     Semua findings di state dianggap open karena Persetujuan Final belum dieksekusi.
     """
     return sum(1 for f in findings if f.severity == severity)
-
-
-def _proposal_type_value(proposal_type: object | None) -> str | None:
-    """Normalkan enum atau teks jenis proposal; nilai kosong menjadi None."""
-    if proposal_type is None:
-        return None
-    value = getattr(proposal_type, "value", proposal_type)
-    return str(value).strip().casefold() or None
-
-
-def _weights(proposal_type: str | None) -> tuple[int, int]:
-    """Bobot skor per jenis; default kontrak 20/5 dipakai semua jenis."""
-    return READINESS_WEIGHTS_BY_PROPOSAL_TYPE.get(
-        proposal_type or "penelitian",
-        (READINESS_WEIGHT_PENGGUGUR, READINESS_WEIGHT_CATATAN),
-    )
 
 
 def _scored_findings(
@@ -118,9 +98,10 @@ async def persist_triage_scores(
     Pendidikan tidak menghitung temuan sitasi karena sitasi opsional. Bobot
     default tetap 20/5 untuk ketiga jenis sesuai kontrak §9.1.
     """
-    mode = _proposal_type_value(proposal_type)
+    mode = normalize_proposal_type(proposal_type)
     scored = _scored_findings(findings, mode)
-    weight_penggugur, weight_catatan = _weights(mode)
+    weight_penggugur = READINESS_WEIGHT_PENGGUGUR
+    weight_catatan = READINESS_WEIGHT_CATATAN
     penggugur_open = _count_open(scored, "penggugur")
     catatan_open = _count_open(scored, "catatan")
     raw = 100 - (weight_penggugur * penggugur_open) - (weight_catatan * catatan_open)
@@ -253,7 +234,6 @@ async def triage_run(
 
 __all__ = [
     "CITATION_FINDING_CODES",
-    "READINESS_WEIGHTS_BY_PROPOSAL_TYPE",
     "READINESS_WEIGHT_CATATAN",
     "READINESS_WEIGHT_PENGGUGUR",
     "persist_triage_scores",

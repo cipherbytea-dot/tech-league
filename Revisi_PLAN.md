@@ -177,7 +177,11 @@
 | `feat/find-replacement` | `5a19a0c` | ya | #74 | Digabung ke `main` melalui PR #76 (stacked; Tugas 2 Fase 3: alat dan node `find_replacement`, usulan aditif `references.replacement` + `replacement_proposals`, kode galat `REFERENCE_NOT_FOUND`; kontrak 1.0.27) |
 | `feat/rule-extraction-model` | `8be2e24` | ya | #75 | Digabung ke `main` melalui PR #76 (stacked; Tugas 3 Fase 3: provider ekstraksi aturan diteruskan ke `build_checklist`, aturan model dipaksa `model`/`catatan`, event `thought` + `tool_result` `build_checklist` `extraction`/`reason`; kontrak 1.0.28) |
 | `feat/rapikan-state-kontrak` | `012f5a4` | ya | #76 | Digabung ke `main`; Fase 3 lengkap: Tugas 4, 1, 2, 3, 5 (kontrak 1.0.25–1.0.29; `InMemorySaver` + tabel domain sebagai sumber kebenaran) |
-| `feat/sprint-d-tiga-jenis` | `e232f01` | ya | #85 | Menunggu peninjauan APIP/TEGUH dan merge; Sprint D: ruleset PPS-2026 (21 aturan) & PD-2026 (18 aturan non-sitasi), skip sitasi/referensi Pendidikan, batas angka per jenis, triage sadar jenis, 9 draf uji, kontrak 1.0.30 |
+| `feat/sprint-d-tiga-jenis` | `e232f01` | ya | #85 | Menunggu peninjauan APIP/TEGUH dan merge; Sprint D: ruleset PPS-2026 (21 aturan) & PD-2026 (18 aturan non-sitasi), skip sitasi/referensi Pendidikan, batas angka per jenis, triage sadar jenis, 9 draf uji, kontrak 1.0.34 |
+| `fix/llm-healthcheck-degradasi` | `bc64589` | ya | #77 | Menunggu tinjauan APIP/TEGUH dan merge; Bagian A: health-check `GET /meta/llm`, timeout koneksi 5 detik, retry model ≤ 2, event degradasi `llm_degraded`, badge "Mode tanpa model AI", kontrak 1.0.30 |
+| `feat/sprint-a-alur-live` | `3a8a2fb` | ya | #82 | Sprint A alur live: endpoint temuan, 6 alat kanonik, worker pra-Persetujuan Final, checkpointer PostgreSQL, seed draf nyata; menunggu tinjauan APIP/TEGUH dan merge |
+| `feat/hapus-tenggat-skema-gaya` | `c344c2d` | ya | #83 | PR A (§21): hapus tenggat serta pilihan skema/gaya pustaka; kontrak 1.0.32; menunggu tinjauan APIP/TEGUH dan merge |
+| `feat/modal-hapus-stabilitas-llm` | `d19deef` | ya | #84 | PR B (§22): modal hapus proyek di Riwayat/Beranda dan stabilisasi panggilan model AI; kontrak 1.0.33; menunggu tinjauan APIP/TEGUH dan merge |
 
 > **Catatan**: Setiap sesi coding wajib berakhir dengan push ke GitHub. Commit lokal saja = pekerjaan belum selesai.
 
@@ -570,3 +574,87 @@
 | 2 | Alat `find_replacement` | ✅ Selesai (22 Des) |
 | 3 | Sambungkan ekstraksi aturan via model | ✅ Selesai (22 Des) |
 | 5 | Rapikan state & kesenjangan kontrak | ✅ Selesai (22 Des) |
+
+---
+
+## 19. Bagian A — Diagnosa dan Degradasi Model AI (22 Des 2026)
+
+**Status**: ✅ Selesai (22 Des 2026).
+
+**Keputusan**:
+- `GET /api/v1/meta/llm` tanpa autentikasi dan `Cache-Control: no-store`; hanya memuat `configured`, `reachable`, `last_error`, `checked_at`.
+- Health-check startup hanya bila provider tersedia: prompt `ping`, `max_tokens=1`, timeout maksimum 5 detik, tanpa retry.
+- Panggilan model memakai timeout koneksi maksimum 5 detik, gagal cepat saat DNS/koneksi gagal, timeout baca `LLM_TIMEOUT_SECONDS`, dan maksimal 2 percobaan dengan jeda retry 1 detik.
+- Degradasi dicatat sebagai event `status` aditif `{kind: "llm_degraded", degraded: true, code: ...}` tanpa medan `status`, idempoten satu kali per run. Kode galat hanya kode aman; prompt, isi respons, dan kunci API tidak pernah ditulis ke log/event.
+- Badge frontend "Mode tanpa model AI" menyala saat event degradasi diterima atau provider tidak dikonfigurasi, dan hilang saat reset run berikutnya.
+
+| Sub | Isi | Status |
+|---|---|---|
+| A1 | Health-check startup + endpoint `GET /meta/llm` | ✅ Selesai (22 Des) |
+| A2 | Timeout koneksi terpisah, gagal cepat, retry model ≤ 2 | ✅ Selesai (22 Des) |
+| A3 | Event degradasi non-fatal di plan/proposal/ruleset + uji | ✅ Selesai (22 Des) |
+| A4 | Reducer `llmDegraded` + badge "Mode tanpa model AI" + uji | ✅ Selesai (22 Des) |
+| A5 | Dokumentasi README, `.env.example`, kontrak 1.0.30 | ✅ Selesai (22 Des) |
+
+---
+
+## 20. Sprint A Alur Live End-to-End
+
+**Status**: Selesai untuk backend (22 Des 2026); menunggu tinjauan APIP dan uji asap lintas perangkat.
+
+### Ringkasan Keputusan
+
+- Alur live: run `queued` diklaim worker menjadi `running`, pipeline pra-Persetujuan Final berjalan penuh, lalu run berhenti di `awaiting_approval` dengan event `gate {gate:1}` dan jeda graf `final_approval`. Worker tidak membuat baris `approvals`, revisi, atau artifact.
+- Endpoint temuan `GET /runs/{run_id}/findings` dan `GET /findings/{finding_id}` tersedia (kontrak 1.0.x temuan).
+- Enam alat kanonik baru: `read_document`, `check_compliance`, `query_crossref`, `query_openalex`, `query_doaj`, `find_replacement`, dengan layanan `document_structure`, `compliance`, dan uji deterministik tanpa jaringan.
+- Worker `backend/app/services/job_worker.py` menjalankan 8 langkah rencana (`ensure_ruleset`, `read_and_measure`, `run_deterministic_checks`, `verify_references`, `triage_and_score`, `find_replacement`, `build_proposals`, `final_approval`), verifikasi referensi per entri, temuan + skor kesiapan, serta kegagalan berkode kontrak (`POLICY_VIOLATION`, `DOCUMENT_NOT_FOUND`, `RULESET_NOT_FOUND`, `UPSTREAM_*`, `INTERNAL`) dengan event dan audit `run.failed`.
+- Checkpointer: `AsyncPostgresSaver` dibuka di lifespan saat `DATABASE_URL` PostgreSQL (`setup()` otomatis, URL `postgresql+asyncpg://` dikonversi ke `postgresql://`); SQLite/uji memakai `InMemorySaver`. Dependensi baru: `langgraph-checkpoint-postgres` 3.0.5 (MIT), `psycopg` 3.3.10 dan `psycopg-pool` 3.3.4 (LGPL-3.0-only), `tzdata` 2026.6 (Apache-2.0), semuanya tercatat di `docs/LISENSI_DEPENDENSI.md`.
+- Setting baru: `OPENALEX_MAILTO`, `OPENALEX_API_KEY`, `WORKER_ENABLED` (bawaan `false` setelah penggabungan dengan graf Fase 3; worker antrean opsional), `WORKER_POLL_SECONDS` (default `2`), terdokumentasi di `backend/.env.example` dan kontrak 1.0.31. Bawaan graf LangGraph 11 tahap yang dijadwalkan endpoint run menjadi eksekutor tunggal agar tidak ada pemrosesan ganda; worker antrean hanya aktif bila `WORKER_ENABLED=true` dan endpoint tidak menjadwalkan graf bersamaan.
+- Seed demo: 18 aturan panduan per skema (selaras `fixtures/manifest.json`, halaman panduan 3), institusi `Universitas Contoh`, tahun ruleset dihitung dari tenggat WIB sehingga cocok dengan tahun proyek, draf DOCX sintetis `fixtures/drafts/proposal_fiktif_v1.docx` disalin ke penyimpanan dan tertaut sebagai `base_document_id`, serta `run.ruleset_id` terisi.
+- Verifikasi: uji integrasi worker `backend/tests/test_job_worker.py` (alur `queued -> awaiting_approval`, idempotensi, pemilihan run terlama, kegagalan kontrak, lifespan), uji format/angka/sitasi, uji seed pada SQLite nyata, dan pemeriksaan `make check`.
+
+---
+
+## 21. PR A — Tanpa Tenggat, Tanpa Skema/Gaya Pustaka (24 Des 2026)
+
+**Status**: ✅ Selesai dikerjakan (24 Des 2026); menunggu tinjauan APIP/TEGUH dan merge.
+
+**Kontrak**: `1.0.32` (dari `1.0.31`) di `docs/KONTRAK_API.md`. **Migrasi**: `0015_proyek_tanpa_tenggat.py` (`projects.deadline_at` nullable).
+
+### Ringkasan Keputusan
+
+- Tenggat tidak lagi diwajibkan maupun ditampilkan UI; medan `deadline_at`, `deadline_label`, `days_remaining_wib`, `deadline_state` tetap dikirim untuk kompatibilitas dan bernilai `null` bila tanpa tenggat. Urutan daftar proyek menaruh tenggat `null` terakhir lalu `created_at` terbaru.
+- Skema Proposal dan Gaya Penulisan Pustaka dihapus dari form; `POST /projects` menerima `scheme_code`/`scheme_name` string kosong dan `citation_style` default `auto`. Aturan dicocokkan lewat `proposal_type + institution + year` (plus `scheme_code` bila diisi); tahun kosong memakai tahun WIB saat ini. `build_checklist` dengan skema kosong memakai nama `Pustaka Aturan Umum {year}` dan tie-breaker deterministik.
+- `crosscheck_citations` tetap mendukung `style=auto`; uji `_pick_style` APA/IEEE ditambahkan.
+- Laporan PDF/paket menangani skema kosong; heading Persetujuan/Riwayat/Perbandingan/Tautan publik menyembunyikan atau memberi fallback saat skema kosong. Bagian 3 (modal hapus) dan 4 (stabilitas LLM) tidak termasuk PR ini dan dikerjakan di PR B.
+
+### Verifikasi
+
+- `make check` hijau: ruff check/format, backend `497 passed, 2 skipped`, ESLint, tsc, frontend `263 passed`, build Next.js sukses.
+- Uji baru: pembuatan proyek tanpa skema/gaya/tenggat, pencocokan ruleset via jenis+institusi, peringatan jenis/tahun beda, run tanpa skema+tanpa panduan, cache checklist tanpa skema, `_pick_style` APA/IEEE, sorting tenggat `null` + `created_at`, readiness/share/plan prompt/meta worker null-safe, migrasi `deadline_at` nullable, validasi/submit/demo/fallback skema frontend.
+- Invarian: 11 tahap/urutan graf, Persetujuan Final, 12 alat kanonik, berkas asli pengguna tidak berubah; tanpa dependensi atau rahasia baru.
+- Kesenjangan jujur: uji visual manual peramban dan smoke run end-to-end dengan API key nyata belum dilakukan; downgrade migrasi `0015` akan gagal bila sudah ada baris `deadline_at IS NULL` (dihapus manual sebelum downgrade).
+
+---
+
+## 22. PR B — Modal Hapus Proyek dan Stabilitas Panggilan Model AI (24 Des 2026)
+
+**Status**: ✅ Selesai dikerjakan (24 Des 2026); menunggu tinjauan APIP/TEGUH dan merge.
+
+**Kontrak**: `1.0.33` (dari `1.0.32`) di `docs/KONTRAK_API.md`. **Migrasi**: tidak ada.
+
+### Ringkasan Keputusan
+
+- Modal bersama `ConfirmDeleteDialog` menggantikan dialog dua langkah lama di Riwayat dan Beranda. Judul `Hapus proyek?`, copy konfirmasi permanen, tombol `Batal`/`Ya, Hapus`, fokus awal ke `Batal`, `pending` mengunci tombol/Esc/klik luar, dan `role="alertdialog"`.
+- Riwayat redirect ke `/?dihapus=1` setelah hapus sukses; Beranda menampilkan `Proyek dihapus.` lalu membersihkan query. Mode demo menampilkan notice simulasi dan tidak menghapus data.
+- Beranda memiliki tombol hapus per baris proyek; state hapus dan pemuatan daftar dipisah ke `useHomeDelete` dan `useHomeProjects`.
+- Log kegagalan model AI memuat `caller` (`plan_work`, `build_proposals`, `extract_rules`, `health_check`), `code`, `attempts`, dan `duration_ms` percobaan terakhir tanpa isi prompt/respons, URL, atau kredensial.
+- Ekstraksi aturan prosa dipecah per bagian maksimal 10.000 karakter pada batas paragraf/baris/spasi lalu digabung berurutan. Kegagalan sebagian menjadi peringatan; semua bagian gagal tetap `PARSE_FAILED`; jalur tabel tetap didahulukan tanpa memanggil model.
+- `backend/migrations/env.py` memakai `disable_existing_loggers=False` agar Alembic tidak mematikan logger aplikasi saat uji/operasi.
+
+### Verifikasi
+
+- `make check` hijau: ruff check/format, backend `505 passed, 2 skipped`, ESLint, tsc, frontend `266 passed`, build Next.js sukses.
+- Uji baru: render modal hapus dan tombol hapus baris proyek, batas/urutan chunk, ekstraksi beberapa bagian, kegagalan sebagian, semua gagal `PARSE_FAILED`, panduan bertabel tanpa model, log pemanggil/kode/percobaan/durasi, dan `last_attempt_ms` pada `UpstreamError`.
+- Invarian: payload API tidak berubah, 11 tahap/urutan graf, Persetujuan Final, 12 alat kanonik, berkas asli pengguna tidak berubah; tanpa dependensi atau rahasia baru.
+- Kesenjangan jujur: interaksi fokus/Esc/klik luar diverifikasi manual (bukan uji DOM otomatis); smoke peramban dan panggilan model nyata belum dijalankan di sesi ini.

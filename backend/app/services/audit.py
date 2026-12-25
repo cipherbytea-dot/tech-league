@@ -36,6 +36,9 @@ ERROR_CODES = frozenset(
         "RUN_NOT_FOUND",
         "TIMEOUT",
         "UNSUPPORTED_FORMAT",
+        "UPSTREAM_RATE_LIMITED",
+        "UPSTREAM_TIMEOUT",
+        "UPSTREAM_UNAVAILABLE",
     }
 )
 REASON_CODES = frozenset({"owner_request"})

@@ -56,6 +56,7 @@ Salin `.env.example` di `backend/` dan `frontend/` menjadi `.env`, lalu isi. Ber
 | `LLM_API_KEY` | Kunci API penyedia model AI |
 | `LLM_MODEL` | Nama model AI yang dipakai |
 | `LLM_BASE_URL` | Alamat endpoint penyedia model AI |
+| `LLM_TIMEOUT_SECONDS` | Batas waktu baca panggilan model (default 60 detik) |
 | `LLM_DATA_POLICY` | `synthetic_only` (data dummy) atau `no_training` (penyedia berbayar) |
 | `CROSSREF_MAILTO` | Surel kontak untuk permintaan Crossref |
 | `OPENALEX_MAILTO` | Surel kontak untuk permintaan OpenAlex |
@@ -63,6 +64,31 @@ Salin `.env.example` di `backend/` dan `frontend/` menjadi `.env`, lalu isi. Ber
 | `EMAIL_FROM` | Alamat pengirim paket pengajuan |
 | `DATA_RETENTION_DAYS` | Masa simpan data sebelum hapus otomatis (default 7) |
 | `NEXT_PUBLIC_API_URL` | URL backend yang dipanggil frontend (frontend) |
+
+### Konfigurasi dan diagnosa model AI
+
+Isi `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`, dan `LLM_TIMEOUT_SECONDS` di `backend/.env`. Bila kunci kosong, agen berjalan dengan fallback deterministik dan UI menampilkan badge "Mode tanpa model AI". Jangan menaruh kunci asli di berkas yang ikut di-commit.
+
+Panggilan model memakai batas baca `LLM_TIMEOUT_SECONDS`, timeout koneksi maksimum 5 detik yang gagal cepat, dan maksimal 2 percobaan dengan jeda retry 1 detik. Arti kode galat:
+
+| Kode | Arti |
+|---|---|
+| `UPSTREAM_TIMEOUT` | Endpoint tidak menjawab dalam batas waktu |
+| `UPSTREAM_UNAVAILABLE` | DNS, koneksi, atau layanan 5xx gagal |
+| `UPSTREAM_RATE_LIMITED` | Penyedia membatasi permintaan (429) |
+| `UPSTREAM_REJECTED` | Endpoint membalas status HTTP non-200 yang tidak di-retry |
+| `INVALID_RESPONSE` | Badan respons tidak memuat jawaban yang dapat dibaca |
+
+Sebelum memulai run, uji koneksi dari kontainer backend (tanpa mencetak kunci ke log):
+
+```bash
+curl -i "$LLM_BASE_URL/chat/completions" \
+  -H "Authorization: Bearer $LLM_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model":"'"$LLM_MODEL"'","messages":[{"role":"user","content":"ping"}],"max_tokens":1}'
+```
+
+Saat startup, backend menjalankan satu health-check singkat tanpa retry. Hasilnya dapat dibaca tanpa login di `GET /api/v1/meta/llm` (contoh: `curl -s http://localhost:8000/api/v1/meta/llm`). Endpoint hanya mengembalikan `configured`, `reachable`, `last_error`, dan `checked_at`; tidak pernah prompt, isi respons, atau kunci API.
 
 ## Akun Demo
 

@@ -14,7 +14,3 @@ export function ownerCapabilities(role: Role): OwnerCapabilities {
     canRunMonitoring: isOwner,
   };
 }
-
-export function canConfirmDeletion(confirmed: boolean): boolean {
-  return confirmed;
-}

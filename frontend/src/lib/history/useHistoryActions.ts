@@ -21,7 +21,7 @@ export interface HistoryActionsController {
   clearNotice: () => void;
   downloadPdf: (artifactId: string) => Promise<void>;
   downloadRevision: (revisionId: string, filename: string) => Promise<void>;
-  removeProject: (projectId: string) => Promise<void>;
+  removeProject: (projectId: string) => Promise<"deleted" | "simulated">;
   runMonitoring: (projectId: string) => Promise<void>;
   acknowledgeAlert: (alertId: string) => Promise<void>;
 }
@@ -95,12 +95,13 @@ export function useHistoryActions(demo = false): HistoryActionsController {
       if (demo) {
         setError(null);
         setNotice(DEMO_NOTICES.delete);
-        return;
+        return "simulated";
       }
       setPending("delete");
       setError(null);
       try {
         await deleteProject(projectId);
+        return "deleted";
       } catch (cause) {
         setError(errorMessage(cause, "Data proyek gagal dihapus."));
         throw cause;

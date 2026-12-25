@@ -24,7 +24,9 @@ def test_migrasi_penuh_dari_database_kosong(
 
     connection = sqlite3.connect(database)
     try:
-        project_columns = {row[1] for row in connection.execute("pragma table_info(projects)")}
+        project_info = list(connection.execute("pragma table_info(projects)"))
+        project_columns = {row[1] for row in project_info}
+        project_not_null = {row[1]: bool(row[3]) for row in project_info}
         run_columns = {row[1] for row in connection.execute("pragma table_info(runs)")}
         tables = {
             row[0]
@@ -33,6 +35,7 @@ def test_migrasi_penuh_dari_database_kosong(
     finally:
         connection.close()
     assert "citation_style" in project_columns
+    assert project_not_null["deadline_at"] is False
     assert "base_document_id" in run_columns
     assert {
         "revisions",

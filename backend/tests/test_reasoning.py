@@ -20,6 +20,7 @@ from app.services.reasoning import (
     ReasoningProvider,
     build_reasoning_provider,
     build_rule_extraction_provider,
+    check_llm_health,
 )
 from app.tools.envelope import ToolError
 
@@ -159,9 +160,14 @@ async def test_complete_tidak_menulis_isi_ke_log(caplog: pytest.LogCaptureFixtur
         with caplog.at_level(logging.WARNING):
             await _provider(client).complete(
                 [{"role": "user", "content": "ISI-RAHASIA-PROPOSAL"}],
+                caller="plan_work",
             )
 
     assert "ISI-RAHASIA-PROPOSAL" not in caplog.text
+    assert "caller=plan_work" in caplog.text
+    assert "code=UPSTREAM_TIMEOUT" in caplog.text
+    assert "attempts=2" in caplog.text
+    assert "duration_ms=" in caplog.text
 
 
 @pytest.mark.asyncio
@@ -179,16 +185,40 @@ async def test_llm_rule_extraction_mengembalikan_baris() -> None:
 
 
 @pytest.mark.asyncio
-async def test_llm_rule_extraction_gagal_mengangkat_tool_error() -> None:
+async def test_llm_rule_extraction_gagal_mengangkat_tool_error(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         raise httpx.ReadTimeout("habis waktu", request=request)
 
     async with mock_client(handler) as client:
         extractor = LLMRuleExtractionProvider(_provider(client))
-        with pytest.raises(ToolError) as caught:
-            await extractor.extract_rules("Panduan.", source_name="panduan.docx")
+        with caplog.at_level(logging.WARNING):
+            with pytest.raises(ToolError) as caught:
+                await extractor.extract_rules("Panduan.", source_name="panduan.docx")
 
     assert caught.value.code == "PARSE_FAILED"
+    assert "caller=extract_rules" in caplog.text
+
+
+@pytest.mark.asyncio
+async def test_complete_ditolak_mencatat_pemanggil(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(400, json={"error": {"message": "ditolak"}})
+
+    async with mock_client(handler) as client:
+        with caplog.at_level(logging.WARNING):
+            result = await _provider(client).complete_json_result(
+                "Kembalikan JSON.",
+                caller="build_proposals",
+            )
+
+    assert result.error_code == "UPSTREAM_REJECTED"
+    assert "caller=build_proposals" in caplog.text
+    assert "code=UPSTREAM_REJECTED" in caplog.text
+    assert "duration_ms=" in caplog.text
 
 
 @pytest.mark.asyncio
@@ -210,3 +240,122 @@ def test_parse_json_content_menangani_teks_biasa() -> None:
     assert parse_json_content('{"ok": true}') == {"ok": True}
     assert parse_json_content("bukan json") is None
     assert parse_json_content("") is None
+
+
+@pytest.mark.asyncio
+async def test_complete_result_timeout_maksimal_dua_percobaan() -> None:
+    calls: list[httpx.Request] = []
+    sleeps: list[float] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request)
+        raise httpx.ReadTimeout("habis waktu", request=request)
+
+    async def fake_sleep(seconds: float) -> None:
+        sleeps.append(seconds)
+
+    async with mock_client(handler) as client:
+        provider = ReasoningProvider(
+            base_url="https://contoh.test/v1",
+            api_key="kunci-uji",
+            model="model-uji",
+            timeout=60.0,
+            client=client,
+            sleep=fake_sleep,
+        )
+        result = await provider.complete_result(
+            [{"role": "user", "content": "Halo"}],
+        )
+
+    assert result.text is None
+    assert result.error_code == "UPSTREAM_TIMEOUT"
+    assert len(calls) == 2
+    assert len(sleeps) == 1
+    assert 1.0 <= sleeps[0] <= 1.25
+
+
+@pytest.mark.asyncio
+async def test_complete_result_connect_error_gagal_cepat() -> None:
+    calls: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request)
+        raise httpx.ConnectError("ditolak", request=request)
+
+    async with mock_client(handler) as client:
+        result = await _provider(client).complete_result(
+            [{"role": "user", "content": "Halo"}],
+        )
+
+    assert result.error_code == "UPSTREAM_UNAVAILABLE"
+    assert len(calls) == 1
+
+
+@pytest.mark.asyncio
+async def test_probe_mengirim_prompt_minimal_tanpa_retry() -> None:
+    calls: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request)
+        body = {"choices": [{"message": {"role": "assistant", "content": "ok"}}]}
+        return httpx.Response(200, json=body)
+
+    async with mock_client(handler) as client:
+        provider = _provider(client)
+        health = await check_llm_health(provider)
+
+    assert health["configured"] is True
+    assert health["reachable"] is True
+    assert health["last_error"] is None
+    assert health["checked_at"].endswith("Z")
+    assert len(calls) == 1
+    payload = json.loads(calls[0].content)
+    assert payload["messages"] == [{"role": "user", "content": "ping"}]
+    assert payload["max_tokens"] == 1
+    timeout = calls[0].extensions["timeout"]
+    assert timeout["connect"] <= 5.0
+    assert timeout["read"] <= 5.0
+
+
+@pytest.mark.asyncio
+async def test_check_llm_health_melaporkan_kegagalan_tanpa_retry() -> None:
+    calls: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request)
+        raise httpx.ReadTimeout("habis waktu", request=request)
+
+    async with mock_client(handler) as client:
+        health = await check_llm_health(_provider(client))
+
+    assert health["configured"] is True
+    assert health["reachable"] is False
+    assert health["last_error"] == "UPSTREAM_TIMEOUT"
+    assert len(calls) == 1
+
+
+@pytest.mark.asyncio
+async def test_check_llm_health_tanpa_provider_tidak_terkonfigurasi() -> None:
+    health = await check_llm_health(None)
+
+    assert health == {
+        "configured": False,
+        "reachable": None,
+        "last_error": None,
+        "checked_at": None,
+    }
+
+
+@pytest.mark.asyncio
+async def test_complete_tidak_menulis_kunci_api_ke_log(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise httpx.ReadTimeout("habis waktu", request=request)
+
+    async with mock_client(handler) as client:
+        with caplog.at_level(logging.WARNING):
+            await _provider(client).complete([{"role": "user", "content": "Halo"}])
+
+    assert "kunci-uji" not in caplog.text
+    assert "Halo" not in caplog.text

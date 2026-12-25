@@ -107,7 +107,6 @@ export function demoApprovalData(scenario: ApprovalScenario): ApprovalData {
   const pending = scenario === "menunggu";
   return {
     contextNotice: null,
-    daysRemaining: DEMO_PROJECT.days_remaining_wib,
     decidedAtLabel: pending
       ? null
       : formatWibDateTime(DEMO_DECIDED_AT),

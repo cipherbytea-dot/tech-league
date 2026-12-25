@@ -6,8 +6,13 @@ export const metadata: Metadata = {
   title: "Beranda",
 };
 
-export default function HomePage() {
-  const demo = process.env.NEXT_PUBLIC_TRACKING_DEMO === "1";
+interface HomePageProps {
+  searchParams: Promise<{ dihapus?: string }>;
+}
 
-  return <HomeView demo={demo} />;
+export default async function HomePage({ searchParams }: HomePageProps) {
+  const demo = process.env.NEXT_PUBLIC_TRACKING_DEMO === "1";
+  const params = await searchParams;
+
+  return <HomeView deletedNotice={params.dihapus === "1"} demo={demo} />;
 }

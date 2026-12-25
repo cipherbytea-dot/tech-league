@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { HistoryDeleteDialog } from "@/components/history/HistoryDeleteDialog";
+import { ConfirmDeleteDialog } from "@/components/history/ConfirmDeleteDialog";
 import { HistoryErrorNotice } from "@/components/history/HistoryErrorNotice";
 import { HistoryLoadState } from "@/components/history/HistoryLoadState";
 import { HistoryScreen } from "@/components/history/HistoryScreen";
@@ -27,16 +27,10 @@ export function HistoryView({ projectId, demo }: HistoryViewProps) {
   const data = controller.data;
 
   const summary = useMemo(
-    () =>
-      data
-        ? summarizeHistory(data, demo ? DEMO_HISTORY_NOW : new Date())
-        : null,
+    () => (data ? summarizeHistory(data, demo ? DEMO_HISTORY_NOW : new Date()) : null),
     [data, demo],
   );
-  const progress = useMemo(
-    () => (data ? buildVersionProgress(data.runs) : []),
-    [data],
-  );
+  const progress = useMemo(() => (data ? buildVersionProgress(data.runs) : []), [data]);
   const monitoringRows = useMemo(
     () =>
       data ? joinMonitoringReferences(data.monitoring.jobs, data.references) : [],
@@ -63,10 +57,14 @@ export function HistoryView({ projectId, demo }: HistoryViewProps) {
 
   async function handleDelete() {
     try {
-      await actions.removeProject(projectId);
-      router.replace("/");
+      const outcome = await actions.removeProject(projectId);
+      setDeleteOpen(false);
+      if (outcome === "deleted") {
+        router.replace("/?dihapus=1");
+      }
     } catch {
       // Pesan galat Already ditampilkan oleh pengendali aksi.
+      setDeleteOpen(false);
     }
   }
 
@@ -106,12 +104,13 @@ export function HistoryView({ projectId, demo }: HistoryViewProps) {
         summary={summary}
       />
       <HistoryErrorNotice message={actions.error ?? actions.notice} tone={actions.error ? "error" : "info"} />
-      <HistoryDeleteDialog
+      <ConfirmDeleteDialog
         onClose={() => setDeleteOpen(false)}
-        onConfirm={handleDelete}
+        onConfirm={() => {
+          void handleDelete();
+        }}
         open={deleteOpen}
         pending={actions.pending === "delete"}
-        projectTitle={data.project.title}
       />
     </>
   );

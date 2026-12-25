@@ -57,25 +57,6 @@ export function formatToolDuration(value: number | null): string | null {
   return `${(value / 1000).toFixed(1)} dtk`;
 }
 
-export function formatDeadline(daysRemaining: number): string {
-  if (daysRemaining > 0) {
-    return `Batas waktu: ${daysRemaining} hari lagi`;
-  }
-  if (daysRemaining === 0) {
-    return "Batas waktu: hari ini";
-  }
-  return `Tenggat terlewat ${Math.abs(daysRemaining)} hari`;
-}
-
-export function deadlineTone(
-  daysRemaining: number,
-): "neutral" | "warning" | "error" {
-  if (daysRemaining <= 14) {
-    return "error";
-  }
-  return "neutral";
-}
-
 export function formatEta(seconds: number | null): string | null {
   if (seconds === null || seconds < 0) {
     return null;

@@ -15,6 +15,7 @@ from rapidfuzz import fuzz
 
 from app.db.models import Rule
 from app.services.document_text import TextBlock
+from app.services.proposal_types import normalize_proposal_type
 
 TITLE_THRESHOLD = 85
 RUPIAH = re.compile(r"Rp\s*([\d.,]+)\s*(juta|jt|miliar|m)?", re.IGNORECASE)
@@ -61,14 +62,6 @@ def _integer(value: object) -> int | None:
     return value
 
 
-def _proposal_type_value(proposal_type: object) -> str | None:
-    """Normalkan enum atau teks jenis proposal; nilai kosong menjadi None."""
-    if proposal_type is None:
-        return None
-    value = getattr(proposal_type, "value", proposal_type)
-    return str(value).strip().casefold() or None
-
-
 def _effective_params(rule: Rule, proposal_type: str | None) -> dict[str, object]:
     """Gabungkan params aturan dengan penimpaan ``by_proposal_type`` bila ada."""
     params = dict(rule.params or {})
@@ -95,7 +88,7 @@ def limits_from_rules(
     proposal_type: object | None = None,
 ) -> NumberLimits:
     """Petakan kode aturan kanonik ke batas angka; sadar jenis proposal."""
-    mode = _proposal_type_value(proposal_type)
+    mode = normalize_proposal_type(proposal_type)
     mapped = {rule.code.upper(): rule for rule in rules}
     budget = mapped.get(RULE_BUDGET)
     duration = mapped.get(RULE_DURATION)
@@ -148,6 +141,9 @@ def _budget(
             continue
         if claimed is None and any(keyword in lowered for keyword in CLAIMED):
             claimed, claimed_block = amount, block
+            continue
+        if len(RUPIAH.findall(block.text)) > 1:
+            # Baris ringkasan memuat beberapa nominal; rincian item dibaca per baris.
             continue
         before_rupiah = block.text.split("Rp", 1)[0]
         if ":" in before_rupiah:

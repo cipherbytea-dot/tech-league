@@ -191,6 +191,10 @@ async def upsert_extra_projects(
             session.add(run)
         run.goal = project.goal
         await session.execute(delete(Run).where(Run.project_id == project_id, Run.id != run_id))
+        run.ruleset_id = _ruleset_id(
+            item["scheme_code"],
+            _deadline_year(now, item["deadline_days"]),
+        )
         run.status = RunStatus.COMPLETED
         run.plan = []
         run.penggugur_open = item["penggugur_open"]
@@ -202,11 +206,24 @@ async def upsert_extra_projects(
     return len(EXTRA_PROJECTS)
 
 
+DEMO_INSTITUTION = "Universitas Contoh"
+
+
+def _deadline_year(now: datetime, deadline_days: int) -> int:
+    """Tahun WIB dari tenggat; sama dengan ``_project_year`` di API."""
+    return deadline_after_days(now, deadline_days).astimezone(WIB).year
+
+
+def _ruleset_id(scheme_code: str, year: int) -> uuid.UUID:
+    return demo_id(f"ruleset:{scheme_code}:{year}")
+
+
 async def upsert_rulesets(session: AsyncSession, now: datetime) -> int:
-    """Buat atau segarkan ruleset aktif dengan aturan format nyata per skema."""
+    """Buat atau segarkan ruleset aktif dengan aturan panduan per skema."""
     count = 0
     for item in DEMO_RULESETS:
-        ruleset_id = demo_id(f"ruleset:{item.scheme_code}:{item.year}")
+        year = _deadline_year(now, item.deadline_days)
+        ruleset_id = _ruleset_id(item.scheme_code, year)
         ruleset = await session.get(Ruleset, ruleset_id)
         if ruleset is None:
             ruleset = Ruleset(id=ruleset_id)
@@ -215,7 +232,7 @@ async def upsert_rulesets(session: AsyncSession, now: datetime) -> int:
         ruleset.name = item.scheme_name
         ruleset.institution = item.institution
         ruleset.proposal_type = item.proposal_type
-        ruleset.year = item.year
+        ruleset.year = year
         ruleset.version = 1
         ruleset.deadline_at = deadline_after_days(now, item.deadline_days)
         ruleset.status = RulesetStatus.ACTIVE
@@ -893,6 +910,47 @@ async def upsert_history_project(
     return project.id
 
 
+async def upsert_demo_draft(
+    session: AsyncSession,
+    project: Project,
+    owner: User,
+    now: datetime,
+    storage_root: str | None,
+) -> Document:
+    """Buat dokumen draf demo dari berkas DOCX sintetis di ``fixtures/``."""
+    data = (ROOT / "fixtures" / "drafts" / "proposal_fiktif_v1.docx").read_bytes()
+    storage_key = f"projects/{project.id}/draft/proposal_v1.docx"
+    document = await session.get(Document, demo_id("demo-document:v1"))
+    if document is None:
+        document = await session.scalar(
+            select(Document).where(
+                Document.project_id == project.id,
+                Document.kind == DocumentKind.DRAFT,
+                Document.version_label == DEMO_DRAFT_VERSION,
+            )
+        )
+    if document is None:
+        document = Document(
+            id=demo_id("demo-document:v1"),
+            project_id=project.id,
+            kind=DocumentKind.DRAFT,
+            version_label=DEMO_DRAFT_VERSION,
+        )
+        session.add(document)
+    document.original_filename = "proposal_v1.docx"
+    document.mime_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    document.size_bytes = len(data)
+    document.sha256 = hashlib.sha256(data).hexdigest()
+    document.storage_key = storage_key
+    document.uploaded_by = owner.id
+    document.created_at = now - timedelta(minutes=3)
+    path = resolve_storage_path(storage_key, storage_root or None)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
+    await session.flush()
+    return document
+
+
 async def seed() -> None:
     settings = load_settings()
     if not settings.demo_password:
@@ -930,7 +988,15 @@ async def seed() -> None:
         project.data_consent_at = now - timedelta(hours=1)
         project.retention_expires_at = now + timedelta(days=7)
         project.updated_at = now
+        await session.flush()
 
+        demo_draft = await upsert_demo_draft(
+            session,
+            project,
+            peneliti,
+            now,
+            settings.storage_root or None,
+        )
         run_id = SEED_RUN_ID
         run = await session.get(Run, run_id)
         if run is None:
@@ -943,7 +1009,11 @@ async def seed() -> None:
             session.add(run)
         run.goal = fixture["project"]["goal"]
         await session.execute(delete(Run).where(Run.project_id == project_id, Run.id != run_id))
-        run.ruleset_id = None
+        run.ruleset_id = _ruleset_id(
+            project.scheme_code,
+            _deadline_year(now, fixture["project"]["deadline_days"]),
+        )
+        run.base_document_id = demo_draft.id
         run.goal = fixture["project"]["goal"]
         run.status = RunStatus(fixture["run"]["status"])
         run.plan = fixture["run"]["plan"]
@@ -996,7 +1066,7 @@ async def seed() -> None:
         print(f"Event       : {len(fixture['events'])}")
         print(f"Temuan      : {finding_count} baris Persetujuan Final")
         print(f"Referensi   : {reference_count} entri demo")
-        print(f"Riwayat     : {history_project_id} (v1→v3 + PDF)")
+        print(f"Riwayat     : {history_project_id} (v1->v3 + PDF)")
         print(f"Login       : {PENELITI_EMAIL} / DEMO_PASSWORD")
 
     await engine.dispose()

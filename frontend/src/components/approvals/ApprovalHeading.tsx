@@ -6,34 +6,24 @@ import {
   approvalSubtitle,
   type ApprovalData,
 } from "@/lib/approvals/model";
-import { deadlineTone, formatDeadline } from "@/lib/tracking/format";
 
 interface ApprovalHeadingProps {
   data: ApprovalData;
   projectId: string;
 }
 
-const DEADLINE_CLASSES = {
-  neutral: "text-on-surface-variant",
-  warning: "text-warning",
-  error: "text-error",
-} as const;
-
 export function ApprovalHeading({ data, projectId }: ApprovalHeadingProps) {
-  const tone = deadlineTone(data.daysRemaining);
-
   return (
     <div className="flex flex-col gap-gutter-md lg:flex-row lg:items-end lg:justify-between">
       <div className="min-w-0">
-        <p className="text-body-sm text-on-surface-variant">{data.schemeName}</p>
+        {data.schemeName.trim() ? (
+          <p className="text-body-sm text-on-surface-variant">
+            {data.schemeName}
+          </p>
+        ) : null}
         <div className="mt-1 flex flex-wrap items-center gap-2">
           <span className="rounded-sm border border-outline-variant bg-surface-container-low px-2 py-0.5 font-mono text-mono-sm text-on-surface-variant">
             {versionChipText(data.draftVersion, data.nextVersion, data.draftFormat)}
-          </span>
-          <span
-            className={`font-mono text-mono-sm tabular-nums ${DEADLINE_CLASSES[tone]}`}
-          >
-            {formatDeadline(data.daysRemaining)}
           </span>
         </div>
         <h1 className="mt-gutter-sm font-serif text-display-lg-mobile sm:text-display-lg">
