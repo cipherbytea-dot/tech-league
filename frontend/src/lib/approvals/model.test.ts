@@ -7,13 +7,17 @@ import {
   demoApprovalData,
 } from "./demo";
 import {
+  automaticDecisionFromAudit,
   approvalSubtitle,
   buildFinalApprovalDecisions,
   buildReadiness,
+  bulkAcceptDecisions,
+  canApproveAllLegacy,
   canSubmitFinalApproval,
   canUploadEndorsement,
   decisionBadge,
   editSummaryText,
+  finalApprovalResponseNotice,
   finalApprovalSuccessMessage,
   isDecisionsEditable,
   listSummary,
@@ -181,7 +185,7 @@ test("subjudul_mengikuti_status_persetujuan", () => {
     approvalSubtitle(PENDING),
     /tinjau perbandingan berkas lama dan baru/,
   );
-  assert.match(approvalSubtitle(SENT), /Persetujuan Final tersimpan/);
+  assert.match(approvalSubtitle(SENT), /diputuskan otomatis oleh sistem/);
   assert.match(
     approvalSubtitle({ ...SENT, runStatus: "failed" }),
     /gagal melanjutkan/,
@@ -209,4 +213,95 @@ test("pesan_sukses_persetujuan_final_mengikuti_status_run", () => {
   assert.match(finalApprovalSuccessMessage("completed"), /paket final/);
   assert.match(finalApprovalSuccessMessage("running"), /melanjutkan/);
   assert.match(finalApprovalSuccessMessage("failed"), /gagal melanjutkan/);
+});
+
+
+test("aksi_bulk_hanya_untuk_run_warisan_yang_menunggu_dan_menyetujui_semua", () => {
+  assert.equal(canApproveAllLegacy(PENDING), true);
+  assert.equal(canApproveAllLegacy(SENT), false);
+  assert.equal(
+    canApproveAllLegacy({ ...PENDING, runStatus: "completed" }),
+    false,
+  );
+  assert.deepEqual(bulkAcceptDecisions(PENDING.findings), [
+    {
+      decision: "accept",
+      finding_id: "demo-approval-finding-01",
+      note: null,
+    },
+    {
+      decision: "accept",
+      finding_id: "demo-approval-finding-02",
+      note: null,
+    },
+    {
+      decision: "accept",
+      finding_id: "demo-approval-finding-03",
+      note: null,
+    },
+  ]);
+});
+
+test("replay_keputusan_memakai_pesan_tersimpan_sebelumnya", () => {
+  const replay = finalApprovalResponseNotice({
+    replayed: true,
+    status: "completed",
+  });
+  assert.equal(replay.tone, "neutral");
+  assert.equal(replay.message, "Keputusan sudah tersimpan sebelumnya.");
+  const fresh = finalApprovalResponseNotice({ status: "completed" });
+  assert.equal(fresh.tone, "success");
+  assert.match(fresh.message, /paket final/);
+});
+
+
+test("audit_otomatis_dikenali_dari_keputusan_dan_lewatan_tanpa_temuan", () => {
+  const base = {
+    actor: { full_name: "Sistem", id: "u1", role: "peneliti" as const },
+    created_at: "2026-12-12T10:00:00Z",
+    id: "audit-1",
+    target_type: "run",
+  };
+  assert.equal(
+    automaticDecisionFromAudit(
+      [
+        {
+          ...base,
+          action: "final_approval.decided",
+          metadata: { auto: true },
+          target_id: "run-1",
+        },
+      ],
+      "run-1",
+    ),
+    true,
+  );
+  assert.equal(
+    automaticDecisionFromAudit(
+      [
+        {
+          ...base,
+          action: "final_approval_skipped_no_findings",
+          metadata: { run_id: "run-1" },
+          target_id: "run-1",
+        },
+      ],
+      "run-1",
+    ),
+    true,
+  );
+  assert.equal(
+    automaticDecisionFromAudit(
+      [
+        {
+          ...base,
+          action: "final_approval.decided",
+          metadata: { accepted: 1 },
+          target_id: "run-1",
+        },
+      ],
+      "run-1",
+    ),
+    false,
+  );
 });

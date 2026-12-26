@@ -22,6 +22,8 @@ const PROJECT: ProjectListItem = {
   readiness_score: null,
   latest_run_id: null,
   created_at: "2026-12-24T08:00:00Z",
+  updated_at: "2026-12-24T08:00:00Z",
+  awaiting_approval: false,
 };
 
 test("baris proyek menampilkan tombol hapus yang menyebut judul proyek", () => {

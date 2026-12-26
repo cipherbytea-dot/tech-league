@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { IconArrowLeft } from "@/components/icons";
+import { ProjectSelect } from "@/components/projects/ProjectSelect";
 import { versionChipText } from "@/lib/approvals/format";
 import {
   approvalSubtitle,
@@ -33,13 +34,16 @@ export function ApprovalHeading({ data, projectId }: ApprovalHeadingProps) {
           {approvalSubtitle(data)}
         </p>
       </div>
-      <Link
-        className="inline-flex shrink-0 items-center justify-center gap-2 self-start rounded-full border border-outline-variant px-5 py-2 text-label-lg text-on-surface-variant transition-colors duration-100 ease-out hover:bg-surface-container-low lg:self-auto"
-        href={`/projects/${projectId}/ruang-kerja`}
-      >
-        <IconArrowLeft className="size-4" />
-        Kembali ke Ruang Kerja
-      </Link>
+      <div className="flex flex-wrap items-center gap-3 self-start lg:self-auto">
+        <ProjectSelect currentProjectId={projectId} section="persetujuan" />
+        <Link
+          className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full border border-outline-variant px-5 py-2 text-label-lg text-on-surface-variant transition-colors duration-100 ease-out hover:bg-surface-container-low"
+          href={`/projects/${projectId}/ruang-kerja`}
+        >
+          <IconArrowLeft className="size-4" />
+          Kembali ke Ruang Kerja
+        </Link>
+      </div>
     </div>
   );
 }
