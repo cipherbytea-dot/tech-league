@@ -439,6 +439,9 @@ async def decide_final_approval(
             RunStatus.RUNNING,
             "Tidak ada temuan; Persetujuan Final dilewati.",
         )
+        plan_event = await _record_approval_plan(session, run, datetime.now(UTC))
+        if plan_event is not None:
+            events.append(plan_event)
         return DecisionResult(str(run.id), run.status.value, False, tuple(events))
 
     open_findings = [item for item in findings if item.status in OPEN_STATUSES]
@@ -537,7 +540,6 @@ async def decide_final_approval(
             edited=counts["edit"],
             rejected=counts["reject"],
         )
-    run.plan = _mark_approval_done(run.plan)
     run.status = RunStatus.RUNNING
     message = (
         "Keputusan Persetujuan Final diterima; menyiapkan revisi."
@@ -545,6 +547,9 @@ async def decide_final_approval(
         else "Keputusan Persetujuan Final diterima; menyiapkan paket final."
     )
     events = await _record_status(session, run, RunStatus.RUNNING, message)
+    plan_event = await _record_approval_plan(session, run, now)
+    if plan_event is not None:
+        events.append(plan_event)
     return DecisionResult(str(run.id), run.status.value, executable, tuple(events))
 
 
@@ -589,7 +594,6 @@ async def auto_resolve_final_approval(
             return DecisionResult(str(run.id), run.status.value, False, ())
         extend_retention(project, now, retention_days)
         _skip_without_findings(session, run, project, owner)
-        run.plan = _mark_approval_done(run.plan)
         run.status = RunStatus.RUNNING
         event = await record_event(
             session,
@@ -600,7 +604,11 @@ async def auto_resolve_final_approval(
             payload={"status": "done", "auto": True},
             now=now,
         )
-        return DecisionResult(str(run.id), run.status.value, False, (event,))
+        events: list[EventView] = [event]
+        plan_event = await _record_approval_plan(session, run, now)
+        if plan_event is not None:
+            events.append(plan_event)
+        return DecisionResult(str(run.id), run.status.value, False, tuple(events))
 
     counts = {"accept": 0, "edit": 0, "reject": 0}
     changed = False
@@ -650,7 +658,6 @@ async def auto_resolve_final_approval(
         rejected=counts["reject"],
         auto=True,
     )
-    run.plan = _mark_approval_done(run.plan)
     run.status = RunStatus.RUNNING
     event = await record_event(
         session,
@@ -661,7 +668,11 @@ async def auto_resolve_final_approval(
         payload={"status": "done", "auto": True, **counts},
         now=now,
     )
-    return DecisionResult(str(run.id), run.status.value, True, (event,))
+    events: list[EventView] = [event]
+    plan_event = await _record_approval_plan(session, run, now)
+    if plan_event is not None:
+        events.append(plan_event)
+    return DecisionResult(str(run.id), run.status.value, True, tuple(events))
 
 
 def _already_resolved(
@@ -706,3 +717,23 @@ def _mark_approval_done(plan: list[dict[str, Any]] | None) -> list[dict[str, Any
         else:
             updated.append(step)
     return updated
+
+
+async def _record_approval_plan(
+    session: AsyncSession,
+    run: Run,
+    now: datetime,
+) -> EventView | None:
+    """Catat event ``plan`` bila langkah Persetujuan Final berubah menjadi selesai."""
+    updated = _mark_approval_done(run.plan)
+    if updated == run.plan:
+        return None
+    run.plan = updated
+    return await record_event(
+        session,
+        run,
+        "plan",
+        message="Rencana kerja diperbarui.",
+        payload={"plan": updated},
+        now=now,
+    )

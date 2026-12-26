@@ -248,8 +248,19 @@ async def test_irisan_vertikal_menjalankan_cek_menyimpan_temuan_dan_selesai(
 
     statuses = [event.payload.get("status") for event in events if event.type.value == "status"]
     assert "running" in statuses
+    assert "completed" in statuses
     assert "awaiting_approval" not in statuses
     assert not any(event.type.value == "gate" for event in events)
+    completed_event = next(
+        event
+        for event in events
+        if event.type.value == "status" and event.payload.get("status") == "completed"
+    )
+    assert completed_event.message == "Pemeriksaan selesai."
+    plan_events = [event for event in events if event.type.value == "plan"]
+    assert plan_events[-1].payload["plan"] == run.plan
+    assert plan_events[-1].seq > completed_event.seq
+    assert len([event for event in plan_events if event.payload.get("plan") == run.plan]) == 1
     auto_result = next(
         event
         for event in events
@@ -271,9 +282,8 @@ async def test_irisan_vertikal_menjalankan_cek_menyimpan_temuan_dan_selesai(
 async def test_langkah_alat_yang_jalan_ditandai_done_di_rencana(app: Any) -> None:
     """Alat yang benar-benar jalan harus ``done``, bukan ``Dilewati``.
 
-    Fase 0 menjamin sitasi+angka; Fase 1 menambah baca, ukur, ruleset, dan
-    kepatuhan. Graf langsung tanpa klien metadata tidak menutup langkah
-    verifikasi sebagai ``skipped``; penutupan dilakukan worker setelah selesai.
+    Graf murni menutup seluruh langkah non-skipped setelah run mencapai
+    ``completed``, termasuk langkah verifikasi yang tidak dipanggil tanpa klien.
     """
     ruleset = await _add_ruleset(app)
     run_id = await _prepare_queued_run(app, ruleset_id=ruleset.id, fixture=NUMBER_FIXTURE)
@@ -291,8 +301,8 @@ async def test_langkah_alat_yang_jalan_ditandai_done_di_rencana(app: Any) -> Non
     assert plan["crosscheck_citations"] == "done"
     assert plan["check_numbers"] == "done"
     assert plan["final_approval"] == "done"
-    # Tanpa klien metadata langkah verifikasi tidak dijalankan dan tidak ditutup dini.
-    assert plan["query_crossref"] == "pending"
+    assert plan["query_crossref"] == "done"
+    assert all(status == "done" for status in plan.values() if status != "skipped")
 
 
 @pytest.mark.asyncio

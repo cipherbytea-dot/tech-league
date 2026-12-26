@@ -134,11 +134,12 @@ async def test_plan_work_mengisi_plan_kosong_dengan_rencana_kanonik(app: Any) ->
     assert run.plan[-1]["status"] == "done"
     assert all({"step", "action", "label", "status"} <= set(step) for step in run.plan)
     assert [step["step"] for step in run.plan] == list(range(1, len(run.plan) + 1))
-    assert len(events) == 1
+    assert len(events) == 2
     assert events[0].payload["plan"][:-1] == run.plan[:-1]
     assert events[0].payload["plan"][-1]["status"] == "running"
     assert events[0].payload["planner"] == "fallback_deterministic"
     assert events[0].payload["reason"] == "provider_not_configured"
+    assert events[1].payload["plan"] == run.plan
     assert all(step["reason"] == "" for step in run.plan)
 
 
@@ -172,7 +173,7 @@ async def test_plan_work_tidak_menimpa_plan_yang_sudah_ada(app: Any) -> None:
     assert run.plan[0] == existing[0]
     assert run.plan[-1]["action"] == "final_approval"
     assert run.plan[-1]["status"] == "done"
-    assert plan_events == 0
+    assert plan_events == 1
 
 
 @pytest.mark.asyncio
@@ -272,6 +273,46 @@ def test_validasi_rencana_menolak_rujukan_tanpa_pustaka() -> None:
     )
     assert result.steps == []
     assert result.dropped == ["no_references:query_crossref"]
+
+
+def test_validasi_rencana_menyisipkan_final_approval_bila_hilang() -> None:
+    from app.agent.utils.plan_validator import validate_model_plan
+
+    result = validate_model_plan(
+        {
+            "steps": [
+                {"action": "read_document", "label": "Baca"},
+                {"action": "write_revision", "label": "Revisi"},
+            ]
+        },
+        has_references=False,
+    )
+
+    assert [step["action"] for step in result.steps] == [
+        "read_document",
+        "final_approval",
+        "write_revision",
+    ]
+    assert result.steps[1]["label"] == "Persetujuan Final"
+
+
+def test_validasi_rencana_tidak_menduplikasi_final_approval() -> None:
+    from app.agent.utils.plan_validator import validate_model_plan
+
+    result = validate_model_plan(
+        {
+            "steps": [
+                {"action": "read_document", "label": "Baca"},
+                {"action": "final_approval", "label": "Persetujuan Final"},
+            ]
+        },
+        has_references=False,
+    )
+
+    assert [step["action"] for step in result.steps] == [
+        "read_document",
+        "final_approval",
+    ]
 
 
 @pytest.mark.asyncio
@@ -463,6 +504,7 @@ async def test_build_proposals_mengisi_proposal_kosong_dari_model(app: Any) -> N
             .where(
                 RunEvent.run_id == ids["run_id"],
                 RunEvent.type == "status",
+                RunEvent.payload["kind"].as_string() == "llm_degraded",
             )
         )
     assert degraded == 0
