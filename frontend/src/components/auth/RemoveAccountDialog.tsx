@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 
 import { AuthAlert } from "@/components/auth/AuthAlert";
 import { useDialogFocus } from "@/lib/history/useDialogFocus";
@@ -20,29 +20,10 @@ export function RemoveAccountDialog({
   onClose,
   onConfirm,
 }: RemoveAccountDialogProps) {
-  if (!email) {
-    return null;
-  }
-  return (
-    <RemoveAccountDialogContent
-      email={email}
-      error={error}
-      onClose={onClose}
-      onConfirm={onConfirm}
-      pending={pending}
-    />
-  );
-}
-
-function RemoveAccountDialogContent({
-  email,
-  pending,
-  error,
-  onClose,
-  onConfirm,
-}: Omit<RemoveAccountDialogProps, "email"> & { email: string }) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
+  const confirmRef = useRef<HTMLButtonElement>(null);
+  const open = email !== null;
 
   function requestClose() {
     if (!pending) {
@@ -50,7 +31,17 @@ function RemoveAccountDialogContent({
     }
   }
 
-  useDialogFocus(dialogRef, cancelRef, requestClose);
+  useDialogFocus(dialogRef, cancelRef, requestClose, open);
+
+  useEffect(() => {
+    if (open && error && !pending) {
+      confirmRef.current?.focus();
+    }
+  }, [error, open, pending]);
+
+  if (!open) {
+    return null;
+  }
 
   return (
     <div
@@ -108,6 +99,7 @@ function RemoveAccountDialogContent({
             className="rounded-full bg-error px-5 py-2 text-label-lg text-on-error transition-colors duration-100 ease-out hover:bg-on-error-container disabled:cursor-not-allowed disabled:opacity-50"
             disabled={pending}
             onClick={onConfirm}
+            ref={confirmRef}
             type="button"
           >
             {pending ? "Menghapus…" : "Ya, hapus"}
