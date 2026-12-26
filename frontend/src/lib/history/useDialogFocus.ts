@@ -9,6 +9,7 @@ export function useDialogFocus(
   dialogRef: RefObject<HTMLElement | null>,
   initialFocusRef: RefObject<HTMLElement | null>,
   onClose: () => void,
+  active = true,
 ): void {
   const closeRef = useRef(onClose);
 
@@ -17,6 +18,9 @@ export function useDialogFocus(
   }, [onClose]);
 
   useEffect(() => {
+    if (!active) {
+      return;
+    }
     const previous =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
     initialFocusRef.current?.focus();
@@ -49,5 +53,5 @@ export function useDialogFocus(
       document.removeEventListener("keydown", handleKeyDown);
       previous?.focus();
     };
-  }, [dialogRef, initialFocusRef]);
+  }, [active, dialogRef, initialFocusRef]);
 }

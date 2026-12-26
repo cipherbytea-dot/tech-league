@@ -97,6 +97,40 @@ test("removeLoginAccount_mempertahankan_sesi_dan_entri_lokal_saat_delete_gagal_j
   assert.deepEqual(deps.removed, []);
 });
 
+test("removeLoginAccount_mempertahankan_entri_lokal_saat_sesi_berakhir_di_server", async () => {
+  const deps = dependencies({
+    deleteCurrentUser: async () => {
+      deps.calls.push("deleteRemote");
+      throw new ApiError(401, "UNAUTHENTICATED", "Sesi berakhir.");
+    },
+  });
+
+  const result = await removeLoginAccount("rina@kampus.ac.id", deps);
+
+  assert.equal(result.status, "failed");
+  assert.match(result.message, /Sesi sudah berakhir/);
+  assert.match(result.message, /Masuk kembali/);
+  assert.deepEqual(deps.calls, ["getCurrentUser", "deleteRemote"]);
+  assert.deepEqual(deps.removed, []);
+});
+
+test("removeLoginAccount_mempertahankan_sesi_saat_delete_gagal_tanpa_pesan_server", async () => {
+  const deps = dependencies({
+    deleteCurrentUser: async () => {
+      deps.calls.push("deleteRemote");
+      throw new Error("gangguan tak terduga");
+    },
+  });
+
+  const result = await removeLoginAccount("rina@kampus.ac.id", deps);
+
+  assert.equal(result.status, "failed");
+  assert.match(result.message, /Akun gagal dihapus/);
+  assert.match(result.message, /dipertahankan/);
+  assert.deepEqual(deps.calls, ["getCurrentUser", "deleteRemote"]);
+  assert.deepEqual(deps.removed, []);
+});
+
 test("removeLoginAccount_menghapus_lokal_saja_untuk_akun_bukan_sesi_aktif", async () => {
   const deps = dependencies({
     getCurrentUser: async () => {
