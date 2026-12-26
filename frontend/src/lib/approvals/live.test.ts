@@ -8,6 +8,7 @@ import type {
   Run,
   RunApprovals,
 } from "@/lib/api/types";
+import { DEMO_SCHEME_NAMES } from "@/lib/demoSchemes";
 
 import { buildLiveApprovalData, liveFindings } from "./live";
 
@@ -75,7 +76,7 @@ const PROJECT: ProjectDetail = {
   readiness_score: 70,
   retention_expires_at: "2026-12-19T10:00:00Z",
   scheme_code: "PDP-2026",
-  scheme_name: "Penelitian Dosen Pemula 2026",
+  scheme_name: DEMO_SCHEME_NAMES["PDP-2026"],
   status: "checking",
   title: "Proposal Sintetis",
 };
