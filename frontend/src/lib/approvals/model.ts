@@ -1,4 +1,5 @@
 import type {
+  AuditLogItem,
   FinalApprovalDecisionRequest,
   RevisionActionPayload,
   RunStatus,
@@ -67,6 +68,7 @@ export interface ApprovalData {
   outputFiles: string[];
   contextNotice: string | null;
   decidedAtLabel: string | null;
+  automaticDecision: boolean;
 }
 
 export interface ApprovalNotice {
@@ -270,7 +272,9 @@ export function approvalSubtitle(data: ApprovalData): string {
     return `${base} — tinjau perbandingan berkas lama dan baru, lalu simpan Persetujuan Final sebelum berkas ${data.nextVersion} dibuat.`;
   }
   if (data.runStatus === "completed") {
-    return `${base} — Persetujuan Final tersimpan dan berkas ${data.nextVersion} sudah dibuat.`;
+    return data.automaticDecision
+      ? `${base} — Persetujuan Final diputuskan otomatis oleh sistem dan berkas ${data.nextVersion} sudah dibuat.`
+      : `${base} — Persetujuan Final tersimpan dan berkas ${data.nextVersion} sudah dibuat.`;
   }
   if (data.runStatus === "failed") {
     return `${base} — Persetujuan Final tersimpan, tetapi agen gagal melanjutkan. Periksa Riwayat.`;
@@ -289,6 +293,65 @@ export function isDecisionsEditable(data: ApprovalData): boolean {
 /** Halaman pengesahan opsional dan tidak pernah menjadi syarat pengiriman. */
 export function canUploadEndorsement(data: ApprovalData): boolean {
   return data.pendingApproval;
+}
+
+/** Deteksi keputusan otomatis dari audit run, termasuk jalur tanpa temuan. */
+export function automaticDecisionFromAudit(
+  audit: AuditLogItem[],
+  runId: string,
+): boolean {
+  return audit.some((item) => {
+    if (item.target_id !== runId) {
+      return false;
+    }
+    if (item.action === "final_approval_skipped_no_findings") {
+      return true;
+    }
+    return (
+      item.action === "final_approval.decided" && item.metadata.auto === true
+    );
+  });
+}
+
+export function isLegacyAwaitingApproval(data: ApprovalData): boolean {
+  return data.pendingApproval && data.runStatus === "awaiting_approval";
+}
+
+export function canApproveAllLegacy(data: ApprovalData): boolean {
+  return isLegacyAwaitingApproval(data) && data.findings.length > 0;
+}
+
+export function bulkAcceptDecisions(
+  findings: ApprovalFindingView[],
+): FinalApprovalDecisionRequest[] {
+  return findings.map((finding) => ({
+    decision: "accept",
+    finding_id: finding.id,
+    note: null,
+  }));
+}
+
+export function finalApprovalResponseNotice(response: {
+  status: RunStatus;
+  replayed?: boolean;
+}): ApprovalNotice {
+  if (response.replayed) {
+    return {
+      message: "Keputusan sudah tersimpan sebelumnya.",
+      tone: "neutral",
+    };
+  }
+  if (response.status === "awaiting_approval") {
+    return {
+      message:
+        "Keputusan tersimpan, tetapi agen belum berhasil dilanjutkan. Periksa Riwayat lalu coba lagi.",
+      tone: "error",
+    };
+  }
+  return {
+    message: finalApprovalSuccessMessage(response.status),
+    tone: response.status === "failed" ? "error" : "success",
+  };
 }
 
 export function finalApprovalSuccessMessage(status: RunStatus): string {

@@ -65,6 +65,7 @@ export function StreamingWorkspaceBody({
               />
               {active ? (
                 <ProducerControls
+                  awaitingApproval={state.status === "awaiting_approval"}
                   cancelError={cancelError}
                   onCancel={onCancel}
                 />

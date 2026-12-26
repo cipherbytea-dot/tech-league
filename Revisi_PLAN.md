@@ -183,6 +183,7 @@
 | `feat/hapus-tenggat-skema-gaya` | `c344c2d` | ya | #83 | PR A (§21): hapus tenggat serta pilihan skema/gaya pustaka; kontrak 1.0.32; menunggu tinjauan APIP/TEGUH dan merge |
 | `feat/modal-hapus-stabilitas-llm` | `d19deef` | ya | #84 | PR B (§22): modal hapus proyek di Riwayat/Beranda dan stabilisasi panggilan model AI; kontrak 1.0.33; menunggu tinjauan APIP/TEGUH dan merge |
 | `fix/pipeline-selesai-otomatis` | `d0a61c5` | ya | #86 | Perbaikan A/B/C (§23) dan E/F/H (§24): pipeline mencapai status terminal, Persetujuan Final otomatis dengan audit `auto`, rencana ditutup setelah selesai, `LLM_TIMEOUT_SECONDS` dihapus, progres non-`skipped`, kontrak 1.0.35; menunggu tinjauan APIP/TEGUH |
+| `fix/integritas-persetujuan-proyek` | `1d25cd6` | ya | #89 | Integritas Persetujuan Final otomatis dan UI jujur (§25): rencana/status selesai idempoten, event `plan` Persetujuan Final, replay `replayed: true`, field proyek `updated_at`/`awaiting_approval`, state selesai baca-saja, bulk khusus run warisan, pemilih proyek dan badge nyata, kontrak 1.0.36; menunggu tinjauan APIP/TEGUH |
 
 > **Catatan**: Setiap sesi coding wajib berakhir dengan push ke GitHub. Commit lokal saja = pekerjaan belum selesai.
 
@@ -696,3 +697,27 @@
 - `make check` hijau: ruff check/format, backend `566 passed, 2 skipped`, ESLint, tsc, frontend `270 passed`, build Next.js sukses.
 - Uji baru: `load_settings` tanpa `llm_timeout_seconds` dan env lama tidak error; panggilan model `connect == 5.0` dan `read is None`; health-check tetap ≤5 detik tanpa retry; `summarizePlan` 9 `done` + 1 `running` + 2 `skipped` = 90, 10 `done` + 2 `skipped` = 100, semua `skipped`/kosong aman tanpa `NaN`.
 - Invarian: berkas asli pengguna tidak diubah, tidak ada isi proposal di log, tidak ada sisa `LLM_TIMEOUT_SECONDS` pada kode aktif/dokumen kecuali catatan penghapusan, dan alur baru tidak memakai `interrupt` atau event `gate`.
+
+
+---
+
+## 25. Integritas Persetujuan Final Otomatis dan Halaman Persetujuan Jujur (26 Des 2026)
+
+**Status**: ✅ Selesai dikerjakan (26 Des 2026); menunggu tinjauan APIP/TEGUH dan merge pada PR #89.
+
+**Kontrak**: `1.0.36` (dari `1.0.35`) di `docs/KONTRAK_API.md`. **Migrasi**: tidak ada. **Endpoint baru**: tidak ada. **Dependensi baru**: tidak ada.
+
+### Keputusan
+
+- **Opsi A dipertahankan**: Persetujuan Final otomatis atas nama pemilik; run baru tidak memakai `interrupt`, event `gate`, atau status `awaiting_approval`. Run tanpa temuan tetap mencatat audit `final_approval_skipped_no_findings` lalu mengirim paket.
+- **P1 rencana dan status**: `close_completed_plan` menjadi helper bersama yang idempoten dan hanya menutup langkah `pending`/`running` untuk run `completed`; graf dan worker memakainya setelah paket sukses. Setiap perubahan rencana memancarkan event `plan`. Transisi ke `completed` mencatat event `status` `completed`. Validator rencana menyisipkan `final_approval` sebelum `write_revision`/`send_package` tanpa duplikat; payload tidak valid tetap menghasilkan rencana kosong.
+- **P2 backend aditif**: `GET /projects` dan `GET /projects/{id}` menambah `updated_at` dan `awaiting_approval` (true hanya bila run terbaru berstatus `awaiting_approval`). Replay idempotensi `POST /runs/{id}/final-approval` mengembalikan respons tersimpan dengan `replayed: true`; respons pertama tidak memuat medan itu.
+- **P2 frontend Persetujuan**: state `awaiting_approval` warisan menampilkan tombol `Setujui Semua` dengan dialog konfirmasi yang mengirim keputusan `accept` lewat endpoint lama ber-`Idempotency-Key`; state `completed` dan `failed` baca-saja, memuat temuan selesai lewat `GET /runs/{id}/findings`, dan mengenali keputusan otomatis dari audit `final_approval.decided` (`metadata.auto: true`) atau `final_approval_skipped_no_findings`. Replay menampilkan pesan "Keputusan sudah tersimpan sebelumnya." tanpa menulis ulang data.
+- **P2 navigasi dan copy**: pemilih proyek nyata di layar Persetujuan; `/persetujuan` tanpa proyek menampilkan daftar proyek dan penanda menunggu; `/ruang-kerja` dan `/riwayat` tanpa proyek membuka proyek terbaru berdasarkan `updated_at` atau empty state layar; badge sidebar menghitung proyek `awaiting_approval` nyata (mode demo tetap); copy Kendali Peneliti membedakan run otomatis dan run warisan.
+
+### Verifikasi
+
+- `make check` hijau: ruff check/format, backend `571 passed, 2 skipped`, ESLint, tsc, frontend `280 passed`, build Next.js sukses.
+- Uji baru: penutupan rencana idempoten dan hanya run `completed`, event `status`/`plan`, validator `final_approval` tanpa duplikat, replay `replayed: true`, field proyek `updated_at`/`awaiting_approval`, aksi bulk khusus run warisan, state selesai otomatis, deteksi audit otomatis, pemilih proyek/tautan/badge, dan copy Kendali Peneliti.
+- Invarian: 11 tahap graf dan 12 alat kanonik tetap; berkas asli pengguna tidak ditimpa; tidak ada isi proposal di log; tanpa endpoint, migrasi, skema, atau dependensi baru.
+- Kesenjangan jujur: uji asap manual peramban untuk tiga state Persetujuan dan pemilih proyek belum dijalankan pada sesi ini.

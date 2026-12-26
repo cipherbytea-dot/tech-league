@@ -7,11 +7,13 @@ import { IconBan } from "@/components/icons";
 import { CancelRunDialog } from "./CancelRunDialog";
 
 interface ProducerControlsProps {
+  awaitingApproval: boolean;
   cancelError: string | null;
   onCancel: () => Promise<void>;
 }
 
 export function ProducerControls({
+  awaitingApproval,
   cancelError,
   onCancel,
 }: ProducerControlsProps) {
@@ -41,8 +43,9 @@ export function ProducerControls({
         </button>
       </div>
       <p className="mt-2 text-body-md text-on-surface-variant">
-        Selama pemeriksaan berjalan, berkas asli Anda tidak diubah. Semua saran
-        perbaikan nanti tetap memerlukan persetujuan Anda.
+        {awaitingApproval
+          ? "Selama pemeriksaan berjalan, berkas asli Anda tidak diubah. Pemeriksaan ini menunggu Persetujuan Final Anda di halaman Persetujuan."
+          : "Selama pemeriksaan berjalan, berkas asli Anda tidak diubah. Keputusan Persetujuan Final dicatat otomatis oleh sistem dan dapat ditinjau di halaman Persetujuan serta Riwayat."}
       </p>
       {cancelError ? (
         <p className="mt-2 text-body-sm text-error" role="alert">

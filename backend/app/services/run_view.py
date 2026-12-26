@@ -20,6 +20,7 @@ from app.db.models import (
     FindingStatus,
     Project,
     Run,
+    RunStatus,
     Severity,
 )
 from app.services.reference_store import ReferenceCounts, counts_for_project, summary_payload
@@ -246,6 +247,8 @@ def project_summary(
         "readiness_score": run.readiness_score if run else None,
         "latest_run_id": str(run.id) if run else None,
         "created_at": to_iso_z(project.created_at),
+        "updated_at": to_iso_z(project.updated_at),
+        "awaiting_approval": run.status == RunStatus.AWAITING_APPROVAL if run else False,
         "reference_summary": summary_payload(counts),
         "retracted_count": counts.problem if counts else 0,
     }

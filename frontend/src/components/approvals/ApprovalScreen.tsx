@@ -64,6 +64,9 @@ export function ApprovalScreen({
             confirmed={controller.confirmed}
             data={data}
             onConfirmedChange={controller.setConfirmed}
+            onApproveAll={() => {
+              void controller.approveAll();
+            }}
             onSubmit={() => {
               void controller.submitFinalApproval();
             }}

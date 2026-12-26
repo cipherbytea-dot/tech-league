@@ -16,6 +16,10 @@ import { resolveDemoMode } from "@/lib/auth/guards";
 import { isTokenValid } from "@/lib/auth/token";
 import { useDemoEmpty } from "@/lib/home/useDemoEmpty";
 import { projectNavHref, sidebarProjectId } from "@/lib/layout/nav";
+import {
+  awaitingApprovalCount,
+  latestProject,
+} from "@/lib/projects/select";
 import { DEMO_PROJECT_ID } from "@/lib/tracking/demo";
 
 interface NavItem {
@@ -72,22 +76,22 @@ export function MainNav({ collapsed, onNavigate }: MainNavProps) {
   const demo = process.env.NEXT_PUBLIC_TRACKING_DEMO === "1";
   const effectiveDemo = resolveDemoMode(demo, isTokenValid());
   const emptyDemo = useDemoEmpty();
-  const approvals = effectiveDemo ? (emptyDemo ? 0 : 2) : 0;
-
   const projectMatch = pathname.match(/^\/projects\/([^/]+)/);
   const routeId = projectMatch?.[1] ?? null;
   const [latestProjectId, setLatestProjectId] = useState<string | null>(null);
+  const [pendingCount, setPendingCount] = useState(0);
 
   useEffect(() => {
-    if (effectiveDemo || (routeId && routeId !== "new")) {
+    if (effectiveDemo) {
       return;
     }
     let cancelled = false;
     async function load() {
       try {
-        const response = await listProjects({ limit: 1 });
+        const response = await listProjects({ limit: 100 });
         if (!cancelled) {
-          setLatestProjectId(response.items[0]?.id ?? null);
+          setLatestProjectId(latestProject(response.items)?.id ?? null);
+          setPendingCount(awaitingApprovalCount(response.items));
         }
       } catch {
         // Tanpa daftar proyek, tautan jatuh ke empty state Ruang Kerja.
@@ -97,7 +101,8 @@ export function MainNav({ collapsed, onNavigate }: MainNavProps) {
     return () => {
       cancelled = true;
     };
-  }, [effectiveDemo, routeId]);
+  }, [effectiveDemo, pathname]);
+  const approvals = effectiveDemo ? (emptyDemo ? 0 : 2) : pendingCount;
 
   // Proyek demo hanya untuk pengunjung tanpa sesi; pengguna yang masuk selalu
   // diarahkan ke proyeknya sendiri atau empty state Ruang Kerja.

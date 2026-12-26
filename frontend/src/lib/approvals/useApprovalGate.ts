@@ -8,8 +8,11 @@ import {
   submitFinalApproval as submitFinalApprovalRequest,
 } from "@/lib/api/approvals";
 import { uploadDocument } from "@/lib/api/documents";
+import { listRunFindings } from "@/lib/api/findings";
+import { listProjectAudit } from "@/lib/api/history";
 import { getReferenceSummary } from "@/lib/api/references";
 import { getProject, getRun } from "@/lib/api/runs";
+import type { Finding } from "@/lib/api/types";
 
 import {
   DEMO_DECIDED_AT,
@@ -23,10 +26,13 @@ import { formatWibDateTime } from "./format";
 import { newIdempotencyKey } from "./ids";
 import { buildLiveApprovalData } from "./live";
 import {
+  automaticDecisionFromAudit,
   buildFinalApprovalDecisions,
+  bulkAcceptDecisions,
+  canApproveAllLegacy,
   canSubmitFinalApproval,
   canUploadEndorsement,
-  finalApprovalSuccessMessage,
+  finalApprovalResponseNotice,
   isDecisionsEditable,
   toggleDecisionAccepted,
   type ApprovalActionResult,
@@ -70,7 +76,25 @@ export interface ApprovalController {
     editedAction: unknown,
   ) => ApprovalActionResult;
   submitFinalApproval: () => Promise<boolean>;
+  approveAll: () => Promise<boolean>;
   uploadEndorsement: (file: File, note: string) => Promise<ApprovalActionResult>;
+}
+
+async function loadDecidedContext(
+  projectId: string,
+  runId: string,
+  status: string,
+): Promise<{ runFindings: Finding[] | null; automaticDecision: boolean }> {
+  const [findingPage, auditPage] = await Promise.all([
+    listRunFindings({ limit: 100, runId }).catch(() => null),
+    listProjectAudit(projectId, 100).catch(() => null),
+  ]);
+  const findings = findingPage?.items ?? null;
+  const automaticDecision =
+    auditPage !== null
+      ? automaticDecisionFromAudit(auditPage.items, runId)
+      : status === "completed" && findings !== null && findings.length === 0;
+  return { automaticDecision, runFindings: findings };
 }
 
 export function useApprovalGate({
@@ -116,6 +140,10 @@ export function useApprovalGate({
           getCurrentUser(),
           getReferenceSummary(projectId).catch(() => null),
         ]);
+        const decidedContext =
+          run.status === "awaiting_approval"
+            ? { automaticDecision: false, runFindings: null }
+            : await loadDecidedContext(projectId, targetRunId, run.status);
         if (cancelled) {
           return;
         }
@@ -127,6 +155,7 @@ export function useApprovalGate({
             referenceSummary,
             run,
             user,
+            ...decidedContext,
           }),
         );
       } catch (error) {
@@ -264,27 +293,22 @@ export function useApprovalGate({
           newIdempotencyKey("final-approval"),
         );
         setConfirmed(false);
+        setNotice(finalApprovalResponseNotice(response));
         if (response.status === "awaiting_approval") {
-          setNotice({
-            message:
-              "Keputusan tersimpan, tetapi agen belum berhasil dilanjutkan. Periksa Riwayat lalu coba lagi.",
-            tone: "error",
-          });
           return false;
         }
-        setData((current) =>
-          current
-            ? withFinalApprovalSubmitted(
-                current,
-                response.status,
-                formatWibDateTime(new Date().toISOString()),
-              )
-            : current,
-        );
-        setNotice({
-          message: finalApprovalSuccessMessage(response.status),
-          tone: response.status === "failed" ? "error" : "success",
-        });
+        if (!response.replayed) {
+          setData((current) =>
+            current
+              ? withFinalApprovalSubmitted(
+                  current,
+                  response.status,
+                  formatWibDateTime(new Date().toISOString()),
+                )
+              : current,
+          );
+        }
+        retry();
         return true;
       } catch (error) {
         setNotice({
@@ -319,6 +343,86 @@ export function useApprovalGate({
       tone: "success",
     });
     return true;
+  }
+
+  async function approveAll(): Promise<boolean> {
+    if (!data || submitting) {
+      return false;
+    }
+    if (!canApproveAllLegacy(data)) {
+      setNotice({
+        message:
+          "Tombol Setujui Semua hanya untuk pemeriksaan warisan yang menunggu Persetujuan Final.",
+        tone: "error",
+      });
+      return false;
+    }
+    const decisions = bulkAcceptDecisions(data.findings);
+    if (isDemo) {
+      setData((current) =>
+        current
+          ? {
+              ...withFinalApprovalSubmitted(
+                current,
+                "completed",
+                formatWibDateTime(DEMO_DECIDED_AT),
+              ),
+              finalPackage: DEMO_FINAL_PACKAGE,
+              outputFiles: DEMO_OUTPUT_FILES,
+            }
+          : current,
+      );
+      setNotice({
+        message:
+          "Semua temuan disetujui di mode demo. Belum ada data yang dikirim ke server.",
+        tone: "success",
+      });
+      return true;
+    }
+    if (!runIdState) {
+      setNotice({
+        message: "Pemeriksaan belum dimuat. Muat ulang halaman.",
+        tone: "error",
+      });
+      return false;
+    }
+    setSubmitting(true);
+    try {
+      const response = await submitFinalApprovalRequest(
+        runIdState,
+        decisions,
+        newIdempotencyKey("final-approval-bulk"),
+      );
+      setConfirmed(false);
+      setNotice(finalApprovalResponseNotice(response));
+      if (response.status === "awaiting_approval") {
+        return false;
+      }
+      if (!response.replayed) {
+        setData((current) =>
+          current
+            ? withFinalApprovalSubmitted(
+                current,
+                response.status,
+                formatWibDateTime(new Date().toISOString()),
+              )
+            : current,
+        );
+      }
+      retry();
+      return true;
+    } catch (error) {
+      setNotice({
+        message: approvalErrorMessage(
+          error,
+          "Persetujuan Final gagal disimpan.",
+        ),
+        tone: "error",
+      });
+      return false;
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   async function uploadEndorsement(
@@ -405,6 +509,7 @@ export function useApprovalGate({
   }
 
   return {
+    approveAll,
     busy: submitting || uploading,
     clearNotice,
     confirmed,

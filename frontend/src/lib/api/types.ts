@@ -99,6 +99,8 @@ export interface Project {
   data_consent_at: string | null;
   retention_expires_at: string | null;
   created_at: string;
+  updated_at: string;
+  awaiting_approval: boolean;
 }
 
 export interface ProjectDetail extends Project {
@@ -122,6 +124,8 @@ export type ProjectListItem = Pick<
   | "readiness_score"
   | "latest_run_id"
   | "created_at"
+  | "updated_at"
+  | "awaiting_approval"
 > & {
   /** Label versi dokumen yang diperiksa, mis. "v2 · Word". */
   document_badge?: ProjectDocumentBadge | null;
@@ -459,6 +463,7 @@ export interface FinalApprovalDecisionRequest {
 export interface FinalApprovalResponse {
   run_id: string;
   status: RunStatus;
+  replayed?: boolean;
 }
 
 export interface ProjectRunItem {
