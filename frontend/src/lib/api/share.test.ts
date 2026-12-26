@@ -114,7 +114,7 @@ test("revokeShareLink_mengirim_delete", async () => {
 
 test("getSharedProject_mengambil_payload_publik_tanpa_auth", async () => {
   const payload = {
-    project: { title: "Proposal A", scheme_name: "PDP 2026", deadline_label: "25 Des 2026, 23.59 WIB" },
+    project: { title: "Proposal A", scheme_name: "Penelitian Dosen Pemula (2026)", deadline_label: "25 Des 2026, 23.59 WIB" },
     readiness: { penggugur_open: 2, catatan_open: 3, readiness_score: 20 },
     findings: [
       { code: "MARGIN_KIRI", title: "Margin kiri", severity: "penggugur", confidence: "pasti", evidence: { guide_page: 1, draft_page: 2 }, status: "open" },

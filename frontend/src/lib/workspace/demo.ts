@@ -8,6 +8,7 @@ import type {
   VerificationAttempt,
   VerificationSource,
 } from "@/lib/api/types";
+import { DEMO_SCHEME_NAMES } from "@/lib/demoSchemes";
 
 import {
   makeFindingView,
@@ -28,6 +29,7 @@ import {
 
 const CHECKED_AT = "2026-12-12T13:02:00Z";
 const ATTEMPT_TIME = "2026-12-12T13:00:00Z";
+const DEMO_SCHEME_NAME = DEMO_SCHEME_NAMES["PDP-2026"];
 
 export const DEMO_AGENT_STEPS: WorkspaceAgentStep[] = [
   { step: 1, label: "Aturan Skema", note: "Pakai aturan tersimpan", status: "done" },
@@ -86,8 +88,7 @@ export const DEMO_FINDINGS: FindingView[] = [
     id: "demo-finding-01",
     code: "ANGGARAN_MELEBIHI_BATAS",
     title: "Total anggaran melebihi batas skema",
-    description:
-      "Jumlah rincian biaya pada tabel RAB Anda melebihi plafon maksimal untuk Skema Penelitian Dosen Pemula.",
+    description: `Jumlah rincian biaya pada tabel RAB Anda melebihi plafon maksimal skema ${DEMO_SCHEME_NAME}.`,
     severity: "penggugur",
     confidence: "pasti",
     status: "open",
@@ -95,7 +96,7 @@ export const DEMO_FINDINGS: FindingView[] = [
     draftPage: 14,
     excerpt: "Rp 54.800.000",
     ruleQuote: "Maks. Rp 50.000.000",
-    ruleNote: "Plafon dana penelitian pemula tahun anggaran 2026.",
+    ruleNote: `Plafon dana skema ${DEMO_SCHEME_NAME}.`,
     draftQuote: "Rp 54.800.000",
     draftNote: "Selisih Rp 4.800.000 pada pos peralatan sensor.",
     detailNote: "Angka anggaran perlu disesuaikan langsung oleh peneliti.",
@@ -117,7 +118,7 @@ export const DEMO_FINDINGS: FindingView[] = [
     draftPage: 19,
     excerpt: "Wijaya et al. (2023) — Sensor Salinitas Tambak",
     ruleQuote: "Rujukan wajib artikel aktif dan terverifikasi.",
-    ruleNote: "Panduan etika publikasi skema penelitian pemula.",
+    ruleNote: `Panduan etika publikasi skema ${DEMO_SCHEME_NAME}.`,
     draftQuote: "Wijaya et al. (2023) — Sensor Salinitas Tambak",
     draftNote:
       "Daftar Pustaka #7 terdeteksi ditarik penerbit pada 18 Agu 2024.",
@@ -140,7 +141,7 @@ export const DEMO_FINDINGS: FindingView[] = [
     draftPage: null,
     excerpt: null,
     ruleQuote: "Dokumen wajib memuat halaman pengesahan.",
-    ruleNote: "Bagian awal proposal skema penelitian pemula.",
+    ruleNote: `Bagian awal proposal skema ${DEMO_SCHEME_NAME}.`,
     draftQuote: null,
     draftNote: "Tidak ada halaman pengesahan pada 18 halaman draf.",
     detailNote:
@@ -254,7 +255,7 @@ export const DEMO_FINDINGS: FindingView[] = [
     draftPage: 3,
     excerpt: "8 bulan · 10 bulan",
     ruleQuote: "Durasi penelitian 6-12 bulan dan konsisten.",
-    ruleNote: "Ketentuan ruang lingkup penelitian pemula.",
+    ruleNote: `Ketentuan ruang lingkup skema ${DEMO_SCHEME_NAME}.`,
     draftQuote: "8 bulan (ringkasan) · 10 bulan (jadwal)",
     draftNote: "Halaman 3 dan 16.",
     detailNote: "Samakan durasi pada ringkasan dan jadwal sebelum diajukan.",

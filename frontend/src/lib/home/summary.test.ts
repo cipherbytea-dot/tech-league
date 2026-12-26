@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import type { ProjectListItem } from "@/lib/api/types";
+import { DEMO_SCHEME_NAMES } from "@/lib/demoSchemes";
 import {
   actionLabel,
   actionVariant,
@@ -16,7 +17,7 @@ function makeProject(overrides: Partial<ProjectListItem> = {}): ProjectListItem 
     id: "project-1",
     title: "Proposal Uji",
     scheme_code: "PDP-2026",
-    scheme_name: "Penelitian Dosen Pemula 2026",
+    scheme_name: DEMO_SCHEME_NAMES["PDP-2026"],
     institution: "Universitas Contoh",
     proposal_type: "penelitian",
     status: "needs_revision",
@@ -79,7 +80,7 @@ test("filter status dan pencarian judul atau skema", () => {
     makeProject({
       id: "project-2",
       title: "Model Banjir Rob",
-      scheme_name: "Penelitian Terapan 2026",
+      scheme_name: DEMO_SCHEME_NAMES["PT-2026"],
       status: "submitted",
     }),
   ];
@@ -107,11 +108,11 @@ test("nama skema kosong memakai label jenis proposal sebagai fallback", () => {
   assert.equal(
     schemeDisplayName(
       makeProject({
-        scheme_name: "Penelitian Terapan 2026",
+        scheme_name: DEMO_SCHEME_NAMES["PT-2026"],
         proposal_type: "penelitian",
       }),
     ),
-    "Penelitian Terapan 2026",
+    DEMO_SCHEME_NAMES["PT-2026"],
   );
 });
 

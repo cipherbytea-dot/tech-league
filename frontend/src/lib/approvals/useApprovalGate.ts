@@ -19,6 +19,7 @@ import {
   demoApprovalData,
 } from "./demo";
 import { approvalErrorMessage } from "./errors";
+import { loadRunFindingDetails } from "./findingDetails";
 import { formatWibDateTime } from "./format";
 import { newIdempotencyKey } from "./ids";
 import { buildLiveApprovalData } from "./live";
@@ -110,12 +111,14 @@ export function useApprovalGate({
           setLoadError("Belum ada pemeriksaan untuk proyek ini.");
           return;
         }
-        const [run, approvals, user, referenceSummary] = await Promise.all([
-          getRun(targetRunId),
-          getRunApprovals(targetRunId),
-          getCurrentUser(),
-          getReferenceSummary(projectId).catch(() => null),
-        ]);
+        const [run, approvals, user, referenceSummary, findingDetails] =
+          await Promise.all([
+            getRun(targetRunId),
+            getRunApprovals(targetRunId),
+            getCurrentUser(),
+            getReferenceSummary(projectId).catch(() => null),
+            loadRunFindingDetails(targetRunId).catch(() => null),
+          ]);
         if (cancelled) {
           return;
         }
@@ -123,6 +126,7 @@ export function useApprovalGate({
         setData(
           buildLiveApprovalData({
             approvals,
+            findingDetails,
             project,
             referenceSummary,
             run,

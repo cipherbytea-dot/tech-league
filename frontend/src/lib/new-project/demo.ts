@@ -6,6 +6,7 @@ import type {
   UploadedDocument,
 } from "@/lib/api/types";
 import type { NewProjectClient } from "@/lib/new-project/submit";
+import { DEMO_SCHEME_NAMES } from "@/lib/demoSchemes";
 import {
   DEMO_PROJECT,
   DEMO_PROJECT_ID,
@@ -22,7 +23,7 @@ export const DEMO_RULESETS: RulesetSummary[] = [
     deadline_label: "31 Des 2026, 23.59 WIB",
     id: "demo-ruleset-pdp-2026",
     institution: "Kemendikbudristek",
-    name: "Penelitian Dosen Pemula (2026)",
+    name: DEMO_SCHEME_NAMES["PDP-2026"],
     proposal_type: "penelitian",
     rule_count: 10,
     scheme_code: "PDP-2026",
@@ -34,7 +35,7 @@ export const DEMO_RULESETS: RulesetSummary[] = [
     deadline_label: "30 Nov 2026, 23.59 WIB",
     id: "demo-ruleset-pt-2026",
     institution: "BRIN",
-    name: "Penelitian Terapan (2026)",
+    name: DEMO_SCHEME_NAMES["PT-2026"],
     proposal_type: "penelitian",
     rule_count: 10,
     scheme_code: "PT-2026",
@@ -46,7 +47,7 @@ export const DEMO_RULESETS: RulesetSummary[] = [
     deadline_label: "31 Okt 2026, 23.59 WIB",
     id: "demo-ruleset-pps-2026",
     institution: "LPP Universitas",
-    name: "Pengabdian kepada Masyarakat (2026)",
+    name: DEMO_SCHEME_NAMES["PPS-2026"],
     proposal_type: "pengabdian",
     rule_count: 21,
     scheme_code: "PPS-2026",
@@ -58,7 +59,7 @@ export const DEMO_RULESETS: RulesetSummary[] = [
     deadline_label: "30 Sep 2026, 23.59 WIB",
     id: "demo-ruleset-pd-2026",
     institution: "Kemendikbudristek",
-    name: "Pendidikan (2026)",
+    name: DEMO_SCHEME_NAMES["PD-2026"],
     proposal_type: "pendidikan",
     rule_count: 18,
     scheme_code: "PD-2026",
