@@ -185,6 +185,7 @@
 | `fix/pipeline-selesai-otomatis` | `d0a61c5` | ya | #86 | Perbaikan A/B/C (§23) dan E/F/H (§24): pipeline mencapai status terminal, Persetujuan Final otomatis dengan audit `auto`, rencana ditutup setelah selesai, `LLM_TIMEOUT_SECONDS` dihapus, progres non-`skipped`, kontrak 1.0.35; menunggu tinjauan APIP/TEGUH |
 | `fix/lengkapi-frontend-audit` | `7a3e529` | ya | #87 | Diintegrasikan ke `main` melalui PR #90 (sebelumnya hanya di-merge ke `feat/sprint-d-tiga-jenis`); audit web frontend (§25): bukti/keyakinan temuan, nama skema demo, hapus akun aman, header keamanan/CSP, aksesibilitas 390px; celah backend `POST /runs/{id}/send` dan cookie HttpOnly dicatat |
 | `fix/selamatkan-audit-frontend` | `bf874cb` | ya | #90 | P0: integrasi PR #87 ke `main`, konflik `Revisi_PLAN.md`/`docs/AI_USAGE.md` diselesaikan dengan mempertahankan catatan PR #86 dan #87; `make check` hijau (backend 566 lulus/2 dilewati, frontend 299 lulus); menunggu tinjauan APIP/TEGUH dan merge |
+| `feat/pagination-daftar` | `1fc11f0` | ya | #91 | P3 (§26): pagination sisi klien 10 entri per halaman pada Persetujuan, Ruang Kerja, Beranda, dan tiga daftar Riwayat; bertumpuk di atas `fix/selamatkan-audit-frontend` (base PR #91, pindah ke `main` setelah PR #90 masuk); `make check` hijau (backend 566 lulus/2 dilewati, frontend 307 lulus); menunggu tinjauan TEGUH/APIP dan merge |
 
 > **Catatan**: Setiap sesi coding wajib berakhir dengan push ke GitHub. Commit lokal saja = pekerjaan belum selesai.
 
@@ -724,3 +725,26 @@
 - Uji baru: `removeAccount.test.ts` (7), `headers.test.ts` (4), `evidence.test.ts` (5), `findingDetails.test.ts`, `demoSchemes.test.ts` (4, termasuk teks Ruang Kerja dan Persetujuan), `FindingComparisonCard.test.tsx` (3), perluasan `live.test.ts`, dan uji severity di `model.test.ts`.
 - Invarian: tidak ada perubahan backend, kontrak API, dependensi, atau rahasia; gerbang Persetujuan Final tidak dilewati/diubah dan tidak ada penulisan permanen/kirim sebelum persetujuan; berkas asli pengguna tetap tidak ditimpa.
 - Kesenjangan jujur: verifikasi 390px/aksesibilitas baru dilakukan di Chromium headless dan server produksi lokal, belum di perangkat/jaringan nyata; penghapusan akun berantai/relasi FK dan migrasi cookie HttpOnly tetap pekerjaan backend; retry kirim paket menunggu endpoint backend.
+
+---
+
+## 26. Pagination Daftar 10 Entri per Halaman (26 Des 2026)
+
+**Status**: Selesai dikerjakan (26 Des 2026); PR #91 (`feat/pagination-daftar`) terbuka dan menunggu tinjauan TEGUH/APIP serta merge. PR bertumpuk di atas `fix/selamatkan-audit-frontend` (PR #90).
+
+**Kontrak**: tidak berubah (`1.0.35`). **Backend/migrasi**: tidak ada perubahan.
+
+### Ringkasan Keputusan
+
+- Logika murni di `frontend/src/lib/pagination.ts` (`PAGE_SIZE = 10`, `pageCountFor`, `clampPage`, `paginate`, `syncPaginationState`) dan hook `usePagination` di `frontend/src/lib/usePagination.ts`. Nomor halaman dijepit saat data menyusut; reset ke halaman 1 saat kunci filter/daftar berubah.
+- Komponen bersama `frontend/src/components/common/Pagination.tsx` memakai `role="navigation"`, info `Menampilkan 1–10 dari N`, tombol Sebelumnya/Berikutnya berstate disabled di ujung, nomor halaman aktif dengan `aria-current="page"`, dan label aksesibel per daftar. Komponen tidak dirender bila hanya satu halaman.
+- Pagination diterapkan pada temuan Persetujuan Final, temuan dan rujukan Ruang Kerja, tabel proyek Beranda, linimasa versi, jejak audit, serta pemantauan pustaka (tabel dan kartu bersama halaman yang sama). Potongan lima rujukan Ruang Kerja dan footer sisa entrinya dihapus. `FindingGroupSection` dipisah agar `FindingList` tetap di bawah 120 baris.
+- Filter status/kata kunci Beranda memakai kunci `${filter}|${query}` sehingga perubahan filter mereset halaman ke 1.
+- Keputusan backend: pagination cukup sisi klien; daftar tetap memuat maksimum 100 entri per halaman. Parameter `limit`/`offset` aditif untuk `GET /runs/{id}/approvals` dicatat sebagai tindak lanjut di `docs/KONTRAK_API.md`, belum dikerjakan.
+
+### Verifikasi
+
+- `make check` hijau: ruff check/format, backend `566 passed, 2 skipped`, ESLint, tsc, frontend `307 passed`, build Next.js sukses.
+- Uji baru: `frontend/src/lib/pagination.test.ts` (6 kasus: halaman pertama, halaman terakhir, data kosong, total kelipatan 10, clamp nomor halaman, reset halaman saat filter berubah) dan `frontend/src/components/common/Pagination.test.tsx` (3 kasus render: rentang/halaman aktif/tombol disabled, halaman terakhir, satu halaman tidak dirender).
+- Invarian: tidak ada perubahan backend, kontrak API, dependensi, atau rahasia; 11 tahap graf, 12 alat kanonik, dan gerbang Persetujuan Final tidak disentuh; berkas asli pengguna tetap tidak ditimpa.
+- Kesenjangan jujur: pagination belum diuji di peramban nyata/390px pada sesi ini; jalur server-side untuk data di atas 100 entri masih tindak lanjut.

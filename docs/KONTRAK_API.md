@@ -1186,6 +1186,8 @@ Tidak dipakai frontend normal; hanya untuk mengulang pengiriman paket yang gagal
 
 > Catatan konsumsi frontend Persetujuan Final: layar `/projects/[projectId]/persetujuan` membaca `findings` dan `revisions_preview` dari `GET /runs/{run_id}/approvals`, lalu memakai `GET /projects/{project_id}/revisions` dan `GET /revisions/{revision_id}/diff` untuk diff revisi nyata. Peneliti menyimpan keputusan lewat `POST /runs/{run_id}/final-approval` dengan `Idempotency-Key` dan `edited_payload` §6.11; backend memeriksa pemilik proyek, kelengkapan keputusan, dan validasi payload. Tidak ada tombol yang menulis permanen atau mengirim sebelum persetujuan tercatat.
 
+> Catatan pagination sisi klien (26 Des 2026, tanpa perubahan kontrak): daftar temuan Persetujuan Final, temuan dan rujukan Ruang Kerja, proyek Beranda, linimasa versi, jejak audit, serta pemantauan pustaka dipaginasi 10 entri per halaman di frontend. Data yang dimuat tetap dibatasi 100 entri per halaman. Bila kebutuhan melebihi batas itu, tambahkan parameter `limit`/`offset` aditif pada `GET /runs/{run_id}/approvals` dengan tetap mempertahankan bentuk `findings` yang kompatibel; jalur server-side belum dibuat dan dicatat sebagai tindak lanjut.
+
 ### 5.10 Revisi dan diff
 
 #### `GET /projects/{project_id}/revisions`
