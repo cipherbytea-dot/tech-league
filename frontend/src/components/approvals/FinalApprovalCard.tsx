@@ -1,50 +1,37 @@
 import { IconCheckCircle } from "@/components/icons";
-import { StatusBadge } from "@/components/tracking/StatusBadge";
 import {
   canSubmitFinalApproval,
   type ApprovalData,
 } from "@/lib/approvals/model";
 
+import { ApprovalSavedCard } from "./ApprovalSavedCard";
+
 interface FinalApprovalCardProps {
   data: ApprovalData;
   confirmed: boolean;
   busy: boolean;
+  retryingSend: boolean;
   onConfirmedChange: (confirmed: boolean) => void;
   onSubmit: () => void;
+  onRetrySend: () => void;
 }
 
 export function FinalApprovalCard({
   data,
   confirmed,
   busy,
+  retryingSend,
   onConfirmedChange,
   onSubmit,
+  onRetrySend,
 }: FinalApprovalCardProps) {
   if (!data.pendingApproval) {
-    const failed = data.runStatus === "failed";
     return (
-      <section
-        className={`card-surface p-gutter-md sm:p-gutter-lg ${
-          failed ? "border-error" : "border-success"
-        }`}
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-label-lg text-on-surface">
-            Persetujuan Final Tersimpan
-          </h2>
-          <StatusBadge tone={failed ? "error" : "success"}>
-            {failed ? "Gagal Dilanjutkan" : "Tersimpan"}
-          </StatusBadge>
-        </div>
-        <p className="mt-2 text-body-sm text-on-surface-variant">
-          {failed
-            ? "Keputusan sudah tercatat, tetapi agen gagal melanjutkan pembuatan paket. Periksa Riwayat."
-            : `${data.researcherName} telah memutuskan temuan dan paket final ${data.nextVersion} diproses.`}
-        </p>
-        <p className="mt-2 font-mono text-mono-sm text-on-surface-variant">
-          Tercatat: {data.decidedAtLabel ?? "—"}
-        </p>
-      </section>
+      <ApprovalSavedCard
+        data={data}
+        onRetrySend={onRetrySend}
+        retryingSend={retryingSend}
+      />
     );
   }
 

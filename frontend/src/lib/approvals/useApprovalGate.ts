@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { getCurrentUser } from "@/lib/api/auth";
 import {
   getRunApprovals,
+  retrySendPackage as retrySendPackageRequest,
   submitFinalApproval as submitFinalApprovalRequest,
 } from "@/lib/api/approvals";
 import { uploadDocument } from "@/lib/api/documents";
@@ -18,17 +19,19 @@ import {
   DEMO_OUTPUT_FILES,
   demoApprovalData,
 } from "./demo";
-import { approvalErrorMessage } from "./errors";
+import { approvalErrorMessage, retrySendErrorMessage } from "./errors";
 import { loadRunFindingDetails } from "./findingDetails";
 import { formatWibDateTime } from "./format";
 import { newIdempotencyKey } from "./ids";
 import { buildLiveApprovalData } from "./live";
 import {
   buildFinalApprovalDecisions,
+  canRetrySendPackage,
   canSubmitFinalApproval,
   canUploadEndorsement,
   finalApprovalSuccessMessage,
   isDecisionsEditable,
+  retrySendOutcomeMessage,
   toggleDecisionAccepted,
   type ApprovalActionResult,
   type ApprovalData,
@@ -41,6 +44,7 @@ import {
   withEndorsement,
   withFinalApprovalSubmitted,
   withFindingDecision,
+  withRunStatus,
 } from "./transitions";
 import { NOTE_MAX_CHARS, validateEndorsementUpload } from "./validation";
 
@@ -61,6 +65,7 @@ export interface ApprovalController {
   confirmed: boolean;
   setConfirmed: (confirmed: boolean) => void;
   submitting: boolean;
+  retryingSend: boolean;
   uploading: boolean;
   busy: boolean;
   toggleAccepted: (findingId: string) => void;
@@ -71,6 +76,7 @@ export interface ApprovalController {
     editedAction: unknown,
   ) => ApprovalActionResult;
   submitFinalApproval: () => Promise<boolean>;
+  retrySend: () => Promise<boolean>;
   uploadEndorsement: (file: File, note: string) => Promise<ApprovalActionResult>;
 }
 
@@ -91,6 +97,7 @@ export function useApprovalGate({
   const [notice, setNotice] = useState<ApprovalNotice | null>(null);
   const [confirmed, setConfirmed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [retryingSend, setRetryingSend] = useState(false);
   const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
@@ -325,6 +332,60 @@ export function useApprovalGate({
     return true;
   }
 
+  async function retrySend(): Promise<boolean> {
+    if (!data || retryingSend) {
+      return false;
+    }
+    if (!canRetrySendPackage(data)) {
+      setNotice({
+        message:
+          "Paket hanya dapat dikirim ulang bila pemeriksaan berstatus gagal dan Persetujuan Final sudah tersimpan.",
+        tone: "error",
+      });
+      return false;
+    }
+    if (isDemo) {
+      setNotice({
+        message:
+          "Mode demo tidak mengirim paket ke server. Paket final tetap ditampilkan sebagai data demo.",
+        tone: "neutral",
+      });
+      return false;
+    }
+    if (!runIdState) {
+      setNotice({
+        message: "Pemeriksaan belum dimuat. Muat ulang halaman.",
+        tone: "error",
+      });
+      return false;
+    }
+    setRetryingSend(true);
+    try {
+      const response = await retrySendPackageRequest(
+        runIdState,
+        newIdempotencyKey("send-package"),
+      );
+      setData((current) =>
+        current ? withRunStatus(current, response.status) : current,
+      );
+      setNotice({
+        message: retrySendOutcomeMessage(response.status),
+        tone:
+          response.status === "completed"
+            ? "success"
+            : response.status === "failed"
+              ? "error"
+              : "primary",
+      });
+      return response.status === "completed";
+    } catch (error) {
+      setNotice({ message: retrySendErrorMessage(error), tone: "error" });
+      return false;
+    } finally {
+      setRetryingSend(false);
+    }
+  }
+
   async function uploadEndorsement(
     file: File,
     note: string,
@@ -409,7 +470,7 @@ export function useApprovalGate({
   }
 
   return {
-    busy: submitting || uploading,
+    busy: submitting || retryingSend || uploading,
     clearNotice,
     confirmed,
     data,
@@ -417,6 +478,8 @@ export function useApprovalGate({
     loading,
     notice,
     retry,
+    retrySend,
+    retryingSend,
     saveFindingDecision,
     setConfirmed,
     submitFinalApproval,

@@ -10,6 +10,7 @@ import {
   approvalSubtitle,
   buildFinalApprovalDecisions,
   buildReadiness,
+  canRetrySendPackage,
   canSubmitFinalApproval,
   canUploadEndorsement,
   decisionBadge,
@@ -17,6 +18,7 @@ import {
   finalApprovalSuccessMessage,
   isDecisionsEditable,
   listSummary,
+  retrySendOutcomeMessage,
   severityLabel,
   severityTone,
   toggleDecisionAccepted,
@@ -211,6 +213,20 @@ test("pesan_sukses_persetujuan_final_mengikuti_status_run", () => {
   assert.match(finalApprovalSuccessMessage("completed"), /paket final/);
   assert.match(finalApprovalSuccessMessage("running"), /melanjutkan/);
   assert.match(finalApprovalSuccessMessage("failed"), /gagal melanjutkan/);
+});
+
+test("kirim_ulang_paket_hanya_saat_gagal_dan_persetujuan_tersimpan", () => {
+  assert.equal(canRetrySendPackage(PENDING), false);
+  assert.equal(canRetrySendPackage(SENT), false);
+  assert.equal(canRetrySendPackage({ ...SENT, runStatus: "failed" }), true);
+  assert.equal(canRetrySendPackage({ ...PENDING, runStatus: "failed" }), false);
+});
+
+test("pesan_hasil_kirim_ulang_paket_mengikuti_status_run", () => {
+  assert.match(retrySendOutcomeMessage("completed"), /berhasil dikirim ulang/);
+  assert.match(retrySendOutcomeMessage("running"), /sedang diproses/);
+  assert.match(retrySendOutcomeMessage("failed"), /belum berhasil/);
+  assert.match(retrySendOutcomeMessage("cancelled"), /belum selesai/);
 });
 
 test("severityLabel_dan_severityTone_mengikuti_dua_nilai_kontrak", () => {

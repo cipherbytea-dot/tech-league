@@ -302,7 +302,7 @@ export function approvalSubtitle(data: ApprovalData): string {
     return `${base} — Persetujuan Final tersimpan dan berkas ${data.nextVersion} sudah dibuat.`;
   }
   if (data.runStatus === "failed") {
-    return `${base} — Persetujuan Final tersimpan, tetapi agen gagal melanjutkan. Periksa Riwayat.`;
+    return `${base} — Persetujuan Final tersimpan, tetapi agen gagal melanjutkan. Periksa Riwayat atau kirim ulang paket.`;
   }
   if (data.runStatus === "cancelled") {
     return `${base} — Pemeriksaan dibatalkan; keputusan tidak dilanjutkan.`;
@@ -320,12 +320,30 @@ export function canUploadEndorsement(data: ApprovalData): boolean {
   return data.pendingApproval;
 }
 
+/** Pengiriman ulang hanya untuk run gagal setelah Persetujuan Final tidak lagi menunggu. */
+export function canRetrySendPackage(data: ApprovalData): boolean {
+  return !data.pendingApproval && data.runStatus === "failed";
+}
+
+export function retrySendOutcomeMessage(status: RunStatus): string {
+  if (status === "completed") {
+    return "Paket final berhasil dikirim ulang.";
+  }
+  if (status === "running" || status === "queued") {
+    return "Pengiriman ulang paket sedang diproses. Muat ulang halaman untuk melihat status terbaru.";
+  }
+  if (status === "failed") {
+    return "Pengiriman ulang belum berhasil. Keputusan Persetujuan Final tetap tersimpan; coba lagi atau periksa Riwayat.";
+  }
+  return "Pengiriman ulang belum selesai. Muat ulang halaman untuk memeriksa status terbaru.";
+}
+
 export function finalApprovalSuccessMessage(status: RunStatus): string {
   if (status === "completed") {
     return "Persetujuan Final tersimpan dan paket final sudah dibuat.";
   }
   if (status === "failed") {
-    return "Persetujuan Final tersimpan, tetapi agen gagal melanjutkan. Periksa Riwayat.";
+    return "Persetujuan Final tersimpan, tetapi agen gagal melanjutkan. Periksa Riwayat atau kirim ulang paket.";
   }
   if (status === "running") {
     return "Persetujuan Final tersimpan; agen melanjutkan pembuatan revisi dan paket.";
