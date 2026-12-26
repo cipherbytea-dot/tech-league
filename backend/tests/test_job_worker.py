@@ -355,7 +355,30 @@ async def test_process_run_is_idempotent_for_non_queued_run(app: Any) -> None:
     assert await _process(app, run.id) == RunStatus.COMPLETED
     async with app.state.session_factory() as session:
         findings = list(await session.scalars(sa.select(Finding).where(Finding.run_id == run.id)))
+        events = list(await session.scalars(sa.select(RunEvent).where(RunEvent.run_id == run.id)))
+        stored = await session.get(Run, run.id)
         assert len(findings) == len({finding.code for finding in findings})
+        assert stored is not None
+        assert (
+            len(
+                [
+                    event
+                    for event in events
+                    if event.type == "status" and event.payload.get("status") == "completed"
+                ]
+            )
+            == 1
+        )
+        assert (
+            len(
+                [
+                    event
+                    for event in events
+                    if event.type == "plan" and event.payload.get("plan") == stored.plan
+                ]
+            )
+            == 1
+        )
 
 
 async def test_process_next_queued_run_processes_oldest_queued(app: Any) -> None:
@@ -436,6 +459,22 @@ async def test_close_completed_plan_tidak_menutup_run_gagal(app: Any) -> None:
         stored = await session.get(Run, run.id)
         assert stored is not None
         stored.status = RunStatus.FAILED
+        stored.plan = [{"step": 1, "action": "read_document", "label": "Baca", "status": "running"}]
+        await session.commit()
+    await _close_completed_plan(app.state.session_factory, app.state.broker, run.id)
+    async with app.state.session_factory() as session:
+        stored = await session.get(Run, run.id)
+        assert stored is not None
+        assert stored.plan is not None
+        assert stored.plan[0]["status"] == "running"
+
+
+async def test_close_completed_plan_tidak_menutup_run_dibatalkan(app: Any) -> None:
+    _project, run = await _queued_run(app)
+    async with app.state.session_factory() as session:
+        stored = await session.get(Run, run.id)
+        assert stored is not None
+        stored.status = RunStatus.CANCELLED
         stored.plan = [{"step": 1, "action": "read_document", "label": "Baca", "status": "running"}]
         await session.commit()
     await _close_completed_plan(app.state.session_factory, app.state.broker, run.id)

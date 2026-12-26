@@ -2,6 +2,7 @@ import type {
   AuthUser,
   DocumentSummary,
   Finding,
+  FindingStatus,
   ProjectDetail,
   ReferenceCounts,
   Run,
@@ -18,6 +19,7 @@ import {
   emptyEndorsement,
   initialDecisions,
   type ApprovalData,
+  type ApprovalDecisionState,
   type ApprovalDraftFormat,
   type ApprovalFindingView,
   type EndorsementState,
@@ -31,6 +33,76 @@ export interface LiveApprovalInput {
   user: AuthUser;
   referenceSummary: ReferenceCounts | null;
   findingDetails?: Finding[] | null;
+  runFindings?: Finding[] | null;
+  automaticDecision?: boolean;
+}
+
+const FINDING_STATUS_LABELS: Record<FindingStatus, string> = {
+  accepted: "Disetujui",
+  edited: "Diedit",
+  fixed: "Diperbaiki",
+  open: "Terbuka",
+  rejected: "Ditolak",
+};
+
+function decidedFindingView(
+  finding: Finding,
+  draftVersion: string,
+  nextVersion: string,
+): ApprovalFindingView {
+  const excerpt = finding.evidence.excerpt?.trim();
+  const status = FINDING_STATUS_LABELS[finding.status];
+  return {
+    confidence: finding.confidence,
+    editableProposal: null,
+    evidence: approvalEvidenceView(finding.evidence),
+    id: finding.id,
+    metadata: `Panduan hal. ${finding.evidence.guide_page ?? "—"} · Draf hal. ${finding.evidence.draft_page ?? "—"} · ${status}`,
+    newLabel: `Keputusan (${nextVersion})`,
+    newText: `${status} pada pemeriksaan ini.`,
+    oldLabel: `Draf (${draftVersion})`,
+    oldText: excerpt || finding.description,
+    severity: finding.severity,
+    suggestedAction: finding.description,
+    title: finding.title,
+  };
+}
+
+function decisionForStatus(
+  finding: Finding,
+): ApprovalDecisionState | undefined {
+  const base = { editedAction: null, note: "" };
+  if (finding.status === "rejected") {
+    return { ...base, decision: "reject" };
+  }
+  if (finding.status === "edited") {
+    return { ...base, decision: "edit" };
+  }
+  if (finding.status === "accepted" || finding.status === "fixed") {
+    return { ...base, decision: "accept" };
+  }
+  return undefined;
+}
+
+function decidedFindings(
+  findings: Finding[],
+  draftVersion: string,
+  nextVersion: string,
+): {
+  findings: ApprovalFindingView[];
+  decisions: Record<string, ApprovalDecisionState>;
+} {
+  const views = findings.map((finding) =>
+    decidedFindingView(finding, draftVersion, nextVersion),
+  );
+  const decisions: Record<string, ApprovalDecisionState> = {};
+  for (const finding of findings) {
+    const state = decisionForStatus(finding);
+    if (state) {
+      decisions[finding.id] = state;
+    }
+  }
+  return { findings: views, decisions };
 }
 
 function latestDocument(
@@ -122,29 +194,38 @@ function contextNoticeFor(approvals: RunApprovals): string | null {
 
 /** Menyusun model layar Persetujuan Final dari respons API nyata tanpa mengarang data. */
 export function buildLiveApprovalData(input: LiveApprovalInput): ApprovalData {
-  const { project, run, approvals, user, referenceSummary, findingDetails } =
-    input;
+  const {
+    project,
+    run,
+    approvals,
+    user,
+    referenceSummary,
+    findingDetails,
+    runFindings,
+  } = input;
   const draft = latestDocument(project, "draft");
   const draftVersion = normalizeDraftVersion(draft?.version_label);
   const nextVersion = nextVersionOf(draftVersion);
-  const findings = liveFindings(
-    approvals,
-    draftVersion,
-    nextVersion,
-    findingDetails,
-  );
+  const decided =
+    runFindings != null
+      ? decidedFindings(runFindings, draftVersion, nextVersion)
+      : null;
+  const findings = decided
+    ? decided.findings
+    : liveFindings(approvals, draftVersion, nextVersion, findingDetails);
   const finished =
     run.status === "completed" ||
     run.status === "failed" ||
     run.status === "rejected" ||
     run.status === "cancelled";
   return {
+    automaticDecision: input.automaticDecision ?? false,
     contextNotice: contextNoticeFor(approvals),
     decidedAtLabel:
       finished && run.finished_at
         ? formatWibDateTime(run.finished_at)
         : null,
-    decisions: initialDecisions(findings),
+    decisions: decided ? decided.decisions : initialDecisions(findings),
     draftFormat: draftFormatOf(draft),
     draftVersion,
     endorsement: endorsementFromProject(project),

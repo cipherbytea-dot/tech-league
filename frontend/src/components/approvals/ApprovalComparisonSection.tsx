@@ -43,7 +43,11 @@ export function ApprovalComparisonSection({
       <div className="mt-gutter-md space-y-gutter-md">
         {data.findings.length === 0 ? (
           <div className="card-surface p-gutter-md text-body-sm text-on-surface-variant">
-            Tidak ada temuan terbuka pada pemeriksaan ini.
+            {data.pendingApproval
+              ? "Tidak ada temuan terbuka pada pemeriksaan ini."
+              : data.runStatus === "completed"
+                ? "Pemeriksaan selesai tanpa temuan pada run ini."
+                : "Tidak ada temuan yang dapat ditampilkan untuk status run ini."}
           </div>
         ) : (
           <>

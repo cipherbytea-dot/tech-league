@@ -55,6 +55,7 @@ from app.services.reference_verification import (
 from app.services.revision_payload import InvalidEditPayload, validate_edit_payload
 from app.services.rulesets import load_rules
 from app.services.run_events import RunEventBroker, append_event, lock_run, record_event
+from app.services.run_plan import close_completed_plan as _close_completed_plan
 from app.services.run_view import as_utc
 from app.services.storage import resolve_storage_path
 from app.tools.build_checklist import build_checklist
@@ -203,29 +204,6 @@ async def _set_step(
         )
         await session.commit()
     broker.publish(state.run_id, view)
-
-
-async def _close_completed_plan(
-    session_factory: async_sessionmaker[AsyncSession],
-    broker: RunEventBroker,
-    run_id: uuid.UUID,
-) -> None:
-    """Tutup langkah tersisa setelah run selesai dan siarkan rencana final."""
-    async with session_factory() as session:
-        run = await lock_run(session, run_id)
-        if run.status != RunStatus.COMPLETED:
-            return
-        plan = run.plan or []
-        updated = [
-            {**step, "status": "done"} if step.get("status") in {"pending", "running"} else step
-            for step in plan
-        ]
-        if updated == plan:
-            return
-        run.plan = updated
-        view = await record_event(session, run, "plan", payload={"plan": updated})
-        await session.commit()
-    broker.publish(run_id, view)
 
 
 async def _claim_queued_run(
@@ -1302,6 +1280,7 @@ async def process_run(
             session_factory,
             storage_root=str(storage_root) if storage_root else None,
             settings=settings,
+            broker=active_broker,
         )
         state = await _load_state(
             session_factory,

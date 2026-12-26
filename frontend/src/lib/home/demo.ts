@@ -20,6 +20,8 @@ export const DEMO_PROJECTS: ProjectListItem[] = [
     readiness_score: 15,
     latest_run_id: DEMO_RUN_ID,
     created_at: DEMO_PROJECT.created_at,
+    updated_at: DEMO_PROJECT.updated_at,
+    awaiting_approval: true,
     document_badge: { version_label: "v2", format: "docx" },
     finding_summary: "Anggaran & lembar pengesahan",
     reference_summary: {
@@ -46,6 +48,8 @@ export const DEMO_PROJECTS: ProjectListItem[] = [
     readiness_score: 90,
     latest_run_id: "demo-run-terapan",
     created_at: "2026-12-10T09:00:00Z",
+    updated_at: "2026-12-12T09:00:00Z",
+    awaiting_approval: false,
     document_badge: { version_label: "v3", format: "docx" },
     finding_summary: "Menunggu Persetujuan Final",
     reference_summary: {
@@ -71,6 +75,8 @@ export const DEMO_PROJECTS: ProjectListItem[] = [
     readiness_score: 80,
     latest_run_id: "demo-run-pps",
     created_at: "2026-12-09T10:30:00Z",
+    updated_at: "2026-12-11T10:30:00Z",
+    awaiting_approval: false,
     document_badge: { version_label: "v1", format: "pdf", estimated: true },
     finding_summary: "Unggah Word agar ukuran pasti",
     reference_summary: {
@@ -96,6 +102,8 @@ export const DEMO_PROJECTS: ProjectListItem[] = [
     readiness_score: 100,
     latest_run_id: "demo-run-pd",
     created_at: "2026-11-28T08:00:00Z",
+    updated_at: "2026-12-02T08:00:00Z",
+    awaiting_approval: false,
     document_badge: { version_label: "v4", format: "docx" },
     finding_summary: "Disetujui Prof. Hendra",
     reference_summary: {

@@ -183,9 +183,10 @@
 | `feat/hapus-tenggat-skema-gaya` | `c344c2d` | ya | #83 | PR A (§21): hapus tenggat serta pilihan skema/gaya pustaka; kontrak 1.0.32; menunggu tinjauan APIP/TEGUH dan merge |
 | `feat/modal-hapus-stabilitas-llm` | `d19deef` | ya | #84 | PR B (§22): modal hapus proyek di Riwayat/Beranda dan stabilisasi panggilan model AI; kontrak 1.0.33; menunggu tinjauan APIP/TEGUH dan merge |
 | `fix/pipeline-selesai-otomatis` | `d0a61c5` | ya | #86 | Perbaikan A/B/C (§23) dan E/F/H (§24): pipeline mencapai status terminal, Persetujuan Final otomatis dengan audit `auto`, rencana ditutup setelah selesai, `LLM_TIMEOUT_SECONDS` dihapus, progres non-`skipped`, kontrak 1.0.35; menunggu tinjauan APIP/TEGUH |
-| `fix/lengkapi-frontend-audit` | `7a3e529` | ya | #87 | Diintegrasikan ke `main` melalui PR #90 (sebelumnya hanya di-merge ke `feat/sprint-d-tiga-jenis`); audit web frontend (§25): bukti/keyakinan temuan, nama skema demo, hapus akun aman, header keamanan/CSP, aksesibilitas 390px; celah backend `POST /runs/{id}/send` dan cookie HttpOnly dicatat |
-| `fix/selamatkan-audit-frontend` | `bf874cb` | ya | #90 | P0: integrasi PR #87 ke `main`, konflik `Revisi_PLAN.md`/`docs/AI_USAGE.md` diselesaikan dengan mempertahankan catatan PR #86 dan #87; `make check` hijau (backend 566 lulus/2 dilewati, frontend 299 lulus); menunggu tinjauan APIP/TEGUH dan merge |
-| `feat/pagination-daftar` | `afd682a` | ya | #91 | P3 (§26): pagination sisi klien 10 entri per halaman pada Persetujuan, Ruang Kerja, Beranda, dan tiga daftar Riwayat; bertumpuk di atas `fix/selamatkan-audit-frontend` (base PR #91, pindah ke `main` setelah PR #90 masuk); `make check` hijau (backend 566 lulus/2 dilewati, frontend 307 lulus); menunggu tinjauan TEGUH/APIP dan merge |
+| `fix/lengkapi-frontend-audit` | `7a3e529` | ya | #87 | Diintegrasikan ke `main` melalui PR #90 (sebelumnya hanya di-merge ke `feat/sprint-d-tiga-jenis`); audit web frontend (§26): bukti/keyakinan temuan, nama skema demo, hapus akun aman, header keamanan/CSP, aksesibilitas 390px; celah backend `POST /runs/{id}/send` dan cookie HttpOnly dicatat |
+| `fix/selamatkan-audit-frontend` | `91dad22` | ya | #90 | P0: integrasi PR #87 ke `main`; konflik awal `Revisi_PLAN.md`/`docs/AI_USAGE.md` diselesaikan dengan mempertahankan catatan PR #86 dan #87; konflik lanjutan dengan `main` (PR #89) pada `approvals/live.ts`, `model.ts`, `model.test.ts`, `useApprovalGate.ts`, dan dua dokumen diselesaikan dengan mempertahankan bukti/keyakinan temuan serta state Persetujuan jujur; `make check` hijau (backend 571 lulus/2 dilewati, frontend 309 lulus); sudah di-merge ke `main` lewat PR #90 (`bf521ec`) |
+| `fix/integritas-persetujuan-proyek` | `1d25cd6` | ya | #89 | Integritas Persetujuan Final otomatis dan UI jujur (§25): rencana/status selesai idempoten, event `plan` Persetujuan Final, replay `replayed: true`, field proyek `updated_at`/`awaiting_approval`, state selesai baca-saja, bulk khusus run warisan, pemilih proyek dan badge nyata, kontrak 1.0.36; sudah di-merge ke `main` lewat PR #89 (`210d4a8`) |
+| `feat/pagination-daftar` | `afd682a` | ya | #91 | P3 (§27): pagination sisi klien 10 entri per halaman pada Persetujuan, Ruang Kerja, Beranda, dan tiga daftar Riwayat; base dipindah ke `main` setelah PR #90 masuk dan konflik dokumen dengan PR #89/#90 diselesaikan; `make check` hijau (backend 571 lulus/2 dilewati, frontend 317 lulus); menunggu tinjauan TEGUH/APIP dan merge |
 
 > **Catatan**: Setiap sesi coding wajib berakhir dengan push ke GitHub. Commit lokal saja = pekerjaan belum selesai.
 
@@ -702,7 +703,30 @@
 
 ---
 
-## 25. Audit Web Frontend: Bukti Temuan, Hapus Akun, Header Keamanan, dan Aksesibilitas (25 Des 2026)
+## 25. Integritas Persetujuan Final Otomatis dan Halaman Persetujuan Jujur (26 Des 2026)
+
+**Status**: ✅ Selesai dikerjakan (26 Des 2026); menunggu tinjauan APIP/TEGUH dan merge pada PR #89.
+
+**Kontrak**: `1.0.36` (dari `1.0.35`) di `docs/KONTRAK_API.md`. **Migrasi**: tidak ada. **Endpoint baru**: tidak ada. **Dependensi baru**: tidak ada.
+
+### Keputusan
+
+- **Opsi A dipertahankan**: Persetujuan Final otomatis atas nama pemilik; run baru tidak memakai `interrupt`, event `gate`, atau status `awaiting_approval`. Run tanpa temuan tetap mencatat audit `final_approval_skipped_no_findings` lalu mengirim paket.
+- **P1 rencana dan status**: `close_completed_plan` menjadi helper bersama yang idempoten dan hanya menutup langkah `pending`/`running` untuk run `completed`; graf dan worker memakainya setelah paket sukses. Setiap perubahan rencana memancarkan event `plan`. Transisi ke `completed` mencatat event `status` `completed`. Validator rencana menyisipkan `final_approval` sebelum `write_revision`/`send_package` tanpa duplikat; payload tidak valid tetap menghasilkan rencana kosong.
+- **P2 backend aditif**: `GET /projects` dan `GET /projects/{id}` menambah `updated_at` dan `awaiting_approval` (true hanya bila run terbaru berstatus `awaiting_approval`). Replay idempotensi `POST /runs/{id}/final-approval` mengembalikan respons tersimpan dengan `replayed: true`; respons pertama tidak memuat medan itu.
+- **P2 frontend Persetujuan**: state `awaiting_approval` warisan menampilkan tombol `Setujui Semua` dengan dialog konfirmasi yang mengirim keputusan `accept` lewat endpoint lama ber-`Idempotency-Key`; state `completed` dan `failed` baca-saja, memuat temuan selesai lewat `GET /runs/{id}/findings`, dan mengenali keputusan otomatis dari audit `final_approval.decided` (`metadata.auto: true`) atau `final_approval_skipped_no_findings`. Replay menampilkan pesan "Keputusan sudah tersimpan sebelumnya." tanpa menulis ulang data.
+- **P2 navigasi dan copy**: pemilih proyek nyata di layar Persetujuan; `/persetujuan` tanpa proyek menampilkan daftar proyek dan penanda menunggu; `/ruang-kerja` dan `/riwayat` tanpa proyek membuka proyek terbaru berdasarkan `updated_at` atau empty state layar; badge sidebar menghitung proyek `awaiting_approval` nyata (mode demo tetap); copy Kendali Peneliti membedakan run otomatis dan run warisan.
+
+### Verifikasi
+
+- `make check` hijau: ruff check/format, backend `571 passed, 2 skipped`, ESLint, tsc, frontend `280 passed`, build Next.js sukses.
+- Uji baru: penutupan rencana idempoten dan hanya run `completed`, event `status`/`plan`, validator `final_approval` tanpa duplikat, replay `replayed: true`, field proyek `updated_at`/`awaiting_approval`, aksi bulk khusus run warisan, state selesai otomatis, deteksi audit otomatis, pemilih proyek/tautan/badge, dan copy Kendali Peneliti.
+- Invarian: 11 tahap graf dan 12 alat kanonik tetap; berkas asli pengguna tidak ditimpa; tidak ada isi proposal di log; tanpa endpoint, migrasi, skema, atau dependensi baru.
+- Kesenjangan jujur: uji asap manual peramban untuk tiga state Persetujuan dan pemilih proyek belum dijalankan pada sesi ini.
+
+---
+
+## 26. Audit Web Frontend: Bukti Temuan, Hapus Akun, Header Keamanan, dan Aksesibilitas (25 Des 2026)
 
 **Status**: Selesai dikerjakan (25 Des 2026); diintegrasikan ke `main` melalui PR #90 (26 Des 2026), menunggu tinjauan TEGUH/APIP dan merge.
 
@@ -728,11 +752,11 @@
 
 ---
 
-## 26. Pagination Daftar 10 Entri per Halaman (26 Des 2026)
+## 27. Pagination Daftar 10 Entri per Halaman (26 Des 2026)
 
-**Status**: Selesai dikerjakan (26 Des 2026); PR #91 (`feat/pagination-daftar`) terbuka dan menunggu tinjauan TEGUH/APIP serta merge. PR bertumpuk di atas `fix/selamatkan-audit-frontend` (PR #90).
+**Status**: Selesai dikerjakan (26 Des 2026); PR #91 (`feat/pagination-daftar`) terbuka dengan base `main` setelah PR #90 masuk, menunggu tinjauan TEGUH/APIP serta merge.
 
-**Kontrak**: tidak berubah (`1.0.35`). **Backend/migrasi**: tidak ada perubahan.
+**Kontrak**: tidak berubah (`1.0.36`). **Backend/migrasi**: tidak ada perubahan.
 
 ### Ringkasan Keputusan
 
@@ -744,7 +768,7 @@
 
 ### Verifikasi
 
-- `make check` hijau: ruff check/format, backend `566 passed, 2 skipped`, ESLint, tsc, frontend `307 passed`, build Next.js sukses.
+- `make check` hijau: ruff check/format, backend `571 passed, 2 skipped`, ESLint, tsc, frontend `317 passed`, build Next.js sukses.
 - Uji baru: `frontend/src/lib/pagination.test.ts` (6 kasus: halaman pertama, halaman terakhir, data kosong, total kelipatan 10, clamp nomor halaman, reset halaman saat filter berubah) dan `frontend/src/components/common/Pagination.test.tsx` (3 kasus render: rentang/halaman aktif/tombol disabled, halaman terakhir, satu halaman tidak dirender).
 - Invarian: tidak ada perubahan backend, kontrak API, dependensi, atau rahasia; 11 tahap graf, 12 alat kanonik, dan gerbang Persetujuan Final tidak disentuh; berkas asli pengguna tetap tidak ditimpa.
 - Kesenjangan jujur: pagination belum diuji di peramban nyata/390px pada sesi ini; jalur server-side untuk data di atas 100 entri masih tindak lanjut.

@@ -4,11 +4,11 @@ Kontrak teknis antara backend, agen, dan frontend: skema basis data, kontrak ant
 
 | Atribut | Nilai |
 |---|---|
-| Versi kontrak | 1.0.35 |
-| Tanggal | 25 Desember 2026 |
+| Versi kontrak | 1.0.36 |
+| Tanggal | 26 Desember 2026 |
 | Subfase PLAN | 1.2–1.3, 2.1–2.5, 2.7–2.10, 3.1, 3.5–3.7, 4.1–4.5 (Fase 1–4) |
 | Pemilik | APIP (backend/agen) + TEGUH (frontend), sesuai `PLAN.md` §2 |
-| Status | ✅ Disetujui APIP dan TEGUH (1.0.0); 1.0.1–1.0.5 berisi perbaikan non-breaking. 1.0.6–1.0.12 menambah rincian pustaka aturan 2.3, pemeriksaan sitasi/angka 2.4–2.5, medan daftar proyek 2.7, rantai verifikasi referensi 3.1, medan pembuatan proyek 2.8, serta linimasa dan memori antarversi 4.4, pemantauan pascapengajuan 4.5, dan pelacak tenggat 3.5. 1.0.13–1.0.18 memperjelas pemantauan, Gerbang Persetujuan 3.6, eksekusi revisi 4.1, dan pengetatan Gerbang 2; 1.0.18 disetujui APIP/TEGUH pada 17 Des 2026. 1.0.19 menambah kontrak Riwayat 3.7 secara aditif; 1.0.20 menambah `proposal_type` tiga jenis proposal; 1.0.21 melengkapi rincian autentikasi & akun 2.10; 1.0.22 menetapkan sesi geser 60 menit dengan header `X-Refreshed-Token`; 1.0.23 menghapus peran peninjau dan Gerbang 2, mengganti Gerbang 1 dengan Persetujuan Final tunggal untuk peneliti, dan menetapkan masa berlaku tautan baca-saja 1–30 hari (default 7); 1.0.24 mencatat implementasi backend tautan baca-saja tanpa login (Tahap 2); 1.0.25 menambah event `thought` aditif untuk penalaran model; 1.0.26 menambah rencana kerja berbasis `goal` dengan medan aditif `PlanStep.reason` dan payload `plan` `planner`/`reason`; 1.0.27 menambah usulan pengganti aditif `references.replacement`, `replacement_proposals` pada Persetujuan Final, dan kode galat `REFERENCE_NOT_FOUND`; 1.0.28 menyambungkan ekstraksi aturan model di graf, memaksa aturan model `check_method=model`/`severity=catatan`, dan menambah payload `tool_result` `build_checklist` medan `extraction`/`reason`; 1.0.29 merapikan state agen dan menyelaraskan kontrak graf/checkpointer dengan kode (`finalize_audit` dihapus dari kontrak, `InMemorySaver` + tabel domain sebagai sumber kebenaran); 1.0.30 menambah `GET /meta/llm`, event degradasi `status` `kind=llm_degraded`, batas retry model 2 percobaan, dan pemisahan timeout koneksi; 1.0.31 menggabungkan Sprint A alur live (worker antrean, 6 alat kanonik, endpoint temuan, checkpointer PostgreSQL) dan seluruh Fase 3; 1.0.32 menjadikan tenggat, skema, dan gaya pustaka opsional pada `POST /projects`, mencocokkan ruleset berdasarkan jenis proposal + institusi bila skema kosong, dan menghapus tampilan tenggat/skema dari UI; 1.0.33 mencatat perubahan internal ekstraksi aturan bertahap dan log panggilan model tanpa mengubah payload; 1.0.34 melengkapi Sprint D tiga jenis proposal: aturan teks struktur/administratif 6.4, flag `citation_required` 6.5, batas angka per jenis 6.6, `proposal_type` di state graf 7.1, dan pengecualian temuan sitasi Pendidikan pada skor 9.1; 1.0.35 mengotomatiskan Persetujuan Final atas nama pemilik dengan audit `auto` dan menghapus `LLM_TIMEOUT_SECONDS` (panggilan model tanpa batas baca) |
+| Status | ✅ Disetujui APIP dan TEGUH (1.0.0); 1.0.1–1.0.5 berisi perbaikan non-breaking. 1.0.6–1.0.12 menambah rincian pustaka aturan 2.3, pemeriksaan sitasi/angka 2.4–2.5, medan daftar proyek 2.7, rantai verifikasi referensi 3.1, medan pembuatan proyek 2.8, serta linimasa dan memori antarversi 4.4, pemantauan pascapengajuan 4.5, dan pelacak tenggat 3.5. 1.0.13–1.0.18 memperjelas pemantauan, Gerbang Persetujuan 3.6, eksekusi revisi 4.1, dan pengetatan Gerbang 2; 1.0.18 disetujui APIP/TEGUH pada 17 Des 2026. 1.0.19 menambah kontrak Riwayat 3.7 secara aditif; 1.0.20 menambah `proposal_type` tiga jenis proposal; 1.0.21 melengkapi rincian autentikasi & akun 2.10; 1.0.22 menetapkan sesi geser 60 menit dengan header `X-Refreshed-Token`; 1.0.23 menghapus peran peninjau dan Gerbang 2, mengganti Gerbang 1 dengan Persetujuan Final tunggal untuk peneliti, dan menetapkan masa berlaku tautan baca-saja 1–30 hari (default 7); 1.0.24 mencatat implementasi backend tautan baca-saja tanpa login (Tahap 2); 1.0.25 menambah event `thought` aditif untuk penalaran model; 1.0.26 menambah rencana kerja berbasis `goal` dengan medan aditif `PlanStep.reason` dan payload `plan` `planner`/`reason`; 1.0.27 menambah usulan pengganti aditif `references.replacement`, `replacement_proposals` pada Persetujuan Final, dan kode galat `REFERENCE_NOT_FOUND`; 1.0.28 menyambungkan ekstraksi aturan model di graf, memaksa aturan model `check_method=model`/`severity=catatan`, dan menambah payload `tool_result` `build_checklist` medan `extraction`/`reason`; 1.0.29 merapikan state agen dan menyelaraskan kontrak graf/checkpointer dengan kode (`finalize_audit` dihapus dari kontrak, `InMemorySaver` + tabel domain sebagai sumber kebenaran); 1.0.30 menambah `GET /meta/llm`, event degradasi `status` `kind=llm_degraded`, batas retry model 2 percobaan, dan pemisahan timeout koneksi; 1.0.31 menggabungkan Sprint A alur live (worker antrean, 6 alat kanonik, endpoint temuan, checkpointer PostgreSQL) dan seluruh Fase 3; 1.0.32 menjadikan tenggat, skema, dan gaya pustaka opsional pada `POST /projects`, mencocokkan ruleset berdasarkan jenis proposal + institusi bila skema kosong, dan menghapus tampilan tenggat/skema dari UI; 1.0.33 mencatat perubahan internal ekstraksi aturan bertahap dan log panggilan model tanpa mengubah payload; 1.0.34 melengkapi Sprint D tiga jenis proposal: aturan teks struktur/administratif 6.4, flag `citation_required` 6.5, batas angka per jenis 6.6, `proposal_type` di state graf 7.1, dan pengecualian temuan sitasi Pendidikan pada skor 9.1; 1.0.35 mengotomatiskan Persetujuan Final atas nama pemilik dengan audit `auto` dan menghapus `LLM_TIMEOUT_SECONDS` (panggilan model tanpa batas baca); 1.0.36 menambah medan proyek aditif `updated_at` dan `awaiting_approval` serta penanda `replayed: true` pada respons replay `POST /runs/{run_id}/final-approval` |
 | Sumber aturan | `AGENTS.md`, `PLAN.md`, `PONDASI_PROYEK.md`, `DESIGN.md` |
 
 **Sifat dokumen.** Dokumen ini normatif untuk penamaan, enum, bentuk payload, dan semantik. Detail implementasi internal (struktur kelas, ORM, antrean) tidak mengikat. Selama `docs/KONTRAK_API.md` belum berubah, frontend dan backend wajib mengikuti dokumen ini.
@@ -102,7 +102,7 @@ Aksi yang menimbulkan efek permanen atau eksternal wajib menerima header `Idempo
 - `POST /projects/{project_id}/share-links`
 - `POST /runs/{run_id}/send` (pengiriman ulang setelah Persetujuan Final; lihat §5.9)
 
-Kunci yang sama dengan isi permintaan yang sama mengembalikan respons pertama tanpa efek ganda. Kunci yang sama dengan isi berbeda menghasilkan `409 IDEMPOTENCY_CONFLICT`. Kunci disimpan minimal 24 jam.
+Kunci yang sama dengan isi permintaan yang sama mengembalikan respons pertama tanpa efek ganda. Pada `POST /runs/{run_id}/final-approval`, respons replay (1.0.36) memuat medan aditif `"replayed": true`; respons pertama tidak memuat medan itu. Kunci yang sama dengan isi berbeda menghasilkan `409 IDEMPOTENCY_CONFLICT`. Kunci disimpan minimal 24 jam.
 
 Implementasi backend menyimpan kunci pada tabel internal `idempotency_keys` (`key` PK, `scope`, `request_hash`, `response_status`, `response_body`, `created_at`). Tabel ini bukan entitas produk dan tidak dihitung pada 17 tabel §4.3. Isi permintaan di-hash kanonik (JSON terurut); baris kedaluwarsa setelah 24 jam boleh dibersihkan kapan saja tanpa mengubah respons tersimpan yang masih berlaku.
 
@@ -750,7 +750,9 @@ Objek proyek (dipakai di daftar, detail, dan respons tulis):
   "latest_run_id": null,
   "data_consent_at": null,
   "retention_expires_at": null,
-  "created_at": "2026-12-12T08:30:00Z"
+  "created_at": "2026-12-12T08:30:00Z",
+  "updated_at": "2026-12-12T08:30:00Z",
+  "awaiting_approval": false
 }
 ```
 
@@ -782,6 +784,8 @@ Hanya proyek milik peneliti (`owner_id`). Filter: `status`, `q` (judul atau nama
       "readiness_score": 15,
       "latest_run_id": "…",
       "created_at": "2026-12-12T08:30:00Z",
+      "updated_at": "2026-12-12T09:15:00Z",
+      "awaiting_approval": false,
       "document_badge": { "version_label": "v2", "format": "docx", "estimated": false },
       "finding_summary": "Anggaran & lembar pengesahan",
       "reference_summary": {
@@ -799,10 +803,12 @@ Hanya proyek milik peneliti (`owner_id`). Filter: `status`, `q` (judul atau nama
 
 `readiness_score` bernilai `null` bila proyek belum pernah diperiksa. Ringkasan referensi belum menjadi bagian respons daftar sampai tabel `references` tersedia pada Fase 3.
 
-Empat medan tambahan bersifat opsional dan aditif (versi 1.0.9). Frontend boleh mengabaikannya tanpa perubahan perilaku.
+Medan tambahan berikut bersifat opsional dan aditif. Frontend boleh mengabaikannya tanpa perubahan perilaku.
 
 | Medan | Tipe | Arti |
 |---|---|---|
+| `updated_at` | timestamp ISO 8601 UTC | Waktu terakhir proyek diperbarui (aditif 1.0.36). Dipakai pemilih proyek untuk mengurutkan proyek terbaru. |
+| `awaiting_approval` | boolean | `true` bila run terbaru proyek berstatus `awaiting_approval` (run warisan). Bernilai `false` bila belum ada run atau run baru sudah otomatis (aditif 1.0.36). |
 | `document_badge` | object atau `null` | `{ "version_label": "v2", "format": "docx"\|"pdf", "estimated": boolean }`. `estimated` true bila format dibaca dari perkiraan PDF, bukan dari berkas DOCX. |
 | `finding_summary` | string atau `null` | Topik temuan penggugur yang perlu diperbaiki, kalimat pendek tanpavonis. |
 | `reference_summary` | object atau `null` | `{ "status": "verified"\|"review"\|"problem", "label": string, "detail": string, "icon": "alert"\|"retracted" }`. `status` memakai tiga status referensi kanonik. |
@@ -1161,6 +1167,7 @@ Pemilik proyek (peneliti). Wajib `Idempotency-Key`. Endpoint manual dipertahanka
 - Bila run tidak memiliki temuan, kirim `{ "decisions": [] }`; endpoint mencatat audit `final_approval_skipped_no_findings` dan melanjutkan agen.
 - Setelah seluruh keputusan sah, agen menjalankan `execute_revisions` lalu `package_and_send`; run menjadi `completed` dan proyek `submitted` bila paket terkirim.
 - Respons `202` `{ "run_id": "…", "status": "running" | "completed" | "failed" | "awaiting_approval" }`. Bila graf gagal dilanjutkan setelah commit, status dikembalikan `awaiting_approval` dan kegagalan dicatat pada event `error` berkode `APPROVAL_RESUME_FAILED`.
+- Replay idempotensi (1.0.36): bila `Idempotency-Key` sama dan isi sama dikirim ulang, server mengembalikan respons tersimpan dengan status yang sama dan medan aditif `"replayed": true`. Respons pertama tidak memuat medan `replayed`. Frontend menampilkan pesan "Keputusan sudah tersimpan sebelumnya." dan tidak menulis ulang keputusan.
 - Galat: `400 VALIDATION_ERROR`, `422 POLICY_VIOLATION`, `409 INCOMPLETE_APPROVAL` (`details.missing_finding_ids`), `409 ALREADY_DECIDED`, `409 APPROVAL_NOT_PENDING`, `409 IDEMPOTENCY_CONFLICT`, `403 FORBIDDEN`.
 
 **Transisi `findings.status`.** Keputusan Persetujuan Final mengubah status temuan dalam transaksi yang sama:
@@ -1184,7 +1191,7 @@ Pemilik proyek (peneliti). Wajib `Idempotency-Key`. Endpoint manual dipertahanka
 
 Tidak dipakai frontend normal; hanya untuk mengulang pengiriman paket yang gagal setelah Persetujuan Final lengkap. Memerlukan `Idempotency-Key`. Run harus berstatus `failed`; pengiriman ulang pada run yang sudah `completed` ditolak agar paket tidak terkirim ganda. Galat: `409 APPROVAL_REQUIRED` (keputusan Persetujuan Final belum lengkap), `409 RUN_NOT_ACTIVE`.
 
-> Catatan konsumsi frontend Persetujuan Final: layar `/projects/[projectId]/persetujuan` membaca `findings` dan `revisions_preview` dari `GET /runs/{run_id}/approvals`, lalu memakai `GET /projects/{project_id}/revisions` dan `GET /revisions/{revision_id}/diff` untuk diff revisi nyata. Peneliti menyimpan keputusan lewat `POST /runs/{run_id}/final-approval` dengan `Idempotency-Key` dan `edited_payload` §6.11; backend memeriksa pemilik proyek, kelengkapan keputusan, dan validasi payload. Tidak ada tombol yang menulis permanen atau mengirim sebelum persetujuan tercatat.
+> Catatan konsumsi frontend Persetujuan Final: layar `/projects/[projectId]/persetujuan` membaca `findings` dan `revisions_preview` dari `GET /runs/{run_id}/approvals`, lalu memakai `GET /projects/{project_id}/revisions` dan `GET /revisions/{revision_id}/diff` untuk diff revisi nyata. Untuk run `completed`, layar memuat temuan selesai lewat `GET /runs/{run_id}/findings` dan mengenali keputusan otomatis dari audit (`final_approval.decided` ber-`metadata.auto: true` atau `final_approval_skipped_no_findings`) lalu menampilkannya baca-saja. Peneliti menyimpan keputusan lewat `POST /runs/{run_id}/final-approval` dengan `Idempotency-Key` dan `edited_payload` §6.11 untuk run warisan `awaiting_approval`; tombol "Setujui Semua" hanya muncul di state itu dan memakai endpoint yang sama dengan seluruh temuan `accept`. Backend memeriksa pemilik proyek, kelengkapan keputusan, dan validasi payload. Tidak ada tombol yang menulis permanen atau mengirim sebelum persetujuan tercatat; replay menampilkan pesan "Keputusan sudah tersimpan sebelumnya."
 
 > Catatan pagination sisi klien (26 Des 2026, tanpa perubahan kontrak): daftar temuan Persetujuan Final, temuan dan rujukan Ruang Kerja, proyek Beranda, linimasa versi, jejak audit, serta pemantauan pustaka dipaginasi 10 entri per halaman di frontend. Data yang dimuat tetap dibatasi 100 entri per halaman. Bila kebutuhan melebihi batas itu, tambahkan parameter `limit`/`offset` aditif pada `GET /runs/{run_id}/approvals` dengan tetap mempertahankan bentuk `findings` yang kompatibel; jalur server-side belum dibuat dan dicatat sebagai tindak lanjut.
 
@@ -2333,6 +2340,7 @@ GET  /revisions/{id}/diff              → changes
 | 1.0.33 | 24 Des 2026 | Perubahan internal tanpa perubahan payload: ekstraksi aturan prosa dipecah per bagian maksimal 10.000 karakter dan digabung berurutan; kegagalan sebagian dicatat, semua gagal tetap `PARSE_FAILED`; jalur tabel tetap tanpa model; log kegagalan model memuat pemanggil, kode, jumlah percobaan, dan durasi percobaan terakhir tanpa isi prompt; modal konfirmasi hapus proyek di Riwayat dan Beranda memakai `DELETE /projects/{id}` yang sudah ada | APIP/TEGUH (draf agent, menunggu tinjauan) |
 | 1.0.34 | 25 Des 2026 | Sprint D tiga jenis proposal: ruleset demo `PPS-2026` (21 aturan) dan `PD-2026` (18 aturan non-sitasi), aturan teks struktur/administratif `check_compliance` §6.4 (aditif `blocks`), flag `citation_required` dan hasil `skipped` pada `crosscheck_citations` §6.5, `proposal_type` + `by_proposal_type` pada `check_numbers` §6.6, `proposal_type` di `AgentGraphState` dan skip sitasi/referensi Pendidikan §7.1, pengecualian temuan sitasi Pendidikan pada skor kesiapan §9.1, tiga draf uji per jenis di `fixtures/` | APIP (draf agent, menunggu tinjauan) |
 | 1.0.35 | 25 Des 2026 | Pipeline selesai otomatis tanpa jeda Persetujuan Final: node `final_approval` memutuskan temuan otomatis atas nama pemilik dengan audit `auto: true`, agen membuat baris `approvals` melalui layanan otomatis, tanpa `interrupt`/event `gate`/`awaiting_approval` pada alur baru; endpoint manual, enum `awaiting_approval`, dan jalur resume dipertahankan untuk run warisan; `LLM_TIMEOUT_SECONDS` dihapus dan panggilan model tanpa batas baca (koneksi 5 detik, health-check 5 detik, retry tetap); progres frontend memakai penyebut langkah non-`skipped` | APIP (draf agent, menunggu tinjauan) |
+| 1.0.36 | 26 Des 2026 | Integritas Persetujuan Final otomatis dan UI jujur: medan proyek aditif `updated_at` dan `awaiting_approval` untuk pemilih proyek serta badge sidebar; respons replay `POST /runs/{id}/final-approval` memuat `"replayed": true` sedangkan respons pertama tidak; frontend menampilkan state `completed` baca-saja (temuan selesai dari `GET /runs/{id}/findings`, status otomatis dari audit) dan aksi bulk "Setujui Semua" hanya untuk run warisan `awaiting_approval` lewat endpoint lama dengan `Idempotency-Key`; halaman `/persetujuan` memilih proyek nyata, `/ruang-kerja` dan `/riwayat` membuka proyek terbaru; copy Kendali Peneliti membedakan run otomatis dan run warisan | APIP/TEGUH (draf agent, menunggu tinjauan) |
 
 | Peran | Nama | Status | Tanggal |
 |---|---|---|---|

@@ -356,6 +356,18 @@ async def test_accept_dan_reject_tersimpan_lalu_agen_menulis_dan_mengirim(
         "label": "Persetujuan Final",
         "status": "done",
     }
+    async with app.state.session_factory() as session:
+        plan_events = list(
+            await session.scalars(
+                sa.select(RunEvent)
+                .where(RunEvent.run_id == ids["run_id"], RunEvent.type == "plan")
+                .order_by(RunEvent.seq)
+            )
+        )
+    assert any(
+        event.payload.get("plan") == run.plan and event.payload["plan"][1]["status"] == "done"
+        for event in plan_events
+    )
     assert len(approvals) == 2
     assert {item.decision for item in approvals} == {
         ApprovalDecision.ACCEPT,
@@ -482,7 +494,12 @@ async def test_kunci_sama_isi_sama_memutar_ulang_respons(app: Any, client: Async
 
     assert first.status_code == 202
     assert second.status_code == 202
-    assert first.json() == second.json()
+    assert first.json() == {"run_id": str(ids["run_id"]), "status": "completed"}
+    assert second.json() == {
+        "run_id": str(ids["run_id"]),
+        "status": "completed",
+        "replayed": True,
+    }
     assert await count_rows(app, Approval) == 2
     async with app.state.session_factory() as session:
         audits = int(
@@ -716,7 +733,9 @@ async def test_auto_resolve_melengkapi_temuan_warisan_dan_idempoten(app: Any) ->
         result = await auto_resolve_final_approval(session, run, project, owner)
         await session.commit()
         run_id = run.id
-    assert len(result.events) == 1
+    assert len(result.events) == 2
+    assert result.events[1]["type"] == "plan"
+    assert result.events[1]["payload"]["plan"][-1]["status"] == "done"
     async with app.state.session_factory() as session:
         run = await session.get(Run, run_id)
         findings = list(await session.scalars(sa.select(Finding).where(Finding.run_id == run_id)))

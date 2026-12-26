@@ -62,6 +62,28 @@ def _dependency_violation(
     return None
 
 
+def _action_of(raw: Any) -> str:
+    if not isinstance(raw, dict):
+        return ""
+    action = raw.get("action")
+    return action.strip() if isinstance(action, str) else ""
+
+
+def _with_required_approval(raw_steps: list[Any]) -> tuple[list[Any], bool]:
+    """Sisipkan langkah Persetujuan Final bila rencana model menghilangkannya."""
+    if not raw_steps or any(_action_of(raw) == PLAN_ACTION for raw in raw_steps):
+        return raw_steps, False
+    canonical = {
+        "action": PLAN_ACTION,
+        "label": DEFAULT_LABELS[PLAN_ACTION],
+        "reason": "",
+    }
+    for index, raw in enumerate(raw_steps):
+        if _action_of(raw) in {"write_revision", "send_package"}:
+            return [*raw_steps[:index], canonical, *raw_steps[index:]], True
+    return [*raw_steps, canonical], True
+
+
 def validate_model_plan(payload: Any, *, has_references: bool) -> PlanValidationResult:
     """Saring langkah model: action dikenal, tanpa duplikat, dan urutan sah."""
     if not isinstance(payload, dict) or not isinstance(payload.get("steps"), list):
@@ -70,7 +92,8 @@ def validate_model_plan(payload: Any, *, has_references: bool) -> PlanValidation
     dropped: list[str] = []
     seen: set[str] = set()
     send_seen = False
-    for raw in payload["steps"]:
+    raw_steps, injected = _with_required_approval(list(payload["steps"]))
+    for raw in raw_steps:
         if not isinstance(raw, dict):
             dropped.append("item_bukan_objek")
             continue
@@ -102,4 +125,6 @@ def validate_model_plan(payload: Any, *, has_references: bool) -> PlanValidation
         seen.add(action)
         if action == "send_package":
             send_seen = True
+    if injected and not any(step["action"] != PLAN_ACTION for step in steps):
+        return PlanValidationResult(steps=[], dropped=dropped)
     return PlanValidationResult(steps=steps, dropped=dropped)

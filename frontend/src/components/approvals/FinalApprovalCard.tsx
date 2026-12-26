@@ -1,9 +1,16 @@
+"use client";
+
+import { useState } from "react";
+
 import { IconCheckCircle } from "@/components/icons";
-import { StatusBadge } from "@/components/tracking/StatusBadge";
 import {
+  canApproveAllLegacy,
   canSubmitFinalApproval,
   type ApprovalData,
 } from "@/lib/approvals/model";
+
+import { ApproveAllDialog } from "./ApproveAllDialog";
+import { DecidedApprovalCard } from "./DecidedApprovalCard";
 
 interface FinalApprovalCardProps {
   data: ApprovalData;
@@ -11,6 +18,7 @@ interface FinalApprovalCardProps {
   busy: boolean;
   onConfirmedChange: (confirmed: boolean) => void;
   onSubmit: () => void;
+  onApproveAll: () => void;
 }
 
 export function FinalApprovalCard({
@@ -19,37 +27,17 @@ export function FinalApprovalCard({
   busy,
   onConfirmedChange,
   onSubmit,
+  onApproveAll,
 }: FinalApprovalCardProps) {
+  const [bulkOpen, setBulkOpen] = useState(false);
+
   if (!data.pendingApproval) {
-    const failed = data.runStatus === "failed";
-    return (
-      <section
-        className={`card-surface p-gutter-md sm:p-gutter-lg ${
-          failed ? "border-error" : "border-success"
-        }`}
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-label-lg text-on-surface">
-            Persetujuan Final Tersimpan
-          </h2>
-          <StatusBadge tone={failed ? "error" : "success"}>
-            {failed ? "Gagal Dilanjutkan" : "Tersimpan"}
-          </StatusBadge>
-        </div>
-        <p className="mt-2 text-body-sm text-on-surface-variant">
-          {failed
-            ? "Keputusan sudah tercatat, tetapi agen gagal melanjutkan pembuatan paket. Periksa Riwayat."
-            : `${data.researcherName} telah memutuskan temuan dan paket final ${data.nextVersion} diproses.`}
-        </p>
-        <p className="mt-2 font-mono text-mono-sm text-on-surface-variant">
-          Tercatat: {data.decidedAtLabel ?? "—"}
-        </p>
-      </section>
-    );
+    return <DecidedApprovalCard data={data} />;
   }
 
   const canSubmit = canSubmitFinalApproval(data, confirmed) && !busy;
   const empty = data.findings.length === 0;
+  const legacyBulk = canApproveAllLegacy(data);
 
   return (
     <section className="card-surface p-gutter-md sm:p-gutter-lg">
@@ -85,11 +73,33 @@ export function FinalApprovalCard({
         {busy ? "Menyimpan..." : "Simpan Persetujuan Final"}
       </button>
 
+      {legacyBulk ? (
+        <button
+          className="mt-2 inline-flex w-full items-center justify-center rounded-full border border-outline-variant px-5 py-2 text-label-md text-primary transition-colors duration-100 ease-out hover:bg-surface-container-low disabled:cursor-not-allowed disabled:opacity-60"
+          disabled={busy}
+          onClick={() => setBulkOpen(true)}
+          type="button"
+        >
+          Setujui Semua ({data.findings.length} temuan)
+        </button>
+      ) : null}
+
       <p className="mt-2 text-body-sm text-on-surface-variant">
         {empty
           ? "Persetujuan tanpa keputusan dicatat di audit lalu agen melanjutkan."
           : "Setelah disimpan, agen membuat revisi dan paket final tanpa menunggu langkah lain."}
       </p>
+
+      <ApproveAllDialog
+        busy={busy}
+        count={data.findings.length}
+        onClose={() => setBulkOpen(false)}
+        onConfirm={() => {
+          setBulkOpen(false);
+          onApproveAll();
+        }}
+        open={bulkOpen}
+      />
     </section>
   );
 }

@@ -64,7 +64,13 @@ from app.services.reasoning import (
 )
 from app.services.revision_payload import InvalidEditPayload, validate_edit_payload
 from app.services.rulesets import RuleExtractionProvider
-from app.services.run_events import emit_thought, record_event, record_llm_degraded
+from app.services.run_events import (
+    RunEventBroker,
+    emit_thought,
+    record_event,
+    record_llm_degraded,
+)
+from app.services.run_plan import close_completed_plan
 from app.tools.send_package import send_package
 from app.tools.write_revision import write_revision
 
@@ -130,6 +136,7 @@ def build_agent_graph(
     crossref: CrossrefClient | None = None,
     openalex: OpenAlexClient | None = None,
     doaj: DoajClient | None = None,
+    broker: RunEventBroker | None = None,
 ) -> Any:
     """Rakit dan kompilasi graf agen dengan checkpointer.
 
@@ -339,8 +346,9 @@ def build_agent_graph(
 
     async def final_approval(state: AgentGraphState) -> AgentGraphState:
         """Putuskan temuan secara otomatis lalu lanjutkan revisions dan kirim."""
+        run_id = _uuid(state["run_id"])
         async with session_factory() as session:
-            run = await session.get(Run, _uuid(state["run_id"]))
+            run = await session.get(Run, run_id)
             if run is None:
                 raise LookupError("Run tidak ditemukan.")
             if await final_approval_complete(session, run.id):
@@ -351,8 +359,11 @@ def build_agent_graph(
             owner = await session.get(User, project.owner_id)
             if owner is None:
                 raise LookupError("Pemilik proyek tidak ditemukan.")
-            await auto_resolve_final_approval(session, run, project, owner)
+            result = await auto_resolve_final_approval(session, run, project, owner)
             await session.commit()
+        if broker is not None:
+            for event in result.events:
+                broker.publish(run_id, event)
         return {"approvals_complete": True}
 
     async def execute_revisions(state: AgentGraphState) -> AgentGraphState:
@@ -521,6 +532,7 @@ def build_agent_graph(
                 "ALREADY_SENT",
                 "RUN_NOT_ACTIVE",
             ):
+                await close_completed_plan(session_factory, broker, run_id)
                 return {}
             if result["ok"]:
                 data = result["data"]
@@ -591,6 +603,8 @@ def build_agent_graph(
                     now=datetime.now(UTC),
                 )
             await session.commit()
+        if result["ok"]:
+            await close_completed_plan(session_factory, broker, run_id)
         return {}
 
     def route_after_plan(state: AgentGraphState) -> str:

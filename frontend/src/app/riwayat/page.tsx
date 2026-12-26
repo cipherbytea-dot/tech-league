@@ -1,15 +1,12 @@
 import type { Metadata } from "next";
 
-import { EmptyHistoryState } from "@/components/history/EmptyHistoryState";
+import { ProjectRedirect } from "@/components/projects/ProjectRedirect";
 
 export const metadata: Metadata = {
   title: "Riwayat Versi",
 };
 
-/**
- * Riwayat tanpa proyek. Akun baru belum punya proyek, jadi tautan sidebar
- * berakhir di empty state ini, bukan di Ruang Kerja atau data demo.
- */
-export default function EmptyHistoryPage() {
-  return <EmptyHistoryState />;
+/** Riwayat tanpa proyek membuka proyek terbaru atau empty state. */
+export default function HistoryEntryPage() {
+  return <ProjectRedirect section="riwayat" />;
 }
