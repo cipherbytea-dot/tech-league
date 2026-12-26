@@ -81,7 +81,11 @@ export function HomeView({ demo, deletedNotice = false }: HomeViewProps) {
               />
             </div>
             <div className="mt-4">
-              <ProjectTable projects={visible} onDelete={deletion.requestDelete} />
+              <ProjectTable
+                projects={visible}
+                onDelete={deletion.requestDelete}
+                resetKey={`${filter}|${query}`}
+              />
             </div>
           </>
         )}

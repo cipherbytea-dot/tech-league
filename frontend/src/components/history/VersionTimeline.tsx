@@ -1,9 +1,12 @@
 import Link from "next/link";
+import { useMemo } from "react";
 
+import { Pagination } from "@/components/common/Pagination";
 import { IconArrowLeft, IconDownload } from "@/components/icons";
 import { StatusBadge } from "@/components/tracking/StatusBadge";
 import { formatDateTimeWib } from "@/lib/history/format";
 import type { VersionProgress } from "@/lib/history/progress";
+import { usePagination } from "@/lib/usePagination";
 
 interface VersionTimelineProps {
   projectId: string;
@@ -21,7 +24,9 @@ function formatLabel(format: "docx" | "pdf" | null): string {
 }
 
 export function VersionTimeline({ projectId, progress }: VersionTimelineProps) {
-  const versions = [...progress].reverse();
+  const versions = useMemo(() => [...progress].reverse(), [progress]);
+  const versionsKey = versions.map((item) => item.run.id).join("|");
+  const pager = usePagination(versions, versionsKey);
 
   return (
     <section aria-labelledby="version-timeline-title">
@@ -37,7 +42,7 @@ export function VersionTimeline({ projectId, progress }: VersionTimelineProps) {
         </p>
       </div>
       <div className="mt-gutter-md space-y-gutter-md">
-        {versions.map((item) => {
+        {pager.items.map((item) => {
           const run = item.run;
           const version = run.version_label ?? "Tanpa label";
           const latest = run.is_final;
@@ -91,6 +96,15 @@ export function VersionTimeline({ projectId, progress }: VersionTimelineProps) {
           );
         })}
       </div>
+      <Pagination
+        end={pager.end}
+        label="Paginasi linimasa versi"
+        onPageChange={pager.setPage}
+        page={pager.page}
+        pageCount={pager.pageCount}
+        start={pager.start}
+        total={pager.total}
+      />
     </section>
   );
 }

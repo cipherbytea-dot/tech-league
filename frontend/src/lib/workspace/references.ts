@@ -363,26 +363,6 @@ export function referenceSummaryLine(counts: ReferenceCounts): string {
   ].join(" · ");
 }
 
-export function referenceListFooter(
-  visibleCount: number,
-  counts: ReferenceCounts,
-): string {
-  if (counts.total === 0) {
-    return "";
-  }
-  if (visibleCount >= counts.total) {
-    return `Menampilkan ${counts.total} dari ${counts.total} entri`;
-  }
-  const remaining = counts.total - visibleCount;
-  const nonVerified = counts.problem + counts.review;
-  const remainingAllVerified =
-    visibleCount >= nonVerified && remaining <= counts.verified;
-  const tail = remainingAllVerified
-    ? `${remaining} entri lainnya Terverifikasi`
-    : `${remaining} entri lainnya`;
-  return `Menampilkan ${visibleCount} dari ${counts.total} entri · ${tail}`;
-}
-
 export function formatReferencePage(page: number): string {
   return `Draf hal. ${page}`;
 }
