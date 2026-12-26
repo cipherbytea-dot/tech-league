@@ -48,7 +48,7 @@ function ConfirmDeleteDialogContent({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-on-surface/40 p-gutter-md"
+      className="animate-backdrop-fade fixed inset-0 z-50 flex items-center justify-center bg-on-surface/40 p-gutter-md"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) {
           requestClose();
@@ -60,7 +60,7 @@ function ConfirmDeleteDialogContent({
         aria-describedby="confirm-delete-description"
         aria-labelledby="confirm-delete-title"
         aria-modal="true"
-        className="w-full max-w-md rounded-md border border-outline-variant bg-surface-container-lowest p-gutter-lg"
+        className="animate-dialog-in w-full max-w-md rounded-md border border-outline-variant bg-surface-container-lowest p-gutter-lg"
         ref={dialogRef}
         role="alertdialog"
       >

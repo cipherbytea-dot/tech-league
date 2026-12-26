@@ -14,9 +14,9 @@ interface EmptyStatePanelProps {
 export function EmptyStatePanel({ icon: Icon, title, body }: EmptyStatePanelProps) {
   return (
     <div className="mx-auto w-full max-w-[1280px] px-page-margin py-gutter-xl">
-      <section className="card-surface px-gutter-lg py-8 text-center">
+      <section className="card-surface animate-slide-in-8 px-gutter-lg py-8 text-center">
         <div className="mx-auto max-w-[768px]">
-          <span className="mx-auto flex size-12 items-center justify-center rounded-md border border-outline-variant bg-surface-container-low">
+          <span className="animate-float-soft mx-auto flex size-12 items-center justify-center rounded-md border border-outline-variant bg-surface-container-low">
             <Icon className="size-6 text-primary" />
           </span>
           <h1 className="mt-6 font-serif text-[22px] font-bold leading-[28px] tracking-[-0.3px]">

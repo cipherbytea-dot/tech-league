@@ -53,7 +53,11 @@ export function ShareLinkManager({ projectId }: ShareLinkManagerProps) {
       )}
 
       {loading ? (
-        <div className="mt-3 text-center text-body-sm text-on-surface-variant">Memuat...</div>
+        <div className="mt-3 space-y-2">
+          <p className="sr-only" role="status">Memuat...</p>
+          <div aria-hidden="true" className="skeleton h-3 w-2/3" />
+          <div aria-hidden="true" className="skeleton h-3 w-full" />
+        </div>
       ) : items.length === 0 ? (
         <div className="mt-3 text-center text-body-sm text-on-surface-variant">
           Belum ada tautan baca-saja. Buat tautan untuk berbagi pratinjau proyek tanpa login.
@@ -131,8 +135,8 @@ function ShareCreateDialog({
   submitting: boolean;
 }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="w-full max-w-md rounded-xl bg-surface-container-lowest p-6 shadow-xl">
+    <div className="animate-backdrop-fade fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+      <div className="animate-dialog-in w-full max-w-md rounded-xl bg-surface-container-lowest p-6 shadow-xl">
         <h3 className="font-serif text-headline-md text-on-surface">Buat Tautan Baca-Saja</h3>
         <p className="mt-2 text-body-sm text-on-surface-variant">
           Tautan ini memungkinkan akses baca-saja ke ringkasan proyek tanpa login.
@@ -188,8 +192,8 @@ function ShareCreatedDialog({
   onCopy: (text: string) => void;
 }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="w-full max-w-md rounded-xl bg-surface-container-lowest p-6 shadow-xl">
+    <div className="animate-backdrop-fade fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+      <div className="animate-dialog-in w-full max-w-md rounded-xl bg-surface-container-lowest p-6 shadow-xl">
         <div className="flex items-center justify-between">
           <h3 className="font-serif text-headline-md text-on-surface">Tautan Dibuat</h3>
           <button className="size-8 rounded-full hover:bg-surface-container" onClick={onClose} aria-label="Tutup">

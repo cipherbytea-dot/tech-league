@@ -61,7 +61,7 @@ export function LiveWorkspaceView({
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1280px] px-page-margin py-gutter-xl">
+    <div className="animate-fade-in-up mx-auto w-full max-w-[1280px] px-page-margin py-gutter-xl">
       {project ? (
         <ProjectHeading
           actions={

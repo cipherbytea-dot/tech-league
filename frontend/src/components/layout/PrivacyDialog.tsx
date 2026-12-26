@@ -77,7 +77,7 @@ export function PrivacyDialog({ className, label }: PrivacyDialogProps) {
       </button>
       {open ? (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-on-surface/40 p-gutter-md"
+          className="animate-backdrop-fade fixed inset-0 z-50 flex items-center justify-center bg-on-surface/40 p-gutter-md"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) {
               close();
@@ -88,7 +88,7 @@ export function PrivacyDialog({ className, label }: PrivacyDialogProps) {
           <div
             aria-labelledby="privacy-title"
             aria-modal="true"
-            className="w-full max-w-[576px] overflow-hidden rounded-md border border-outline-variant bg-surface-container-lowest"
+            className="animate-dialog-in w-full max-w-[576px] overflow-hidden rounded-md border border-outline-variant bg-surface-container-lowest"
             role="dialog"
           >
             <div className="flex items-start justify-between gap-4 px-6 pb-4 pt-5">

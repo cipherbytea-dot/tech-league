@@ -16,16 +16,16 @@ export function TrackingNotice({
       <section
         aria-busy="true"
         aria-label="Memuat pelacakan pemeriksaan"
-        className="card-surface space-y-3 p-gutter-lg"
+        className="card-surface animate-slide-in-8 space-y-3 p-gutter-lg"
       >
         <p className="text-title-md">Menyiapkan pelacakan pemeriksaan…</p>
         <p className="text-body-md text-on-surface-variant">
           Rencana kerja dan jejak alat akan muncul di sini.
         </p>
         <div aria-hidden="true" className="space-y-2 pt-2">
-          <div className="h-3 w-2/3 rounded-sm bg-surface-container-high" />
-          <div className="h-3 w-full rounded-sm bg-surface-container-high" />
-          <div className="h-3 w-5/6 rounded-sm bg-surface-container-high" />
+          <div className="skeleton h-3 w-2/3" />
+          <div className="skeleton h-3 w-full" />
+          <div className="skeleton h-3 w-5/6" />
         </div>
       </section>
     );
@@ -34,10 +34,10 @@ export function TrackingNotice({
   if (kind === "error") {
     return (
       <section
-        className="card-surface flex flex-col gap-gutter-md p-gutter-lg sm:flex-row sm:items-start"
+        className="card-surface animate-slide-in-8 flex flex-col gap-gutter-md p-gutter-lg sm:flex-row sm:items-start"
         role="alert"
       >
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-error-container text-on-error-container">
+        <span className="animate-float-soft flex size-10 shrink-0 items-center justify-center rounded-md bg-error-container text-on-error-container">
           <IconAlert className="size-5" />
         </span>
         <div className="min-w-0 flex-1">
@@ -60,8 +60,8 @@ export function TrackingNotice({
   }
 
   return (
-    <section className="card-surface flex flex-col gap-gutter-md p-gutter-lg sm:flex-row sm:items-start">
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-secondary-container text-on-secondary-container">
+    <section className="card-surface animate-slide-in-8 flex flex-col gap-gutter-md p-gutter-lg sm:flex-row sm:items-start">
+      <span className="animate-float-soft flex size-10 shrink-0 items-center justify-center rounded-md bg-secondary-container text-on-secondary-container">
         <IconClock className="size-5" />
       </span>
       <div className="min-w-0 flex-1">

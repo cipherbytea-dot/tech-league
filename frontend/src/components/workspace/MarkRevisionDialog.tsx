@@ -50,14 +50,14 @@ export function MarkRevisionDialog({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-gutter-md">
       <button
         aria-label="Tutup dialog"
-        className="absolute inset-0 bg-on-background/40"
+        className="animate-backdrop-fade absolute inset-0 bg-on-background/40"
         onClick={onClose}
         type="button"
       />
       <div
         aria-labelledby="mark-revision-title"
         aria-modal="true"
-        className="relative w-full max-w-lg overflow-hidden rounded-lg border border-outline-variant bg-surface-container-lowest"
+        className="animate-dialog-in relative w-full max-w-lg overflow-hidden rounded-lg border border-outline-variant bg-surface-container-lowest"
         role="dialog"
       >
         <div className="flex items-start justify-between gap-gutter-md border-b border-outline-variant px-gutter-lg py-gutter-md">

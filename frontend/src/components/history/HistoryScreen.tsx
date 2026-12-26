@@ -49,7 +49,7 @@ export function HistoryScreen({
   onDelete,
 }: HistoryScreenProps) {
   return (
-    <div className="mx-auto w-full max-w-[1280px] overflow-x-hidden px-page-margin py-gutter-xl">
+    <div className="animate-fade-in-up mx-auto w-full max-w-[1280px] overflow-x-hidden px-page-margin py-gutter-xl">
       <HistoryHeader
         onDownloadPdf={onDownloadPdf}
         onDownloadRevision={onDownloadRevision}

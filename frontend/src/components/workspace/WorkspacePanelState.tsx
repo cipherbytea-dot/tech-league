@@ -11,9 +11,9 @@ export function WorkspacePanelLoading({ message }: PanelLoadingProps) {
     >
       <p className="text-body-sm text-on-surface-variant">{message}</p>
       <div aria-hidden="true" className="space-y-2 pt-1">
-        <div className="h-3 w-2/3 rounded-sm bg-surface-container-high" />
-        <div className="h-3 w-full rounded-sm bg-surface-container-high" />
-        <div className="h-3 w-5/6 rounded-sm bg-surface-container-high" />
+        <div className="skeleton h-3 w-2/3" />
+        <div className="skeleton h-3 w-full" />
+        <div className="skeleton h-3 w-5/6" />
       </div>
     </div>
   );
@@ -26,7 +26,7 @@ interface PanelErrorProps {
 
 export function WorkspacePanelError({ message, onRetry }: PanelErrorProps) {
   return (
-    <div className="p-gutter-lg" role="alert">
+    <div className="animate-slide-in-8 p-gutter-lg" role="alert">
       <p className="text-title-md">Bagian ini tidak dapat dimuat</p>
       <p className="mt-1 text-body-md text-on-surface-variant">{message}</p>
       <button
@@ -46,7 +46,7 @@ interface PanelEmptyProps {
 
 export function WorkspacePanelEmpty({ message }: PanelEmptyProps) {
   return (
-    <div className="p-gutter-lg">
+    <div className="animate-slide-in-8 p-gutter-lg">
       <p className="text-body-md text-on-surface-variant">{message}</p>
     </div>
   );
