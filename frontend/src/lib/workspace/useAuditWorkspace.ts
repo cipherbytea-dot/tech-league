@@ -55,7 +55,6 @@ import {
   buildSourceTrace,
   countsFromViews,
   orderReferenceViewsForReview,
-  referenceListFooter,
   referenceViewsFromReferences,
 } from "./references";
 import {
@@ -71,7 +70,6 @@ const FINDINGS_LIMIT = 100;
 const REFERENCES_LIMIT = 100;
 const ATTEMPTS_LIMIT = 100;
 const MAX_ATTEMPT_REFERENCES = 20;
-const VISIBLE_REFERENCE_LIMIT = 5;
 const EMPTY_ATTEMPTS: VerificationAttempt[] = [];
 
 export const LIVE_FINDINGS_FALLBACK_NOTICE =
@@ -104,9 +102,7 @@ export interface AuditWorkspaceController {
   findingsLoading: boolean;
   steps: WorkspaceAgentStep[];
   references: ReferenceView[];
-  visibleReferences: ReferenceView[];
   referenceCounts: ReferenceCounts;
-  referenceFooter: string;
   referencesError: string | null;
   referencesLoading: boolean;
   selectedFinding: FindingView | null;
@@ -363,14 +359,6 @@ export function useAuditWorkspace({
 
   const findingGroups = useMemo(() => groupFindings(findings), [findings]);
   const triage = useMemo(() => summarizeFindings(findings), [findings]);
-  const visibleReferences = useMemo(
-    () => references.slice(0, VISIBLE_REFERENCE_LIMIT),
-    [references],
-  );
-  const referenceFooter = useMemo(
-    () => referenceListFooter(visibleReferences.length, referenceCounts),
-    [referenceCounts, visibleReferences.length],
-  );
 
   const selectedReferenceAttempts =
     (selectedReferenceKey
@@ -531,7 +519,6 @@ export function useAuditWorkspace({
     outage,
     project: project ?? (isDemo ? DEMO_PROJECT : null),
     referenceCounts,
-    referenceFooter,
     references,
     referencesError,
     referencesLoading,
@@ -552,6 +539,5 @@ export function useAuditWorkspace({
     steps,
     tab,
     triage,
-    visibleReferences,
   };
 }

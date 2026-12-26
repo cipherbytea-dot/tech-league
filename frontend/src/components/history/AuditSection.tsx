@@ -1,6 +1,8 @@
+import { Pagination } from "@/components/common/Pagination";
 import { IconPlaylistRemove } from "@/components/icons";
 import { auditTargetLabel, type AuditSummary } from "@/lib/history/audit";
 import { formatDateTimeWib } from "@/lib/history/format";
+import { usePagination } from "@/lib/usePagination";
 
 interface AuditSectionProps {
   entries: AuditSummary[];
@@ -13,6 +15,9 @@ export function AuditSection({
   canDelete,
   onDelete,
 }: AuditSectionProps) {
+  const entriesKey = entries.map((entry) => entry.id).join("|");
+  const pager = usePagination(entries, entriesKey);
+
   return (
     <section aria-labelledby="audit-title">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -50,7 +55,7 @@ export function AuditSection({
             </tr>
           </thead>
           <tbody>
-            {entries.map((entry) => (
+            {pager.items.map((entry) => (
               <tr className="border-b border-outline-variant last:border-0" key={entry.id}>
                 <td className="px-3 py-3 font-mono text-mono-sm tabular-nums">{formatDateTimeWib(entry.createdAt)}</td>
                 <td className="px-3 py-3 text-body-sm">{entry.actorName}</td>
@@ -63,7 +68,7 @@ export function AuditSection({
       </div>
 
       <div className="mt-gutter-md grid grid-cols-1 gap-3 md:hidden">
-        {entries.map((entry) => (
+        {pager.items.map((entry) => (
           <article className="card-surface p-gutter-md" key={entry.id}>
             <p className="font-mono text-mono-sm tabular-nums text-on-surface-variant">
               {formatDateTimeWib(entry.createdAt)}
@@ -76,6 +81,15 @@ export function AuditSection({
           </article>
         ))}
       </div>
+      <Pagination
+        end={pager.end}
+        label="Paginasi jejak pemeriksaan"
+        onPageChange={pager.setPage}
+        page={pager.page}
+        pageCount={pager.pageCount}
+        start={pager.start}
+        total={pager.total}
+      />
     </section>
   );
 }

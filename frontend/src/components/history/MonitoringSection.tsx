@@ -1,6 +1,8 @@
+import { Pagination } from "@/components/common/Pagination";
 import { IconBell, IconRefresh } from "@/components/icons";
 import type { MonitoringAlertItem } from "@/lib/api/types";
 import type { MonitoringReferenceRow } from "@/lib/history/monitoring";
+import { usePagination } from "@/lib/usePagination";
 
 import { MonitoringCards } from "./MonitoringCards";
 import { MonitoringTable } from "./MonitoringTable";
@@ -63,6 +65,9 @@ export function MonitoringSection({
   onRun,
   onAcknowledge,
 }: MonitoringSectionProps) {
+  const rowsKey = rows.map((row) => row.job.reference_id).join("|");
+  const pager = usePagination(rows, rowsKey);
+
   return (
     <section aria-labelledby="monitoring-title">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -95,8 +100,17 @@ export function MonitoringSection({
         onAcknowledge={onAcknowledge}
         pending={pending}
       />
-      <MonitoringTable rows={rows} />
-      <MonitoringCards rows={rows} />
+      <MonitoringTable rows={pager.items} />
+      <MonitoringCards rows={pager.items} />
+      <Pagination
+        end={pager.end}
+        label="Paginasi pemantauan pustaka"
+        onPageChange={pager.setPage}
+        page={pager.page}
+        pageCount={pager.pageCount}
+        start={pager.start}
+        total={pager.total}
+      />
     </section>
   );
 }

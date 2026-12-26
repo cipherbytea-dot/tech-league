@@ -1,10 +1,11 @@
-import type { FindingGroups, FindingView } from "@/lib/workspace/model";
-import {
-  findingListBadge,
-  findingListSubtitle,
-} from "@/lib/workspace/findings";
+import { useMemo } from "react";
 
-import { TONE_TEXT } from "./tone";
+import { Pagination } from "@/components/common/Pagination";
+import { groupFindings } from "@/lib/workspace/findings";
+import type { FindingGroups } from "@/lib/workspace/model";
+import { usePagination } from "@/lib/usePagination";
+
+import { FindingGroupSection } from "./FindingGroupSection";
 
 interface FindingListProps {
   groups: FindingGroups;
@@ -12,97 +13,50 @@ interface FindingListProps {
   onSelect: (id: string) => void;
 }
 
-interface GroupSectionProps {
-  title: string;
-  hint: string;
-  headerClass: string;
-  items: FindingView[];
-  selectedId: string | null;
-  onSelect: (id: string) => void;
-}
-
-function GroupSection({
-  title,
-  hint,
-  headerClass,
-  items,
-  selectedId,
-  onSelect,
-}: GroupSectionProps) {
-  if (items.length === 0) {
-    return null;
-  }
-  return (
-    <section>
-      <div
-        className={`flex items-center justify-between gap-2 border-y border-outline-variant px-3 py-2 ${headerClass}`}
-      >
-        <h3 className="text-label-sm">
-          {title} ({items.length})
-        </h3>
-        <span className="font-mono text-mono-sm">{hint}</span>
-      </div>
-      <ul>
-        {items.map((view) => {
-          const selected = view.id === selectedId;
-          const badge = findingListBadge(view);
-          return (
-            <li key={view.id}>
-              <button
-                aria-pressed={selected}
-                className={`flex w-full items-start justify-between gap-3 border-b border-outline-variant px-3 py-3 text-left transition-colors duration-100 ease-out last:border-b-0 ${
-                  selected
-                    ? "bg-surface-container-low"
-                    : "bg-surface-container-lowest hover:bg-surface-container-low"
-                }`}
-                onClick={() => onSelect(view.id)}
-                type="button"
-              >
-                <span className="min-w-0">
-                  <span className="block text-label-md text-on-surface">
-                    {view.title}
-                  </span>
-                  <span className="mt-1 block break-words font-mono text-mono-sm text-on-surface-variant">
-                    {findingListSubtitle(view)}
-                  </span>
-                </span>
-                <span
-                  className={`shrink-0 text-label-sm ${TONE_TEXT[badge.tone]}`}
-                >
-                  {badge.label}
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
-  );
-}
-
 export function FindingList({
   groups,
   selectedId,
   onSelect,
 }: FindingListProps) {
+  const items = useMemo(
+    () => [...groups.penggugur, ...groups.catatan],
+    [groups],
+  );
+  const itemsKey = items.map((item) => item.id).join("|");
+  const pager = usePagination(items, itemsKey);
+  const pageGroups = useMemo(() => groupFindings(pager.items), [pager.items]);
+
   return (
     <div>
-      <GroupSection
+      <FindingGroupSection
         headerClass="bg-error-container text-on-error-container"
         hint="Berpotensi menggugurkan"
-        items={groups.penggugur}
+        items={pageGroups.penggugur}
         onSelect={onSelect}
         selectedId={selectedId}
         title="Wajib Diperbaiki"
+        total={groups.penggugur.length}
       />
-      <GroupSection
+      <FindingGroupSection
         headerClass="bg-warning-container text-on-warning-container"
         hint="Bisa dirapikan otomatis"
-        items={groups.catatan}
+        items={pageGroups.catatan}
         onSelect={onSelect}
         selectedId={selectedId}
         title="Saran Perbaikan"
+        total={groups.catatan.length}
       />
+      <div className="px-3 pb-3">
+        <Pagination
+          end={pager.end}
+          label="Paginasi daftar temuan"
+          onPageChange={pager.setPage}
+          page={pager.page}
+          pageCount={pager.pageCount}
+          start={pager.start}
+          total={pager.total}
+        />
+      </div>
     </div>
   );
 }

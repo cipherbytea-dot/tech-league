@@ -11,7 +11,6 @@ import {
   referenceDetailBadge,
   referenceDisplayTitle,
   referenceListBadge,
-  referenceListFooter,
   referenceStatusList,
   referenceSummaryLine,
   referenceViewFromReference,
@@ -219,19 +218,6 @@ test("orderReferenceViewsForReview_mengutamakan_masalah_lalu_tinjauan", () => {
     ordered.map((view) => view.number),
     [3, 2, 1],
   );
-});
-
-test("referenceListFooter_menjelaskan_sisa_entri_terverifikasi", () => {
-  const counts = countsFromViews(DEMO_REFERENCE_VIEWS);
-  assert.equal(
-    referenceListFooter(5, counts),
-    "Menampilkan 5 dari 15 entri · 10 entri lainnya Terverifikasi",
-  );
-  assert.equal(
-    referenceListFooter(15, counts),
-    "Menampilkan 15 dari 15 entri",
-  );
-  assert.equal(referenceListFooter(0, counts), "Menampilkan 0 dari 15 entri · 15 entri lainnya");
 });
 
 test("countsFromViews_dan_summary_sesuai_data_demo", () => {

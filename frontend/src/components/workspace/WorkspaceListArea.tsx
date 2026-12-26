@@ -50,17 +50,16 @@ export function ReferenceListArea({ workspace }: WorkspaceListAreaProps) {
       />
     );
   }
-  if (workspace.visibleReferences.length === 0) {
+  if (workspace.references.length === 0) {
     return (
       <WorkspacePanelEmpty message="Belum ada daftar pustaka untuk proyek ini." />
     );
   }
   return (
     <ReferenceList
-      footer={workspace.referenceFooter}
       onSelect={workspace.selectReference}
       selectedId={workspace.selectedReference?.reference.id ?? null}
-      views={workspace.visibleReferences}
+      views={workspace.references}
     />
   );
 }

@@ -1,3 +1,4 @@
+import { Pagination } from "@/components/common/Pagination";
 import {
   canUploadEndorsement,
   initialDecision,
@@ -6,6 +7,7 @@ import {
   type ApprovalData,
 } from "@/lib/approvals/model";
 import type { ApprovalController } from "@/lib/approvals/useApprovalGate";
+import { usePagination } from "@/lib/usePagination";
 
 import { EndorsementCard } from "./EndorsementCard";
 import { FindingComparisonCard } from "./FindingComparisonCard";
@@ -24,6 +26,8 @@ export function ApprovalComparisonSection({
   onOpenUpload,
 }: ApprovalComparisonSectionProps) {
   const editable = isDecisionsEditable(data);
+  const findingsKey = data.findings.map((finding) => finding.id).join("|");
+  const pager = usePagination(data.findings, findingsKey);
 
   return (
     <section className="min-w-0">
@@ -42,16 +46,27 @@ export function ApprovalComparisonSection({
             Tidak ada temuan terbuka pada pemeriksaan ini.
           </div>
         ) : (
-          data.findings.map((finding) => (
-            <FindingComparisonCard
-              editable={editable}
-              finding={finding}
-              key={finding.id}
-              onOpenDialog={onOpenEdit}
-              onToggle={controller.toggleAccepted}
-              state={data.decisions[finding.id] ?? initialDecision()}
+          <>
+            {pager.items.map((finding) => (
+              <FindingComparisonCard
+                editable={editable}
+                finding={finding}
+                key={finding.id}
+                onOpenDialog={onOpenEdit}
+                onToggle={controller.toggleAccepted}
+                state={data.decisions[finding.id] ?? initialDecision()}
+              />
+            ))}
+            <Pagination
+              end={pager.end}
+              label="Paginasi daftar temuan"
+              onPageChange={pager.setPage}
+              page={pager.page}
+              pageCount={pager.pageCount}
+              start={pager.start}
+              total={pager.total}
             />
-          ))
+          </>
         )}
 
         <EndorsementCard

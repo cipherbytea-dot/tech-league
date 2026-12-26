@@ -1,27 +1,30 @@
+import { Pagination } from "@/components/common/Pagination";
 import { StatusBadge } from "@/components/tracking/StatusBadge";
 import type { ReferenceView } from "@/lib/workspace/model";
 import {
   referenceDisplayTitle,
   referenceListBadge,
 } from "@/lib/workspace/references";
+import { usePagination } from "@/lib/usePagination";
 
 interface ReferenceListProps {
   views: ReferenceView[];
-  footer: string;
   selectedId: string | null;
   onSelect: (id: string) => void;
 }
 
 export function ReferenceList({
   views,
-  footer,
   selectedId,
   onSelect,
 }: ReferenceListProps) {
+  const viewsKey = views.map((view) => view.reference.id).join("|");
+  const pager = usePagination(views, viewsKey);
+
   return (
     <div>
       <ul>
-        {views.map((view) => {
+        {pager.items.map((view) => {
           const selected = view.reference.id === selectedId;
           const badge = referenceListBadge(view.reference);
           return (
@@ -55,11 +58,17 @@ export function ReferenceList({
           );
         })}
       </ul>
-      {footer ? (
-        <p className="border-t border-outline-variant bg-surface-container-low px-3 py-3 text-center text-body-sm text-on-surface-variant">
-          {footer}
-        </p>
-      ) : null}
+      <div className="px-3 pb-3">
+        <Pagination
+          end={pager.end}
+          label="Paginasi daftar pustaka"
+          onPageChange={pager.setPage}
+          page={pager.page}
+          pageCount={pager.pageCount}
+          start={pager.start}
+          total={pager.total}
+        />
+      </div>
     </div>
   );
 }
