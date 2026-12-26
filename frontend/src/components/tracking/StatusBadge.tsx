@@ -30,9 +30,14 @@ export function StatusBadge({
       className={`inline-flex items-center gap-1.5 rounded-sm border px-2 py-1 text-label-md ${TONE_CLASSES[tone]} ${className}`}
     >
       {showDot ? (
-        <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
+        <span
+          aria-hidden="true"
+          className="animate-soft-pulse size-1.5 rounded-full bg-current"
+        />
       ) : null}
-      {children}
+      <span className="animate-fade-in" key={tone}>
+        {children}
+      </span>
     </span>
   );
 }
