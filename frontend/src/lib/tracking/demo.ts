@@ -6,6 +6,7 @@ import type {
   RunEventType,
   ToolMeta,
 } from "@/lib/api/types";
+import { DEMO_SCHEME_NAMES } from "@/lib/demoSchemes";
 
 export const DEMO_PROJECT_ID = "demo-pdp-2026";
 export const DEMO_RUN_ID = "demo-run-01";
@@ -51,7 +52,7 @@ export const DEMO_PROJECT: ProjectDetail = {
   title:
     "Deteksi Dini Kualitas Air Tambak Berbasis Sensor IoT Hemat Daya",
   scheme_code: "PDP-2026",
-  scheme_name: "Penelitian Dosen Pemula 2026",
+  scheme_name: DEMO_SCHEME_NAMES["PDP-2026"],
   institution: "Universitas Contoh",
   status: "checking",
   deadline_at: "2026-12-25T16:59:00Z",

@@ -1,4 +1,5 @@
 import type { ProjectListItem } from "@/lib/api/types";
+import { DEMO_SCHEME_NAMES } from "@/lib/demoSchemes";
 import { DEMO_PROJECT, DEMO_RUN_ID } from "@/lib/tracking/demo";
 
 export const DEMO_PROJECTS: ProjectListItem[] = [
@@ -7,7 +8,7 @@ export const DEMO_PROJECTS: ProjectListItem[] = [
     title:
       "Deteksi Dini Kualitas Air Tambak Berbasis Sensor IoT Hemat Daya",
     scheme_code: "PDP-2026",
-    scheme_name: "Penelitian Dosen Pemula 2026",
+    scheme_name: DEMO_SCHEME_NAMES["PDP-2026"],
     institution: "Universitas Contoh",
     proposal_type: "penelitian",
     status: "needs_revision",
@@ -35,7 +36,7 @@ export const DEMO_PROJECTS: ProjectListItem[] = [
     title:
       "Optimalisasi Rantai Pasok Pangan Lokal di Wilayah Pesisir Jawa Barat",
     scheme_code: "PT-2026",
-    scheme_name: "Penelitian Terapan 2026",
+    scheme_name: DEMO_SCHEME_NAMES["PT-2026"],
     institution: "Universitas Contoh",
     proposal_type: "penelitian",
     status: "checking",
@@ -59,10 +60,10 @@ export const DEMO_PROJECTS: ProjectListItem[] = [
     retracted_count: 0,
   },
   {
-    id: "demo-pascasarjana-2026",
+    id: "demo-pps-2026",
     title: "Model Prediksi Risiko Banjir Rob Menggunakan Citra Satelit Terbuka",
     scheme_code: "PPS-2026",
-    scheme_name: "Penelitian Pascasarjana 2026",
+    scheme_name: DEMO_SCHEME_NAMES["PPS-2026"],
     institution: "Universitas Contoh",
     proposal_type: "pengabdian",
     status: "needs_revision",
@@ -72,7 +73,7 @@ export const DEMO_PROJECTS: ProjectListItem[] = [
     penggugur_open: 1,
     catatan_open: 4,
     readiness_score: 80,
-    latest_run_id: "demo-run-pascasarjana",
+    latest_run_id: "demo-run-pps",
     created_at: "2026-12-09T10:30:00Z",
     updated_at: "2026-12-11T10:30:00Z",
     awaiting_approval: false,
@@ -86,10 +87,10 @@ export const DEMO_PROJECTS: ProjectListItem[] = [
     retracted_count: 0,
   },
   {
-    id: "demo-dasar-2026",
+    id: "demo-pd-2026",
     title: "Pemetaan Keragaman Hayati Mangrove Berbasis Analisis Akustik",
     scheme_code: "PD-2026",
-    scheme_name: "Penelitian Dasar 2026",
+    scheme_name: DEMO_SCHEME_NAMES["PD-2026"],
     institution: "Universitas Contoh",
     proposal_type: "pendidikan",
     status: "submitted",
@@ -99,7 +100,7 @@ export const DEMO_PROJECTS: ProjectListItem[] = [
     penggugur_open: 0,
     catatan_open: 0,
     readiness_score: 100,
-    latest_run_id: "demo-run-dasar",
+    latest_run_id: "demo-run-pd",
     created_at: "2026-11-28T08:00:00Z",
     updated_at: "2026-12-02T08:00:00Z",
     awaiting_approval: false,

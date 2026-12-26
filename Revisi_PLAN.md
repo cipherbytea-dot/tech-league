@@ -183,6 +183,8 @@
 | `feat/hapus-tenggat-skema-gaya` | `c344c2d` | ya | #83 | PR A (§21): hapus tenggat serta pilihan skema/gaya pustaka; kontrak 1.0.32; menunggu tinjauan APIP/TEGUH dan merge |
 | `feat/modal-hapus-stabilitas-llm` | `d19deef` | ya | #84 | PR B (§22): modal hapus proyek di Riwayat/Beranda dan stabilisasi panggilan model AI; kontrak 1.0.33; menunggu tinjauan APIP/TEGUH dan merge |
 | `fix/pipeline-selesai-otomatis` | `d0a61c5` | ya | #86 | Perbaikan A/B/C (§23) dan E/F/H (§24): pipeline mencapai status terminal, Persetujuan Final otomatis dengan audit `auto`, rencana ditutup setelah selesai, `LLM_TIMEOUT_SECONDS` dihapus, progres non-`skipped`, kontrak 1.0.35; menunggu tinjauan APIP/TEGUH |
+| `fix/lengkapi-frontend-audit` | `7a3e529` | ya | #87 | Diintegrasikan ke `main` melalui PR #90 (sebelumnya hanya di-merge ke `feat/sprint-d-tiga-jenis`); audit web frontend (§26): bukti/keyakinan temuan, nama skema demo, hapus akun aman, header keamanan/CSP, aksesibilitas 390px; celah backend `POST /runs/{id}/send` dan cookie HttpOnly dicatat |
+| `fix/selamatkan-audit-frontend` | `91dad22` | ya | #90 | P0: integrasi PR #87 ke `main`; konflik awal `Revisi_PLAN.md`/`docs/AI_USAGE.md` diselesaikan dengan mempertahankan catatan PR #86 dan #87; konflik lanjutan dengan `main` (PR #89) pada `approvals/live.ts`, `model.ts`, `model.test.ts`, `useApprovalGate.ts`, dan dua dokumen diselesaikan dengan mempertahankan bukti/keyakinan temuan serta state Persetujuan jujur; `make check` hijau (backend 571 lulus/2 dilewati, frontend 309 lulus); menunggu tinjauan APIP/TEGUH dan merge |
 | `fix/integritas-persetujuan-proyek` | `1d25cd6` | ya | #89 | Integritas Persetujuan Final otomatis dan UI jujur (§25): rencana/status selesai idempoten, event `plan` Persetujuan Final, replay `replayed: true`, field proyek `updated_at`/`awaiting_approval`, state selesai baca-saja, bulk khusus run warisan, pemilih proyek dan badge nyata, kontrak 1.0.36; menunggu tinjauan APIP/TEGUH |
 
 > **Catatan**: Setiap sesi coding wajib berakhir dengan push ke GitHub. Commit lokal saja = pekerjaan belum selesai.
@@ -698,7 +700,6 @@
 - Uji baru: `load_settings` tanpa `llm_timeout_seconds` dan env lama tidak error; panggilan model `connect == 5.0` dan `read is None`; health-check tetap ≤5 detik tanpa retry; `summarizePlan` 9 `done` + 1 `running` + 2 `skipped` = 90, 10 `done` + 2 `skipped` = 100, semua `skipped`/kosong aman tanpa `NaN`.
 - Invarian: berkas asli pengguna tidak diubah, tidak ada isi proposal di log, tidak ada sisa `LLM_TIMEOUT_SECONDS` pada kode aktif/dokumen kecuali catatan penghapusan, dan alur baru tidak memakai `interrupt` atau event `gate`.
 
-
 ---
 
 ## 25. Integritas Persetujuan Final Otomatis dan Halaman Persetujuan Jujur (26 Des 2026)
@@ -721,3 +722,29 @@
 - Uji baru: penutupan rencana idempoten dan hanya run `completed`, event `status`/`plan`, validator `final_approval` tanpa duplikat, replay `replayed: true`, field proyek `updated_at`/`awaiting_approval`, aksi bulk khusus run warisan, state selesai otomatis, deteksi audit otomatis, pemilih proyek/tautan/badge, dan copy Kendali Peneliti.
 - Invarian: 11 tahap graf dan 12 alat kanonik tetap; berkas asli pengguna tidak ditimpa; tidak ada isi proposal di log; tanpa endpoint, migrasi, skema, atau dependensi baru.
 - Kesenjangan jujur: uji asap manual peramban untuk tiga state Persetujuan dan pemilih proyek belum dijalankan pada sesi ini.
+
+---
+
+## 26. Audit Web Frontend: Bukti Temuan, Hapus Akun, Header Keamanan, dan Aksesibilitas (25 Des 2026)
+
+**Status**: Selesai dikerjakan (25 Des 2026); diintegrasikan ke `main` melalui PR #90 (26 Des 2026), menunggu tinjauan TEGUH/APIP dan merge.
+
+**Kontrak**: tidak berubah (`1.0.35`). **Backend/migrasi**: tidak ada perubahan.
+
+### Ringkasan Keputusan
+
+- Persetujuan Final menampilkan bukti dan tingkat keyakinan temuan. `ApprovalFindingView` memuat `confidence` dan `evidence`; `approvalEvidenceView`/`evidencePagesLabel` memformatnya untuk tampilan. Rincian dimuat gagal-lunak dari `GET /runs/{id}/findings` lewat `loadRunFindingDetails` (batas 100, paginasi sampai `total`) dan digabung berdasarkan id; bila rincian tidak termuat, UI menyatakan bukti/keyakinan belum tersedia tanpa menghentikan alur persetujuan. Kartu juga menampilkan label severity (`Wajib diperbaiki`/`Saran perbaikan`) dan memetakan `draft_locator` menjadi bagian/paragraf saat `draft_page` null, sehingga temuan DOCX tidak dilabeli "seluruh draf".
+- Nama skema demo disatukan di `demoSchemes.ts`: `PDP-2026` → Penelitian Dosen Pemula (2026), `PT-2026` → Penelitian Terapan (2026), `PPS-2026` → Pengabdian kepada Masyarakat (2026), `PD-2026` → Pendidikan (2026). Beranda, Buat Proyek, Pelacakan, dan Riwayat memakai sumber yang sama. Teks temuan demo Ruang Kerja dan data Persetujuan memakai nama kanonik yang sama; id proyek demo PPS/PD diselaraskan dengan kode skemanya, dan fixture uji tidak lagi memakai label lama.
+- Hapus akun di form masuk memakai `removeAccount.ts` dan `useAccountRemoval.ts`. Untuk akun yang sedang menjadi sesi aktif, identitas diverifikasi lewat `GET /auth/me`, lalu `DELETE /auth/me` dipanggil lebih dulu. Token dan entri lokal hanya dibersihkan setelah server sukses; bila verifikasi atau penghapusan gagal, sesi dan entri lokal dipertahankan serta galat ditampilkan. Sesi yang sudah berakhir (401) atau akun bukan sesi aktif cukup dihapus dari daftar lokal. Dialog `RemoveAccountDialog` memakai `role="alertdialog"`, `aria-modal`, `aria-labelledby`/`aria-describedby`, fokus awal ke Batal, Esc/klik luar menutup, dan tombol dinonaktifkan saat proses berjalan.
+- Header keamanan disusun murni di `src/lib/security/headers.ts` dan dipasang untuk semua path di `next.config.ts`. CSP mengizinkan origin API (`NEXT_PUBLIC_API_URL`) dan `https://api.qrserver.com` untuk QR, melarang objek/frame, serta hanya menambahkan `unsafe-eval` dan WebSocket pada pengembangan; `upgrade-insecure-requests`, HSTS, dan `poweredByHeader: false` aktif pada produksi. Implementasi tidak mengklaim token HttpOnly: token tetap di penyimpanan peramban yang ada dan migrasi ke cookie HttpOnly dicatat sebagai kebutuhan backend.
+- Aksesibilitas layar auth: `AuthLayout` memakai landmark `main`, nama aksesibel brand cocok dengan teks terlihat, tautan auth dan pemicu `PrivacyDialog` memiliki tinggi target sentuh minimal 24px, dan tombol tampilkan kata sandi berukuran 24px. Pemeriksaan 390px tidak menemukan overflow horizontal.
+- Tombol retry kirim paket sengaja tidak ditambahkan di frontend: backend belum menyediakan route `POST /runs/{id}/send` meskipun kontrak mencantumkannya, sehingga diperlukan implementasi backend terlebih dahulu.
+
+### Verifikasi
+
+- `npm run lint`, `npx tsc --noEmit`, `npm test` (296 lulus), dan `npm run build` hijau.
+- Server produksi lokal: `GET /login` 200, tanpa `X-Powered-By`, CSP memuat origin API + QR + `frame-ancestors 'none'` + `upgrade-insecure-requests`, HSTS aktif.
+- Chromium headless/CDP 390×844: `/login`, `/daftar`, `/lupa-sandi`, `/reset-sandi` memiliki `scrollWidth=390`, `main` tersedia, tidak ada target sentuh terlihat di bawah 24px; dialog hapus akun terbuka dengan label/deskripsi ARIA, fokus awal Batal, Esc menutup, dan konfirmasi akun tanpa sesi menghapus entri lokal serta menampilkan notice.
+- Uji baru: `removeAccount.test.ts` (7), `headers.test.ts` (4), `evidence.test.ts` (5), `findingDetails.test.ts`, `demoSchemes.test.ts` (4, termasuk teks Ruang Kerja dan Persetujuan), `FindingComparisonCard.test.tsx` (3), perluasan `live.test.ts`, dan uji severity di `model.test.ts`.
+- Invarian: tidak ada perubahan backend, kontrak API, dependensi, atau rahasia; gerbang Persetujuan Final tidak dilewati/diubah dan tidak ada penulisan permanen/kirim sebelum persetujuan; berkas asli pengguna tetap tidak ditimpa.
+- Kesenjangan jujur: verifikasi 390px/aksesibilitas baru dilakukan di Chromium headless dan server produksi lokal, belum di perangkat/jaringan nyata; penghapusan akun berantai/relasi FK dan migrasi cookie HttpOnly tetap pekerjaan backend; retry kirim paket menunggu endpoint backend.

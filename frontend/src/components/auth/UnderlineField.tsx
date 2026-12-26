@@ -82,7 +82,7 @@ export function UnderlinePasswordField({
       trailing={
         <button
           aria-label={visible ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
-          className="rounded p-0.5 text-on-surface-variant transition-colors duration-100 ease-out hover:text-primary"
+          className="flex size-6 shrink-0 items-center justify-center rounded text-on-surface-variant transition-colors duration-100 ease-out hover:text-primary"
           onClick={() => setVisible((current) => !current)}
           type="button"
         >

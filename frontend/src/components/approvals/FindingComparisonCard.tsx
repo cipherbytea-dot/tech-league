@@ -2,9 +2,13 @@ import { StatusBadge } from "@/components/tracking/StatusBadge";
 import {
   decisionBadge,
   editSummaryText,
+  severityLabel,
+  severityTone,
   type ApprovalDecisionState,
   type ApprovalFindingView,
 } from "@/lib/approvals/model";
+
+import { FindingEvidence } from "./FindingEvidence";
 
 interface FindingComparisonCardProps {
   finding: ApprovalFindingView;
@@ -40,6 +44,9 @@ export function FindingComparisonCard({
               <h3 className="font-serif text-title-md text-on-surface sm:text-title-lg">
                 {finding.title}
               </h3>
+              <StatusBadge tone={severityTone(finding.severity)}>
+                {severityLabel(finding.severity)}
+              </StatusBadge>
               <StatusBadge tone={badge.tone}>{badge.label}</StatusBadge>
             </div>
             <p className="mt-1 font-mono text-mono-sm text-on-surface-variant">
@@ -72,6 +79,8 @@ export function FindingComparisonCard({
           </p>
         </div>
       </div>
+
+      <FindingEvidence finding={finding} />
 
       {state.decision === "edit" && state.editedAction ? (
         <p className="mt-3 font-mono text-mono-sm text-primary">

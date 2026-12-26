@@ -9,6 +9,7 @@ import type {
   RunApprovals,
 } from "@/lib/api/types";
 
+import { approvalEvidenceView } from "./evidence";
 import {
   formatWibDateTime,
   nextVersionOf,
@@ -31,6 +32,7 @@ export interface LiveApprovalInput {
   approvals: RunApprovals;
   user: AuthUser;
   referenceSummary: ReferenceCounts | null;
+  findingDetails?: Finding[] | null;
   runFindings?: Finding[] | null;
   automaticDecision?: boolean;
 }
@@ -51,7 +53,9 @@ function decidedFindingView(
   const excerpt = finding.evidence.excerpt?.trim();
   const status = FINDING_STATUS_LABELS[finding.status];
   return {
+    confidence: finding.confidence,
     editableProposal: null,
+    evidence: approvalEvidenceView(finding.evidence),
     id: finding.id,
     metadata: `Panduan hal. ${finding.evidence.guide_page ?? "—"} · Draf hal. ${finding.evidence.draft_page ?? "—"} · ${status}`,
     newLabel: `Keputusan (${nextVersion})`,
@@ -84,7 +88,10 @@ function decidedFindings(
   findings: Finding[],
   draftVersion: string,
   nextVersion: string,
-): { findings: ApprovalFindingView[]; decisions: Record<string, ApprovalDecisionState> } {
+): {
+  findings: ApprovalFindingView[];
+  decisions: Record<string, ApprovalDecisionState>;
+} {
   const views = findings.map((finding) =>
     decidedFindingView(finding, draftVersion, nextVersion),
   );
@@ -137,6 +144,7 @@ export function liveFindings(
   approvals: RunApprovals,
   draftVersion: string,
   nextVersion: string,
+  findingDetails: Finding[] | null = null,
 ): ApprovalFindingView[] {
   const previews = new Map(
     approvals.revisions_preview.map((preview) => [
@@ -144,8 +152,12 @@ export function liveFindings(
       preview,
     ]),
   );
+  const detailsById = new Map(
+    (findingDetails ?? []).map((finding) => [finding.id, finding]),
+  );
   return approvals.findings.map((finding) => {
     const preview = previews.get(finding.finding_id);
+    const detail = detailsById.get(finding.finding_id);
     const suggested =
       finding.suggested_action.trim() ||
       "Tinjau manual; tidak ada usulan otomatis.";
@@ -153,9 +165,11 @@ export function liveFindings(
       ? `Pratinjau ${previewElementLabel(preview.element)} · ${suggested}`
       : suggested;
     return {
+      confidence: detail?.confidence ?? null,
       editableProposal: preview
         ? inferRevisionAction(preview.element, preview.after)
         : null,
+      evidence: detail ? approvalEvidenceView(detail.evidence) : null,
       id: finding.finding_id,
       metadata,
       newLabel: `Baru (${nextVersion} · Pratinjau revisi)`,
@@ -180,7 +194,15 @@ function contextNoticeFor(approvals: RunApprovals): string | null {
 
 /** Menyusun model layar Persetujuan Final dari respons API nyata tanpa mengarang data. */
 export function buildLiveApprovalData(input: LiveApprovalInput): ApprovalData {
-  const { project, run, approvals, user, referenceSummary, runFindings } = input;
+  const {
+    project,
+    run,
+    approvals,
+    user,
+    referenceSummary,
+    findingDetails,
+    runFindings,
+  } = input;
   const draft = latestDocument(project, "draft");
   const draftVersion = normalizeDraftVersion(draft?.version_label);
   const nextVersion = nextVersionOf(draftVersion);
@@ -190,7 +212,7 @@ export function buildLiveApprovalData(input: LiveApprovalInput): ApprovalData {
       : null;
   const findings = decided
     ? decided.findings
-    : liveFindings(approvals, draftVersion, nextVersion);
+    : liveFindings(approvals, draftVersion, nextVersion, findingDetails);
   const finished =
     run.status === "completed" ||
     run.status === "failed" ||

@@ -7,6 +7,7 @@ import type {
   Reference,
   RevisionDiff,
 } from "@/lib/api/types";
+import { DEMO_SCHEME_NAMES } from "@/lib/demoSchemes";
 
 import type { CompareData, HistoryData } from "./model";
 
@@ -19,7 +20,7 @@ const DEMO_PROJECT: ProjectDetail = {
   title:
     "Deteksi Dini Kualitas Air Tambak Berbasis Sensor IoT Hemat Daya",
   scheme_code: "PDP-2026",
-  scheme_name: "Penelitian Dosen Pemula 2026",
+  scheme_name: DEMO_SCHEME_NAMES["PDP-2026"],
   institution: "Universitas Contoh",
   status: "submitted",
   deadline_at: "2026-12-19T16:59:00Z",

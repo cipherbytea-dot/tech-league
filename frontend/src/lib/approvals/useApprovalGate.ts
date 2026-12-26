@@ -8,7 +8,6 @@ import {
   submitFinalApproval as submitFinalApprovalRequest,
 } from "@/lib/api/approvals";
 import { uploadDocument } from "@/lib/api/documents";
-import { listRunFindings } from "@/lib/api/findings";
 import { listProjectAudit } from "@/lib/api/history";
 import { getReferenceSummary } from "@/lib/api/references";
 import { getProject, getRun } from "@/lib/api/runs";
@@ -22,6 +21,7 @@ import {
   demoApprovalData,
 } from "./demo";
 import { approvalErrorMessage } from "./errors";
+import { loadRunFindingDetails } from "./findingDetails";
 import { formatWibDateTime } from "./format";
 import { newIdempotencyKey } from "./ids";
 import { buildLiveApprovalData } from "./live";
@@ -84,12 +84,9 @@ async function loadDecidedContext(
   projectId: string,
   runId: string,
   status: string,
+  findings: Finding[] | null,
 ): Promise<{ runFindings: Finding[] | null; automaticDecision: boolean }> {
-  const [findingPage, auditPage] = await Promise.all([
-    listRunFindings({ limit: 100, runId }).catch(() => null),
-    listProjectAudit(projectId, 100).catch(() => null),
-  ]);
-  const findings = findingPage?.items ?? null;
+  const auditPage = await listProjectAudit(projectId, 100).catch(() => null);
   const automaticDecision =
     auditPage !== null
       ? automaticDecisionFromAudit(auditPage.items, runId)
@@ -134,16 +131,23 @@ export function useApprovalGate({
           setLoadError("Belum ada pemeriksaan untuk proyek ini.");
           return;
         }
-        const [run, approvals, user, referenceSummary] = await Promise.all([
-          getRun(targetRunId),
-          getRunApprovals(targetRunId),
-          getCurrentUser(),
-          getReferenceSummary(projectId).catch(() => null),
-        ]);
+        const [run, approvals, user, referenceSummary, findingDetails] =
+          await Promise.all([
+            getRun(targetRunId),
+            getRunApprovals(targetRunId),
+            getCurrentUser(),
+            getReferenceSummary(projectId).catch(() => null),
+            loadRunFindingDetails(targetRunId).catch(() => null),
+          ]);
         const decidedContext =
           run.status === "awaiting_approval"
             ? { automaticDecision: false, runFindings: null }
-            : await loadDecidedContext(projectId, targetRunId, run.status);
+            : await loadDecidedContext(
+                projectId,
+                targetRunId,
+                run.status,
+                findingDetails,
+              );
         if (cancelled) {
           return;
         }
@@ -151,6 +155,7 @@ export function useApprovalGate({
         setData(
           buildLiveApprovalData({
             approvals,
+            findingDetails,
             project,
             referenceSummary,
             run,

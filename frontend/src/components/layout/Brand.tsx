@@ -8,7 +8,7 @@ interface BrandProps {
 export function Brand({ compact = false, showMobileTagline = false }: BrandProps) {
   return (
     <Link
-      aria-label="Telisik, kembali ke beranda"
+      aria-label="Telisik Cek Proposal, kembali ke beranda"
       className="flex shrink-0 items-center gap-2"
       href="/"
     >
