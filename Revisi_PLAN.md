@@ -183,7 +183,8 @@
 | `feat/hapus-tenggat-skema-gaya` | `c344c2d` | ya | #83 | PR A (§21): hapus tenggat serta pilihan skema/gaya pustaka; kontrak 1.0.32; menunggu tinjauan APIP/TEGUH dan merge |
 | `feat/modal-hapus-stabilitas-llm` | `d19deef` | ya | #84 | PR B (§22): modal hapus proyek di Riwayat/Beranda dan stabilisasi panggilan model AI; kontrak 1.0.33; menunggu tinjauan APIP/TEGUH dan merge |
 | `fix/pipeline-selesai-otomatis` | `d0a61c5` | ya | #86 | Perbaikan A/B/C (§23) dan E/F/H (§24): pipeline mencapai status terminal, Persetujuan Final otomatis dengan audit `auto`, rencana ditutup setelah selesai, `LLM_TIMEOUT_SECONDS` dihapus, progres non-`skipped`, kontrak 1.0.35; menunggu tinjauan APIP/TEGUH |
-| `fix/lengkapi-frontend-audit` | `7a3e529` | ya | #87 | Menunggu tinjauan TEGUH/APIP dan merge; audit web frontend (§25): bukti/keyakinan temuan, nama skema demo, hapus akun aman, header keamanan/CSP, aksesibilitas 390px; celah backend `POST /runs/{id}/send` dan cookie HttpOnly dicatat |
+| `fix/lengkapi-frontend-audit` | `7a3e529` | ya | #87 | Diintegrasikan ke `main` melalui PR #90 (sebelumnya hanya di-merge ke `feat/sprint-d-tiga-jenis`); audit web frontend (§25): bukti/keyakinan temuan, nama skema demo, hapus akun aman, header keamanan/CSP, aksesibilitas 390px; celah backend `POST /runs/{id}/send` dan cookie HttpOnly dicatat |
+| `fix/selamatkan-audit-frontend` | `bf874cb` | ya | #90 | P0: integrasi PR #87 ke `main`, konflik `Revisi_PLAN.md`/`docs/AI_USAGE.md` diselesaikan dengan mempertahankan catatan PR #86 dan #87; `make check` hijau (backend 566 lulus/2 dilewati, frontend 299 lulus); menunggu tinjauan APIP/TEGUH dan merge |
 
 > **Catatan**: Setiap sesi coding wajib berakhir dengan push ke GitHub. Commit lokal saja = pekerjaan belum selesai.
 
@@ -702,7 +703,7 @@
 
 ## 25. Audit Web Frontend: Bukti Temuan, Hapus Akun, Header Keamanan, dan Aksesibilitas (25 Des 2026)
 
-**Status**: Selesai dikerjakan (25 Des 2026); menunggu tinjauan TEGUH/APIP dan merge (PR #87).
+**Status**: Selesai dikerjakan (25 Des 2026); diintegrasikan ke `main` melalui PR #90 (26 Des 2026), menunggu tinjauan TEGUH/APIP dan merge.
 
 **Kontrak**: tidak berubah (`1.0.35`). **Backend/migrasi**: tidak ada perubahan.
 
