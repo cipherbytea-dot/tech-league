@@ -51,6 +51,7 @@ function contentSecurityPolicy({
     "base-uri 'self'",
     "form-action 'self'",
     "frame-ancestors 'none'",
+    "frame-src 'none'",
     "manifest-src 'self'",
   ];
   if (production) {
@@ -77,6 +78,13 @@ export function buildSecurityHeaders(
     {
       key: "Permissions-Policy",
       value: "camera=(), microphone=(), geolocation=(), payment=()",
+    },
+    { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+    { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
+    { key: "X-DNS-Prefetch-Control", value: "off" },
+    {
+      key: "X-Permitted-Cross-Domain-Policies",
+      value: "none",
     },
   ];
   if (options.production) {
