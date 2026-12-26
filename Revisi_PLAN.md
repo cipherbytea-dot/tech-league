@@ -182,7 +182,7 @@
 | `feat/sprint-a-alur-live` | `3a8a2fb` | ya | #82 | Sprint A alur live: endpoint temuan, 6 alat kanonik, worker pra-Persetujuan Final, checkpointer PostgreSQL, seed draf nyata; menunggu tinjauan APIP/TEGUH dan merge |
 | `feat/hapus-tenggat-skema-gaya` | `c344c2d` | ya | #83 | PR A (§21): hapus tenggat serta pilihan skema/gaya pustaka; kontrak 1.0.32; menunggu tinjauan APIP/TEGUH dan merge |
 | `feat/modal-hapus-stabilitas-llm` | `d19deef` | ya | #84 | PR B (§22): modal hapus proyek di Riwayat/Beranda dan stabilisasi panggilan model AI; kontrak 1.0.33; menunggu tinjauan APIP/TEGUH dan merge |
-| `fix/lengkapi-frontend-audit` | `17c7f55` | ya | #87 | Menunggu tinjauan TEGUH/APIP dan merge; audit web frontend (§23): bukti/keyakinan temuan, nama skema demo, hapus akun aman (termasuk fokus galat dialog), header keamanan/CSP, aksesibilitas 390px; celah backend `POST /runs/{id}/send` dan cookie HttpOnly dicatat |
+| `fix/lengkapi-frontend-audit` | `17c7f55` | ya | #88 | Menunggu tinjauan TEGUH/APIP dan merge; tindak lanjut audit web frontend (§23) setelah #87 digabung: bukti/keyakinan temuan, nama skema demo, hapus akun aman (termasuk fokus galat dialog), header keamanan/CSP, aksesibilitas 390px; celah backend `POST /runs/{id}/send` dan cookie HttpOnly dicatat |
 
 > **Catatan**: Setiap sesi coding wajib berakhir dengan push ke GitHub. Commit lokal saja = pekerjaan belum selesai.
 
@@ -664,7 +664,7 @@
 
 ## 23. Audit Web Frontend: Bukti Temuan, Hapus Akun, Header Keamanan, dan Aksesibilitas (25 Des 2026)
 
-**Status**: Selesai dikerjakan (25 Des 2026); menunggu tinjauan TEGUH/APIP dan merge (PR #87).
+**Status**: Selesai dikerjakan (25–26 Des 2026); PR #87 digabung ke `feat/sprint-d-tiga-jenis`, tindak lanjut butir 1–3 menunggu tinjauan TEGUH/APIP dan merge (PR #88).
 
 **Kontrak**: tidak berubah (`1.0.34`). **Backend/migrasi**: tidak ada perubahan.
 
