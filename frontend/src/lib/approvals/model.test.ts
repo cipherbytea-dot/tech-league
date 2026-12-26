@@ -17,6 +17,8 @@ import {
   finalApprovalSuccessMessage,
   isDecisionsEditable,
   listSummary,
+  severityLabel,
+  severityTone,
   toggleDecisionAccepted,
 } from "./model";
 import { NOTE_MAX_CHARS } from "./validation";
@@ -209,4 +211,11 @@ test("pesan_sukses_persetujuan_final_mengikuti_status_run", () => {
   assert.match(finalApprovalSuccessMessage("completed"), /paket final/);
   assert.match(finalApprovalSuccessMessage("running"), /melanjutkan/);
   assert.match(finalApprovalSuccessMessage("failed"), /gagal melanjutkan/);
+});
+
+test("severityLabel_dan_severityTone_mengikuti_dua_nilai_kontrak", () => {
+  assert.equal(severityLabel("penggugur"), "Wajib diperbaiki");
+  assert.equal(severityTone("penggugur"), "error");
+  assert.equal(severityLabel("catatan"), "Saran perbaikan");
+  assert.equal(severityTone("catatan"), "warning");
 });

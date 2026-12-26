@@ -68,7 +68,7 @@ export function PrivacyDialog({ className, label }: PrivacyDialogProps) {
   return (
     <>
       <button
-        className={className ?? DEFAULT_TRIGGER_CLASS}
+        className={`inline-flex min-h-6 items-center ${className ?? DEFAULT_TRIGGER_CLASS}`}
         onClick={() => setOpen(true)}
         ref={triggerRef}
         type="button"

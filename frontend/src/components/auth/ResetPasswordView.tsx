@@ -56,7 +56,7 @@ export function ResetPasswordView({ token }: ResetPasswordViewProps) {
   return (
     <RecoveryLayout>
       <Link
-        className="inline-flex items-center gap-1.5 self-start text-[11px] font-bold leading-4 text-primary hover:text-primary-container"
+        className="inline-flex min-h-6 items-center gap-1.5 self-start text-[11px] font-bold leading-4 text-primary hover:text-primary-container"
         href="/login"
       >
         <IconArrowLeft className="size-3.5" />

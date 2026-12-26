@@ -5,7 +5,7 @@ export const AUTH_OUTLINE_BUTTON =
   "inline-flex items-center justify-center gap-2 rounded-full border border-on-primary/80 px-4 py-2 text-label-lg text-on-primary transition-colors duration-100 ease-out hover:bg-primary-container";
 
 export const AUTH_LINK =
-  "font-bold text-primary underline decoration-outline-variant underline-offset-2 transition-colors duration-100 ease-out hover:decoration-primary";
+  "inline-flex min-h-6 items-center font-bold text-primary underline decoration-outline-variant underline-offset-2 transition-colors duration-100 ease-out hover:decoration-primary";
 
 export const AUTH_SMALL_LINK =
-  "text-body-md text-on-surface-variant transition-colors duration-100 ease-out hover:text-primary";
+  "inline-flex min-h-6 items-center text-body-md text-on-surface-variant transition-colors duration-100 ease-out hover:text-primary";

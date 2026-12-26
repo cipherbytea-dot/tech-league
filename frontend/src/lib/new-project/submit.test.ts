@@ -13,6 +13,7 @@ import {
   SubmitStepError,
   submitNewProject,
 } from "@/lib/new-project/submit";
+import { DEMO_SCHEME_NAMES } from "@/lib/demoSchemes";
 import { DEMO_PROJECT } from "@/lib/tracking/demo";
 
 const RULESET: RulesetSummary = {
@@ -20,7 +21,7 @@ const RULESET: RulesetSummary = {
   deadline_label: null,
   id: "ruleset-1",
   institution: "Kemendikbudristek",
-  name: "Penelitian Dosen Pemula (2026)",
+  name: DEMO_SCHEME_NAMES["PDP-2026"],
   proposal_type: "penelitian",
   rule_count: 24,
   scheme_code: "PDP-2026",

@@ -33,7 +33,15 @@ export const DEMO_FIRST_NOTE =
 
 export const DEMO_APPROVAL_FINDINGS: ApprovalFindingView[] = [
   {
+    confidence: "pasti",
     editableProposal: null,
+    evidence: {
+      draftLocator: null,
+      draftPage: 14,
+      excerpt:
+        "Total RAB: Rp 52.000.000 (melebihi pagu Rp 50.000.000).",
+      guidePage: 8,
+    },
     id: "demo-approval-finding-01",
     metadata:
       "Ditandai Revisi dari Ruang Kerja · Panduan hal. 8 · Draf hal. 14",
@@ -48,7 +56,15 @@ export const DEMO_APPROVAL_FINDINGS: ApprovalFindingView[] = [
     title: "Sesuaikan total anggaran ke batas skema",
   },
   {
+    confidence: "pasti",
     editableProposal: null,
+    evidence: {
+      draftLocator: null,
+      draftPage: 19,
+      excerpt:
+        "Wijaya, B. et al. (2021). Water Quality IoT Mesh. DOI: 10.1016/j.aqua.2021.04.012",
+      guidePage: null,
+    },
     id: "demo-approval-finding-02",
     metadata: "Daftar Pustaka #7 · Draf hal. 19 · Terverifikasi DOAJ",
     newLabel: "Baru (v3 · Rujukan pengganti)",
@@ -62,9 +78,16 @@ export const DEMO_APPROVAL_FINDINGS: ApprovalFindingView[] = [
     title: "Ganti rujukan #7 yang ditarik penerbit",
   },
   {
+    confidence: "pasti",
     editableProposal: {
       action: "set_line_spacing",
       params: { value: 1.5 },
+    },
+    evidence: {
+      draftLocator: null,
+      draftPage: 2,
+      excerpt: "Spasi baris badan teks 1.15.",
+      guidePage: 5,
     },
     id: "demo-approval-finding-03",
     metadata:
