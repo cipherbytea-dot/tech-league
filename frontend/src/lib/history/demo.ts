@@ -33,6 +33,8 @@ const DEMO_PROJECT: ProjectDetail = {
   data_consent_at: "2026-12-10T05:40:00Z",
   retention_expires_at: "2026-12-19T05:00:00Z",
   created_at: "2026-12-10T05:30:00Z",
+  updated_at: "2026-12-12T12:45:00Z",
+  awaiting_approval: false,
   documents: [
     {
       id: "demo-doc-v1",

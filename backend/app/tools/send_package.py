@@ -35,7 +35,7 @@ from app.services.email import send_package_email
 from app.services.final_approval import final_approval_complete
 from app.services.package import build_package, save_package_artifact
 from app.services.report_pdf import render_audit_report, save_report_artifact
-from app.services.run_events import lock_run
+from app.services.run_events import lock_run, record_event
 from app.services.storage import remove_storage_file
 from app.tools.envelope import failure, success
 
@@ -211,6 +211,14 @@ async def send_package(
             moment = datetime.now(UTC)
             run.status = RunStatus.COMPLETED
             run.finished_at = moment
+            await record_event(
+                session,
+                run,
+                "status",
+                message="Pemeriksaan selesai.",
+                payload={"status": RunStatus.COMPLETED.value},
+                now=moment,
+            )
             project.status = ProjectStatus.SUBMITTED
             project.updated_at = moment
             completed_audit = await session.scalar(

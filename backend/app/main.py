@@ -122,6 +122,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     crossref=crossref,
                     openalex=openalex,
                     doaj=doaj,
+                    broker=broker,
                 )
             else:
                 checkpointer = getattr(_app.state.agent_graph, "checkpointer", None)
@@ -195,6 +196,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         crossref=crossref,
         openalex=openalex,
         doaj=doaj,
+        broker=broker,
     )
 
     app.add_middleware(

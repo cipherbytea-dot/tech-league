@@ -1,15 +1,12 @@
 import type { Metadata } from "next";
 
-import { EmptyWorkspaceView } from "@/components/workspace/EmptyWorkspaceView";
+import { ProjectRedirect } from "@/components/projects/ProjectRedirect";
 
 export const metadata: Metadata = {
   title: "Ruang Kerja",
 };
 
-/**
- * Ruang Kerja tanpa proyek. Akun baru belum punya proyek, jadi tautan sidebar
- * berakhir di empty state ini, bukan di data demo.
- */
-export default function EmptyWorkspacePage() {
-  return <EmptyWorkspaceView />;
+/** Ruang Kerja tanpa proyek membuka proyek terbaru atau empty state. */
+export default function WorkspaceEntryPage() {
+  return <ProjectRedirect section="ruang-kerja" />;
 }

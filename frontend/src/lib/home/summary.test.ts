@@ -29,6 +29,8 @@ function makeProject(overrides: Partial<ProjectListItem> = {}): ProjectListItem 
     readiness_score: 15,
     latest_run_id: "run-1",
     created_at: "2026-12-10T08:00:00Z",
+    updated_at: "2026-12-10T08:00:00Z",
+    awaiting_approval: false,
     ...overrides,
   };
 }

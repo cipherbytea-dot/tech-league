@@ -10,7 +10,15 @@ import pytest
 from conftest import auth_headers
 from httpx import AsyncClient
 
-from app.db.models import Finding, FindingStatus, Project, ProposalType, Severity
+from app.db.models import (
+    Finding,
+    FindingStatus,
+    Project,
+    ProposalType,
+    Run,
+    RunStatus,
+    Severity,
+)
 
 
 @pytest.mark.asyncio
@@ -35,6 +43,8 @@ async def test_peneliti_melihat_proyeknya_di_daftar(
     assert item["readiness_score"] == 15
     assert item["penggugur_open"] == 3
     assert item["latest_run_id"] == str(dataset.run.id)
+    assert item["updated_at"].endswith("Z")
+    assert item["awaiting_approval"] is False
     assert item["deadline_label"].endswith("WIB")
 
 
@@ -237,3 +247,41 @@ async def test_daftar_proyek_tenggat_null_mengurutkan_created_at_terbaru(
     assert response.status_code == 200
     titles = [item["title"] for item in response.json()["items"]]
     assert titles.index("Tanpa Tenggat Baru") < titles.index("Tanpa Tenggat Lama")
+
+
+@pytest.mark.asyncio
+async def test_daftar_proyek_menandai_run_terbaru_menunggu_persetujuan(
+    app: Any,
+    client: AsyncClient,
+) -> None:
+    dataset = app.state.dataset
+    async with app.state.session_factory() as session:
+        run = await session.get(Run, dataset.run.id)
+        assert run is not None
+        run.status = RunStatus.AWAITING_APPROVAL
+        await session.commit()
+
+    response = await client.get(
+        "/api/v1/projects",
+        headers=auth_headers(app, dataset.owner),
+    )
+
+    assert response.status_code == 200
+    assert response.json()["items"][0]["awaiting_approval"] is True
+
+
+@pytest.mark.asyncio
+async def test_detail_proyek_memuat_updated_at_dan_flag_persetujuan(
+    app: Any,
+    client: AsyncClient,
+) -> None:
+    dataset = app.state.dataset
+    response = await client.get(
+        f"/api/v1/projects/{dataset.project.id}",
+        headers=auth_headers(app, dataset.owner),
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["updated_at"].endswith("Z")
+    assert body["awaiting_approval"] is False

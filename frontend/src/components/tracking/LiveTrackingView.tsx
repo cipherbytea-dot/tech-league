@@ -94,6 +94,7 @@ export function LiveTrackingView({
                 />
                 {active ? (
                   <ProducerControls
+                    awaitingApproval={state.status === "awaiting_approval"}
                     cancelError={cancelError}
                     onCancel={cancel}
                   />

@@ -23,6 +23,8 @@ const OWNER: AuthUser = {
 const PROJECT: ProjectDetail = {
   catatan_open: 1,
   created_at: "2026-12-12T10:00:00Z",
+  updated_at: "2026-12-12T10:10:00Z",
+  awaiting_approval: true,
   data_consent_at: "2026-12-12T10:05:00Z",
   days_remaining_wib: 14,
   deadline_at: "2026-12-25T16:59:00Z",
@@ -259,4 +261,66 @@ test("buildLiveApprovalData_mencerminkan_run_selesai_dan_gagal", () => {
   });
   assert.equal(failed.runStatus, "failed");
   assert.equal(failed.decidedAtLabel, "11 Des 2026, 20.04 WIB");
+});
+
+
+test("buildLiveApprovalData_menampilkan_temuan_selesai_yang_sudah_diputuskan", () => {
+  const findings: Finding[] = [
+    {
+      code: "MARGIN_KIRI",
+      confidence: "pasti",
+      description: "Margin kiri 2,54 cm.",
+      evidence: {
+        draft_locator: null,
+        draft_page: 3,
+        excerpt: "2,54 cm",
+        guide_page: 2,
+      },
+      id: "finding-done-1",
+      proposal: null,
+      severity: "penggugur",
+      status: "accepted",
+      title: "Margin kiri kurang",
+    },
+    {
+      code: "SITASI_GAYA",
+      confidence: "pasti",
+      description: "Gaya sitasi belum konsisten.",
+      evidence: {
+        draft_locator: null,
+        draft_page: 4,
+        excerpt: "Gaya campuran",
+        guide_page: 5,
+      },
+      id: "finding-done-2",
+      proposal: null,
+      severity: "catatan",
+      status: "rejected",
+      title: "Gaya sitasi",
+    },
+  ];
+  const data = buildLiveApprovalData({
+    approvals: {
+      ...APPROVALS,
+      findings: [],
+      pending_approval: false,
+      revisions_preview: [],
+    },
+    automaticDecision: true,
+    project: PROJECT,
+    referenceSummary: null,
+    run: {
+      ...RUN_AWAITING_APPROVAL,
+      finished_at: "2026-12-11T13:05:00Z",
+      status: "completed",
+    },
+    runFindings: findings,
+    user: OWNER,
+  });
+  assert.equal(data.pendingApproval, false);
+  assert.equal(data.automaticDecision, true);
+  assert.equal(data.findings.length, 2);
+  assert.equal(data.decisions["finding-done-1"]?.decision, "accept");
+  assert.equal(data.decisions["finding-done-2"]?.decision, "reject");
+  assert.match(data.findings[0]?.metadata ?? "", /Disetujui/);
 });

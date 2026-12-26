@@ -129,6 +129,7 @@ function demoEndorsement(uploaded: boolean): EndorsementState {
 export function demoApprovalData(scenario: ApprovalScenario): ApprovalData {
   const pending = scenario === "menunggu";
   return {
+    automaticDecision: !pending,
     contextNotice: null,
     decidedAtLabel: pending
       ? null
