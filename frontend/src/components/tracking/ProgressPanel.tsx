@@ -25,7 +25,10 @@ export function ProgressPanel({ plan, progress }: ProgressPanelProps) {
         <h2 className="font-serif text-headline-md" id="progress-title">
           Rencana Kerja &amp; Progres Agen
         </h2>
-        <p className="text-label-lg tabular-nums">
+        <p
+          className="animate-fade-in text-label-lg tabular-nums"
+          key={`${summary.done}-${summary.percent}`}
+        >
           Langkah {summary.done} / {summary.total} · {summary.percent}%
         </p>
       </div>
@@ -43,7 +46,7 @@ export function ProgressPanel({ plan, progress }: ProgressPanelProps) {
         role="progressbar"
       >
         <div
-          className="h-full rounded-full bg-primary transition-[width] duration-200 ease-out"
+          className="animate-progress-sweep h-full rounded-full transition-[width] duration-[400ms] ease-out"
           style={{ width: `${summary.percent}%` }}
         />
       </div>

@@ -12,9 +12,16 @@ export function HistoryLoadState({
   if (loading) {
     return (
       <div className="mx-auto w-full max-w-[1280px] px-page-margin py-gutter-xl">
-        <p className="card-surface p-gutter-md text-body-md text-on-surface-variant">
-          Memuat riwayat proyek...
-        </p>
+        <div className="card-surface space-y-3 p-gutter-md" role="status">
+          <p className="text-body-md text-on-surface-variant">
+            Memuat riwayat proyek...
+          </p>
+          <div aria-hidden="true" className="space-y-2">
+            <div className="skeleton h-3 w-2/3" />
+            <div className="skeleton h-3 w-full" />
+            <div className="skeleton h-3 w-5/6" />
+          </div>
+        </div>
       </div>
     );
   }

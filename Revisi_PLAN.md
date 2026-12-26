@@ -187,6 +187,7 @@
 | `fix/selamatkan-audit-frontend` | `91dad22` | ya | #90 | P0: integrasi PR #87 ke `main`; konflik awal `Revisi_PLAN.md`/`docs/AI_USAGE.md` diselesaikan dengan mempertahankan catatan PR #86 dan #87; konflik lanjutan dengan `main` (PR #89) pada `approvals/live.ts`, `model.ts`, `model.test.ts`, `useApprovalGate.ts`, dan dua dokumen diselesaikan dengan mempertahankan bukti/keyakinan temuan serta state Persetujuan jujur; `make check` hijau (backend 571 lulus/2 dilewati, frontend 309 lulus); sudah di-merge ke `main` lewat PR #90 (`bf521ec`) |
 | `fix/integritas-persetujuan-proyek` | `1d25cd6` | ya | #89 | Integritas Persetujuan Final otomatis dan UI jujur (§25): rencana/status selesai idempoten, event `plan` Persetujuan Final, replay `replayed: true`, field proyek `updated_at`/`awaiting_approval`, state selesai baca-saja, bulk khusus run warisan, pemilih proyek dan badge nyata, kontrak 1.0.36; sudah di-merge ke `main` lewat PR #89 (`210d4a8`) |
 | `feat/pagination-daftar` | `afd682a` | ya | #91 | P3 (§27): pagination sisi klien 10 entri per halaman pada Persetujuan, Ruang Kerja, Beranda, dan tiga daftar Riwayat; base dipindah ke `main` setelah PR #90 masuk dan konflik dokumen dengan PR #89/#90 diselesaikan; `make check` hijau (backend 571 lulus/2 dilewati, frontend 317 lulus); menunggu tinjauan TEGUH/APIP dan merge |
+| `feat/animasi-css` | `67177e7` | ya | #92 | P4 (§28): animasi CSS murni untuk kartu langkah, badge, jejak, progres, halaman, dialog, tombol, skeleton, tab, sidebar, notice/empty state; token dan guard `prefers-reduced-motion`; `make check` hijau (backend 571 lulus/2 dilewati, frontend 321 lulus); menunggu tinjauan TEGUH/APIP dan merge |
 
 > **Catatan**: Setiap sesi coding wajib berakhir dengan push ke GitHub. Commit lokal saja = pekerjaan belum selesai.
 
@@ -772,3 +773,28 @@
 - Uji baru: `frontend/src/lib/pagination.test.ts` (6 kasus: halaman pertama, halaman terakhir, data kosong, total kelipatan 10, clamp nomor halaman, reset halaman saat filter berubah) dan `frontend/src/components/common/Pagination.test.tsx` (3 kasus render: rentang/halaman aktif/tombol disabled, halaman terakhir, satu halaman tidak dirender).
 - Invarian: tidak ada perubahan backend, kontrak API, dependensi, atau rahasia; 11 tahap graf, 12 alat kanonik, dan gerbang Persetujuan Final tidak disentuh; berkas asli pengguna tetap tidak ditimpa.
 - Kesenjangan jujur: pagination belum diuji di peramban nyata/390px pada sesi ini; jalur server-side untuk data di atas 100 entri masih tindak lanjut.
+
+---
+
+## 28. Animasi CSS Murni untuk Antarmuka (26 Des 2026)
+
+**Status**: Selesai dikerjakan (26 Des 2026); PR #92 (`feat/animasi-css`) terbuka di atas `feat/pagination-daftar` (PR #91), menunggu tinjauan TEGUH/APIP serta merge.
+
+**Kontrak**: tidak berubah (`1.0.36`). **Backend/migrasi**: tidak ada perubahan. **Dependensi**: tidak ada penambahan.
+
+### Ringkasan Keputusan
+
+- Token gerak dan seluruh keyframes ditambahkan di `frontend/src/app/globals.css`: easing bersama `cubic-bezier(0.2, 0, 0, 1)`, durasi 150–300 ms, keyframes `fade-in-up`, `fade-in-up-pulse`, `fade-in`, `pop-in`, `soft-pulse`, `slide-in-8`, `float-soft`, `shimmer`, `backdrop-fade`, `dialog-scale`, `badge-pop`, dan `progress-sweep`. Animasi memakai `transform`/`opacity`; hanya bar progres yang bertransisi `width` 400 ms.
+- Helper murni `frontend/src/lib/motion.ts` menghitung stagger `min(index, 5) × 30 ms` dan memilih gulir `smooth`/`auto` sesuai preferensi reduced motion. Uji `motion.test.ts` menutup pembatasan delay, indeks negatif, format style, dan pemilihan perilaku gulir.
+- Penerapan: kartu langkah (`PlanStageList`, `PlanStrip`, `PlanStepIcon`) mendapat stagger fade-in-up, ikon done pop, dan kartu running pulse; badge status (`StatusBadge`, `RunStatusBadge`) memakai titik pulse serta fade label saat tone/status berubah; `TraceLog` memberi baris baru slide-in 8px dan auto-scroll halus yang dimatikan saat reduced motion; `ProgressPanel` memudarkannya angka dan mengubah bar 400 ms.
+- Halaman/panel utama (`HomeView`, `HistoryScreen`, `ApprovalScreen`, `LiveTrackingView`, `AuditWorkspaceScreen`, `LiveWorkspaceView`) masuk fade-in-up saat mount. Semua dialog yang ada (`ApprovalModal`, `CancelRunDialog`, `ConfirmDeleteDialog`, `RemoveAccountDialog`, `LogoutConfirmDialog`, `PrivacyDialog`, `MarkRevisionDialog`, dialog `ShareLinkManager`) memakai backdrop fade 150 ms dan panel scale 0.96→1 + fade 200 ms tanpa mengubah `role`, `aria-modal`, atau fokus.
+- Tombol nonaktif tidak dianimasikan; tombol aktif memakai `active: scale(0.98)` lewat aturan CSS global di bawah `prefers-reduced-motion: no-preference`. Loading state (`ApprovalLoadState`, `HistoryLoadState`, `WorkspacePanelState`, loading `HomeView`, `ShareLinkManager`, `TrackingNotice`) memakai `.skeleton` shimmer sambil mempertahankan teks status asli; teks `ShareLinkManager` dipindah ke `sr-only` dengan `role="status"`.
+- Tab Ruang Kerja (`WorkspaceTabs`, `AuditWorkspaceBody`) menganimasikan label aktif dan panel konten slide/fade 8px saat berganti; sidebar (`MainNav`) memberi indikator aktif slide-in dan badge pop saat jumlah berubah; notice/empty state (`TrackingNotice`, `WorkspaceNoticeBanner`, `RunErrorNotice`, `HistoryErrorNotice`, `EmptyStatePanel`, `HomeEmptyState`, `WorkspacePanelState`) memakai slide-in 8px dan float lembut pada ikon.
+- Guard `prefers-reduced-motion: reduce` di `globals.css` memaksa durasi/delay animasi dan transisi menjadi 0.01 ms/0 ms serta satu iterasi, dan mematikan gulir halus; aturan tekan tombol juga berada di luar mode reduced motion.
+
+### Verifikasi
+
+- `make check` hijau: ruff check/format, backend `571 passed, 2 skipped`, ESLint, tsc, frontend `321 passed`, build Next.js sukses.
+- Uji baru `frontend/src/lib/motion.test.ts` (4 kasus). Cek statis: 12 keyframes ada di `globals.css`, 2 guard `prefers-reduced-motion`, dan utilitas `.animate-dialog-in`/`.animate-fade-in-up-pulse`/`.skeleton` muncul di CSS hasil build.
+- Invarian: tidak ada perubahan backend, kontrak API, dependensi, atau rahasia; 11 tahap graf, 12 alat kanonik, dan gerbang Persetujuan Final tidak disentuh; berkas asli pengguna tetap tidak ditimpa; struktur aksesibel dialog dan status loading dipertahankan.
+- Kesenjangan jujur: verifikasi manual 60 fps, reduced motion di peramban nyata, dan 390px belum dilakukan pada sesi ini; verifikasi baru berupa lint, tsc, uji, build, dan cek statis.

@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 
 import type { ToolMeta } from "@/lib/api/types";
+import { prefersReducedMotion, scrollBehaviorFor } from "@/lib/motion";
 import { formatToolDuration, formatWibTime } from "@/lib/tracking/format";
 import { toolLabel, toolTag } from "@/lib/tracking/labels";
 import type {
@@ -48,7 +49,8 @@ export function TraceLog({ trace, tools, connection }: TraceLogProps) {
   useEffect(() => {
     const list = listRef.current;
     if (list) {
-      list.scrollTop = list.scrollHeight;
+      const behavior = scrollBehaviorFor(prefersReducedMotion());
+      list.scrollTo({ behavior, top: list.scrollHeight });
     }
   }, [trace.length]);
 
@@ -80,7 +82,7 @@ export function TraceLog({ trace, tools, connection }: TraceLogProps) {
         >
           {trace.map((entry) => (
             <li
-              className="flex flex-col gap-1 border-b border-outline-variant px-gutter-md py-2.5 text-body-md last:border-b-0 sm:flex-row sm:gap-gutter-md sm:px-gutter-lg"
+              className="animate-slide-in-8 flex flex-col gap-1 border-b border-outline-variant px-gutter-md py-2.5 text-body-md last:border-b-0 sm:flex-row sm:gap-gutter-md sm:px-gutter-lg"
               key={entry.id}
             >
               <time

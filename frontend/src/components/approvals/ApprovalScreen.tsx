@@ -30,7 +30,7 @@ export function ApprovalScreen({
   const [uploadOpen, setUploadOpen] = useState(false);
 
   return (
-    <div className="mx-auto w-full max-w-[1280px] px-page-margin py-gutter-xl">
+    <div className="animate-fade-in-up mx-auto w-full max-w-[1280px] px-page-margin py-gutter-xl">
       <ApprovalHeading data={data} projectId={data.projectId} />
 
       <div className="mt-gutter-lg">

@@ -22,7 +22,11 @@ export function RunStatusBadge({
   return (
     <div className="flex flex-wrap items-center gap-2">
       {status ? (
-        <StatusBadge showDot tone={RUN_STATUS_TONES[status]}>
+        <StatusBadge
+          key={`${status}-${RUN_STATUS_TONES[status]}`}
+          showDot
+          tone={RUN_STATUS_TONES[status]}
+        >
           {RUN_STATUS_LABELS[status]}
         </StatusBadge>
       ) : null}

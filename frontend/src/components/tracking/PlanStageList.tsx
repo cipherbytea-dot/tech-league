@@ -5,6 +5,7 @@ import {
   PLAN_STATUS_TONES,
 } from "@/lib/tracking/labels";
 import type { TraceEntry } from "@/lib/tracking/reducer";
+import { staggerStyle } from "@/lib/motion";
 import { stageDurationMs, stageNote, summarizePlan } from "@/lib/tracking/stages";
 
 import { PlanStepIcon } from "./PlanStepIcon";
@@ -39,14 +40,19 @@ export function PlanStageList({ plan, trace, tools }: PlanStageListProps) {
         </p>
       ) : (
         <ol>
-          {plan.map((step) => {
+          {plan.map((step, index) => {
             const duration = formatDurationMs(
               stageDurationMs(trace, step.action),
             );
+            const motionClass =
+              step.status === "running"
+                ? "animate-fade-in-up-pulse"
+                : "animate-fade-in-up";
             return (
               <li
-                className="flex flex-col gap-2 border-b border-outline-variant px-gutter-md py-gutter-md last:border-b-0 sm:flex-row sm:items-start sm:px-gutter-lg"
+                className={`flex flex-col gap-2 border-b border-outline-variant px-gutter-md py-gutter-md last:border-b-0 sm:flex-row sm:items-start sm:px-gutter-lg ${motionClass}`}
                 key={step.step}
+                style={staggerStyle(index)}
               >
                 <PlanStepIcon
                   className="mt-0.5 size-5 shrink-0"

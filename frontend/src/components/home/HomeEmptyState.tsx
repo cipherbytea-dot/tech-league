@@ -25,9 +25,9 @@ const STEPS = [
 
 export function HomeEmptyState() {
   return (
-    <section className="card-surface px-gutter-lg py-8 text-center">
+    <section className="card-surface animate-slide-in-8 px-gutter-lg py-8 text-center">
       <div className="mx-auto max-w-[768px]">
-        <span className="mx-auto flex size-12 items-center justify-center rounded-md border border-outline-variant bg-surface-container-low">
+        <span className="animate-float-soft mx-auto flex size-12 items-center justify-center rounded-md border border-outline-variant bg-surface-container-low">
           <IconFolderOpen className="size-6 text-primary" />
         </span>
         <h2 className="mt-6 font-serif text-[22px] font-bold leading-[28px] tracking-[-0.3px]">

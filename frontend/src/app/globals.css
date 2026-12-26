@@ -6,6 +6,10 @@
   :root {
     --sidebar-width: 272px;
     --sidebar-collapsed-width: 72px;
+    --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+    --duration-fast: 150ms;
+    --duration-base: 200ms;
+    --duration-slow: 300ms;
   }
 
   html {
@@ -32,6 +36,143 @@
   }
 }
 
+@keyframes fade-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fade-in-up-pulse {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(1);
+  }
+  20% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    opacity: 0.7;
+    transform: translateY(0) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes pop-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes soft-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.55;
+    transform: scale(0.92);
+  }
+}
+
+@keyframes slide-in-8 {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes float-soft {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes backdrop-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes dialog-scale {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes badge-pop {
+  0% {
+    transform: scale(0.85);
+  }
+  60% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes progress-sweep {
+  0% {
+    background-position: 0% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
 @layer utilities {
   .tabular-nums {
     font-variant-numeric: tabular-nums;
@@ -42,15 +183,97 @@
     border-radius: 8px;
     background-color: #ffffff;
   }
+
+  .animate-fade-in-up {
+    animation: fade-in-up var(--duration-slow) var(--ease-standard) both;
+  }
+
+  .animate-fade-in-up-pulse {
+    animation: fade-in-up-pulse 1.4s ease-in-out infinite both;
+  }
+
+  .animate-fade-in {
+    animation: fade-in var(--duration-base) var(--ease-standard) both;
+  }
+
+  .animate-pop-in {
+    animation: pop-in var(--duration-base) var(--ease-standard) both;
+  }
+
+  .animate-soft-pulse {
+    animation: soft-pulse 1.4s ease-in-out infinite;
+  }
+
+  .animate-slide-in-8 {
+    animation: slide-in-8 var(--duration-slow) var(--ease-standard) both;
+  }
+
+  .animate-float-soft {
+    animation: float-soft 3s ease-in-out infinite;
+  }
+
+  .animate-backdrop-fade {
+    animation: backdrop-fade var(--duration-fast) linear both;
+  }
+
+  .animate-dialog-in {
+    animation: dialog-scale var(--duration-base) var(--ease-standard) both;
+  }
+
+  .animate-badge-pop {
+    animation: badge-pop var(--duration-base) var(--ease-standard) both;
+  }
+
+  .animate-progress-sweep {
+    background-image: linear-gradient(
+      90deg,
+      #002045 0%,
+      #1a365d 50%,
+      #002045 100%
+    );
+    background-size: 200% 100%;
+    animation: progress-sweep 1.6s linear infinite;
+  }
+
+  .skeleton {
+    background: linear-gradient(
+      90deg,
+      #e2e8f9 25%,
+      #ffffff 50%,
+      #e2e8f9 75%
+    );
+    background-size: 200% 100%;
+    animation: shimmer 1.4s linear infinite;
+    border-radius: 4px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    transition:
+      color 100ms var(--ease-standard),
+      background-color 100ms var(--ease-standard),
+      border-color 100ms var(--ease-standard),
+      opacity 100ms var(--ease-standard),
+      transform 100ms var(--ease-standard);
+  }
+
+  button:not(:disabled):active,
+  [role="button"]:not([aria-disabled="true"]):active {
+    transform: scale(0.98);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
+    animation-delay: 0ms !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
+    transition-delay: 0ms !important;
     transition-duration: 0.01ms !important;
   }
 }
