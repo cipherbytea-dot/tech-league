@@ -101,7 +101,8 @@ async def submit_final_approval(
     run, project = await _load_run(session, run_id, user)
     replay = await recall(session, key, scope, fingerprint)
     if replay is not None:
-        return JSONResponse(status_code=replay["status"], content=replay["body"])
+        replay_body = {**replay["body"], "replayed": True}
+        return JSONResponse(status_code=replay["status"], content=replay_body)
 
     result = await decide_final_approval(
         session,

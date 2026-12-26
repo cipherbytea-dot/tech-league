@@ -494,7 +494,12 @@ async def test_kunci_sama_isi_sama_memutar_ulang_respons(app: Any, client: Async
 
     assert first.status_code == 202
     assert second.status_code == 202
-    assert first.json() == second.json()
+    assert first.json() == {"run_id": str(ids["run_id"]), "status": "completed"}
+    assert second.json() == {
+        "run_id": str(ids["run_id"]),
+        "status": "completed",
+        "replayed": True,
+    }
     assert await count_rows(app, Approval) == 2
     async with app.state.session_factory() as session:
         audits = int(
