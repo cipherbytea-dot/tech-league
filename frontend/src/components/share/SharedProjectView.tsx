@@ -167,9 +167,15 @@ export function SharedProjectView({ data }: SharedProjectViewProps) {
             aria-label="QR code tautan baca-saja"
           />
           <div className="min-w-0 flex-1 space-y-2">
-            <label className="block text-label-sm text-on-surface-variant">URL tautan</label>
+            <label
+              className="block text-label-sm text-on-surface-variant"
+              htmlFor="share-url"
+            >
+              URL tautan
+            </label>
             <div className="flex items-center gap-2">
               <input
+                id="share-url"
                 readOnly
                 value={url}
                 className="flex-1 rounded-md border border-outline-variant bg-surface-container-low px-3 py-2 font-mono text-mono-sm text-on-surface"

@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 
 import { IconChevronRight, IconClose } from "@/components/icons";
 import { Brand } from "@/components/layout/Brand";
 import { MainNav } from "@/components/layout/MainNav";
 import { UserChip } from "@/components/layout/UserChip";
+import { useDialogFocus } from "@/lib/history/useDialogFocus";
 
 interface AppSidebarProps {
   collapsed: boolean;
@@ -24,13 +25,10 @@ export function AppSidebar({
   onToggleCollapsed,
 }: AppSidebarProps) {
   const demo = process.env.NEXT_PUBLIC_TRACKING_DEMO === "1";
+  const mobileDialogRef = useRef<HTMLElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => {
-    if (mobileOpen) {
-      closeRef.current?.focus();
-    }
-  }, [mobileOpen]);
+  useDialogFocus(mobileDialogRef, closeRef, onCloseMobile, mobileOpen);
 
   return (
     <>
@@ -80,7 +78,7 @@ export function AppSidebar({
       <aside
         aria-hidden={!mobileOpen}
         aria-label="Navigasi utama"
-        aria-modal="true"
+        aria-modal={mobileOpen ? "true" : undefined}
         className={[
           RAIL_BASE,
           "fixed flex w-[280px] transition-transform duration-200 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none lg:hidden",
@@ -88,6 +86,7 @@ export function AppSidebar({
         ].join(" ")}
         id="app-sidebar-mobile"
         inert={!mobileOpen}
+        ref={mobileDialogRef}
         role="dialog"
       >
         <div className="flex h-16 shrink-0 items-center justify-between border-b border-outline-variant px-4">

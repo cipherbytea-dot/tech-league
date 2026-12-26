@@ -34,7 +34,7 @@ export function FindingComparisonCard({
           <input
             aria-label={`Setujui temuan: ${finding.title}`}
             checked={state.decision !== "reject"}
-            className="mt-1 size-4 shrink-0 accent-primary disabled:opacity-70"
+            className="mt-0.5 size-6 shrink-0 accent-primary disabled:opacity-70"
             disabled={!editable}
             onChange={() => onToggle(finding.id)}
             type="checkbox"
@@ -56,7 +56,7 @@ export function FindingComparisonCard({
         </div>
         {editable ? (
           <button
-            className="shrink-0 rounded-sm px-1 py-0.5 text-label-sm text-primary transition-colors duration-100 ease-out hover:bg-surface-container-low"
+            className="inline-flex min-h-6 shrink-0 items-center rounded-sm px-2 py-1 text-label-sm text-primary transition-colors duration-100 ease-out hover:bg-surface-container-low"
             onClick={() => onOpenDialog(finding.id)}
             type="button"
           >

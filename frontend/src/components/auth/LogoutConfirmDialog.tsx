@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 
 import { IconClose, IconLogout } from "@/components/icons";
+import { useDialogFocus } from "@/lib/history/useDialogFocus";
 
 interface LogoutConfirmDialogProps {
   open: boolean;
@@ -17,33 +19,34 @@ export function LogoutConfirmDialog({
   onClose,
   onConfirm,
 }: LogoutConfirmDialogProps) {
+  const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
+
+  useDialogFocus(dialogRef, cancelRef, onClose, open);
 
   useEffect(() => {
     if (!open) {
       return;
     }
-    cancelRef.current?.focus();
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        onClose();
-      }
-    }
-    document.addEventListener("keydown", handleKeyDown);
     return () => {
-      document.removeEventListener("keydown", handleKeyDown);
       document.body.style.overflow = previousOverflow;
     };
-  }, [onClose, open]);
+  }, [open]);
 
   if (!open) {
     return null;
   }
 
-  return (
+  // Portal ke body agar dialog tidak terkurung containing block sidebar
+  // seluler yang memakai transform untuk animasi geser.
+  if (typeof document === "undefined") {
+    return null;
+  }
+
+  return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-on-surface/40 p-gutter-md"
       onMouseDown={(event) => {
@@ -57,6 +60,7 @@ export function LogoutConfirmDialog({
         aria-labelledby="logout-title"
         aria-modal="true"
         className="w-full max-w-[450px] overflow-hidden rounded-md border border-outline-variant bg-surface-container-lowest"
+        ref={dialogRef}
         role="alertdialog"
       >
         <div className="flex items-center justify-between gap-4 px-6 pb-4 pt-5">
@@ -108,6 +112,7 @@ export function LogoutConfirmDialog({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

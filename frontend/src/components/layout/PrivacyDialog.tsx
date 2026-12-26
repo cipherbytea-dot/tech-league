@@ -8,6 +8,7 @@ import {
   IconQuote,
   IconShield,
 } from "@/components/icons";
+import { useDialogFocus } from "@/lib/history/useDialogFocus";
 
 interface PrivacyDialogProps {
   className?: string;
@@ -38,32 +39,26 @@ const SECTIONS = [
 export function PrivacyDialog({ className, label }: PrivacyDialogProps) {
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
-    closeRef.current?.focus();
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        setOpen(false);
-        triggerRef.current?.focus();
-      }
-    }
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("keydown", handleKeyDown);
-      document.body.style.overflow = previousOverflow;
-    };
-  }, [open]);
 
   function close() {
     setOpen(false);
     triggerRef.current?.focus();
   }
+
+  useDialogFocus(dialogRef, closeRef, close, open);
+
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [open]);
 
   return (
     <>
@@ -89,6 +84,7 @@ export function PrivacyDialog({ className, label }: PrivacyDialogProps) {
             aria-labelledby="privacy-title"
             aria-modal="true"
             className="w-full max-w-[576px] overflow-hidden rounded-md border border-outline-variant bg-surface-container-lowest"
+            ref={dialogRef}
             role="dialog"
           >
             <div className="flex items-start justify-between gap-4 px-6 pb-4 pt-5">

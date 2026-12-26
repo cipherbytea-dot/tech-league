@@ -1,4 +1,13 @@
+"use client";
+
+import { useRef, type KeyboardEvent } from "react";
+
 import type { WorkspaceTab } from "@/lib/workspace/model";
+import {
+  nextWorkspaceTab,
+  workspacePanelId,
+  workspaceTabId,
+} from "@/lib/workspace/tabs";
 
 interface WorkspaceTabsProps {
   activeTab: WorkspaceTab;
@@ -27,14 +36,29 @@ export function WorkspaceTabs({
   referenceCount,
   onChange,
 }: WorkspaceTabsProps) {
+  const tabRefs = useRef<Record<WorkspaceTab, HTMLButtonElement | null>>({
+    pustaka: null,
+    temuan: null,
+  });
   const counts: Record<WorkspaceTab, number> = {
     pustaka: referenceCount,
     temuan: findingCount,
   };
 
+  function handleKeyDown(tab: WorkspaceTab, event: KeyboardEvent<HTMLButtonElement>) {
+    const target = nextWorkspaceTab(tab, event.key);
+    if (!target) {
+      return;
+    }
+    event.preventDefault();
+    onChange(target);
+    tabRefs.current[target]?.focus();
+  }
+
   return (
     <div
       aria-label="Tab Ruang Kerja"
+      aria-orientation="horizontal"
       className="grid grid-cols-2 border-b border-outline-variant"
       role="tablist"
     >
@@ -42,11 +66,18 @@ export function WorkspaceTabs({
         const active = tab.id === activeTab;
         return (
           <button
+            aria-controls={workspacePanelId(tab.id)}
             aria-selected={active}
             className={tabClass(active)}
+            id={workspaceTabId(tab.id)}
             key={tab.id}
             onClick={() => onChange(tab.id)}
+            onKeyDown={(event) => handleKeyDown(tab.id, event)}
+            ref={(node) => {
+              tabRefs.current[tab.id] = node;
+            }}
             role="tab"
+            tabIndex={active ? 0 : -1}
             type="button"
           >
             {tab.label} ({counts[tab.id]})

@@ -25,7 +25,12 @@ export function OutageQueueTable({ views, total }: OutageQueueTableProps) {
           {OUTAGE_STATUS_NOTE}
         </p>
       </div>
-      <div className="max-h-48 overflow-auto">
+      <div
+        aria-label={outageTableTitle(total)}
+        className="max-h-48 overflow-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+        role="region"
+        tabIndex={0}
+      >
         <table className="w-full table-fixed border-collapse text-left">
           <colgroup>
             <col className="w-1/2" />

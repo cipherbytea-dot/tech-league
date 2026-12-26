@@ -3,7 +3,7 @@
 import { useEffect, useRef, type RefObject } from "react";
 
 const FOCUSABLE =
-  'button:not([disabled]), input:not([disabled]), [href], [tabindex]:not([tabindex="-1"])';
+  'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href], [tabindex]:not([tabindex="-1"])';
 
 export function useDialogFocus(
   dialogRef: RefObject<HTMLElement | null>,

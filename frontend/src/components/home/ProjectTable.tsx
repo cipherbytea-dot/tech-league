@@ -11,7 +11,12 @@ const HEAD_CLASSES =
 
 export function ProjectTable({ projects, onDelete }: ProjectTableProps) {
   return (
-    <div className="overflow-x-auto rounded-md border border-outline-variant bg-surface-container-lowest">
+    <div
+      aria-label="Daftar proyek"
+      className="overflow-x-auto rounded-md border border-outline-variant bg-surface-container-lowest focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+      role="region"
+      tabIndex={0}
+    >
       <table className="w-full min-w-[930px] table-fixed border-collapse lg:min-w-[1000px]">
         <colgroup>
           <col className="w-[360px] lg:w-[40%]" />

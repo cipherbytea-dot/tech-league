@@ -1,9 +1,10 @@
-import type { FormEvent } from "react";
+import type { FormEvent, RefObject } from "react";
 
 import { REVISION_STORAGE_NOTE } from "@/lib/workspace/revision";
 
 interface MarkRevisionFormProps {
   note: string;
+  noteRef?: RefObject<HTMLTextAreaElement | null>;
   includeChecklist: boolean;
   onNoteChange: (value: string) => void;
   onIncludeChecklistChange: (checked: boolean) => void;
@@ -13,6 +14,7 @@ interface MarkRevisionFormProps {
 
 export function MarkRevisionForm({
   note,
+  noteRef,
   includeChecklist,
   onNoteChange,
   onIncludeChecklistChange,
@@ -34,10 +36,10 @@ export function MarkRevisionForm({
           Catatan perbaikan untuk tim
         </label>
         <textarea
-          autoFocus
           className="min-h-24 w-full resize-y rounded-md border border-outline-variant bg-surface-container-lowest px-3 py-2 text-body-md text-on-surface focus:border-primary focus:outline-none"
           id="revision-note"
           onChange={(event) => onNoteChange(event.target.value)}
+          ref={noteRef}
           rows={4}
           value={note}
         />

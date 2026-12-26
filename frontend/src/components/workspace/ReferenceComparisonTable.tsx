@@ -12,7 +12,12 @@ export function ReferenceComparisonTable({
   rows,
 }: ReferenceComparisonTableProps) {
   return (
-    <div className="mt-gutter-sm overflow-x-auto rounded-md border border-outline-variant">
+    <div
+      aria-label={`Tabel perbandingan ${heading}`}
+      className="mt-gutter-sm overflow-x-auto rounded-md border border-outline-variant focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+      role="region"
+      tabIndex={0}
+    >
       <table className="w-full border-collapse text-left">
         <thead className="bg-surface-container-low">
           <tr className="text-label-sm text-on-surface-variant">

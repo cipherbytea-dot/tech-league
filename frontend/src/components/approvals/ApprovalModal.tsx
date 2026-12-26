@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 
 import { IconClose } from "@/components/icons";
+import { useDialogFocus } from "@/lib/history/useDialogFocus";
 
 interface ApprovalModalProps {
   titleId: string;
@@ -23,15 +24,10 @@ export function ApprovalModal({
   footer,
   maxWidthClass = "max-w-xl",
 }: ApprovalModalProps) {
-  useEffect(() => {
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        onClose();
-      }
-    }
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [onClose]);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+
+  useDialogFocus(dialogRef, closeRef, onClose);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-gutter-md">
@@ -45,6 +41,7 @@ export function ApprovalModal({
         aria-labelledby={titleId}
         aria-modal="true"
         className={`relative max-h-[90vh] w-full overflow-y-auto rounded-lg border border-outline-variant bg-surface-container-lowest ${maxWidthClass}`}
+        ref={dialogRef}
         role="dialog"
       >
         <div className="flex items-start justify-between gap-gutter-md border-b border-outline-variant px-gutter-lg py-gutter-md">
@@ -62,6 +59,7 @@ export function ApprovalModal({
             aria-label="Tutup dialog"
             className="rounded-sm border border-outline-variant p-1 text-on-surface-variant transition-colors duration-100 ease-out hover:bg-surface-container-low"
             onClick={onClose}
+            ref={closeRef}
             type="button"
           >
             <IconClose className="size-4" />
