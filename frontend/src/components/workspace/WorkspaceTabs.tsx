@@ -49,7 +49,9 @@ export function WorkspaceTabs({
             role="tab"
             type="button"
           >
-            {tab.label} ({counts[tab.id]})
+            <span className={active ? "animate-fade-in" : undefined}>
+              {tab.label} ({counts[tab.id]})
+            </span>
           </button>
         );
       })}

@@ -37,14 +37,14 @@ export function ApprovalModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-gutter-md">
       <button
         aria-label="Tutup dialog"
-        className="absolute inset-0 bg-on-background/40"
+        className="animate-backdrop-fade absolute inset-0 bg-on-background/40"
         onClick={onClose}
         type="button"
       />
       <div
         aria-labelledby={titleId}
         aria-modal="true"
-        className={`relative max-h-[90vh] w-full overflow-y-auto rounded-lg border border-outline-variant bg-surface-container-lowest ${maxWidthClass}`}
+        className={`animate-dialog-in relative max-h-[90vh] w-full overflow-y-auto rounded-lg border border-outline-variant bg-surface-container-lowest ${maxWidthClass}`}
         role="dialog"
       >
         <div className="flex items-start justify-between gap-gutter-md border-b border-outline-variant px-gutter-lg py-gutter-md">

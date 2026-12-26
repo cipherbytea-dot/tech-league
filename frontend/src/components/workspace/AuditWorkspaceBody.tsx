@@ -37,22 +37,26 @@ export function AuditWorkspaceBody({
               onChange={workspace.setTab}
               referenceCount={referenceCount}
             />
-            {workspace.tab === "temuan" ? (
-              <FindingListArea workspace={workspace} />
-            ) : (
-              <ReferenceListArea workspace={workspace} />
-            )}
+            <div className="animate-slide-in-8" key={`list-${workspace.tab}`}>
+              {workspace.tab === "temuan" ? (
+                <FindingListArea workspace={workspace} />
+              ) : (
+                <ReferenceListArea workspace={workspace} />
+              )}
+            </div>
           </div>
         </div>
         <div className="space-y-gutter-lg lg:col-span-7">
-          {workspace.tab === "temuan" ? (
-            <FindingDetailArea
-              onOpenRevision={onOpenRevision}
-              workspace={workspace}
-            />
-          ) : (
-            <ReferenceDetailArea workspace={workspace} />
-          )}
+          <div className="animate-slide-in-8" key={`detail-${workspace.tab}`}>
+            {workspace.tab === "temuan" ? (
+              <FindingDetailArea
+                onOpenRevision={onOpenRevision}
+                workspace={workspace}
+              />
+            ) : (
+              <ReferenceDetailArea workspace={workspace} />
+            )}
+          </div>
           <MeasurementSummaryCard summary={workspace.measurements} />
         </div>
       </div>

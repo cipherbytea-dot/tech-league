@@ -140,7 +140,7 @@ export function MainNav({ collapsed, onNavigate }: MainNavProps) {
                 {active ? (
                   <span
                     aria-hidden="true"
-                    className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-primary"
+                    className="animate-slide-in-8 absolute inset-y-2 left-0 w-0.5 rounded-full bg-primary"
                   />
                 ) : null}
                 <item.icon className="size-5 shrink-0" />
@@ -151,10 +151,14 @@ export function MainNav({ collapsed, onNavigate }: MainNavProps) {
                   collapsed ? (
                     <span
                       aria-hidden="true"
-                      className="absolute right-2 top-2 size-2 rounded-full bg-primary-container ring-2 ring-surface-container-lowest"
+                      className="animate-badge-pop absolute right-2 top-2 size-2 rounded-full bg-primary-container ring-2 ring-surface-container-lowest"
+                      key={item.badge}
                     />
                   ) : (
-                    <span className="ml-auto flex min-w-[17px] items-center justify-center rounded-sm bg-secondary-container px-1 py-px font-mono text-[10px] font-medium leading-[15px] text-on-secondary-container">
+                    <span
+                      className="animate-badge-pop ml-auto flex min-w-[17px] items-center justify-center rounded-sm bg-secondary-container px-1 py-px font-mono text-[10px] font-medium leading-[15px] text-on-secondary-container"
+                      key={item.badge}
+                    >
                       {item.badge}
                     </span>
                   )
