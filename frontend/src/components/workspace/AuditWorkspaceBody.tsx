@@ -1,4 +1,5 @@
 import type { FindingView } from "@/lib/workspace/model";
+import { workspacePanelId, workspaceTabId } from "@/lib/workspace/tabs";
 import type { AuditWorkspaceController } from "@/lib/workspace/useAuditWorkspace";
 
 import { AgentStepStrip } from "./AgentStepStrip";
@@ -37,11 +38,18 @@ export function AuditWorkspaceBody({
               onChange={workspace.setTab}
               referenceCount={referenceCount}
             />
-            {workspace.tab === "temuan" ? (
-              <FindingListArea workspace={workspace} />
-            ) : (
-              <ReferenceListArea workspace={workspace} />
-            )}
+            <div
+              aria-labelledby={workspaceTabId(workspace.tab)}
+              id={workspacePanelId(workspace.tab)}
+              role="tabpanel"
+              tabIndex={0}
+            >
+              {workspace.tab === "temuan" ? (
+                <FindingListArea workspace={workspace} />
+              ) : (
+                <ReferenceListArea workspace={workspace} />
+              )}
+            </div>
           </div>
         </div>
         <div className="space-y-gutter-lg lg:col-span-7">

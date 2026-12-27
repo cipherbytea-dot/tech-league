@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useRef, useState } from "react";
 
 import { IconClose } from "@/components/icons";
+import { useDialogFocus } from "@/lib/history/useDialogFocus";
 import type { FindingView } from "@/lib/workspace/model";
 import {
   revisionDialogSubtitle,
@@ -25,16 +26,10 @@ export function MarkRevisionDialog({
 }: MarkRevisionDialogProps) {
   const [note, setNote] = useState(() => revisionNotePrefill(finding));
   const [includeChecklist, setIncludeChecklist] = useState(true);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const noteRef = useRef<HTMLTextAreaElement>(null);
 
-  useEffect(() => {
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        onClose();
-      }
-    }
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [onClose]);
+  useDialogFocus(dialogRef, noteRef, onClose);
 
   function handleSave() {
     onSave({
@@ -58,6 +53,7 @@ export function MarkRevisionDialog({
         aria-labelledby="mark-revision-title"
         aria-modal="true"
         className="relative w-full max-w-lg overflow-hidden rounded-lg border border-outline-variant bg-surface-container-lowest"
+        ref={dialogRef}
         role="dialog"
       >
         <div className="flex items-start justify-between gap-gutter-md border-b border-outline-variant px-gutter-lg py-gutter-md">
@@ -84,6 +80,7 @@ export function MarkRevisionDialog({
         <MarkRevisionForm
           includeChecklist={includeChecklist}
           note={note}
+          noteRef={noteRef}
           onCancel={onClose}
           onIncludeChecklistChange={setIncludeChecklist}
           onNoteChange={setNote}

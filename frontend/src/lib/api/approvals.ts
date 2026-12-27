@@ -3,6 +3,7 @@ import type {
   FinalApprovalDecisionRequest,
   FinalApprovalResponse,
   RunApprovals,
+  SendPackageResponse,
 } from "@/lib/api/types";
 
 export function getRunApprovals(runId: string): Promise<RunApprovals> {
@@ -20,6 +21,20 @@ export function submitFinalApproval(
 ): Promise<FinalApprovalResponse> {
   return apiFetch<FinalApprovalResponse>(`/runs/${runId}/final-approval`, {
     body: JSON.stringify({ decisions }),
+    headers: { "Idempotency-Key": idempotencyKey },
+    method: "POST",
+  });
+}
+
+/**
+ * Mengirim ulang paket final untuk run yang gagal setelah Persetujuan Final
+ * lengkap. Kunci idempotensi mencegah paket terkirim ganda.
+ */
+export function retrySendPackage(
+  runId: string,
+  idempotencyKey: string,
+): Promise<SendPackageResponse> {
+  return apiFetch<SendPackageResponse>(`/runs/${runId}/send`, {
     headers: { "Idempotency-Key": idempotencyKey },
     method: "POST",
   });

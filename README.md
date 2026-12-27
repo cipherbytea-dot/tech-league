@@ -14,9 +14,9 @@ Dibangun untuk **Tech League 2026 — Software Development Competition** (GDG on
 
 - **Pengukuran berkas asli** — margin, jenis/ukuran huruf, dan spasi dibaca langsung dari DOCX (pasti) dan PDF (perkiraan, ditandai).
 - **Pemeriksaan kepatuhan & konsistensi** — aturan panduan, lintas-cek sitasi dua arah, anggaran/durasi/anggota/judul.
-- **Verifikasi referensi berlapis** — rantai Crossref → OpenAlex → DOAJ, kecocokan metadata, deteksi penarikan artikel. "Perlu Ditinjau" tidak sama dengan palsu.
-- **Perbaikan tereksekusi + persetujuan dua peran** — perbaikan disimpan sebagai berkas versi baru tanpa menimpa asli; pengusul memvalidasi, peninjau mengotorisasi.
-- **Memori versi & pemantauan pascapengajuan** — progres temuan v1→v3, pelacak tenggat, peringatan bila artikel kemudian ditarik penerbit.
+- **Verifikasi referensi berlapis** — rantai Crossref → OpenAlex → DOAJ, kecocokan metadata, deteksi penarikan artikel. Tiga status referensi dipakai konsisten: `verified` (terverifikasi), `review` (perlu ditinjau), dan `problem` (bermasalah); "perlu ditinjau" bukan vonis.
+- **Perbaikan tereksekusi + Persetujuan Final** — perbaikan disimpan sebagai berkas versi baru tanpa menimpa asli; peneliti memvalidasi tiap temuan dan mengotorisasi pengiriman paket melalui satu Persetujuan Final. Tidak ada tindakan permanen atau pengiriman sebelum persetujuan lengkap.
+- **Memori versi & pemantauan pascapengajuan** — progres temuan antarversi, riwayat audit, peringatan bila artikel kemudian ditarik penerbit, dan tautan baca-saja untuk tamu tanpa login.
 
 ## Tech Stack
 
@@ -35,35 +35,36 @@ Prasyarat: Python 3.11, Node.js 20 LTS, `uv`, npm, PostgreSQL 15 (atau Supabase)
 ```bash
 git clone https://github.com/cipherbytea-dot/tech-league.git
 cd tech-league
-cp backend/.env.example backend/.env && cp frontend/.env.example frontend/.env   # isi nilai
-make setup      # uv sync (backend) + npm ci (frontend)
-make migrate    # alembic upgrade head
-make seed       # muat data dummy
-make dev        # backend :8000, frontend :3000
+cp backend/.env.example backend/.env && cp frontend/.env.example frontend/.env   # isi nilai, termasuk DEMO_PASSWORD minimal 8 karakter
+make setup       # uv sync (backend) + npm ci (frontend)
+make seed-demo   # migrasi + muat akun, proyek, run, dan event demo sintetis
+make dev         # backend :8000, frontend :3000
 ```
 
-Buka `http://localhost:3000` dan masuk memakai akun demo di bawah. Perintah lengkap dan jebakan umum: `AGENTS.md` §2.
-
-Selama `backend/` belum ada (Fase 1), target yang tersedia baru `make fixtures` untuk membangkitkan data uji dan `make seed` untuk memuat serta memeriksa `fixtures/`.
+Buka `http://localhost:3000` dan masuk memakai akun demo di bawah. `make seed` memeriksa katalog fixtures sintetis, sedangkan `make fixtures` membangkitkan ulang fixtures tersebut. Perintah lengkap dan jebakan umum: `AGENTS.md` §2; status dan keputusan lingkup aktif: `Revisi_PLAN.md`.
 
 ## Variabel Lingkungan
 
-Salin `.env.example` di `backend/` dan `frontend/` menjadi `.env`, lalu isi. Berkas `.env` tidak ikut di-commit.
+Salin `.env.example` di `backend/` dan `frontend/` menjadi `.env`, lalu isi. Berkas `.env` tidak ikut di-commit. Daftar lengkap beserta komentar ada di kedua berkas contoh tersebut; variabel utama:
 
 | Variabel | Fungsi |
 |---|---|
-| `DATABASE_URL` | String koneksi PostgreSQL |
-| `LLM_API_KEY` | Kunci API penyedia model AI |
-| `LLM_MODEL` | Nama model AI yang dipakai |
-| `LLM_BASE_URL` | Alamat endpoint penyedia model AI |
-| `LLM_TIMEOUT_SECONDS` | Batas waktu baca panggilan model (default 60 detik) |
+| `APP_ENV` | Lingkungan backend: `development`, `test`, atau `production` |
+| `DATABASE_URL` | String koneksi basis data (SQLite lokal untuk pengembangan atau PostgreSQL/Supabase) |
+| `JWT_SECRET` | Kunci penandatangan JWT; wajib diganti di luar pengembangan |
+| `CORS_ORIGINS` | Origin frontend yang diizinkan, dipisah koma |
+| `DEMO_PASSWORD` | Kata sandi akun demo `peneliti@telisik.example` (minimal 8 karakter) |
+| `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`, `LLM_TIMEOUT_SECONDS` | Penyedia model AI; kosongkan kunci untuk fallback deterministik |
 | `LLM_DATA_POLICY` | `synthetic_only` (data dummy) atau `no_training` (penyedia berbayar) |
-| `CROSSREF_MAILTO` | Surel kontak untuk permintaan Crossref |
-| `OPENALEX_MAILTO` | Surel kontak untuk permintaan OpenAlex |
-| `EMAIL_API_KEY` | Kunci layanan pengiriman surel |
-| `EMAIL_FROM` | Alamat pengirim paket pengajuan |
+| `CROSSREF_MAILTO`, `OPENALEX_MAILTO` | Surel kontak untuk layanan metadata terbuka |
+| `OPENALEX_API_KEY` | Opsional; menaikkan batas permintaan OpenAlex |
 | `DATA_RETENTION_DAYS` | Masa simpan data sebelum hapus otomatis (default 7) |
-| `NEXT_PUBLIC_API_URL` | URL backend yang dipanggil frontend (frontend) |
+| `MAX_UPLOAD_MB` | Ukuran maksimum unggahan berkas (default 10) |
+| `FRONTEND_URL` / `PUBLIC_APP_URL` | URL frontend untuk tautan surel pemulihan dan tautan baca-saja |
+| `EMAIL_TEST_MODE` | `true` menahan pengiriman surel sungguhan ke kotak uji |
+| `NEXT_PUBLIC_API_URL` | URL backend yang dipanggil frontend |
+| `NEXT_PUBLIC_TRACKING_DEMO` | `1` memakai data demo sintetis di layar aplikasi; login tetap wajib |
+| `NEXT_PUBLIC_DEMO_ACCOUNTS` | Opsional; JSON akun demo untuk tombol "Set Akun" di form masuk |
 
 ### Konfigurasi dan diagnosa model AI
 
@@ -95,27 +96,32 @@ Saat startup, backend menjalankan satu health-check singkat tanpa retry. Hasilny
 | Atribut | Nilai |
 |---|---|
 | URL Aplikasi | diisi setelah deployment |
-| Surel Demo Pengusul | `pengusul@telisik.example` |
-| Surel Demo Peninjau | `peninjau@telisik.example` |
-| Kata Sandi Demo | diisi sebelum pengumpulan |
+| Surel Demo | `peneliti@telisik.example` |
+| Kata Sandi Demo | nilai `DEMO_PASSWORD` di `backend/.env` (minimal 8 karakter; tidak masuk repo) |
+| Tamu | tautan baca-saja `/share/{token}` tanpa login |
 
-Seluruh data demo sintetis; surel demo dikirim ke kotak uji milik tim.
+Seluruh data demo sintetis; mode uji surel (`EMAIL_TEST_MODE=true`) menahan pengiriman ke kotak uji milik tim.
 
 ## Alur Penggunaan
 
-1. Masuk dengan akun demo → Beranda menampilkan proyek, skor kesiapan, dan tenggat.
-2. **Buat Proyek**: pilih skema proposal, beri nama, setujui pemrosesan data, unggah panduan + draf proposal.
+1. Masuk dengan akun demo → Beranda menampilkan proyek, skor kesiapan, dan status terakhir.
+2. **Buat Proyek**: pilih jenis proposal, beri nama, setujui pemrosesan data secara eksplisit, unggah panduan + draf proposal.
 3. Tulis tujuan dengan bahasa biasa, misalnya: *"Periksa proposal saya terhadap panduan ini. Pastikan semua pustaka saya nyata dan masih valid. Saya mau kirim lusa."*
-4. **Ruang Kerja**: rencana kerja agen, temuan dengan halaman bukti, rantai verifikasi referensi, skor kesiapan.
-5. **Gerbang Persetujuan**: pengusul menerima/menolak perbaikan satu per satu, melihat diff berkas, lalu peninjau mengotorisasi pengiriman.
-6. **Riwayat**: jejak audit dan progres antarversi.
+4. **Ruang Kerja**: rencana kerja agen, temuan dengan halaman bukti dan tingkat keyakinan, rantai verifikasi referensi, skor kesiapan, serta usulan perbaikan.
+5. **Persetujuan Final**: peneliti memvalidasi perbaikan per temuan, melihat bukti/keyakinan, lalu mengotorisasi pengiriman paket melalui gerbang persetujuan.
+6. **Riwayat**: jejak audit, progres antarversi, perbandingan versi, dan pengelolaan tautan baca-saja.
 
 ## Dokumen Lanjutan
 
 - [`PONDASI_PROYEK.md`](PONDASI_PROYEK.md) — blueprint lengkap: masalah, kriteria penilaian, privasi, tolok ukur, roadmap.
 - [`AGENTS.md`](AGENTS.md) — aturan kerja, perintah build/test, konvensi agen, sinkronisasi GitHub.
-- [`PLAN.md`](PLAN.md) — fase & subfase, status, log keputusan, urutan pemotongan lingkup.
-- [`DESIGN.md`](DESIGN.md) + [`referensi-ui/`](referensi-ui/) — sistem desain antarmuka dan 32 render layar.
+- [`Revisi_PLAN.md`](Revisi_PLAN.md) — status subfase aktif, keputusan baru, log audit, dan sinkronisasi GitHub.
+- [`PLAN.md`](PLAN.md) — dokumen referensi historis: fase & subfase, log keputusan, urutan pemotongan lingkup.
+- [`DESIGN.md`](DESIGN.md) + [`referensi-ui/`](referensi-ui/) — sistem desain antarmuka dan 32 render layar historis.
+- [`docs/KONTRAK_API.md`](docs/KONTRAK_API.md) — kontrak API, skema basis data, dua belas alat, dan semantik gerbang persetujuan.
+- [`docs/AI_USAGE.md`](docs/AI_USAGE.md) — catatan pemakaian asisten AI.
+- [`docs/LISENSI_DEPENDENSI.md`](docs/LISENSI_DEPENDENSI.md) — inventaris lisensi dependensi.
+- [`frontend/README.md`](frontend/README.md) — catatan teknis frontend: rute, variabel lingkungan, uji, dan header keamanan.
 
 ## Lisensi dan Acknowledgments
 

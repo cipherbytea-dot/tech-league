@@ -119,7 +119,7 @@ export function RegisterView() {
                     aria-describedby={form.errors.consent ? "register-consent-error" : undefined}
                     aria-invalid={Boolean(form.errors.consent)}
                     checked={form.consent}
-                    className="mt-0.5 size-3.5 shrink-0 accent-primary"
+                    className="mt-0.5 size-6 shrink-0 accent-primary"
                     id="register-consent"
                     onChange={(event) => form.setConsent(event.target.checked)}
                     type="checkbox"

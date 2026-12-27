@@ -36,9 +36,9 @@ export function RecoveryLayout({ children }: RecoveryLayoutProps) {
         <div className="mb-8">
           <Brand showMobileTagline />
         </div>
-        <h1 className="font-serif text-[22px] font-bold leading-[28px] tracking-[-0.2px] text-on-surface">
+        <p className="font-serif text-[22px] font-bold leading-[28px] tracking-[-0.2px] text-on-surface">
           Pemulihan Akses Meja Audit
-        </h1>
+        </p>
         <p className="mt-2 max-w-[320px] text-body-md text-on-surface-variant">
           Atur ulang kata sandi akun institusi Anda dengan aman tanpa
           mengganggu proyek pemeriksaan yang sedang berjalan.

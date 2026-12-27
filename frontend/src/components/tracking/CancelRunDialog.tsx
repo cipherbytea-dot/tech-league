@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 
 import { IconAlert, IconClose } from "@/components/icons";
+import { useDialogFocus } from "@/lib/history/useDialogFocus";
 
 interface CancelRunDialogProps {
   open: boolean;
@@ -15,29 +16,22 @@ export function CancelRunDialog({
   onClose,
   onConfirm,
 }: CancelRunDialogProps) {
+  const dialogRef = useRef<HTMLDivElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
+
+  useDialogFocus(dialogRef, cancelRef, onClose, open);
 
   useEffect(() => {
     if (!open) {
       return;
     }
 
-    cancelRef.current?.focus();
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        onClose();
-      }
-    }
-
-    document.addEventListener("keydown", handleKeyDown);
     return () => {
-      document.removeEventListener("keydown", handleKeyDown);
       document.body.style.overflow = previousOverflow;
     };
-  }, [onClose, open]);
+  }, [open]);
 
   if (!open) {
     return null;
@@ -58,6 +52,7 @@ export function CancelRunDialog({
         aria-labelledby="cancel-run-title"
         aria-modal="true"
         className="w-full max-w-md rounded-md border border-outline-variant bg-surface-container-lowest p-gutter-lg"
+        ref={dialogRef}
         role="alertdialog"
       >
         <div className="flex items-start gap-3">

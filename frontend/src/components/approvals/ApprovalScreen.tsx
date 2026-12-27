@@ -67,6 +67,10 @@ export function ApprovalScreen({
             onSubmit={() => {
               void controller.submitFinalApproval();
             }}
+            onRetrySend={() => {
+              void controller.retrySend();
+            }}
+            retryingSend={controller.retryingSend}
           />
         </aside>
       </div>

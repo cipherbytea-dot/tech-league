@@ -27,7 +27,7 @@ export function ConsentSection({ form }: ConsentSectionProps) {
             aria-invalid={Boolean(errors.consent)}
             aria-label="Saya menyetujui berkas proposal ini diproses oleh Telisik untuk pemeriksaan format dan daftar pustaka, dan saya sudah membaca Kebijakan Privasi."
             checked={values.consent}
-            className="mt-1 size-4 shrink-0 accent-primary"
+            className="mt-0.5 size-6 shrink-0 accent-primary"
             id="project-consent"
             onChange={(event) => setField("consent", event.target.checked)}
             type="checkbox"

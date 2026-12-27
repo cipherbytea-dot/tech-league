@@ -32,7 +32,7 @@ export function ProducerControls({
           Kendali Peneliti
         </h2>
         <button
-          className="inline-flex items-center gap-1.5 text-label-lg text-error underline decoration-error/40 underline-offset-4 transition-colors duration-100 ease-out hover:decoration-error"
+          className="inline-flex min-h-6 items-center gap-1.5 text-label-lg text-error underline decoration-error/40 underline-offset-4 transition-colors duration-100 ease-out hover:decoration-error"
           onClick={() => setOpen(true)}
           type="button"
         >

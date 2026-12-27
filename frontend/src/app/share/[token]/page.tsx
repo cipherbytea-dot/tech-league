@@ -13,12 +13,12 @@ export async function generateMetadata({ params }: SharePageProps): Promise<Meta
   try {
     const data = await getSharedProject(token);
     return {
-      title: `${data.project.title} — Telisik`,
+      title: data.project.title,
       description: `Ringkasan pemeriksaan proposal ${data.project.title}`,
       robots: "noindex",
     };
   } catch {
-    return { title: "Tautan tidak valid — Telisik", robots: "noindex" };
+    return { title: "Tautan tidak valid", robots: "noindex" };
   }
 }
 

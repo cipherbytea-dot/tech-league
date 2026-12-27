@@ -3,8 +3,13 @@ import { ApiError } from "@/lib/api/client";
 const CODE_MESSAGES: Record<string, string> = {
   ALREADY_DECIDED:
     "Keputusan untuk temuan ini sudah tercatat dengan nilai berbeda. Muat ulang keadaan terbaru.",
+  ALREADY_SENT: "Paket final sudah terkirim; tidak perlu dikirim ulang.",
   APPROVAL_NOT_PENDING:
     "Persetujuan Final tidak sedang menunggu keputusan. Muat ulang keadaan terbaru.",
+  APPROVAL_REQUIRED:
+    "Persetujuan Final belum lengkap. Selesaikan keputusan sebelum mengirim ulang paket.",
+  RUN_NOT_ACTIVE:
+    "Paket hanya dapat dikirim ulang saat pemeriksaan berstatus gagal. Muat ulang keadaan terbaru.",
   DUPLICATE_DOCUMENT: "Berkas yang sama sudah pernah diunggah.",
   FILE_TOO_LARGE: "Berkas melebihi batas ukuran unggahan.",
   FILE_UNREADABLE: "Berkas PDF pengesahan tidak dapat dibaca.",
@@ -48,4 +53,19 @@ export function approvalErrorMessage(
     return "Tidak dapat menghubungi server. Periksa koneksi lalu coba lagi.";
   }
   return fallback;
+}
+
+/** Menerjemahkan galat kirim ulang paket tanpa mengaburkan status Persetujuan Final. */
+export function retrySendErrorMessage(error: unknown): string {
+  if (
+    error instanceof ApiError &&
+    error.status === 404 &&
+    error.code === "INTERNAL"
+  ) {
+    return "Fitur kirim ulang paket belum tersedia di server. Keputusan Persetujuan Final tetap tersimpan.";
+  }
+  return approvalErrorMessage(
+    error,
+    "Paket final gagal dikirim ulang. Keputusan Persetujuan Final tetap tersimpan; coba lagi beberapa saat lagi.",
+  );
 }

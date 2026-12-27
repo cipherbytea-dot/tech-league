@@ -14,7 +14,9 @@ Telisik adalah **instrumen audit akademik**, bukan chatbot AI generatif. Antarmu
 
 Desain ini menolak trope generik "AI SaaS": tanpa gradien ungu-ke-biru, tanpa pendaran neon, tanpa ikon sparkle/bot, tanpa glassmorphism, dan tanpa grid kartu dekoratif. Hierarki dibangun dari kontras tipografi yang tajam, ruang kosong arsip yang lega, dan garis hairline 1px.
 
-**Produk & pengguna.** Telisik memeriksa kepatuhan proposal (format, angka & sitasi, daftar pustaka 15 rujukan) dan mengelola persetujuan berkas akhir melalui tiga peran: **Pengusul** (peneliti yang mengunggah proposal), **Peninjau** (pemeriksa yang mengotorisasi pengiriman), dan **Tamu** (pratinjau baca-saja melalui tautan/QR tanpa login). Data pengguna disimpan otomatis selama 7 hari. Data tidak melatih model AI hanya bila backend berjalan dengan `LLM_DATA_POLICY=no_training` (penyedia berbayar); jalur gratis `synthetic_only` hanya untuk data sintetis (`PLAN.md` §4.1, `docs/KONTRAK_API.md` §11).
+**Produk & pengguna.** Telisik memeriksa kepatuhan proposal (format, angka & sitasi, daftar pustaka) dan mengelola persetujuan berkas akhir melalui satu peran akun, yaitu **Peneliti** (mengunggah proposal, memvalidasi temuan, dan mengotorisasi pengiriman melalui Persetujuan Final tunggal), ditambah **Tamu** (pratinjau baca-saja melalui tautan/QR tanpa login). Data pengguna disimpan sementara sesuai `DATA_RETENTION_DAYS` (default 7 hari). Data tidak melatih model AI hanya bila backend berjalan dengan `LLM_DATA_POLICY=no_training` (penyedia berbayar); jalur gratis `synthetic_only` hanya untuk data sintetis (`PLAN.md` §4.1, `docs/KONTRAK_API.md` §11).
+
+> **Catatan pembaruan lingkup (26 Des 2026).** Render historis di `referensi-ui/` dan peta layar di bawah dibuat sebelum keputusan PR #52 (peran peninjau dan Gerbang 2 dihapus, diganti Persetujuan Final tunggal) serta PR A (tenggat dan pilihan skema/gaya pustaka dihapus dari UI). Nama berkas render dan judul layar yang masih memuat istilah peninjau, tenggat, atau skema dipertahankan sebagai penanda artefak historis. Acuan implementasi aktif ada di `Revisi_PLAN.md` (§10, §21) dan `docs/KONTRAK_API.md`; token warna, tipografi, dan prinsip komposisi di dokumen ini tetap berlaku.
 
 **Arah visual.** "Meja audit arsip": latar kertas dingin `#F9F9FF`, tinta navy Prusia `#002045`, tipografi jurnal (PT Serif untuk judul editorial), dan angka bukti dalam monospace tabular. Status verifikasi selalu berpasangan container–on-container agar pemindaian risiko terbaca instan. Seluruh 32 layar dirender apa adanya dari berkas ekspor Stitch dan dibekukan sebagai gambar di `@referensi-ui/` dengan penomoran urut alur (`01-…` s.d. `32-…`).
 
@@ -126,7 +128,7 @@ Hierarki tipografi tiga peran memisahkan otoritas editorial, kontrol antarmuka, 
 
 - **Headline (`PT Serif`):** Serif transisional untuk judul halaman, nama proyek, dan header seksi — memberi bobot ilmiah dan membedakan heading editorial dari kontrol UI.
 - **Body (`PT Sans`):** Sans-serif humanis yang bersih untuk navigasi, label formulir, badge status, dan deskripsi temuan.
-- **Mono (`Spline Sans Mono`):** Monospace tabular untuk rujukan halaman (`hal. 14`), ukuran spasi/margin (`2.54 cm`), DOI, jejak fallback API, hitung mundur tenggat, dan stempel waktu audit.
+- **Mono (`Spline Sans Mono`):** Monospace tabular untuk rujukan halaman (`hal. 14`), ukuran spasi/margin (`2.54 cm`), DOI, jejak fallback API, skor kesiapan, dan stempel waktu audit.
 
 ```yaml
 typography:
@@ -238,7 +240,7 @@ spacing:
 
 Pola grid yang terverifikasi pada layar: kartu autentikasi dua panel 12-kolom (`lg:grid-cols-12`, panel kanan navy dengan `clip-path` diagonal); beranda dan ruang kerja memakai **rail navigasi vertikal kiri** dengan lebar konten maksimum 1280px; gerbang persetujuan memakai dua kolom (perbandingan berkas di kiri, ringkasan di kanan) yang runtuh ke satu kolom pada 390px.
 
-**Rail navigasi vertikal.** Navigasi utama duduk di kiri sebagai rail arsip setinggi layar, bukan top bar. Dua keadaan: terbuka `272px` (logo, label, badge angka) dan susut `72px` (ikon saja, label menjadi nama aksesibel dan tooltip). Tombol chevron di tepi kanan rail mengganti keadaan; pilihan disimpan di `localStorage` (`telisik.sidebar.collapsed`) dan transisi memakai `200ms` `cubic-bezier(0.2, 0, 0, 1)`. Butir aktif memakai tint `surface-container`, teks `primary`, dan garis penanda `2px` di tepi kiri. Di bawah `1024px`, rail menjadi drawer off-canvas `280px` dengan scrim polos tanpa blur; tombol menu ada di header tipis, `Escape`, scrim, dan pemilihan tautan menutupnya. Identitas pengusul dan tombol keluar tinggal di kaki rail.
+**Rail navigasi vertikal.** Navigasi utama duduk di kiri sebagai rail arsip setinggi layar, bukan top bar. Dua keadaan: terbuka `272px` (logo, label, badge angka) dan susut `72px` (ikon saja, label menjadi nama aksesibel dan tooltip). Tombol chevron di tepi kanan rail mengganti keadaan; pilihan disimpan di `localStorage` (`telisik.sidebar.collapsed`) dan transisi memakai `200ms` `cubic-bezier(0.2, 0, 0, 1)`. Butir aktif memakai tint `surface-container`, teks `primary`, dan garis penanda `2px` di tepi kiri. Di bawah `1024px`, rail menjadi drawer off-canvas `280px` dengan scrim polos tanpa blur; tombol menu ada di header tipis, `Escape`, scrim, dan pemilihan tautan menutupnya. Identitas peneliti dan tombol keluar tinggal di kaki rail.
 
 ## Elevation & Depth
 
@@ -368,7 +370,7 @@ components:
 ## Do's and Don'ts
 
 - **Do** gunakan border hairline `1px` `outline-variant` dan tangga permukaan tonal (`surface` → `surface-container-lowest`) untuk membangun hierarki.
-- **Do** gunakan `Spline Sans Mono` dengan `tabular-nums` untuk hitungan kesiapan, rujukan halaman, DOI, dan hitung mundur tenggat.
+- **Do** gunakan `Spline Sans Mono` dengan `tabular-nums` untuk skor kesiapan, rujukan halaman, DOI, dan stempel waktu audit.
 - **Do** tampilkan pemberitahuan batas klaim (claim-boundary) secara jelas pada ringkasan audit tanpa menyembunyikannya.
 - **Don't** gunakan gradien ungu/biru, aksen neon, `backdrop-blur` glassmorphism, atau garis dekoratif `border-l-4` pada kartu.
 - **Don't** gunakan ikon sparkle AI, titik status berdenyut, atau gelembung obrolan chatbot.
@@ -389,7 +391,7 @@ components:
 | Dialog Konfirmasi Keluar | `@referensi-ui/05-konfirmasi_keluar_dialog_verifikasi.png` | `modal-alert` di atas beranda dengan temuan terbuka |
 | Pratinjau Baca-Saja (Tautan & QR Poster) | `@referensi-ui/06-pratinjau_baca_saja_tautan_qr_code_poster_tanpa_login.png` | Gerbang tamu tanpa login + QR |
 
-### 2. Beranda Pengusul (5 layar)
+### 2. Beranda Peneliti (5 layar historis)
 
 | Layar | Render | Catatan |
 | --- | --- | --- |

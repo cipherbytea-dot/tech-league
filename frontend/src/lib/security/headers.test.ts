@@ -22,6 +22,7 @@ test("buildSecurityHeaders_produksi_mengizinkan_api_dan_qr_dengan_csp_ketat", ()
   assert.match(csp, /connect-src 'self' https:\/\/api\.telisik\.example(;|$)/);
   assert.match(csp, /img-src 'self' data: blob: https:\/\/api\.qrserver\.com/);
   assert.match(csp, /frame-ancestors 'none'/);
+  assert.match(csp, /frame-src 'none'/);
   assert.match(csp, /upgrade-insecure-requests/);
   assert.doesNotMatch(csp, /unsafe-eval/);
   assert.doesNotMatch(csp, /\bws:/);
@@ -31,7 +32,27 @@ test("buildSecurityHeaders_produksi_mengizinkan_api_dan_qr_dengan_csp_ketat", ()
     valueOf(headers, "Referrer-Policy"),
     "strict-origin-when-cross-origin",
   );
-  assert.match(valueOf(headers, "Strict-Transport-Security"), /max-age=31536000/);
+  assert.equal(
+    valueOf(headers, "Permissions-Policy"),
+    "camera=(), microphone=(), geolocation=(), payment=()",
+  );
+  assert.equal(
+    valueOf(headers, "Cross-Origin-Opener-Policy"),
+    "same-origin",
+  );
+  assert.equal(
+    valueOf(headers, "Cross-Origin-Resource-Policy"),
+    "same-origin",
+  );
+  assert.equal(valueOf(headers, "X-DNS-Prefetch-Control"), "off");
+  assert.equal(
+    valueOf(headers, "X-Permitted-Cross-Domain-Policies"),
+    "none",
+  );
+  assert.match(
+    valueOf(headers, "Strict-Transport-Security"),
+    /max-age=31536000; includeSubDomains$/,
+  );
 });
 
 test("buildSecurityHeaders_pengembangan_mengizinkan_eval_dan_websocket", () => {
@@ -47,6 +68,23 @@ test("buildSecurityHeaders_pengembangan_mengizinkan_eval_dan_websocket", () => {
   assert.equal(
     headers.some((header) => header.key === "Strict-Transport-Security"),
     false,
+  );
+});
+
+test("buildSecurityHeaders_tanpa_duplikat_dan_tanpa_karakter_kontrol", () => {
+  const headers = buildSecurityHeaders({
+    apiUrl: "  https://api.telisik.example/v1/  ",
+    production: true,
+  });
+  const keys = headers.map((header) => header.key);
+
+  assert.equal(new Set(keys).size, keys.length);
+  for (const header of headers) {
+    assert.equal(/[\r\n]/.test(header.value), false, header.key);
+  }
+  assert.match(
+    valueOf(headers, "Content-Security-Policy"),
+    /connect-src 'self' https:\/\/api\.telisik\.example(;|$)/,
   );
 });
 

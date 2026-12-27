@@ -461,6 +461,11 @@ export interface FinalApprovalResponse {
   status: RunStatus;
 }
 
+export interface SendPackageResponse {
+  run_id: string;
+  status: RunStatus;
+}
+
 export interface ProjectRunItem {
   id: string;
   status: RunStatus;
