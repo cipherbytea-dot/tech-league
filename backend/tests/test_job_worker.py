@@ -259,15 +259,22 @@ async def test_process_run_reaches_completed_with_auto_approval(
         assert refreshed.finished_at is not None
         assert refreshed.readiness_score is not None
         steps = {step["action"]: step["status"] for step in refreshed.plan}
-        assert len(steps) == 8
-        assert steps["ensure_ruleset"] == "skipped"
-        assert steps["read_and_measure"] == "done"
-        assert steps["run_deterministic_checks"] == "done"
-        assert steps["verify_references"] == "done"
+        assert len(steps) == 15
+        assert steps["read_document"] == "done"
+        assert steps["measure_format"] == "done"
+        assert steps["build_checklist"] == "done"
+        assert steps["check_compliance"] == "done"
+        assert steps["crosscheck_citations"] == "done"
+        assert steps["check_numbers"] == "done"
+        assert steps["query_crossref"] == "done"
+        assert steps["query_openalex"] == "done"
+        assert steps["query_doaj"] == "done"
         assert steps["triage_and_score"] == "done"
         assert steps["find_replacement"] == "skipped"
         assert steps["build_proposals"] == "done"
         assert steps["final_approval"] == "done"
+        assert steps["write_revision"] == "done"
+        assert steps["send_package"] == "done"
 
         stored_project = await session.get(Project, project.id)
         assert stored_project is not None

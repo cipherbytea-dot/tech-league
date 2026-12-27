@@ -70,7 +70,7 @@ from app.services.run_events import (
     record_event,
     record_llm_degraded,
 )
-from app.services.run_plan import close_completed_plan
+from app.services.run_plan import close_completed_plan, set_plan_step
 from app.tools.send_package import send_package
 from app.tools.write_revision import write_revision
 
@@ -176,6 +176,13 @@ def build_agent_graph(
     async def build_proposals(state: AgentGraphState) -> AgentGraphState:
         """Isi ``proposal`` temuan ``open`` yang masih kosong dari model; tanpa provider no-op."""
         run_id = _uuid(state["run_id"])
+        await set_plan_step(
+            session_factory,
+            broker,
+            run_id,
+            "build_proposals",
+            "running",
+        )
         if reasoning_provider is None:
             async with session_factory() as session:
                 run = await session.get(Run, run_id)
@@ -193,6 +200,13 @@ def build_agent_graph(
                         code=PROVIDER_NOT_CONFIGURED,
                     )
                     await session.commit()
+            await set_plan_step(
+                session_factory,
+                broker,
+                run_id,
+                "build_proposals",
+                "done",
+            )
             return {"proposals": []}
         async with session_factory() as session:
             run = await session.get(Run, run_id)
@@ -220,6 +234,13 @@ def build_agent_graph(
                 if finding.proposal is None
             ]
         if not targets:
+            await set_plan_step(
+                session_factory,
+                broker,
+                run_id,
+                "build_proposals",
+                "done",
+            )
             return {"proposals": []}
         async with session_factory() as session:
             run = await session.get(Run, run_id)
@@ -275,6 +296,13 @@ def build_agent_graph(
                 payload={"status": "done", "proposed": len(proposed)},
             )
             await session.commit()
+        await set_plan_step(
+            session_factory,
+            broker,
+            run_id,
+            "build_proposals",
+            "done",
+        )
         return {"proposals": [item["proposal"] for item in proposed]}
 
     async def ensure_ruleset_node(state: AgentGraphState) -> AgentGraphState:
@@ -347,23 +375,37 @@ def build_agent_graph(
     async def final_approval(state: AgentGraphState) -> AgentGraphState:
         """Putuskan temuan secara otomatis lalu lanjutkan revisions dan kirim."""
         run_id = _uuid(state["run_id"])
+        await set_plan_step(
+            session_factory,
+            broker,
+            run_id,
+            "final_approval",
+            "running",
+        )
+        result = None
         async with session_factory() as session:
             run = await session.get(Run, run_id)
             if run is None:
                 raise LookupError("Run tidak ditemukan.")
-            if await final_approval_complete(session, run.id):
-                return {"approvals_complete": True}
-            project = await session.get(Project, run.project_id)
-            if project is None:
-                raise LookupError("Proyek tidak ditemukan.")
-            owner = await session.get(User, project.owner_id)
-            if owner is None:
-                raise LookupError("Pemilik proyek tidak ditemukan.")
-            result = await auto_resolve_final_approval(session, run, project, owner)
-            await session.commit()
-        if broker is not None:
+            if not await final_approval_complete(session, run.id):
+                project = await session.get(Project, run.project_id)
+                if project is None:
+                    raise LookupError("Proyek tidak ditemukan.")
+                owner = await session.get(User, project.owner_id)
+                if owner is None:
+                    raise LookupError("Pemilik proyek tidak ditemukan.")
+                result = await auto_resolve_final_approval(session, run, project, owner)
+                await session.commit()
+        if result is not None and broker is not None:
             for event in result.events:
                 broker.publish(run_id, event)
+        await set_plan_step(
+            session_factory,
+            broker,
+            run_id,
+            "final_approval",
+            "done",
+        )
         return {"approvals_complete": True}
 
     async def execute_revisions(state: AgentGraphState) -> AgentGraphState:
@@ -392,6 +434,13 @@ def build_agent_graph(
                 )
                 await session.commit()
 
+        await set_plan_step(
+            session_factory,
+            broker,
+            run_id,
+            "write_revision",
+            "running",
+        )
         result = await write_revision(
             session_factory,
             run_id=run_id,
@@ -428,6 +477,13 @@ def build_agent_graph(
                     now=datetime.now(UTC),
                 )
                 await session.commit()
+                await set_plan_step(
+                    session_factory,
+                    broker,
+                    run_id,
+                    "write_revision",
+                    "skipped",
+                )
                 raise RuntimeError(f"write_revision gagal: {code}")
 
             data = result["data"]
@@ -491,7 +547,14 @@ def build_agent_graph(
                     session, project, run, package_path, package_sha256, package_size
                 )
             await session.commit()
-            return {"revision_allowed": True, "revision_id": str(revision.id)}
+        await set_plan_step(
+            session_factory,
+            broker,
+            run_id,
+            "write_revision",
+            "done",
+        )
+        return {"revision_allowed": True, "revision_id": str(revision.id)}
 
     async def package_and_send(state: AgentGraphState) -> AgentGraphState:
         """Kirim paket final setelah keputusan Persetujuan Final lengkap.
@@ -522,6 +585,13 @@ def build_agent_graph(
             )
             await session.commit()
 
+        await set_plan_step(
+            session_factory,
+            broker,
+            run_id,
+            "send_package",
+            "running",
+        )
         result = await send_package(session_factory, run_id=run_id, settings=settings)
 
         async with session_factory() as session:
@@ -532,6 +602,13 @@ def build_agent_graph(
                 "ALREADY_SENT",
                 "RUN_NOT_ACTIVE",
             ):
+                await set_plan_step(
+                    session_factory,
+                    broker,
+                    run_id,
+                    "send_package",
+                    "done",
+                )
                 await close_completed_plan(session_factory, broker, run_id)
                 return {}
             if result["ok"]:
@@ -603,6 +680,13 @@ def build_agent_graph(
                     now=datetime.now(UTC),
                 )
             await session.commit()
+        await set_plan_step(
+            session_factory,
+            broker,
+            run_id,
+            "send_package",
+            "done" if result["ok"] else "skipped",
+        )
         if result["ok"]:
             await close_completed_plan(session_factory, broker, run_id)
         return {}
