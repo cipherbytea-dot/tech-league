@@ -200,6 +200,15 @@ test("persetujuan_final_hanya_dapat_dikirim_saat_menunggu_dan_terkonfirmasi", ()
   assert.equal(canSubmitFinalApproval(SENT, true), false);
 });
 
+test("persetujuan_final_terblokir_bila_ada_temuan_belum_diputuskan", () => {
+  const decisions = { ...PENDING.decisions };
+  delete decisions["demo-approval-finding-01"];
+  assert.equal(
+    canSubmitFinalApproval({ ...PENDING, decisions }, true),
+    false,
+  );
+});
+
 test("pengesahan_opsional_dan_tidak_menjadi_syarat", () => {
   assert.equal(canUploadEndorsement(PENDING), true);
   assert.equal(canUploadEndorsement(SENT), false);
