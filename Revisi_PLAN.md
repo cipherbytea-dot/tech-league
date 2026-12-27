@@ -828,7 +828,7 @@
 
 ## 30. Rencana Kerja 15 Langkah, Persetujuan Final Otomatis, dan Unduhan Revisi Nyata (27 Des 2026)
 
-**Status**: Selesai dikerjakan (27 Des 2026); menunggu tinjauan APIP/TEGUH.
+**Status**: Selesai dikerjakan (27 Des 2026); PR #95 (`feat/rencana-lengkap-ui-persetujuan`) di atas PR #94, menunggu tinjauan APIP/TEGUH dan merge.
 
 **Kontrak**: `docs/KONTRAK_API.md` 1.0.37 (aditif; tidak ada perubahan skema, endpoint, atau migrasi). **Dependensi**: tidak ada penambahan.
 
