@@ -63,3 +63,22 @@ test("draftFormatFromProject_mengenali_docx_pdf_atau_tanpa_dokumen", () => {
   );
   assert.equal(draftFormatFromProject(undefined), null);
 });
+
+test("buildAgentSteps_menandai_langkah_sepuluh_final_approval_selesai", () => {
+  const run: Run = {
+    ...DEMO_RUN,
+    plan: [
+      {
+        action: "final_approval",
+        label: "Persetujuan Final",
+        status: "done",
+        step: 10,
+      },
+    ],
+    status: "completed",
+  };
+  const steps = buildAgentSteps(run, "docx");
+  assert.equal(steps[0]?.step, 10);
+  assert.equal(steps[0]?.status, "done");
+  assert.equal(steps[0]?.note, "Selesai");
+});

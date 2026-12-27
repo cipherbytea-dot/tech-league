@@ -476,7 +476,9 @@ function applyEvent(state: TrackingState, event: RunEvent): TrackingState {
 
   switch (event.type) {
     case "plan": {
-      return { ...next, plan: applyPlanPayload(state.plan, event.payload) };
+      const plan = applyPlanPayload(state.plan, event.payload);
+      const run = state.run ? { ...state.run, plan } : state.run;
+      return { ...next, plan, run };
     }
     case "tool_call": {
       return applyToolCall(next, event);

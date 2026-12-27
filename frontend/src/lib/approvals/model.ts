@@ -253,6 +253,14 @@ export function canSubmitFinalApproval(
   return buildFinalApprovalDecisions(data.findings, data.decisions).ok;
 }
 
+/** Tombol Setuju memakai dialog konfirmasi sebagai pengganti centang. */
+export function canSubmitConfirmedFinalApproval(data: ApprovalData): boolean {
+  if (!data.pendingApproval) {
+    return false;
+  }
+  return buildFinalApprovalDecisions(data.findings, data.decisions).ok;
+}
+
 export function listSummary(data: ApprovalData): ApprovalListSummary {
   let approved = 0;
   let rejected = 0;

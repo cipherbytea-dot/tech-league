@@ -13,6 +13,7 @@ import {
   buildReadiness,
   bulkAcceptDecisions,
   canApproveAllLegacy,
+  canSubmitConfirmedFinalApproval,
   canSubmitFinalApproval,
   canUploadEndorsement,
   decisionBadge,
@@ -200,6 +201,17 @@ test("persetujuan_final_hanya_dapat_dikirim_saat_menunggu_dan_terkonfirmasi", ()
   assert.equal(canSubmitFinalApproval(PENDING, false), false);
   assert.equal(canSubmitFinalApproval(PENDING, true), true);
   assert.equal(canSubmitFinalApproval(SENT, true), false);
+});
+
+test("tombol_setuju_terpisah_tidak_memerlukan_centang_tetapi_tetap_menunggu_keputusan_lengkap", () => {
+  assert.equal(canSubmitConfirmedFinalApproval(PENDING), true);
+  assert.equal(canSubmitConfirmedFinalApproval(SENT), false);
+  const missing = { ...PENDING.decisions };
+  delete missing["demo-approval-finding-01"];
+  assert.equal(
+    canSubmitConfirmedFinalApproval({ ...PENDING, decisions: missing }),
+    false,
+  );
 });
 
 test("pengesahan_opsional_dan_tidak_menjadi_syarat", () => {
