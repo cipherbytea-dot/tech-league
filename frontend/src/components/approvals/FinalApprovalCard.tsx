@@ -6,11 +6,13 @@ import { IconCheckCircle } from "@/components/icons";
 import {
   canApproveAllLegacy,
   canSubmitFinalApproval,
+  type ApprovalActionResult,
   type ApprovalData,
 } from "@/lib/approvals/model";
 
 import { ApproveAllDialog } from "./ApproveAllDialog";
 import { DecidedApprovalCard } from "./DecidedApprovalCard";
+import { SetujuFinalApprovalButton } from "./SetujuFinalApprovalButton";
 
 interface FinalApprovalCardProps {
   data: ApprovalData;
@@ -18,6 +20,7 @@ interface FinalApprovalCardProps {
   busy: boolean;
   onConfirmedChange: (confirmed: boolean) => void;
   onSubmit: () => void;
+  onSubmitConfirmed: () => Promise<ApprovalActionResult>;
   onApproveAll: () => void;
 }
 
@@ -27,6 +30,7 @@ export function FinalApprovalCard({
   busy,
   onConfirmedChange,
   onSubmit,
+  onSubmitConfirmed,
   onApproveAll,
 }: FinalApprovalCardProps) {
   const [bulkOpen, setBulkOpen] = useState(false);
@@ -72,6 +76,12 @@ export function FinalApprovalCard({
         <IconCheckCircle className="size-4" />
         {busy ? "Menyimpan..." : "Simpan Persetujuan Final"}
       </button>
+
+      <SetujuFinalApprovalButton
+        busy={busy}
+        data={data}
+        onSubmit={onSubmitConfirmed}
+      />
 
       {legacyBulk ? (
         <button

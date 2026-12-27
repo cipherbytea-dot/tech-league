@@ -70,6 +70,7 @@ export function ApprovalScreen({
             onSubmit={() => {
               void controller.submitFinalApproval();
             }}
+            onSubmitConfirmed={controller.submitFinalApprovalConfirmed}
           />
         </aside>
       </div>
