@@ -49,7 +49,7 @@ export function StatusBadge({
       {showDot ? (
         <span
           aria-hidden="true"
-          className="animate-soft-pulse size-1.5 rounded-full bg-current"
+          className="size-1.5 rounded-full bg-current"
         />
       ) : null}
       <span className="animate-fade-in" key={tone}>

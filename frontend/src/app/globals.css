@@ -7,6 +7,7 @@
     --sidebar-width: 272px;
     --sidebar-collapsed-width: 72px;
     --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+    --ease-soft: cubic-bezier(0.25, 0.46, 0.45, 0.94);
     --duration-fast: 150ms;
     --duration-base: 200ms;
     --duration-slow: 300ms;
@@ -39,7 +40,7 @@
 @keyframes fade-in-up {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(4px);
   }
   to {
     opacity: 1;
@@ -48,21 +49,13 @@
 }
 
 @keyframes fade-in-up-pulse {
-  0% {
+  from {
     opacity: 0;
-    transform: translateY(8px) scale(1);
+    transform: translateY(4px);
   }
-  20% {
+  to {
     opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-  50% {
-    opacity: 0.7;
-    transform: translateY(0) scale(0.98);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0);
   }
 }
 
@@ -78,11 +71,7 @@
 @keyframes pop-in {
   0% {
     opacity: 0;
-    transform: scale(0.8);
-  }
-  60% {
-    opacity: 1;
-    transform: scale(1.08);
+    transform: scale(0.96);
   }
   100% {
     opacity: 1;
@@ -91,21 +80,20 @@
 }
 
 @keyframes soft-pulse {
-  0%,
+  0% {
+    opacity: 0.6;
+    transform: scale(0.98);
+  }
   100% {
     opacity: 1;
     transform: scale(1);
-  }
-  50% {
-    opacity: 0.55;
-    transform: scale(0.92);
   }
 }
 
 @keyframes slide-in-8 {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(4px);
   }
   to {
     opacity: 1;
@@ -119,7 +107,7 @@
     transform: translateY(0);
   }
   50% {
-    transform: translateY(-3px);
+    transform: translateY(-1.5px);
   }
 }
 
@@ -144,7 +132,7 @@
 @keyframes dialog-scale {
   from {
     opacity: 0;
-    transform: scale(0.96);
+    transform: scale(0.98);
   }
   to {
     opacity: 1;
@@ -154,10 +142,7 @@
 
 @keyframes badge-pop {
   0% {
-    transform: scale(0.85);
-  }
-  60% {
-    transform: scale(1.08);
+    transform: scale(0.96);
   }
   100% {
     transform: scale(1);
@@ -200,43 +185,43 @@
   }
 
   .animate-fade-in-up {
-    animation: fade-in-up var(--duration-slow) var(--ease-standard) both;
+    animation: fade-in-up var(--duration-slow) var(--ease-soft) both;
   }
 
   .animate-fade-in-up-pulse {
-    animation: fade-in-up-pulse 1.4s ease-in-out infinite both;
+    animation: fade-in-up-pulse var(--duration-slow) var(--ease-soft) both;
   }
 
   .animate-fade-in {
-    animation: fade-in var(--duration-base) var(--ease-standard) both;
+    animation: fade-in var(--duration-base) var(--ease-soft) both;
   }
 
   .animate-pop-in {
-    animation: pop-in var(--duration-base) var(--ease-standard) both;
+    animation: pop-in var(--duration-base) var(--ease-soft) both;
   }
 
   .animate-soft-pulse {
-    animation: soft-pulse 1.4s ease-in-out infinite;
+    animation: soft-pulse var(--duration-base) var(--ease-soft) both;
   }
 
   .animate-slide-in-8 {
-    animation: slide-in-8 var(--duration-slow) var(--ease-standard) both;
+    animation: slide-in-8 var(--duration-slow) var(--ease-soft) both;
   }
 
   .animate-float-soft {
-    animation: float-soft 3s ease-in-out infinite;
+    animation: float-soft var(--duration-slow) var(--ease-soft) both;
   }
 
   .animate-backdrop-fade {
-    animation: backdrop-fade var(--duration-fast) linear both;
+    animation: backdrop-fade var(--duration-fast) var(--ease-soft) both;
   }
 
   .animate-dialog-in {
-    animation: dialog-scale var(--duration-base) var(--ease-standard) both;
+    animation: dialog-scale var(--duration-base) var(--ease-soft) both;
   }
 
   .animate-badge-pop {
-    animation: badge-pop var(--duration-base) var(--ease-standard) both;
+    animation: badge-pop var(--duration-base) var(--ease-soft) both;
   }
 
   .animate-progress-sweep {
@@ -247,7 +232,7 @@
       #002045 100%
     );
     background-size: 200% 100%;
-    animation: progress-sweep 1.6s linear infinite;
+    animation: progress-sweep 2.4s linear infinite;
   }
 
   .skeleton {
@@ -258,7 +243,7 @@
       #e2e8f9 75%
     );
     background-size: 200% 100%;
-    animation: shimmer 1.4s linear infinite;
+    animation: shimmer 2s linear infinite;
     border-radius: 4px;
   }
 }
@@ -267,16 +252,16 @@
   button:not(:disabled),
   [role="button"]:not([aria-disabled="true"]) {
     transition:
-      color 100ms var(--ease-standard),
-      background-color 100ms var(--ease-standard),
-      border-color 100ms var(--ease-standard),
-      opacity 100ms var(--ease-standard),
-      transform 100ms var(--ease-standard);
+      color 100ms var(--ease-soft),
+      background-color 100ms var(--ease-soft),
+      border-color 100ms var(--ease-soft),
+      opacity 100ms var(--ease-soft),
+      transform 100ms var(--ease-soft);
   }
 
   button:not(:disabled):active,
   [role="button"]:not([aria-disabled="true"]):active {
-    transform: scale(0.98);
+    transform: scale(0.99);
   }
 }
 
