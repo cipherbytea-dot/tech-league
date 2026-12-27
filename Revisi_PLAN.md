@@ -188,6 +188,7 @@
 | `fix/integritas-persetujuan-proyek` | `1d25cd6` | ya | #89 | Integritas Persetujuan Final otomatis dan UI jujur (§25): rencana/status selesai idempoten, event `plan` Persetujuan Final, replay `replayed: true`, field proyek `updated_at`/`awaiting_approval`, state selesai baca-saja, bulk khusus run warisan, pemilih proyek dan badge nyata, kontrak 1.0.36; sudah di-merge ke `main` lewat PR #89 (`210d4a8`) |
 | `feat/pagination-daftar` | `afd682a` | ya | #91 | P3 (§27): pagination sisi klien 10 entri per halaman pada Persetujuan, Ruang Kerja, Beranda, dan tiga daftar Riwayat; base dipindah ke `main` setelah PR #90 masuk dan konflik dokumen dengan PR #89/#90 diselesaikan; `make check` hijau (backend 571 lulus/2 dilewati, frontend 317 lulus); menunggu tinjauan TEGUH/APIP dan merge |
 | `feat/animasi-css` | `67177e7` | ya | #92 | P4 (§28): animasi CSS murni untuk kartu langkah, badge, jejak, progres, halaman, dialog, tombol, skeleton, tab, sidebar, notice/empty state; token dan guard `prefers-reduced-motion`; `make check` hijau (backend 571 lulus/2 dilewati, frontend 321 lulus); menunggu tinjauan TEGUH/APIP dan merge |
+| `feat/setuju-konfirmasi-animasi-lembut` | `cc01046` | ya | #94 | P5 (§29): tombol Setuju terpisah dengan dialog konfirmasi, sinkronisasi `run.plan` agar langkah `final_approval` selesai di Ruang Kerja setelah keputusan tersimpan, dan animasi CSS lebih lembut; `make check` hijau (backend 572 lulus/2 dilewati, frontend 328 lulus); menunggu tinjauan TEGUH/APIP dan merge |
 
 > **Catatan**: Setiap sesi coding wajib berakhir dengan push ke GitHub. Commit lokal saja = pekerjaan belum selesai.
 
@@ -798,3 +799,27 @@
 - Uji baru `frontend/src/lib/motion.test.ts` (4 kasus). Cek statis: 12 keyframes ada di `globals.css`, 2 guard `prefers-reduced-motion`, dan utilitas `.animate-dialog-in`/`.animate-fade-in-up-pulse`/`.skeleton` muncul di CSS hasil build.
 - Invarian: tidak ada perubahan backend, kontrak API, dependensi, atau rahasia; 11 tahap graf, 12 alat kanonik, dan gerbang Persetujuan Final tidak disentuh; berkas asli pengguna tetap tidak ditimpa; struktur aksesibel dialog dan status loading dipertahankan.
 - Kesenjangan jujur: verifikasi manual 60 fps, reduced motion di peramban nyata, dan 390px belum dilakukan pada sesi ini; verifikasi baru berupa lint, tsc, uji, build, dan cek statis.
+
+
+---
+
+## 29. Tombol Setuju Terpisah dan Animasi CSS Lebih Lembut (27 Des 2026)
+
+**Status**: Selesai dikerjakan (27 Des 2026); PR #94 (`feat/setuju-konfirmasi-animasi-lembut`) di atas `feat/pagination-daftar` (setelah PR #92 masuk ke cabang itu), menunggu tinjauan TEGUH/APIP serta merge.
+
+**Kontrak**: tidak berubah (`1.0.36`). **Backend/migrasi**: tidak ada perubahan produksi. **Dependensi**: tidak ada penambahan.
+
+### Ringkasan Keputusan
+
+- Tombol baru **Setuju** berdiri sendiri di `FinalApprovalCard` lewat `SetujuFinalApprovalButton`; tombol lama "Simpan Persetujuan Final", opsi per temuan, dan "Setujui Semua" untuk run warisan tetap ada. Klik Setuju membuka `ConfirmFinalApprovalDialog` berjudul "Setujui Persetujuan Final?" dengan pertanyaan keyakinan, ringkasan keputusan, versi berkas tujuan, tombol Batal (fokus awal), dan "Ya, Setuju". Tidak ada request sebelum "Ya, Setuju" ditekan; Esc/klik luar menutup dialog saat tidak sibuk.
+- Konfirmasi memakai jalur yang sama dengan tombol lama lewat `submitFinalApprovalConfirmed` -> `performFinalApproval(false)` -> `canSubmitConfirmedFinalApproval`: wajib `pendingApproval`, seluruh temuan sudah diputuskan, catatan valid, dan suntingan lengkap. Request tetap memakai `Idempotency-Key` dan `POST /runs/{id}/final-approval`. `canSubmitFinalApproval` untuk tombol lama tidak dilonggarkan. Bila server mengembalikan `awaiting_approval` (keputusan tersimpan tetapi resume agen gagal), dialog ditutup, notice galat jujur ditampilkan, dan data dimuat ulang; keputusan tidak hilang.
+- Backend sudah menandai langkah ber-`action == "final_approval"` menjadi `done` dalam transaksi yang sama saat keputusan tersimpan dan mengirim event `plan`; penandaan memakai action, bukan nomor langkah. Uji backend baru memastikan langkah bernomor 10 tetap `running` sebelum keputusan dan `done` sesudahnya.
+- Sinkronisasi Ruang Kerja: reducer tracking kini memperbarui `state.plan` sekaligus `state.run.plan` saat event `plan`, sehingga `buildAgentSteps` menampilkan ikon centang, catatan "Selesai", dan kenaikan hitungan `X dari Y selesai` tanpa menunggu muat ulang penuh. Reload tetap membaca status dari `GET /runs/{id}`. Sebelum "Ya, Setuju" ditekan, langkah tetap "Menunggu Anda"; Batal tidak mengubah apa pun.
+- Animasi CSS lebih lembut: token `--ease-soft: cubic-bezier(0.25, 0.46, 0.45, 0.94)` dipakai untuk utilitas gerak; amplitudo `fade-in-up`/`slide-in-8` 8px menjadi 4px; `pop-in` tidak lagi memantul (0.96 -> 1); `dialog-scale` 0.96 menjadi 0.98; `badge-pop` 0.85/1.08 menjadi 0.96 -> 1; `fade-in-up-pulse`/`soft-pulse` menjadi sekali jalan tanpa denyut berulang; titik status `StatusBadge` tidak lagi berdenyut; `float-soft` menjadi sekali jalan 300 ms dengan simpangan 1.5px; transisi tombol tetap 100 ms sesuai `DESIGN.md` dengan kurva lembut; tekan tombol 0.98 menjadi 0.99; `shimmer` 1.4s menjadi 2s dan `progress-sweep` 1.6s menjadi 2.4s; stagger 30 ms menjadi 40 ms. Guard `prefers-reduced-motion: reduce` tidak berubah.
+- Uji baru: `ConfirmFinalApprovalDialog.test.tsx` (dialog keyakinan dan keadaan tertutup), perluasan `FinalApprovalCard.test.tsx` dan `model.test.ts` (tombol terpisah dan guard keputusan lengkap), `reducer.test.ts` (event `plan` menyinkronkan `run.plan`), `agent.test.ts` (langkah `final_approval` bernomor 10 selesai), `motion.test.ts` (stagger 40 ms), `motion-css.test.ts` (kurva, amplitudo, tanpa denyut berulang, durasi loading), dan `backend/tests/test_final_approval.py` (langkah 10 selesai setelah keputusan tersimpan).
+
+### Verifikasi
+
+- `make check` hijau: ruff check/format, backend `572 passed, 2 skipped`, ESLint, tsc, frontend `328 passed`, build Next.js sukses.
+- Invarian: tidak ada perubahan kontrak API, migrasi, dependensi, atau rahasia; gerbang Persetujuan Final tidak dilewati; berkas asli tidak ditimpa; log tanpa isi proposal; status sebelum keputusan tetap jujur.
+- Kesenjangan jujur: uji asap manual di peramban untuk klik Setuju -> konfirmasi -> centang Ruang Kerja, kehalusan 60 fps, dan mode reduced motion nyata belum dijalankan pada sesi ini; verifikasi berupa lint, tsc, uji, build, dan cek statis.
