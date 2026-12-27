@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 
-export const STAGGER_STEP_MS = 30;
+export const STAGGER_STEP_MS = 40;
 export const STAGGER_MAX_STEPS = 5;
 export const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 
