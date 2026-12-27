@@ -17,6 +17,7 @@ from app.db.models import Finding, Project, ProjectStatus, Run
 from app.services.finding_store import CITATION_UNCITED_CODE, CITATION_UNMATCHED_CODE
 from app.services.proposal_types import normalize_proposal_type
 from app.services.run_events import record_event
+from app.services.run_plan import set_plan_step
 from app.services.version_memory import mark_fixed_findings
 
 READINESS_WEIGHT_PENGGUGUR = 20
@@ -160,6 +161,7 @@ async def triage_run(
 
     Mengembalikan ``(jumlah_temuan, penggugur_open, catatan_open, readiness_score)``.
     """
+    await set_plan_step(session_factory, None, run_id, "triage_and_score", "running")
     async with session_factory() as session:
         run = await session.get(Run, run_id)
         if run is None:
@@ -189,6 +191,7 @@ async def triage_run(
             payload={"status": "running"},
         )
         await session.commit()
+    await set_plan_step(session_factory, None, run_id, "triage_and_score", "done")
     return len(drafts), penggugur_open, catatan_open, readiness_score
 
 

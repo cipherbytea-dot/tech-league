@@ -35,7 +35,7 @@ export function AgentStepStrip({ steps, triage }: AgentStepStripProps) {
           {triage.penggugur} wajib diperbaiki · {triage.catatan} saran
         </p>
       </div>
-      <ol className="mt-gutter-md grid gap-gutter-sm sm:grid-cols-2 lg:grid-cols-5">
+      <ol className="mt-gutter-md grid gap-gutter-sm sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {steps.map((step) => (
           <li
             className={`flex items-start gap-2 rounded-md border px-3 py-2 ${stepCardClass(step.status)}`}

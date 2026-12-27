@@ -22,6 +22,7 @@ from app.agent.graph import build_agent_graph, graph_config
 from app.agent.nodes.plan import DEFAULT_GOAL, resolve_goal
 from app.db.models import Finding, FindingStatus, Run, RunEvent, RunStatus, Severity
 from app.services.reasoning import ReasoningProvider
+from app.services.run_plan import CANONICAL_PLAN_STEPS
 
 MARGIN_PROPOSAL = {"action": "set_margin", "params": {"side": "left", "cm": 3.0}}
 FONT_PROPOSAL = {"action": "set_font_size", "params": {"pt": 12.0}}
@@ -129,17 +130,19 @@ async def test_plan_work_mengisi_plan_kosong_dengan_rencana_kanonik(app: Any) ->
         )
     assert run is not None
     assert run.plan is not None
+    canonical = [action for action, _label in CANONICAL_PLAN_STEPS]
+    assert [step["action"] for step in run.plan] == canonical
+    assert len(run.plan) == 15
     assert run.plan[0]["action"] == "read_document"
-    assert run.plan[-1]["action"] == "final_approval"
-    assert run.plan[-1]["status"] == "done"
+    assert run.plan[-1]["action"] == "send_package"
+    assert all(step["status"] == "done" for step in run.plan)
     assert all({"step", "action", "label", "status"} <= set(step) for step in run.plan)
     assert [step["step"] for step in run.plan] == list(range(1, len(run.plan) + 1))
-    assert len(events) == 2
-    assert events[0].payload["plan"][:-1] == run.plan[:-1]
-    assert events[0].payload["plan"][-1]["status"] == "running"
     assert events[0].payload["planner"] == "fallback_deterministic"
     assert events[0].payload["reason"] == "provider_not_configured"
-    assert events[1].payload["plan"] == run.plan
+    assert [step["action"] for step in events[0].payload["plan"]] == canonical
+    assert all(step["status"] == "pending" for step in events[0].payload["plan"])
+    assert events[-1].payload["plan"] == run.plan
     assert all(step["reason"] == "" for step in run.plan)
 
 
@@ -199,17 +202,14 @@ async def test_plan_work_menerima_rencana_model_valid(app: Any) -> None:
             )
         )
     assert run is not None and run.plan is not None
-    assert [step["action"] for step in run.plan] == [
-        "read_document",
-        "measure_format",
-        "build_checklist",
-        "check_compliance",
-        "final_approval",
-    ]
+    canonical = [action for action, _label in CANONICAL_PLAN_STEPS]
+    assert [step["action"] for step in run.plan] == canonical
     labels = {step["action"]: step["label"] for step in run.plan}
     assert labels["measure_format"] == "Mengukur format naskah"
     assert labels["final_approval"] == "Persetujuan Final Peneliti"
-    assert run.plan[0]["reason"] == "Membaca isi draf sebelum diukur."
+    reasons = {step["action"]: step["reason"] for step in run.plan}
+    assert reasons["read_document"] == "Membaca isi draf sebelum diukur."
+    assert reasons["query_crossref"] == ""
     assert plan_event is not None
     assert plan_event.payload["planner"] == "model"
     assert "reason" not in plan_event.payload
@@ -252,30 +252,32 @@ async def test_plan_work_membuang_langkah_tidak_valid(
     async with app.state.session_factory() as session:
         run = await session.get(Run, ids["run_id"])
     assert run is not None and run.plan is not None
-    assert [step["action"] for step in run.plan] == [
-        "read_document",
-        "measure_format",
-        "query_crossref",
-        "final_approval",
-    ]
+    canonical = [action for action, _label in CANONICAL_PLAN_STEPS]
+    assert [step["action"] for step in run.plan] == canonical
     messages = "\n".join(record.getMessage() for record in caplog.records)
     assert "action_tidak_dikenal" in messages
-    assert "missing_read_document:measure_format" in messages
-    assert "missing_build_checklist:check_compliance" in messages
+    assert "duplikat:measure_format" in messages
+    assert "missing_read_document:measure_format" not in messages
 
 
-def test_validasi_rencana_menolak_rujukan_tanpa_pustaka() -> None:
+def test_validasi_rencana_selalu_memuat_semua_langkah_kanonik() -> None:
     from app.agent.utils.plan_validator import validate_model_plan
 
     result = validate_model_plan(
         {"steps": [{"action": "query_crossref", "label": "Crossref"}]},
         has_references=False,
     )
-    assert result.steps == []
-    assert result.dropped == ["no_references:query_crossref"]
+    assert [step["action"] for step in result.steps] == [
+        action for action, _label in CANONICAL_PLAN_STEPS
+    ]
+    assert len(result.steps) == 15
+    assert result.dropped == []
+    labels = {step["action"]: step["label"] for step in result.steps}
+    assert labels["query_crossref"] == "Crossref"
+    assert any(step["action"] == "query_crossref" for step in result.steps)
 
 
-def test_validasi_rencana_menyisipkan_final_approval_bila_hilang() -> None:
+def test_validasi_rencana_tetap_memuat_final_approval_dan_langkah_kanonik() -> None:
     from app.agent.utils.plan_validator import validate_model_plan
 
     result = validate_model_plan(
@@ -289,11 +291,12 @@ def test_validasi_rencana_menyisipkan_final_approval_bila_hilang() -> None:
     )
 
     assert [step["action"] for step in result.steps] == [
-        "read_document",
-        "final_approval",
-        "write_revision",
+        action for action, _label in CANONICAL_PLAN_STEPS
     ]
-    assert result.steps[1]["label"] == "Persetujuan Final"
+    labels = {step["action"]: step["label"] for step in result.steps}
+    assert labels["read_document"] == "Baca"
+    assert labels["write_revision"] == "Revisi"
+    assert any(step["action"] == "final_approval" for step in result.steps)
 
 
 def test_validasi_rencana_tidak_menduplikasi_final_approval() -> None:
@@ -304,15 +307,16 @@ def test_validasi_rencana_tidak_menduplikasi_final_approval() -> None:
             "steps": [
                 {"action": "read_document", "label": "Baca"},
                 {"action": "final_approval", "label": "Persetujuan Final"},
+                {"action": "final_approval", "label": "Ganda"},
             ]
         },
         has_references=False,
     )
 
-    assert [step["action"] for step in result.steps] == [
-        "read_document",
-        "final_approval",
-    ]
+    final_steps = [step for step in result.steps if step["action"] == "final_approval"]
+    assert len(final_steps) == 1
+    assert final_steps[0]["label"] == "Persetujuan Final"
+    assert result.dropped == ["duplikat:final_approval"]
 
 
 @pytest.mark.asyncio
@@ -336,8 +340,11 @@ async def test_plan_work_tanpa_provider_fallback_dengan_alasan(app: Any) -> None
     payload = plan_event.payload
     assert payload["planner"] == "fallback_deterministic"
     assert payload["reason"] == "provider_not_configured"
+    assert [step["action"] for step in payload["plan"]] == [
+        action for action, _label in CANONICAL_PLAN_STEPS
+    ]
     assert payload["plan"][0]["action"] == "read_document"
-    assert payload["plan"][-1]["action"] == "final_approval"
+    assert payload["plan"][-1]["action"] == "send_package"
     assert all(step["reason"] == "" for step in payload["plan"])
 
 

@@ -1,21 +1,28 @@
-import type { PlanStep, PlanStepStatus, Run, RunStatus } from "@/lib/api/types";
+import type { PlanStep, PlanStepStatus, Run } from "@/lib/api/types";
 
 import type { WorkspaceAgentStep } from "./model";
 
 const STEP_NOTE_DONE: Record<string, string> = {
+  read_document: "Struktur naskah terbaca",
   measure_format: "Format terukur",
+  build_checklist: "Aturan siap dipakai",
   check_compliance: "Kelengkapan & anggaran",
   crosscheck_citations: "Cek 2 arah selesai",
-  check_numbers: "Cek 2 arah selesai",
-  query_crossref: "3 sumber terbuka",
-  query_openalex: "3 sumber terbuka",
-  query_doaj: "3 sumber terbuka",
+  check_numbers: "Konsistensi angka diperiksa",
+  query_crossref: "Rujukan diperiksa",
+  query_openalex: "Rujukan diperiksa",
+  query_doaj: "Rujukan diperiksa",
+  triage_and_score: "Skor kesiapan dihitung",
+  find_replacement: "Pencarian pengganti selesai",
+  build_proposals: "Usulan perbaikan siap",
+  final_approval: "Diputuskan otomatis",
+  write_revision: "Berkas revisi ditulis",
+  send_package: "Paket final terkirim",
 };
 
 function noteForStep(
   step: PlanStep,
   status: PlanStepStatus,
-  runStatus: RunStatus | null,
   draftFormat: "docx" | "pdf" | null,
 ): string {
   if (status === "done") {
@@ -30,7 +37,7 @@ function noteForStep(
     return STEP_NOTE_DONE[step.action] ?? "Selesai";
   }
   if (status === "running") {
-    return runStatus === "awaiting_approval" ? "Menunggu Anda" : "Berjalan";
+    return "Berjalan";
   }
   if (status === "skipped") {
     return "Dilewati";
@@ -50,9 +57,9 @@ export function draftFormatFromProject(
 }
 
 /**
- * Menyusun lima kartu langkah untuk Ruang Kerja audit dari rencana run.
- * Langkah terakhir yang masih menunggu Persetujuan Final ditampilkan sebagai
- * giliran peneliti, bukan pekerjaan agen yang sedang berjalan.
+ * Menyusun kartu langkah untuk Ruang Kerja audit dari rencana run.
+ * Status mengikuti rencana kanonik apa adanya; alur otomatis tidak memaksa
+ * langkah Persetujuan Final menjadi "Menunggu Anda".
  */
 export function buildAgentSteps(
   run: Run,
@@ -61,18 +68,10 @@ export function buildAgentSteps(
   const plan = [...(run.plan ?? [])].sort(
     (left, right) => left.step - right.step,
   );
-  const lastIndex = plan.length - 1;
-  const awaiting = run.status === "awaiting_approval";
-  return plan.map((step, index) => {
-    let status = step.status;
-    if (awaiting && index === lastIndex && status === "pending") {
-      status = "running";
-    }
-    return {
-      step: step.step,
-      label: step.label,
-      note: noteForStep(step, status, run.status, draftFormat),
-      status,
-    };
-  });
+  return plan.map((step) => ({
+    step: step.step,
+    label: step.label,
+    note: noteForStep(step, step.status, draftFormat),
+    status: step.status,
+  }));
 }

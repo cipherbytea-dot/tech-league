@@ -55,6 +55,7 @@ from app.services.reference_verification import (
 from app.services.revision_payload import InvalidEditPayload, validate_edit_payload
 from app.services.rulesets import load_rules
 from app.services.run_events import RunEventBroker, append_event, lock_run, record_event
+from app.services.run_plan import CANONICAL_PLAN_STEPS, initial_plan
 from app.services.run_plan import close_completed_plan as _close_completed_plan
 from app.services.run_view import as_utc
 from app.services.storage import resolve_storage_path
@@ -83,16 +84,7 @@ TOOL_CROSSREF = "query_crossref"
 TOOL_OPENALEX = "query_openalex"
 TOOL_DOAJ = "query_doaj"
 
-PLAN_STEPS: tuple[tuple[str, str], ...] = (
-    ("ensure_ruleset", "Menyiapkan pustaka aturan"),
-    ("read_and_measure", "Membaca dan mengukur draf"),
-    ("run_deterministic_checks", "Memeriksa kepatuhan, sitasi, dan angka"),
-    ("verify_references", "Memverifikasi daftar pustaka"),
-    ("triage_and_score", "Menghitung skor kesiapan"),
-    ("find_replacement", "Mencari referensi pengganti"),
-    ("build_proposals", "Menyusun usulan perbaikan"),
-    ("final_approval", "Memutuskan temuan (otomatis)"),
-)
+PLAN_STEPS: tuple[tuple[str, str], ...] = CANONICAL_PLAN_STEPS
 STEP_NUMBERS = {action: index for index, (action, _label) in enumerate(PLAN_STEPS, start=1)}
 ALLOWED_PROPOSALS = frozenset(
     {
@@ -136,14 +128,6 @@ class WorkerState:
     uncited: list[dict[str, Any]] = field(default_factory=list)
     citation_style: str = "auto"
     retracted_queries: list[ReferenceQuery] = field(default_factory=list)
-
-
-def initial_plan() -> list[dict[str, Any]]:
-    """Rencana kerja awal dengan seluruh langkah berstatus ``pending``."""
-    return [
-        {"step": index, "action": action, "label": label, "status": "pending"}
-        for index, (action, label) in enumerate(PLAN_STEPS, start=1)
-    ]
 
 
 async def _current_status(
@@ -379,12 +363,12 @@ async def _ensure_ruleset(
     storage_root: str | Path | None,
 ) -> None:
     """Pilih ruleset tersimpan atau bangun dari panduan proyek."""
-    await _set_step(session_factory, broker, state, "ensure_ruleset", "running")
     if state.ruleset_id is not None:
-        await _set_step(session_factory, broker, state, "ensure_ruleset", "skipped")
+        await _set_step(session_factory, broker, state, TOOL_CHECKLIST, "done")
         return
+    await _set_step(session_factory, broker, state, TOOL_CHECKLIST, "running")
     await _build_checklist_step(session_factory, broker, state, storage_root)
-    await _set_step(session_factory, broker, state, "ensure_ruleset", "done")
+    await _set_step(session_factory, broker, state, TOOL_CHECKLIST, "done")
 
 
 async def _build_checklist_step(
@@ -429,8 +413,6 @@ async def _build_checklist_step(
             "cache_hit": cache_hit,
         },
     )
-    if cache_hit:
-        await _set_step(session_factory, broker, state, "ensure_ruleset", "skipped")
 
 
 async def _save_ruleset_id(
@@ -452,7 +434,7 @@ async def _read_and_measure(
     storage_root: str | Path | None,
 ) -> None:
     """Baca struktur draf lalu ukur formatnya."""
-    await _set_step(session_factory, broker, state, "read_and_measure", "running")
+    await _set_step(session_factory, broker, state, TOOL_READ, "running")
     path = resolve_storage_path(state.storage_key, storage_root)
 
     def resolve(_document_id: str) -> Path:
@@ -485,8 +467,10 @@ async def _read_and_measure(
             "sections": len(read_data.get("sections") or []),
         },
     )
+    await _set_step(session_factory, broker, state, TOOL_READ, "done")
+    await _set_step(session_factory, broker, state, TOOL_MEASURE, "running")
     await _measure(session_factory, broker, state, resolve)
-    await _set_step(session_factory, broker, state, "read_and_measure", "done")
+    await _set_step(session_factory, broker, state, TOOL_MEASURE, "done")
 
 
 async def _measure(
@@ -641,20 +625,24 @@ async def _run_checks(
     storage_root: str | Path | None,
 ) -> None:
     """Jalankan pemeriksaan kepatuhan, sitasi, dan angka."""
-    await _set_step(session_factory, broker, state, "run_deterministic_checks", "running")
     path = resolve_storage_path(state.storage_key, storage_root)
 
     def resolve(_document_id: str) -> Path:
         return path
 
+    await _set_step(session_factory, broker, state, TOOL_COMPLIANCE, "running")
     await _check_compliance_step(session_factory, broker, state, resolve)
+    await _set_step(session_factory, broker, state, TOOL_COMPLIANCE, "done")
+    await _set_step(session_factory, broker, state, TOOL_CITATIONS, "running")
     await _crosscheck_step(session_factory, broker, state, resolve)
+    await _set_step(session_factory, broker, state, TOOL_CITATIONS, "done")
     extra = _min_references_finding(state)
     if extra is not None:
         state.findings.append(extra)
+    await _set_step(session_factory, broker, state, TOOL_NUMBERS, "running")
     await _check_numbers_step(session_factory, broker, state, resolve)
+    await _set_step(session_factory, broker, state, TOOL_NUMBERS, "done")
     state.findings = _dedupe_findings(state.findings)
-    await _set_step(session_factory, broker, state, "run_deterministic_checks", "done")
 
 
 async def _check_compliance_step(
@@ -846,10 +834,13 @@ async def _verify_references(
     moment: datetime,
 ) -> None:
     """Verifikasi daftar pustaka lewat rantai Crossref, OpenAlex, lalu DOAJ."""
+    source_steps = (TOOL_CROSSREF, TOOL_OPENALEX, TOOL_DOAJ)
     if not state.bibliography:
-        await _set_step(session_factory, broker, state, "verify_references", "skipped")
+        for tool in source_steps:
+            await _set_step(session_factory, broker, state, tool, "skipped")
         return
-    await _set_step(session_factory, broker, state, "verify_references", "running")
+    for tool in source_steps:
+        await _set_step(session_factory, broker, state, tool, "running")
     for tool, message in (
         (TOOL_CROSSREF, "Memeriksa daftar pustaka ke Crossref."),
         (TOOL_OPENALEX, "Melanjutkan pemeriksaan ke OpenAlex."),
@@ -885,7 +876,8 @@ async def _verify_references(
         outcomes,
         round((time.perf_counter() - started) * 1000),
     )
-    await _set_step(session_factory, broker, state, "verify_references", "done")
+    for tool in source_steps:
+        await _set_step(session_factory, broker, state, tool, "done")
 
 
 async def _record_reference_results(
@@ -1122,8 +1114,6 @@ async def _finish_examination(
     state: WorkerState,
 ) -> None:
     """Jalankan fase akhir graf sampai selesai tanpa jeda persetujuan."""
-    await _set_step(session_factory, broker, state, "build_proposals", "running")
-    await _set_step(session_factory, broker, state, "final_approval", "running")
     await _publish_event(
         session_factory,
         broker,
