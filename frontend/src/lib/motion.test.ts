@@ -24,7 +24,7 @@ test("staggerDelayMs_menolak_indeks_negatif", () => {
 });
 
 test("staggerStyle_mengembalikan_animationDelay_dalam_ms", () => {
-  assert.deepEqual(staggerStyle(2), { animationDelay: "60ms" });
+  assert.deepEqual(staggerStyle(2), { animationDelay: "80ms" });
 });
 
 test("scrollBehaviorFor_memilih_smooth_atau_auto", () => {
