@@ -14,7 +14,6 @@ interface FindingComparisonCardProps {
   finding: ApprovalFindingView;
   state: ApprovalDecisionState;
   editable: boolean;
-  onToggle: (findingId: string) => void;
   onOpenDialog: (findingId: string) => void;
 }
 
@@ -22,7 +21,6 @@ export function FindingComparisonCard({
   finding,
   state,
   editable,
-  onToggle,
   onOpenDialog,
 }: FindingComparisonCardProps) {
   const badge = decisionBadge(state);
@@ -31,14 +29,6 @@ export function FindingComparisonCard({
     <article className="card-surface p-gutter-md sm:p-gutter-lg">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex min-w-0 items-start gap-2">
-          <input
-            aria-label={`Setujui temuan: ${finding.title}`}
-            checked={state.decision !== "reject"}
-            className="mt-1 size-4 shrink-0 accent-primary disabled:opacity-70"
-            disabled={!editable}
-            onChange={() => onToggle(finding.id)}
-            type="checkbox"
-          />
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="font-serif text-title-md text-on-surface sm:text-title-lg">

@@ -7,7 +7,6 @@ import {
   getRunApprovals,
   submitFinalApproval as submitFinalApprovalRequest,
 } from "@/lib/api/approvals";
-import { uploadDocument } from "@/lib/api/documents";
 import { listProjectAudit } from "@/lib/api/history";
 import { getReferenceSummary } from "@/lib/api/references";
 import { getProject, getRun } from "@/lib/api/runs";
@@ -15,7 +14,6 @@ import type { FinalApprovalDecisionRequest, Finding } from "@/lib/api/types";
 
 import {
   DEMO_DECIDED_AT,
-  DEMO_ENDORSEMENT_UPLOADED_AT,
   DEMO_FINAL_PACKAGE,
   DEMO_OUTPUT_FILES,
   demoApprovalData,
@@ -25,6 +23,7 @@ import { loadRunFindingDetails } from "./findingDetails";
 import { formatWibDateTime } from "./format";
 import { newIdempotencyKey } from "./ids";
 import { buildLiveApprovalData } from "./live";
+import { NOTE_MAX_CHARS } from "./validation";
 import {
   automaticDecisionFromAudit,
   buildFinalApprovalDecisions,
@@ -32,10 +31,8 @@ import {
   canApproveAllLegacy,
   canSubmitConfirmedFinalApproval,
   canSubmitFinalApproval,
-  canUploadEndorsement,
   finalApprovalResponseNotice,
   isDecisionsEditable,
-  toggleDecisionAccepted,
   type ApprovalActionResult,
   type ApprovalData,
   type ApprovalDecisionKind,
@@ -44,11 +41,10 @@ import {
 } from "./model";
 import { normalizeRevisionAction } from "./revision";
 import {
-  withEndorsement,
   withFinalApprovalSubmitted,
   withFindingDecision,
 } from "./transitions";
-import { NOTE_MAX_CHARS, validateEndorsementUpload } from "./validation";
+
 
 interface UseApprovalGateOptions {
   mode: "demo" | "live";
@@ -67,9 +63,7 @@ export interface ApprovalController {
   confirmed: boolean;
   setConfirmed: (confirmed: boolean) => void;
   submitting: boolean;
-  uploading: boolean;
   busy: boolean;
-  toggleAccepted: (findingId: string) => void;
   saveFindingDecision: (
     findingId: string,
     decision: ApprovalDecisionKind,
@@ -79,7 +73,6 @@ export interface ApprovalController {
   submitFinalApproval: () => Promise<boolean>;
   submitFinalApprovalConfirmed: () => Promise<ApprovalActionResult>;
   approveAll: () => Promise<boolean>;
-  uploadEndorsement: (file: File, note: string) => Promise<ApprovalActionResult>;
 }
 
 async function loadDecidedContext(
@@ -113,7 +106,6 @@ export function useApprovalGate({
   const [notice, setNotice] = useState<ApprovalNotice | null>(null);
   const [confirmed, setConfirmed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
     if (isDemo) {
@@ -189,23 +181,6 @@ export function useApprovalGate({
 
   function retry() {
     setReloadToken((value) => value + 1);
-  }
-
-  function toggleAccepted(findingId: string) {
-    setData((current) => {
-      if (!current || !isDecisionsEditable(current)) {
-        return current;
-      }
-      const previous = current.decisions[findingId];
-      if (!previous) {
-        return current;
-      }
-      return withFindingDecision(
-        current,
-        findingId,
-        toggleDecisionAccepted(previous),
-      );
-    });
   }
 
   function saveFindingDecision(
@@ -409,92 +384,9 @@ export function useApprovalGate({
     return result.ok;
   }
 
-  async function uploadEndorsement(
-    file: File,
-    note: string,
-  ): Promise<ApprovalActionResult> {
-    if (!data || uploading) {
-      return { error: "Data persetujuan belum siap.", ok: false };
-    }
-    if (!canUploadEndorsement(data)) {
-      return {
-        error:
-          "Halaman pengesahan hanya dapat diunggah selama Persetujuan Final masih menunggu.",
-        ok: false,
-      };
-    }
-    const validation = validateEndorsementUpload(
-      { name: file.name, size: file.size },
-      note,
-    );
-    if (!validation.ok) {
-      return { error: validation.error, ok: false };
-    }
-    setUploading(true);
-    try {
-      if (isDemo) {
-        setData((current) =>
-          current
-            ? withEndorsement(current, {
-                createdAt: DEMO_ENDORSEMENT_UPLOADED_AT,
-                filename: file.name,
-                note: validation.normalizedNote,
-                sizeBytes: file.size,
-                uploaded: true,
-                versionLabel: current.nextVersion,
-              })
-            : current,
-        );
-        setNotice({
-          message:
-            "Halaman pengesahan dilampirkan di mode demo. Berkas asli tidak ditimpa dan belum ada yang dikirim.",
-          tone: "success",
-        });
-        return { ok: true };
-      }
-      const uploaded = await uploadDocument(projectId, {
-        file,
-        idempotencyKey: newIdempotencyKey("endorsement"),
-        kind: "endorsement",
-        note: validation.normalizedNote,
-      });
-      setData((current) =>
-        current
-          ? {
-              ...current,
-              endorsement: {
-                createdAt: uploaded.created_at,
-                filename: uploaded.original_filename,
-                note: validation.normalizedNote,
-                sizeBytes: uploaded.size_bytes,
-                uploaded: true,
-                versionLabel: uploaded.version_label ?? current.nextVersion,
-              },
-            }
-          : current,
-      );
-      setNotice({
-        message:
-          "Halaman pengesahan tersimpan. Berkas asli tidak ditimpa dan revisi menjadi berkas terpisah.",
-        tone: "success",
-      });
-      return { ok: true };
-    } catch (error) {
-      return {
-        error: approvalErrorMessage(
-          error,
-          "Halaman pengesahan gagal diunggah.",
-        ),
-        ok: false,
-      };
-    } finally {
-      setUploading(false);
-    }
-  }
-
   return {
     approveAll,
-    busy: submitting || uploading,
+    busy: submitting,
     clearNotice,
     confirmed,
     data,
@@ -507,8 +399,5 @@ export function useApprovalGate({
     submitFinalApproval,
     submitFinalApprovalConfirmed,
     submitting,
-    toggleAccepted,
-    uploadEndorsement,
-    uploading,
   };
 }
