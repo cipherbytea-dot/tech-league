@@ -1,9 +1,27 @@
 import type { Metadata } from "next";
-import { PT_Sans, PT_Serif, Spline_Sans_Mono } from "next/font/google";
+import {
+  Inter,
+  PT_Sans,
+  PT_Serif,
+  Plus_Jakarta_Sans,
+  Spline_Sans_Mono,
+} from "next/font/google";
 
 import { AppFrame } from "@/components/layout/AppFrame";
 
 import "./globals.css";
+
+const inter = Inter({
+  display: "swap",
+  subsets: ["latin"],
+  variable: "--font-inter",
+});
+
+const plusJakartaSans = Plus_Jakarta_Sans({
+  display: "swap",
+  subsets: ["latin"],
+  variable: "--font-plus-jakarta",
+});
 
 const ptSans = PT_Sans({
   display: "swap",
@@ -41,7 +59,7 @@ export default function RootLayout({
   return (
     <html lang="id">
       <body
-        className={`${ptSans.variable} ${ptSerif.variable} ${splineSansMono.variable} flex min-h-screen flex-col bg-surface text-on-surface`}
+        className={`${inter.variable} ${plusJakartaSans.variable} ${ptSans.variable} ${ptSerif.variable} ${splineSansMono.variable} flex min-h-screen flex-col bg-surface text-on-surface`}
       >
         <AppFrame>{children}</AppFrame>
       </body>

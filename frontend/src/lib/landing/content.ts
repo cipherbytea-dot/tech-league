@@ -1,5 +1,3 @@
-import type { StatusTone } from "@/lib/tracking/labels";
-
 export interface LandingNavItem {
   href: string;
   label: string;
@@ -22,41 +20,10 @@ export interface LandingBoundary {
   summary: string;
 }
 
-export interface ReferenceStatusItem {
-  label: string;
-  tone: StatusTone;
-  description: string;
-}
-
 export const LANDING_NAV: readonly LandingNavItem[] = [
   { href: "#pemeriksaan", label: "Pemeriksaan" },
   { href: "#cara-kerja", label: "Cara kerja" },
   { href: "#batas-klaim", label: "Batas klaim" },
-];
-
-export const LANDING_FACTS: readonly string[] = [
-  "DOCX & PDF",
-  "Crossref · OpenAlex · DOAJ",
-  "Simpan otomatis 7 hari",
-];
-
-export const REFERENCE_STATUSES: readonly ReferenceStatusItem[] = [
-  {
-    label: "Terverifikasi",
-    tone: "success",
-    description: "Ditemukan di salah satu sumber dan metadata cocok.",
-  },
-  {
-    label: "Perlu Ditinjau",
-    tone: "warning",
-    description:
-      "Tidak ditemukan di semua sumber, atau metadata tidak cocok. Belum tentu palsu.",
-  },
-  {
-    label: "Bermasalah",
-    tone: "error",
-    description: "Ditemukan, tetapi sudah ditarik oleh penerbit.",
-  },
 ];
 
 export const LANDING_CHECKS: readonly LandingCheck[] = [
