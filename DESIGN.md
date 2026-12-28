@@ -447,6 +447,39 @@ components:
 
 **Peta antar-layar (sesuai tautan di dalam desain):** layar beranda dituju oleh tautan `#beranda`; alur Buat Proyek oleh `#buat-proyek`; Ruang Kerja oleh `#ruang-kerja`; Gerbang Persetujuan oleh `#gerbang-persetujuan`/`#persetujuan`; Tahap 2 Peninjau oleh `#persetujuan-tahap-peninjau`; Riwayat oleh `#riwayat`; Dialog Kebijakan Privasi oleh `#kebijakan-privasi`; Masuk oleh `#masuk`; Daftar oleh `#daftar`; Lupa Kata Sandi oleh `#lupa-sandi`; Pratinjau Baca-Saja oleh `#pratinjau`. Aksi dialog statis (`#mengerti`, `#tutup`, `#kirim-tautan`) adalah penanda penutupan dialog pada keadaan terbuka, bukan pindah layar.
 
+## Addendum: Landing Publik Swiss Editorial (28 Des 2026)
+
+Landing publik di `/` memakai arah visual Swiss editorial yang berbeda dari lima layar aplikasi. Lima layar aplikasi tetap memakai token, tipografi, dan komponen pada bagian sebelumnya; addendum ini hanya berlaku di dalam scope `.landing-swiss` dan token `landing.*`.
+
+### Prinsip dan Batas Visual
+
+- Permukaan hanya `#FFFFFF` dan `#F7F7F8`; tinta `#111111`; satu aksen Yves Klein Blue `#002FA7` untuk CTA, penanda aktif, dan tautan.
+- Satu keluarga huruf grotesk (`"Helvetica Neue", Helvetica, Arial, sans-serif`) dengan angka tabular. Tanpa serif, kertas hangat, grain, gradien, bayangan, atau glassmorphism.
+- Grid 12 kolom bergaris hairline 1px `border-landing-ink/20`, tipografi rata kiri, dan angka folio besar sebagai penanda bagian.
+- Fokus keyboard memakai outline `2px #002FA7` dengan offset 3px; seleksi teks memakai latar aksen dengan teks putih.
+
+### Token
+
+| Token Tailwind | Nilai | Pemakaian |
+|---|---|---|
+| `landing.paper` | `#FFFFFF` | Latar utama |
+| `landing.ground` | `#F7F7F8` | Panel pendamping dan blok alternatif |
+| `landing.ink` | `#111111` | Teks dan garis hairline |
+| `landing.accent` | `#002FA7` | CTA, tautan, fokus, seleksi |
+
+### Komponen dan Konten
+
+- `LandingPage` merangkai `LandingHeader`, `LandingHero`, `LandingChecks`, `LandingWorkflow`, `LandingBoundary`, dan `LandingFooter`; konten bertipe tinggal di `frontend/src/lib/landing/content.ts`.
+- Tiga status referensi memakai `StatusBadge` bersama: `Terverifikasi` (hijau), `Perlu Ditinjau` (kuning), `Bermasalah` (merah), dengan catatan bahwa tidak ditemukan bukan berarti palsu.
+- Klaim hanya menyebut fitur nyata: pemeriksaan format, kepatuhan panduan, lintas-cek sitasi dua arah, pemeriksaan angka, verifikasi pustaka ke Crossref/OpenAlex/DOAJ, revisi berkas baru tanpa menimpa berkas asli, Persetujuan Final otomatis dengan audit `auto`, dan masa simpan 7 hari.
+- CTA utama menuju `/daftar` dan `/login?next=%2Fberanda`; dialog kebijakan privasi dibuka dari footer.
+
+### Rute dan Sesi
+
+- `/` adalah satu-satunya rute publik landing; `/beranda` adalah dasbor daftar proyek yang terlindungi sesi.
+- Pengguna tanpa sesi yang membuka `/beranda` diarahkan ke `/login?next=%2Fberanda`; pengguna bersesi yang membuka `/` diarahkan ke `/beranda`.
+- Tautan logo, navigasi, redirect setelah daftar/hapus, dan fallback `safeNextPath` mengarah ke `/beranda`, bukan `/`.
+
 ## References
 
 1. Google Labs, *design.md — Official Specification* (`docs/spec.md`), repo `google-labs-code/design.md` — struktur kanonik 10 seksi + front matter YAML: https://github.com/google-labs-code/design.md/blob/main/docs/spec.md

@@ -10,7 +10,8 @@ npm ci
 npm run dev
 ```
 
-Buka `http://localhost:3000`. Tanpa backend, isi `.env` dengan
+Buka `http://localhost:3000`. Rute `/` menampilkan landing publik; dasbor
+daftar proyek berada di `/beranda` dan membutuhkan sesi masuk. Tanpa backend, isi `.env` dengan
 `NEXT_PUBLIC_TRACKING_DEMO=1` untuk memakai data demo sintetis di
 `src/lib/tracking/demo.ts`. Untuk API sungguhan, set `NEXT_PUBLIC_API_URL`
 dan `NEXT_PUBLIC_TRACKING_DEMO=0`.
@@ -31,8 +32,10 @@ npm run build
 
 | Jalur | Isi |
 |---|---|
-| `src/app/` | Rute: beranda, `projects/[projectId]/ruang-kerja`, `projects/[projectId]/pemeriksaan` |
+| `src/app/` | Rute: landing publik `/`, dasbor `/beranda`, auth, `projects/[projectId]/ruang-kerja`, `projects/[projectId]/pemeriksaan` |
+| `src/components/landing/` | Komponen landing publik Swiss editorial dan uji render |
 | `src/components/layout/` | Kepala, navigasi, kaki, dialog privasi |
+| `src/lib/landing/` | Konten landing bertipe dan tiga status referensi |
 | `src/components/tracking/` | Panel rencana, tahapan, jejak alat, kendali pembatalan |
 | `src/components/workspace/` | Kerangka Ruang Kerja dan judul proyek |
 | `src/lib/api/` | Tipe kontrak dan klien HTTP |

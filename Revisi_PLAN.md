@@ -188,6 +188,7 @@
 | `fix/integritas-persetujuan-proyek` | `1d25cd6` | ya | #89 | Integritas Persetujuan Final otomatis dan UI jujur (§25): rencana/status selesai idempoten, event `plan` Persetujuan Final, replay `replayed: true`, field proyek `updated_at`/`awaiting_approval`, state selesai baca-saja, bulk khusus run warisan, pemilih proyek dan badge nyata, kontrak 1.0.36; sudah di-merge ke `main` lewat PR #89 (`210d4a8`) |
 | `feat/pagination-daftar` | `afd682a` | ya | #91 | P3 (§27): pagination sisi klien 10 entri per halaman pada Persetujuan, Ruang Kerja, Beranda, dan tiga daftar Riwayat; base dipindah ke `main` setelah PR #90 masuk dan konflik dokumen dengan PR #89/#90 diselesaikan; `make check` hijau (backend 571 lulus/2 dilewati, frontend 317 lulus); menunggu tinjauan TEGUH/APIP dan merge |
 | `feat/jalankan-windows` | `a2fa39c` | ya | #97 | Peluncur otomatis Windows (§28): bootstrap uv/Node/Python portabel, `.env` otomatis, SQLite + seed demo, perbaikan path SQLite dan seed; backend 577 lulus/2 dilewati, frontend 317 lulus; menunggu tinjauan APIP/TEGUH dan merge |
+| `feat/landing-beranda` | `e7f6ed1` | ya | #98 | Landing publik Swiss editorial di `/` dan dasbor pindah ke `/beranda` (§29): konten fitur nyata, tiga status referensi, dialog privasi, redirect sesi; frontend 324 lulus, lint/tsc/build hijau; menunggu tinjauan TEGUH/APIP dan merge |
 
 > **Catatan**: Setiap sesi coding wajib berakhir dengan push ke GitHub. Commit lokal saja = pekerjaan belum selesai.
 
@@ -801,3 +802,32 @@
 - Uji baru: `test_config.py` (resolusi URL SQLite, default absolut, direktori induk) dan `test_seed_demo_run.py` (seed pada SQLite sementara).
 - Invarian: tidak ada perubahan kontrak API, endpoint, skema/migrasi, dependensi, maupun rahasia di repo; berkas asli pengguna tidak disentuh; 12 alat kanonik dan gerbang Persetujuan Final tidak berubah.
 - Kesenjangan jujur: bootstrap uv/Node diuji dengan PATH minimal tetapi tidak pada mesin Windows yang benar-benar kosong; unduhan Python 3.12 belum terpicu karena mesin uji sudah memiliki CPython 3.12 kelolaan uv; jalur PostgreSQL/Supabase dan `-Reload` belum diuji dengan server nyata; penghentian lewat Ctrl+C diverifikasi lewat penghentian pohon proses, bukan uji interaktif konsol.
+
+---
+
+## 29. Landing Publik Swiss Editorial dan Rute `/beranda` (28 Des 2026)
+
+**Status**: Selesai dikerjakan (28 Des 2026); PR #98 (`feat/landing-beranda`) terbuka dengan base `main`, menunggu tinjauan TEGUH/APIP serta merge.
+
+**Kontrak**: tidak berubah (`1.0.36`). **Backend/migrasi**: tidak ada perubahan. **Dependensi baru**: tidak ada.
+
+### Ringkasan Keputusan
+
+- `/` menjadi landing page publik untuk tamu. Dasbor daftar proyek yang sebelumnya di `/` dipindahkan ke `/beranda` dan tetap terlindungi sesi. Pengguna bersesi yang membuka `/` diarahkan ke `/beranda` lewat middleware dan guard klien.
+- Arah visual landing adalah Swiss editorial penuh dan dibatasi pada scope `.landing-swiss`: permukaan `#FFFFFF`/`#F7F7F8`, satu keluarga grotesk, aksen Yves Klein Blue `#002FA7`, grid 12 kolom bergaris hairline 1px, tipografi rata kiri, dan angka folio besar. Tanpa serif, kertas hangat, grain, gradien, bayangan, atau glassmorphism. Lima layar aplikasi tetap memakai token `DESIGN.md`; token landing dicatat sebagai addendum di `DESIGN.md`.
+- Konten landing berada di `frontend/src/lib/landing/content.ts` dan hanya menyebut fitur nyata: pemeriksaan format, kepatuhan panduan, lintas-cek sitasi dua arah, pemeriksaan angka, verifikasi pustaka ke Crossref/OpenAlex/DOAJ, revisi berkas baru, Persetujuan Final otomatis dengan audit `auto`, dan masa simpan 7 hari. Tidak ada testimoni, statistik, atau data karangan.
+- Tiga status referensi memakai komponen `StatusBadge` bersama: `Terverifikasi` (hijau), `Perlu Ditinjau` (kuning), `Bermasalah` (merah), disertai catatan bahwa tidak ditemukan bukan berarti palsu. Penafian dan batas klaim ditampilkan di landing.
+- Komponen landing dipecah kecil (`LandingHeader`, `LandingHero`, `LandingChecks`, `LandingWorkflow`, `LandingBoundary`, `LandingFooter`, `LandingPage`), semuanya di bawah 120 baris dan tanpa `fetch` langsung. Dialog `PrivacyDialog` dibuka dari landing.
+- `frontend/src/lib/auth/guards.ts` menambah `LANDING_PATH`, `APP_HOME_PATH`, `isPublicLanding`, dan `landingRedirectForSession`; `requiresAuth` mencakup `/beranda` dan rute proyek, `safeNextPath` memakai fallback `/beranda`, serta redirect setelah daftar/hapus dan tautan internal (logo, navigasi, Batal, Riwayat) diarahkan ke `/beranda`.
+- `AppFrame` merender landing tanpa `AppShell` dan tanpa pemeriksaan sesi. Middleware mencocokkan `/` dan `/beranda/:path*`; tamu yang membuka `/beranda` diarahkan ke `/login?next=%2Fberanda`.
+- Teks empty state Beranda diselaraskan dengan perilaku terbaru: Persetujuan Final diputuskan otomatis oleh agen atas nama pemilik proyek dengan jejak audit `auto`.
+
+### Verifikasi
+
+- `npm.cmd run lint`, `npx.cmd tsc --noEmit`, `npm.cmd test` (324 lulus), dan `npm.cmd run build` hijau.
+- Chromium headless/CDP pada 390x844, 768x1024, dan 1440x1000: `scrollWidth` sama dengan lebar viewport, tidak ada elemen overflow; tombol header tetap satu baris setelah penyesuaian padding 768px.
+- Pemeriksaan rute HTTP lokal: `GET /` tamu 200; `GET /beranda` tamu 307 ke `/login?next=%2Fberanda`; `GET /` dengan cookie sesi 307 ke `/beranda`; `GET /beranda` dengan cookie sesi 200; `GET /login?next=%2Fberanda` 200.
+- Dialog kebijakan privasi dari landing terbuka dengan judul yang benar, fokus awal ke tombol "Mengerti", Esc menutup, dan fokus kembali ke pemicu.
+- Uji baru: `frontend/src/components/landing/LandingPage.test.tsx` (3 kasus: klaim/CTA, tiga status referensi, batas klaim dan masa simpan) dan pembaruan `frontend/src/lib/auth/guards.test.ts` untuk semantik rute baru.
+- Invarian: tidak ada perubahan backend, kontrak API, dependensi, atau rahasia; berkas asli pengguna tidak ditimpa; 12 alat kanonik dan Persetujuan Final otomatis tidak disentuh.
+- Kesenjangan jujur: verifikasi visual dan rute baru dilakukan di Chromium headless dan server pengembangan lokal, belum di perangkat/jaringan nyata; pemeriksaan fokus keyboard diuji terbatas pada dialog privasi dan outline fokus, belum audit pembaca layar menyeluruh.
