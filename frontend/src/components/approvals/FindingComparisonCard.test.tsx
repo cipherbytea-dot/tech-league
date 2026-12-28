@@ -45,7 +45,6 @@ function renderCard(finding: ApprovalFindingView): string {
       editable
       finding={finding}
       onOpenDialog={() => {}}
-      onToggle={() => {}}
       state={DECISION}
     />,
   );
@@ -61,6 +60,15 @@ test("kartu_perbandingan_menampilkan_severity_lokasi_draf_dan_keyakinan", () => 
   assert.ok(text.includes("Panduan hal. 12 · Draf: bagian 1, paragraf 8"));
   assert.ok(text.includes("Margin kiri 2,54 cm."));
   assert.ok(text.includes("Disetujui"));
+  const html = renderToStaticMarkup(
+    <FindingComparisonCard
+      editable
+      finding={FINDING}
+      onOpenDialog={() => {}}
+      state={DECISION}
+    />,
+  );
+  assert.equal(html.includes('type="checkbox"'), false);
 });
 
 test("kartu_perbandingan_menyatakan_bukti_dan_keyakinan_belum_tersedia", () => {

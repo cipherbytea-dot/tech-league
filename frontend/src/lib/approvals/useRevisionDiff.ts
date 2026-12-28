@@ -49,19 +49,22 @@ export function useRevisionDiff({
     }
     let cancelled = false;
     async function load() {
+      setLoading(true);
       setError(null);
+      setDownloadError(null);
+      setRevisionId(null);
+      setDiff(null);
       try {
+        if (!runId) {
+          return;
+        }
         const revisions = await listProjectRevisions(projectId);
         if (cancelled) {
           return;
         }
         const match =
-          revisions.items.find((item) => item.run_id === runId) ??
-          (runId ? null : revisions.items[0]) ??
-          null;
+          revisions.items.find((item) => item.run_id === runId) ?? null;
         if (!match) {
-          setRevisionId(null);
-          setDiff(null);
           return;
         }
         const detail = await getRevisionDiff(match.id);

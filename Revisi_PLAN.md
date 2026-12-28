@@ -189,6 +189,7 @@
 | `feat/pagination-daftar` | `afd682a` | ya | #91 | P3 (§27): pagination sisi klien 10 entri per halaman pada Persetujuan, Ruang Kerja, Beranda, dan tiga daftar Riwayat; base dipindah ke `main` setelah PR #90 masuk dan konflik dokumen dengan PR #89/#90 diselesaikan; `make check` hijau (backend 571 lulus/2 dilewati, frontend 317 lulus); menunggu tinjauan TEGUH/APIP dan merge |
 | `feat/animasi-css` | `67177e7` | ya | #92 | P4 (§28): animasi CSS murni untuk kartu langkah, badge, jejak, progres, halaman, dialog, tombol, skeleton, tab, sidebar, notice/empty state; token dan guard `prefers-reduced-motion`; `make check` hijau (backend 571 lulus/2 dilewati, frontend 321 lulus); menunggu tinjauan TEGUH/APIP dan merge |
 | `feat/setuju-konfirmasi-animasi-lembut` | `cc01046` | ya | #94 | P5 (§29): tombol Setuju terpisah dengan dialog konfirmasi, sinkronisasi `run.plan` agar langkah `final_approval` selesai di Ruang Kerja setelah keputusan tersimpan, dan animasi CSS lebih lembut; `make check` hijau (backend 572 lulus/2 dilewati, frontend 328 lulus); menunggu tinjauan TEGUH/APIP dan merge |
+| `feat/rencana-lengkap-ui-persetujuan` | `0276eb2` | ya | #95 | §30: rencana kerja kanonik 15 langkah dan penandaan `query_crossref`/`query_openalex`/`query_doaj`/`final_approval`; hapus checkbox temuan dan UI pengesahan opsional; unduhan revisi dikunci ke run aktif dengan perubahan nyata; kontrak 1.0.37; `make check` hijau (backend 572 lulus/2 dilewati, frontend 329 lulus); stacked di atas PR #94, menunggu tinjauan APIP/TEGUH dan merge |
 
 > **Catatan**: Setiap sesi coding wajib berakhir dengan push ke GitHub. Commit lokal saja = pekerjaan belum selesai.
 
@@ -823,3 +824,26 @@
 - `make check` hijau: ruff check/format, backend `572 passed, 2 skipped`, ESLint, tsc, frontend `328 passed`, build Next.js sukses.
 - Invarian: tidak ada perubahan kontrak API, migrasi, dependensi, atau rahasia; gerbang Persetujuan Final tidak dilewati; berkas asli tidak ditimpa; log tanpa isi proposal; status sebelum keputusan tetap jujur.
 - Kesenjangan jujur: uji asap manual di peramban untuk klik Setuju -> konfirmasi -> centang Ruang Kerja, kehalusan 60 fps, dan mode reduced motion nyata belum dijalankan pada sesi ini; verifikasi berupa lint, tsc, uji, build, dan cek statis.
+
+---
+
+## 30. Rencana Kerja 15 Langkah, Persetujuan Final Otomatis, dan Unduhan Revisi Nyata (27 Des 2026)
+
+**Status**: Selesai dikerjakan (27 Des 2026); PR #95 (`feat/rencana-lengkap-ui-persetujuan`) di atas PR #94, menunggu tinjauan APIP/TEGUH dan merge.
+
+**Kontrak**: `docs/KONTRAK_API.md` 1.0.37 (aditif; tidak ada perubahan skema, endpoint, atau migrasi). **Dependensi**: tidak ada penambahan.
+
+### Ringkasan Keputusan
+
+- Rencana kerja memakai satu daftar kanonik 15 langkah di `backend/app/services/run_plan.py`: `read_document`, `measure_format`, `build_checklist`, `check_compliance`, `crosscheck_citations`, `check_numbers`, `query_crossref`, `query_openalex`, `query_doaj`, `triage_and_score`, `find_replacement`, `build_proposals`, `final_approval`, `write_revision`, `send_package`. `plan_work` selalu mengembalikan daftar utuh; model hanya boleh mengisi label dan alasan, sedangkan action asing/tidak kanonik/duplikat dicatat sebagai `dropped`.
+- Worker dan node graf menandai langkah kanonik nyata yang dijalankan lewat helper bersama `set_plan_step`/`_set_step` dan menyiarkan event `plan` berisi rencana lengkap. Langkah `query_crossref`, `query_openalex`, dan `query_doaj` tampil saat pemeriksaan pustaka berjalan (atau `skipped` bila tidak ada pustaka). Setelah run `completed`, sisa langkah `pending`/`running` ditutup `done`; langkah `skipped` dipertahankan.
+- Persetujuan Final otomatis ditampilkan selesai: node `final_approval` dan layanan `auto_resolve_final_approval` menandai langkah `final_approval` sebagai `done`, dan `buildAgentSteps` di frontend tidak lagi memaksa langkah terakhir menjadi `running`/"Menunggu Anda" pada run `awaiting_approval`.
+- Layar Persetujuan tidak lagi menampilkan tanda centang per temuan dan tidak lagi menampilkan kartu/dialog unggah pengesahan opsional beserta isinya; komponen `EndorsementCard`, `EndorsementDialog`, `EndorsementForm` dihapus dari frontend. Backend, migrasi, dan endpoint unggah `kind=endorsement` tetap dipertahankan untuk kompatibilitas.
+- Panel perbandingan berkas memilih revisi hanya berdasarkan `run_id` run aktif (tanpa fallback ke revisi lain), menampilkan status memuat/error/kosong dengan jujur, dan menampilkan tombol "Unduh Berkas Revisi" hanya bila ada perubahan nyata pada dokumen keluaran. `write_revision` sudah menerapkan aksi format (`set_margin`, `set_font_family`, `set_font_size`, `set_line_spacing`) ke berkas baru `proposal_vN.docx` tanpa menimpa berkas asli.
+- Uji disesuaikan/ditambah: `test_agent_ai_nodes.py` (rencana kanonik 15 langkah, label/alasan model, `dropped`), `test_job_worker.py` (15 langkah kanonik dan status `done`/`skipped` termasuk ketiga sumber metadata), `agent.test.ts` dan `demo.test.ts` (15 langkah selesai tanpa "Menunggu Anda"), `FindingComparisonCard.test.tsx` (tidak ada checkbox).
+
+### Verifikasi
+
+- `make check` hijau: ruff check/format, backend `572 passed, 2 skipped`, ESLint, tsc, frontend `329 passed`, build Next.js sukses.
+- Invarian: tidak ada perubahan skema, migrasi, dependensi, atau rahasia; keputusan otomatis tetap memakai audit `auto`; berkas asli tidak ditimpa; log tanpa isi proposal.
+- Kesenjangan jujur: uji asap peramban nyata untuk tampilan 15 langkah di Ruang Kerja dan unduhan berkas revisi belum dijalankan pada sesi ini; verifikasi berupa uji otomatis, lint, tsc, dan build.
