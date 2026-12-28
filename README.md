@@ -30,6 +30,29 @@ Dibangun untuk **Tech League 2026 — Software Development Competition** (GDG on
 
 ## Quick Start
 
+### Windows (otomatis)
+
+Tidak perlu memasang Python, Node.js, atau `uv` lebih dulu. Di Windows 10/11 x64/ARM64, jalankan dari root repo:
+
+```powershell
+start-windows.cmd
+```
+
+Skrip memeriksa dan memasang prasyarat yang belum ada secara portabel tanpa hak admin (ke `%LOCALAPPDATA%\Telisik`), menyiapkan `.env` tanpa menimpa nilai yang sudah ada, membuat `.venv` dan `node_modules` yang cocok dengan Windows, lalu memakai SQLite lokal (`backend/.local/telisik.db`) dengan data demo. Kredensial demo dibuat otomatis; kata sandi ada di `backend/.env` (`DEMO_PASSWORD`), dengan akun `peneliti@telisik.example`. Log server ditulis ke `.local/logs/`. Tekan `Ctrl+C` untuk menghentikan kedua server.
+
+Perintah lain:
+
+| Perintah | Kegunaan |
+|---|---|
+| `start-windows.cmd doctor` | Diagnosa prasyarat, `.env`, port, dan paket native tanpa mengubah berkas |
+| `start-windows.cmd setup` | Siapkan `.env`, dependensi, migrasi, dan seed demo |
+| `start-windows.cmd test` | Jalankan uji backend dan frontend |
+| `start-windows.cmd seed` | Muat ulang data demo |
+
+Opsi: `-NoBrowser`, `-Reload` (SQLite; dinonaktifkan otomatis untuk PostgreSQL), `-BackendOnly`, `-FrontendOnly`, dan `-Force` (hanya untuk seed manual ke PostgreSQL/Supabase). Bila `DATABASE_URL` di `backend/.env` mengarah ke PostgreSQL/Supabase, migrasi dan seed otomatis dilewati agar database remote tidak tersentuh.
+
+### POSIX/manual
+
 Prasyarat: Python 3.11, Node.js 20 LTS, `uv`, npm, PostgreSQL 15 (atau Supabase), Git.
 
 ```bash

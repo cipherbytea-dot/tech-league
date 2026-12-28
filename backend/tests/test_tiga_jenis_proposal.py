@@ -8,13 +8,12 @@ from __future__ import annotations
 
 import hashlib
 import json
-import socket
 import uuid
 from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import FIXTURES
+from conftest import FIXTURES, block_external_network
 
 from app.agent.graph import AgentGraphState
 from app.db.models import (
@@ -38,18 +37,8 @@ PENELITIAN_DRAFTS = {
 
 @pytest.fixture(autouse=True)
 def no_network(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Uji lintas jenis tidak boleh membuka soket."""
-
-    original = socket.socket.connect
-
-    def blocked(sock: socket.socket, address: Any, *args: object, **kwargs: object) -> Any:
-        host = address[0] if isinstance(address, tuple) else None
-        if host in {"127.0.0.1", "::1", "localhost"}:
-            return original(sock, address)
-        raise AssertionError("Uji tiga jenis proposal tidak boleh membuka jaringan.")
-
-    monkeypatch.setattr(socket.socket, "connect", blocked)
-    monkeypatch.setattr(socket, "create_connection", blocked)
+    """Uji lintas jenis tidak boleh membuka jaringan luar."""
+    block_external_network(monkeypatch, "Uji tiga jenis proposal tidak boleh membuka jaringan.")
 
 
 def _sha256(path: Path) -> str:

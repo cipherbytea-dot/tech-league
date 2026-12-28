@@ -7,12 +7,11 @@ dibuat dalam uji supaya deteksi level tidak bergantung pada fixture yang ada.
 from __future__ import annotations
 
 import hashlib
-import socket
 from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import FIXTURES
+from conftest import FIXTURES, block_external_network
 from docx import Document as DocxDocument
 
 from app.db.models import Document, DocumentKind
@@ -25,13 +24,8 @@ GUIDE_PATH = FIXTURES / "guides" / "panduan_proposal_pemula_2027_fiktif.pdf"
 
 @pytest.fixture(autouse=True)
 def no_network(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Pembacaan dokumen tidak boleh membuka soket apa pun."""
-
-    def blocked(*args: object, **kwargs: object) -> None:
-        raise AssertionError("Uji read_document tidak boleh membuka jaringan.")
-
-    monkeypatch.setattr(socket.socket, "connect", blocked)
-    monkeypatch.setattr(socket, "create_connection", blocked)
+    """Pembacaan dokumen tidak boleh membuka jaringan luar."""
+    block_external_network(monkeypatch, "Uji read_document tidak boleh membuka jaringan.")
 
 
 async def _session(app: Any):

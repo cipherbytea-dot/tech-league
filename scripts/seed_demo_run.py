@@ -207,6 +207,7 @@ async def upsert_extra_projects(
 
 
 DEMO_INSTITUTION = "Universitas Contoh"
+DEMO_DRAFT_VERSION = "v1"
 
 
 def _deadline_year(now: datetime, deadline_days: int) -> int:

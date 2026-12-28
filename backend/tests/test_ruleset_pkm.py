@@ -7,13 +7,12 @@ Deterministik, tanpa jaringan, tanpa model AI. Ruleset diambil dari
 from __future__ import annotations
 
 import json
-import socket
 import uuid
 from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import FIXTURES
+from conftest import FIXTURES, block_external_network
 
 from app.db.models import (
     CheckMethod,
@@ -42,18 +41,8 @@ DRAFTS = {
 
 @pytest.fixture(autouse=True)
 def no_network(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Ruleset dan pemeriksaan deterministik tidak boleh membuka soket."""
-
-    original = socket.socket.connect
-
-    def blocked(sock: socket.socket, address: Any, *args: object, **kwargs: object) -> Any:
-        host = address[0] if isinstance(address, tuple) else None
-        if host in {"127.0.0.1", "::1", "localhost"}:
-            return original(sock, address)
-        raise AssertionError("Uji ruleset PKM tidak boleh membuka jaringan.")
-
-    monkeypatch.setattr(socket.socket, "connect", blocked)
-    monkeypatch.setattr(socket, "create_connection", blocked)
+    """Ruleset dan pemeriksaan deterministik tidak boleh membuka jaringan luar."""
+    block_external_network(monkeypatch, "Uji ruleset PKM tidak boleh membuka jaringan.")
 
 
 def _clean_measurements() -> dict[str, Any]:

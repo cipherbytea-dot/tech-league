@@ -8,14 +8,13 @@ from __future__ import annotations
 
 import hashlib
 import json
-import socket
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 import pytest
 import sqlalchemy as sa
-from conftest import FIXTURES
+from conftest import FIXTURES, block_external_network
 
 from app.agent.nodes.deterministic import ensure_ruleset
 from app.db.models import (
@@ -39,13 +38,8 @@ PROSE_GUIDE = FIXTURES / "drafts" / "format_cases" / "pdf01_bersih.pdf"
 
 @pytest.fixture(autouse=True)
 def no_network(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Ekstraksi aturan dalam uji tidak boleh membuka koneksi jaringan."""
-
-    def blocked_connect(*args: object, **kwargs: object) -> None:
-        raise AssertionError("Uji ekstraksi aturan tidak boleh membuka jaringan.")
-
-    monkeypatch.setattr(socket.socket, "connect", blocked_connect)
-    monkeypatch.setattr(socket, "create_connection", blocked_connect)
+    """Ekstraksi aturan dalam uji tidak boleh membuka koneksi jaringan luar."""
+    block_external_network(monkeypatch, "Uji ekstraksi aturan tidak boleh membuka jaringan.")
 
 
 class FakeProvider:

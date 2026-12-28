@@ -7,7 +7,6 @@ import os
 import uuid
 from collections.abc import AsyncIterator
 from contextlib import AsyncExitStack, asynccontextmanager, suppress
-from pathlib import Path
 from typing import Any
 
 import sqlalchemy as sa
@@ -33,7 +32,7 @@ from app.api.routes import (
     runs,
     share,
 )
-from app.config import Settings, load_settings
+from app.config import Settings, ensure_database_directory, load_settings
 from app.db.session import (
     build_engine,
     build_session_factory,
@@ -55,17 +54,6 @@ RATE_LIMIT_WINDOW_SECONDS = 60.0
 os.environ["LANGSMITH_TRACING"] = "false"
 
 
-def _prepare_sqlite_directory(database_url: str) -> None:
-    """Buat direktori berkas SQLite agar koneksi pertama tidak gagal."""
-    prefix = "sqlite+aiosqlite:///"
-    if not database_url.startswith(prefix):
-        return
-    raw_path = database_url[len(prefix) :]
-    if not raw_path or raw_path == ":memory:" or raw_path.startswith("file:"):
-        return
-    Path(raw_path).expanduser().resolve().parent.mkdir(parents=True, exist_ok=True)
-
-
 def _psycopg_url(database_url: str) -> str:
     """Ubah URL SQLAlchemy PostgreSQL menjadi URL libpq untuk checkpointer."""
     url = make_url(database_url).set(drivername="postgresql")
@@ -85,7 +73,7 @@ async def _postgres_checkpointer(database_url: str) -> AsyncIterator[Any]:
 def create_app(settings: Settings | None = None) -> FastAPI:
     """Rakit aplikasi; ``settings`` dapat diganti uji tanpa variabel lingkungan."""
     resolved = settings or load_settings()
-    _prepare_sqlite_directory(resolved.database_url)
+    ensure_database_directory(resolved.database_url)
 
     engine = build_engine(resolved.database_url)
     enable_sqlite_foreign_keys(engine)

@@ -7,12 +7,11 @@ uji alat memakai ruleset dari manifest dan fixture DOCX sintetis.
 from __future__ import annotations
 
 import json
-import socket
 import uuid
 from typing import Any
 
 import pytest
-from conftest import FIXTURES
+from conftest import FIXTURES, block_external_network
 
 from app.db.models import (
     CheckMethod,
@@ -32,13 +31,8 @@ LANDSCAPE_PATH = FIXTURES / "drafts" / "format_cases" / "case05_landscape.docx"
 
 @pytest.fixture(autouse=True)
 def no_network(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Kepatuhan format tidak boleh membuka soket apa pun."""
-
-    def blocked(*args: object, **kwargs: object) -> None:
-        raise AssertionError("Uji check_compliance tidak boleh membuka jaringan.")
-
-    monkeypatch.setattr(socket.socket, "connect", blocked)
-    monkeypatch.setattr(socket, "create_connection", blocked)
+    """Kepatuhan format tidak boleh membuka jaringan luar."""
+    block_external_network(monkeypatch, "Uji check_compliance tidak boleh membuka jaringan.")
 
 
 def _rule(

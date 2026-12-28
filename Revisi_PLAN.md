@@ -187,6 +187,7 @@
 | `fix/selamatkan-audit-frontend` | `91dad22` | ya | #90 | P0: integrasi PR #87 ke `main`; konflik awal `Revisi_PLAN.md`/`docs/AI_USAGE.md` diselesaikan dengan mempertahankan catatan PR #86 dan #87; konflik lanjutan dengan `main` (PR #89) pada `approvals/live.ts`, `model.ts`, `model.test.ts`, `useApprovalGate.ts`, dan dua dokumen diselesaikan dengan mempertahankan bukti/keyakinan temuan serta state Persetujuan jujur; `make check` hijau (backend 571 lulus/2 dilewati, frontend 309 lulus); sudah di-merge ke `main` lewat PR #90 (`bf521ec`) |
 | `fix/integritas-persetujuan-proyek` | `1d25cd6` | ya | #89 | Integritas Persetujuan Final otomatis dan UI jujur (§25): rencana/status selesai idempoten, event `plan` Persetujuan Final, replay `replayed: true`, field proyek `updated_at`/`awaiting_approval`, state selesai baca-saja, bulk khusus run warisan, pemilih proyek dan badge nyata, kontrak 1.0.36; sudah di-merge ke `main` lewat PR #89 (`210d4a8`) |
 | `feat/pagination-daftar` | `afd682a` | ya | #91 | P3 (§27): pagination sisi klien 10 entri per halaman pada Persetujuan, Ruang Kerja, Beranda, dan tiga daftar Riwayat; base dipindah ke `main` setelah PR #90 masuk dan konflik dokumen dengan PR #89/#90 diselesaikan; `make check` hijau (backend 571 lulus/2 dilewati, frontend 317 lulus); menunggu tinjauan TEGUH/APIP dan merge |
+| `feat/jalankan-windows` | `a2fa39c` | ya | #97 | Peluncur otomatis Windows (§28): bootstrap uv/Node/Python portabel, `.env` otomatis, SQLite + seed demo, perbaikan path SQLite dan seed; backend 577 lulus/2 dilewati, frontend 317 lulus; menunggu tinjauan APIP/TEGUH dan merge |
 
 > **Catatan**: Setiap sesi coding wajib berakhir dengan push ke GitHub. Commit lokal saja = pekerjaan belum selesai.
 
@@ -772,3 +773,31 @@
 - Uji baru: `frontend/src/lib/pagination.test.ts` (6 kasus: halaman pertama, halaman terakhir, data kosong, total kelipatan 10, clamp nomor halaman, reset halaman saat filter berubah) dan `frontend/src/components/common/Pagination.test.tsx` (3 kasus render: rentang/halaman aktif/tombol disabled, halaman terakhir, satu halaman tidak dirender).
 - Invarian: tidak ada perubahan backend, kontrak API, dependensi, atau rahasia; 11 tahap graf, 12 alat kanonik, dan gerbang Persetujuan Final tidak disentuh; berkas asli pengguna tetap tidak ditimpa.
 - Kesenjangan jujur: pagination belum diuji di peramban nyata/390px pada sesi ini; jalur server-side untuk data di atas 100 entri masih tindak lanjut.
+
+---
+
+## 28. Peluncur Otomatis Windows dan Stabilitas Lokal (28 Des 2026)
+
+**Status**: Selesai dikerjakan (28 Des 2026); PR #97 (`feat/jalankan-windows`) terbuka dengan base `main`, menunggu tinjauan APIP/TEGUH serta merge.
+
+**Kontrak**: tidak berubah (`1.0.36`). **Backend/migrasi**: tidak ada migrasi baru. **Dependensi baru**: tidak ada.
+
+### Ringkasan Keputusan
+
+- `start-windows.cmd` menjadi titik masuk Windows yang membungkus `scripts/windows/start.ps1` (PowerShell 5.1, ASCII) dengan perintah `run` (bawaan), `setup`, `doctor`, `test`, `seed`, serta opsi `-NoBrowser`, `-Reload`, `-BackendOnly`, `-FrontendOnly`, `-Force`.
+- Prasyarat yang belum ada dipasang portabel tanpa hak admin: `uv` dan Node.js LTS ke `%LOCALAPPDATA%\Telisik\tools`, Python 3.12 melalui `uv python install` ke `%LOCALAPPDATA%\Telisik\python`; `backend/.venv` dibuat ulang bila hilang atau bukan Python 3.12; `frontend/node_modules` dipasang ulang dengan `npm.cmd ci` bila paket SWC Windows atau penanda lock hilang/berubah, selalu dengan `NODE_ENV=development` dan tanpa `npm.ps1`.
+- `.env` dibuat dari `.env.example` tanpa menimpa nilai pengguna. `DEMO_PASSWORD` (16 karakter acak) dan `JWT_SECRET` (64 heksadesimal) diisi otomatis bila kosong/placeholder; rahasia tidak pernah dicetak ke layar atau log. Pengguna membaca kata sandi demo dari `backend/.env`.
+- Bawaan memakai SQLite lokal `backend/.local/telisik.db` dan seed demo. Bila `DATABASE_URL` mengarah ke PostgreSQL/Supabase, migrasi dan seed otomatis dilewati; seed manual ke PostgreSQL membutuhkan `-Force`. `-Reload` dinonaktifkan otomatis untuk PostgreSQL.
+- `scripts/windows/run_backend.py` memakai `WindowsSelectorEventLoopPolicy` sebelum uvicorn dijalankan (kompatibel dengan psycopg), sedangkan frontend dijalankan lewat `npm.cmd run dev -- -H 127.0.0.1 -p 3000`. Log ditulis ke `.local/logs/`, kedua proses dihentikan beserta pohon prosesnya saat keluar/Ctrl+C, dan port 8000/3000 diperiksa lebih dulu.
+- Path SQLite relatif kini dipaku ke folder `backend/` lewat `resolve_database_url`, direktori induk dibuat oleh `ensure_database_directory` sebelum koneksi/migrasi, dan SQLite memakai `busy_timeout=5000` serta WAL untuk berkas. Ini membuat seed, Alembic, dan uvicorn konsisten dari direktori kerja mana pun.
+- `scripts/seed_demo_run.py` melengkapi konstanta `DEMO_DRAFT_VERSION = "v1"` yang hilang sehingga seed demo berjalan di database baru; uji asap `test_seed_demo_run.py` menjalankan skrip pada SQLite sementara.
+- Fixture `no_network` memakai helper bersama `block_external_network`: koneksi ke luar tetap diblokir, tetapi loopback (`127.0.0.1`, `::1`, `localhost`) diizinkan agar event loop Windows tidak gagal saat setup uji. Uji stream event juga menunggu frame yang dicari alih-alih menganggap frame pertama pasti event baru.
+
+### Verifikasi
+
+- Backend `577 passed, 2 skipped`; ruff check/format hijau. Frontend `317 passed`; ESLint, tsc, dan build Next.js hijau.
+- `start-windows.cmd doctor` dan `setup` berhasil di repo utama; `run -NoBrowser` menghasilkan `/health` dengan `database: ok`, `/login` 200, dan login demo 200 bertoken.
+- Uji salinan bersih dengan PATH minimal (tanpa uv/Node di PATH): skrip mengunduh uv dan Node.js LTS portabel, memastikan Python 3.12 tersedia (uv menemukan CPython 3.12.16 yang sudah dikelola uv di mesin uji), menjalankan `uv sync --frozen`, `npm ci`, membuat `.env` dan SQLite baru, menjalankan migrasi + seed demo, lalu `run -NoBrowser` kembali menghasilkan health, frontend 200, dan login demo 200; setelah dihentikan port 8000/3000 bebas.
+- Uji baru: `test_config.py` (resolusi URL SQLite, default absolut, direktori induk) dan `test_seed_demo_run.py` (seed pada SQLite sementara).
+- Invarian: tidak ada perubahan kontrak API, endpoint, skema/migrasi, dependensi, maupun rahasia di repo; berkas asli pengguna tidak disentuh; 12 alat kanonik dan gerbang Persetujuan Final tidak berubah.
+- Kesenjangan jujur: bootstrap uv/Node diuji dengan PATH minimal tetapi tidak pada mesin Windows yang benar-benar kosong; unduhan Python 3.12 belum terpicu karena mesin uji sudah memiliki CPython 3.12 kelolaan uv; jalur PostgreSQL/Supabase dan `-Reload` belum diuji dengan server nyata; penghentian lewat Ctrl+C diverifikasi lewat penghentian pohon proses, bukan uji interaktif konsol.
