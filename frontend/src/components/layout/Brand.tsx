@@ -2,15 +2,20 @@ import Link from "next/link";
 
 interface BrandProps {
   compact?: boolean;
+  href?: string;
   showMobileTagline?: boolean;
 }
 
-export function Brand({ compact = false, showMobileTagline = false }: BrandProps) {
+export function Brand({
+  compact = false,
+  href = "/",
+  showMobileTagline = false,
+}: BrandProps) {
   return (
     <Link
       aria-label="Telisik Cek Proposal, kembali ke beranda"
       className="flex shrink-0 items-center gap-2"
-      href="/"
+      href={href}
     >
       <span className="flex size-8 items-center justify-center rounded-md bg-primary text-on-primary">
         <svg

@@ -12,7 +12,7 @@ import {
   IconShield,
 } from "@/components/icons";
 import { listProjects } from "@/lib/api/projects";
-import { resolveDemoMode } from "@/lib/auth/guards";
+import { APP_HOME_PATH, resolveDemoMode } from "@/lib/auth/guards";
 import { isTokenValid } from "@/lib/auth/token";
 import { useDemoEmpty } from "@/lib/home/useDemoEmpty";
 import { projectNavHref, sidebarProjectId } from "@/lib/layout/nav";
@@ -33,9 +33,9 @@ interface NavItem {
 function buildNavItems(projectId: string | null, approvals: number): NavItem[] {
   return [
     {
-      href: "/",
+      href: APP_HOME_PATH,
       icon: IconHome,
-      isActive: (pathname) => pathname === "/",
+      isActive: (pathname) => pathname === APP_HOME_PATH,
       label: "Beranda",
     },
     {

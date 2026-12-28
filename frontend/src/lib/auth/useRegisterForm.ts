@@ -6,6 +6,7 @@ import { useState } from "react";
 import { register } from "@/lib/api/auth";
 import { readRegisteredAccounts, saveRegisteredAccount } from "@/lib/auth/demoAccounts";
 import { describeAuthError } from "@/lib/auth/errors";
+import { APP_HOME_PATH } from "@/lib/auth/guards";
 import {
   type RegisterErrors,
   passwordStrength,
@@ -104,7 +105,7 @@ export function useRegisterForm(): RegisterFormState {
         email,
         label: fullName,
       });
-      router.replace("/");
+      router.replace(APP_HOME_PATH);
       router.refresh();
     } catch (error) {
       setFormError(

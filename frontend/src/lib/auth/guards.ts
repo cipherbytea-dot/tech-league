@@ -1,3 +1,6 @@
+export const LANDING_PATH = "/";
+export const APP_HOME_PATH = "/beranda";
+
 export const AUTH_ROUTE_PREFIXES = [
   "/login",
   "/daftar",
@@ -6,6 +9,7 @@ export const AUTH_ROUTE_PREFIXES = [
 ] as const;
 
 const PROTECTED_PREFIXES = [
+  APP_HOME_PATH,
   "/projects",
   "/ruang-kerja",
   "/pemeriksaan",
@@ -15,6 +19,10 @@ const PROTECTED_PREFIXES = [
 
 function matchesPrefix(pathname: string, prefix: string): boolean {
   return pathname === prefix || pathname.startsWith(`${prefix}/`);
+}
+
+export function isPublicLanding(pathname: string): boolean {
+  return pathname === LANDING_PATH;
 }
 
 export function isAuthRoute(pathname: string): boolean {
@@ -38,15 +46,23 @@ export function resolveDemoMode(envDemo: boolean, hasSession: boolean): boolean 
   return envDemo && !hasSession;
 }
 
-/** Beranda dan rute proyek membutuhkan sesi masuk. */
+/** Dasbor dan rute proyek membutuhkan sesi masuk; landing publik terbuka. */
 export function requiresAuth(pathname: string): boolean {
-  return pathname === "/" || isProtectedRoute(pathname);
+  return isProtectedRoute(pathname);
+}
+
+/** Pengguna bersesi yang membuka landing langsung diarahkan ke dasbor. */
+export function landingRedirectForSession(
+  pathname: string,
+  hasSession: boolean,
+): string | null {
+  return isPublicLanding(pathname) && hasSession ? APP_HOME_PATH : null;
 }
 
 /** Menolak tujuan eksternal atau protocol-relative agar tidak open redirect. */
 export function safeNextPath(next: string | null | undefined): string {
   if (!next) {
-    return "/";
+    return APP_HOME_PATH;
   }
   const trimmed = next.trim();
   if (
@@ -54,7 +70,10 @@ export function safeNextPath(next: string | null | undefined): string {
     trimmed.startsWith("//") ||
     trimmed.includes("\\")
   ) {
-    return "/";
+    return APP_HOME_PATH;
+  }
+  if (trimmed === LANDING_PATH) {
+    return APP_HOME_PATH;
   }
   return trimmed;
 }

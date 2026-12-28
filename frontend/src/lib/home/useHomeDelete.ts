@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ApiError } from "@/lib/api/client";
 import { deleteProject } from "@/lib/api/history";
 import type { ProjectListItem } from "@/lib/api/types";
+import { APP_HOME_PATH } from "@/lib/auth/guards";
 import { isTokenValid } from "@/lib/auth/token";
 
 const DEMO_DELETE_NOTICE =
@@ -36,7 +37,7 @@ export function useHomeDelete(
 
   useEffect(() => {
     if (deletedNotice) {
-      router.replace("/");
+      router.replace(APP_HOME_PATH);
     }
   }, [deletedNotice, router]);
 

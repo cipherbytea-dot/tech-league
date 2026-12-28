@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import {
   hasValidSessionCookie,
   isAuthRoute,
+  landingRedirectForSession,
   requiresAuth,
 } from "@/lib/auth/guards";
 import { ACCESS_TOKEN_KEY, TOKEN_EXPIRY_KEY } from "@/lib/auth/token";
@@ -14,15 +15,20 @@ import { ACCESS_TOKEN_KEY, TOKEN_EXPIRY_KEY } from "@/lib/auth/token";
  */
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  if (isAuthRoute(pathname) || !requiresAuth(pathname)) {
-    return NextResponse.next();
-  }
-
   const valid = hasValidSessionCookie({
     token: request.cookies.get(ACCESS_TOKEN_KEY)?.value,
     expiry: request.cookies.get(TOKEN_EXPIRY_KEY)?.value,
   });
-  if (valid) {
+
+  const homeTarget = landingRedirectForSession(pathname, valid);
+  if (homeTarget) {
+    const homeUrl = request.nextUrl.clone();
+    homeUrl.pathname = homeTarget;
+    homeUrl.search = "";
+    return NextResponse.redirect(homeUrl);
+  }
+
+  if (isAuthRoute(pathname) || !requiresAuth(pathname) || valid) {
     return NextResponse.next();
   }
 
@@ -36,6 +42,7 @@ export function middleware(request: NextRequest) {
 export const config = {
   matcher: [
     "/",
+    "/beranda/:path*",
     "/projects/:path*",
     "/ruang-kerja/:path*",
     "/pemeriksaan/:path*",

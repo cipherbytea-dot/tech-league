@@ -6,6 +6,7 @@ import { IconChevronRight, IconClose } from "@/components/icons";
 import { Brand } from "@/components/layout/Brand";
 import { MainNav } from "@/components/layout/MainNav";
 import { UserChip } from "@/components/layout/UserChip";
+import { APP_HOME_PATH } from "@/lib/auth/guards";
 
 interface AppSidebarProps {
   collapsed: boolean;
@@ -51,7 +52,7 @@ export function AppSidebar({
             collapsed ? "justify-center px-2" : "px-4",
           ].join(" ")}
         >
-          <Brand compact={collapsed} />
+          <Brand compact={collapsed} href={APP_HOME_PATH} />
         </div>
 
         <div className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-4">
@@ -91,7 +92,7 @@ export function AppSidebar({
         role="dialog"
       >
         <div className="flex h-16 shrink-0 items-center justify-between border-b border-outline-variant px-4">
-          <Brand />
+          <Brand href={APP_HOME_PATH} />
           <button
             aria-label="Tutup navigasi"
             className="flex size-8 items-center justify-center rounded-md border border-outline-variant text-on-surface-variant transition-colors duration-100 ease-out hover:bg-surface-container-low hover:text-on-surface"

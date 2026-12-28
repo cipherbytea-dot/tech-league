@@ -18,8 +18,8 @@ const STEPS = [
   {
     number: "03",
     label: "Sahkan",
-    title: "Persetujuan Final Peneliti",
-    body: "Berkas final v3 dan Lampiran Audit baru dibuat setelah Anda menyimpan Persetujuan Final.",
+    title: "Persetujuan Final Otomatis",
+    body: "Agen memutuskan temuan atas nama pemilik proyek dengan jejak audit auto. Berkas final dan Lampiran Audit dibuat setelah keputusan lengkap.",
   },
 ];
 
