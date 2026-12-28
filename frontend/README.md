@@ -33,9 +33,9 @@ npm run build
 | Jalur | Isi |
 |---|---|
 | `src/app/` | Rute: landing publik `/`, dasbor `/beranda`, auth, `projects/[projectId]/ruang-kerja`, `projects/[projectId]/pemeriksaan` |
-| `src/components/landing/` | Komponen landing publik Swiss editorial dan uji render |
+| `src/components/landing/` | Komponen landing publik redesain 3 viewport (header sticky, drawer seluler, workbench bertab) dan uji render |
 | `src/components/layout/` | Kepala, navigasi, kaki, dialog privasi |
-| `src/lib/landing/` | Konten landing bertipe dan tiga status referensi |
+| `src/lib/landing/` | Konten landing bertipe, panel simulasi verifikasi pustaka, dan tiga status referensi |
 | `src/components/tracking/` | Panel rencana, tahapan, jejak alat, kendali pembatalan |
 | `src/components/workspace/` | Kerangka Ruang Kerja dan judul proyek |
 | `src/lib/api/` | Tipe kontrak dan klien HTTP |

@@ -447,32 +447,43 @@ components:
 
 **Peta antar-layar (sesuai tautan di dalam desain):** layar beranda dituju oleh tautan `#beranda`; alur Buat Proyek oleh `#buat-proyek`; Ruang Kerja oleh `#ruang-kerja`; Gerbang Persetujuan oleh `#gerbang-persetujuan`/`#persetujuan`; Tahap 2 Peninjau oleh `#persetujuan-tahap-peninjau`; Riwayat oleh `#riwayat`; Dialog Kebijakan Privasi oleh `#kebijakan-privasi`; Masuk oleh `#masuk`; Daftar oleh `#daftar`; Lupa Kata Sandi oleh `#lupa-sandi`; Pratinjau Baca-Saja oleh `#pratinjau`. Aksi dialog statis (`#mengerti`, `#tutup`, `#kirim-tautan`) adalah penanda penutupan dialog pada keadaan terbuka, bukan pindah layar.
 
-## Addendum: Landing Publik Swiss Editorial (28 Des 2026)
+## Addendum: Landing Publik Redesain 3 Viewport (28 Des 2026)
 
-Landing publik di `/` memakai arah visual Swiss editorial yang berbeda dari lima layar aplikasi. Lima layar aplikasi tetap memakai token, tipografi, dan komponen pada bagian sebelumnya; addendum ini hanya berlaku di dalam scope `.landing-swiss` dan token `landing.*`.
+Landing publik di `/` memakai desain dari berkas acuan `telisik_landing_page_redesign_3_viewport.html`, menggantikan arah Swiss editorial sebelumnya. Lima layar aplikasi tetap memakai token, tipografi, dan komponen pada bagian sebelumnya; addendum ini hanya berlaku di dalam scope `.landing-redesign` dan token `landing.*`.
 
-### Prinsip dan Batas Visual
+### Prinsip dan Tata Letak
 
-- Permukaan hanya `#FFFFFF` dan `#F7F7F8`; tinta `#111111`; satu aksen Yves Klein Blue `#002FA7` untuk CTA, penanda aktif, dan tautan.
-- Satu keluarga huruf grotesk (`"Helvetica Neue", Helvetica, Arial, sans-serif`) dengan angka tabular. Tanpa serif, kertas hangat, grain, gradien, bayangan, atau glassmorphism.
-- Grid 12 kolom bergaris hairline 1px `border-landing-ink/20`, tipografi rata kiri, dan angka folio besar sebagai penanda bagian.
-- Fokus keyboard memakai outline `2px #002FA7` dengan offset 3px; seleksi teks memakai latar aksen dengan teks putih.
+- Palet netral putih–abu dengan aksen cobalt `#0F37B8` untuk CTA, tautan, fokus, seleksi, dan penanda bagian; permukaan putih `#FFFFFF`, `#F5F7FA`, dan `#E9EDF3` dengan garis hairline `#E2E6EC`.
+- Tipografi display Plus Jakarta Sans (600/700/800) dan teks Inter (400/500/600) dimuat lewat `next/font/google` dengan variabel `--font-plus-jakarta` dan `--font-inter`; angka memakai varian tabular.
+- Container maksimal `1200px` dengan gutter `20px` (seluler), `28px` (tablet `640px`), dan `32px` (desktop `1024px`).
+- Header sticky setinggi `68px` di seluler dan `78px` mulai `768px`; latar berubah menjadi putih transparan dengan blur dan garis bawah setelah halaman digulir. Navigasi desktop disembunyikan di bawah `768px` dan diganti tombol menu yang membuka drawer.
+- Hero memuat judul `Periksa proposal sebelum dikirim.`, deskripsi, CTA `/daftar`, dan panel **Simulasi verifikasi pustaka** bertab dengan tabel empat kolom (`Entri pustaka`, `Status`, `Sumber`, `Catatan kecocokan`) yang menyusut menjadi dua kolom di tablet dan satu kolom di seluler.
+- Section `Yang diperiksa.` berisi lima baris pipeline bernomor cobalt; section `Cara kerja.` berlatar cobalt penuh dengan empat langkah bergaris batas putih transparan; section `Tidak ditemukan bukan berarti palsu.` dua kolom berisi tiga batas klaim, tautan privasi, dan CTA; footer tiga kolom.
+- Fokus keyboard memakai outline `2px #0F37B8` dengan offset `2px`; seleksi teks memakai latar cobalt dengan teks putih.
 
 ### Token
 
 | Token Tailwind | Nilai | Pemakaian |
 |---|---|---|
-| `landing.paper` | `#FFFFFF` | Latar utama |
-| `landing.ground` | `#F7F7F8` | Panel pendamping dan blok alternatif |
-| `landing.ink` | `#111111` | Teks dan garis hairline |
-| `landing.accent` | `#002FA7` | CTA, tautan, fokus, seleksi |
+| `landing.paper` | `#FFFFFF` | Latar utama dan kartu |
+| `landing.surface` | `#F5F7FA` | Kepala workbench dan panel pendamping |
+| `landing.stage` | `#E9EDF3` | Permukaan panggung |
+| `landing.line` | `#E2E6EC` | Garis hairline |
+| `landing.ink` | `#0D1117` | Teks utama |
+| `landing.muted` | `#4B5563` | Teks pendamping |
+| `landing.cobalt` / `landing.cobalt-hover` | `#0F37B8` / `#0B2A90` | CTA, tautan, fokus, seleksi |
+| `landing.verified` / `landing.verified-bg` | `#0F766E` / `#ECFDF5` | Status terverifikasi |
+| `landing.review` / `landing.review-bg` | `#B45309` / `#FFFBEB` | Status perlu ditinjau |
+| `landing.issue` / `landing.issue-bg` | `#B91C1C` / `#FEF2F2` | Status bermasalah |
 
 ### Komponen dan Konten
 
-- `LandingPage` merangkai `LandingHeader`, `LandingHero`, `LandingChecks`, `LandingWorkflow`, `LandingBoundary`, dan `LandingFooter`; konten bertipe tinggal di `frontend/src/lib/landing/content.ts`.
-- Tiga status referensi memakai `StatusBadge` bersama: `Terverifikasi` (hijau), `Perlu Ditinjau` (kuning), `Bermasalah` (merah), dengan catatan bahwa tidak ditemukan bukan berarti palsu.
-- Klaim hanya menyebut fitur nyata: pemeriksaan format, kepatuhan panduan, lintas-cek sitasi dua arah, pemeriksaan angka, verifikasi pustaka ke Crossref/OpenAlex/DOAJ, revisi berkas baru tanpa menimpa berkas asli, Persetujuan Final otomatis dengan audit `auto`, dan masa simpan 7 hari.
-- CTA utama menuju `/daftar` dan `/login?next=%2Fberanda`; dialog kebijakan privasi dibuka dari footer.
+- `LandingPage` merangkai `LandingHeader` (status gulir, tombol menu, `LandingMobileDrawer`), `LandingHero` + `LandingWorkbench` + `LandingWorkbenchPanel`, `LandingChecks`, `LandingWorkflow`, `LandingBoundary`, dan `LandingFooter`; `LandingLogo` dipakai bersama header dan footer.
+- `LandingWorkbench` adalah komponen klien dengan tab ARIA (`role="tablist"`, `tab`, `tabpanel`) yang dapat diganti lewat klik maupun tombol panah, `Home`, dan `End`.
+- Konten bertipe tinggal di `frontend/src/lib/landing/content.ts` (navigasi, pipeline, cara kerja, batas klaim) dan `frontend/src/lib/landing/workbench.ts` (tiga panel contoh entri). Seluruh entri dan skor workbench diberi label simulasi/contoh, bukan data nyata.
+- Tiga status referensi memakai `StatusBadge` bersama dengan varian `landing`: `Terverifikasi` (`success`), `Perlu ditinjau` (`warning`), dan `Bermasalah` (`error`).
+- Klaim hanya menyebut fitur nyata: pemeriksaan format, kepatuhan panduan, lintas-cek sitasi dua arah, pemeriksaan angka, verifikasi pustaka ke Crossref/OpenAlex/DOAJ, revisi berkas baru tanpa menimpa berkas asli, Persetujuan Final otomatis dengan audit `auto`, dan masa simpan 7 hari. Toolbar pratinjau 3-viewport dari berkas HTML tidak dimasukkan ke landing produksi.
+- CTA utama menuju `/daftar` dan `/login?next=%2Fberanda`; dialog kebijakan privasi dibuka dari section batas klaim dan footer.
 
 ### Rute dan Sesi
 
