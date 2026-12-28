@@ -8,11 +8,10 @@ from __future__ import annotations
 
 import json
 import logging
-import socket
 
 import httpx
 import pytest
-from conftest import mock_client, tape_response
+from conftest import block_external_network, mock_client, tape_response
 
 from app.config import load_settings
 from app.services.reasoning import (
@@ -27,13 +26,8 @@ from app.tools.envelope import ToolError
 
 @pytest.fixture(autouse=True)
 def no_network(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Provider tidak boleh membuka koneksi jaringan di dalam uji."""
-
-    def blocked_connect(*args: object, **kwargs: object) -> None:
-        raise AssertionError("Uji provider tidak boleh membuka jaringan.")
-
-    monkeypatch.setattr(socket.socket, "connect", blocked_connect)
-    monkeypatch.setattr(socket, "create_connection", blocked_connect)
+    """Provider tidak boleh membuka koneksi jaringan luar di dalam uji."""
+    block_external_network(monkeypatch, "Uji provider tidak boleh membuka jaringan.")
 
 
 async def _no_sleep(seconds: float) -> None:

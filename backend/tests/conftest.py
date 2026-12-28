@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import socket
 import uuid
 from collections.abc import AsyncIterator, Callable
 from datetime import UTC, datetime, timedelta
@@ -34,6 +35,31 @@ FROZEN_NOW = "2026-12-13T08:30:00Z"
 TEST_PASSWORD = "rahasia123"
 TEST_SECRET = "test-secret-jangan-dipakai-produksi"
 PASSWORD_HASH = hash_password(TEST_PASSWORD)
+
+
+def block_external_network(monkeypatch: pytest.MonkeyPatch, message: str) -> None:
+    """Blokir jaringan luar; loopback tetap boleh untuk event loop Windows."""
+    original_connect = socket.socket.connect
+    original_create_connection = socket.create_connection
+    loopback = {"127.0.0.1", "::1", "localhost"}
+
+    def is_loopback(address: object) -> bool:
+        return isinstance(address, tuple) and len(address) >= 1 and address[0] in loopback
+
+    def guarded_connect(self: socket.socket, address: object) -> None:
+        if is_loopback(address):
+            return original_connect(self, address)
+        raise AssertionError(message)
+
+    def guarded_create_connection(
+        address: tuple[str, int], *args: object, **kwargs: object
+    ) -> socket.socket:
+        if is_loopback(address):
+            return original_create_connection(address, *args, **kwargs)
+        raise AssertionError(message)
+
+    monkeypatch.setattr(socket.socket, "connect", guarded_connect)
+    monkeypatch.setattr(socket, "create_connection", guarded_create_connection)
 
 
 def load_tape(relative: str) -> dict[str, Any]:

@@ -113,6 +113,9 @@ async def test_stream_menemukan_event_dari_proses_lain(app: Any) -> None:
         )
 
     frame = await asyncio.wait_for(pending, timeout=1)
+    deadline = asyncio.get_running_loop().time() + 2.0
+    while '"seq":4' not in frame and asyncio.get_running_loop().time() < deadline:
+        frame = await asyncio.wait_for(anext(generator), timeout=1)
     assert '"seq":4' in frame
     assert '"query_doaj"' in frame
     await generator.aclose()

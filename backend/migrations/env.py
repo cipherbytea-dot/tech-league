@@ -10,7 +10,7 @@ from sqlalchemy import pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
-from app.config import load_settings
+from app.config import ensure_database_directory, load_settings
 from app.db.base import Base
 from app.db.models import Project, Run, RunEvent, User  # noqa: F401
 
@@ -19,6 +19,7 @@ if config.config_file_name is not None:
     fileConfig(config.config_file_name, disable_existing_loggers=False)
 
 settings = load_settings()
+ensure_database_directory(settings.database_url)
 config.set_main_option("sqlalchemy.url", settings.database_url)
 target_metadata = Base.metadata
 

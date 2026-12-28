@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import json
 import logging
-import socket
 import uuid
 from datetime import UTC, datetime
 from typing import Any
@@ -16,7 +15,7 @@ from typing import Any
 import httpx
 import pytest
 import sqlalchemy as sa
-from conftest import mock_client, tape_response
+from conftest import block_external_network, mock_client, tape_response
 
 from app.agent.graph import build_agent_graph, graph_config
 from app.agent.nodes.plan import DEFAULT_GOAL, resolve_goal
@@ -29,13 +28,8 @@ FONT_PROPOSAL = {"action": "set_font_size", "params": {"pt": 12.0}}
 
 @pytest.fixture(autouse=True)
 def no_network(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Node AI tidak boleh membuka koneksi jaringan di dalam uji."""
-
-    def blocked_connect(*args: object, **kwargs: object) -> None:
-        raise AssertionError("Uji node AI tidak boleh membuka jaringan.")
-
-    monkeypatch.setattr(socket.socket, "connect", blocked_connect)
-    monkeypatch.setattr(socket, "create_connection", blocked_connect)
+    """Node AI tidak boleh membuka koneksi jaringan luar di dalam uji."""
+    block_external_network(monkeypatch, "Uji node AI tidak boleh membuka jaringan.")
 
 
 async def _no_sleep(seconds: float) -> None:

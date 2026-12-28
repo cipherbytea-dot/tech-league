@@ -12,6 +12,8 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+SQLITE_URL_PREFIX = "sqlite+aiosqlite:///"
 DEFAULT_DATABASE_URL = "sqlite+aiosqlite:///./.local/telisik.db"
 DEFAULT_JWT_EXPIRES_MINUTES = 60
 DEFAULT_HEARTBEAT_SECONDS = 15.0
@@ -34,7 +36,31 @@ DEV_JWT_SECRET = "dev-only-change-me-minimal-32-karakter"
 
 
 def _env_file() -> Path:
-    return Path(__file__).resolve().parents[1] / ".env"
+    return BACKEND_DIR / ".env"
+
+
+def resolve_database_url(raw: str) -> str:
+    """Jadikan path SQLite relatif stabil terhadap folder ``backend/``."""
+    if not raw.startswith(SQLITE_URL_PREFIX):
+        return raw
+    raw_path = raw[len(SQLITE_URL_PREFIX) :]
+    if not raw_path or raw_path == ":memory:" or raw_path.startswith("file:"):
+        return raw
+    path = Path(raw_path)
+    if path.is_absolute():
+        return raw
+    resolved = (BACKEND_DIR / path).resolve()
+    return f"{SQLITE_URL_PREFIX}{resolved.as_posix()}"
+
+
+def ensure_database_directory(database_url: str) -> None:
+    """Buat direktori induk SQLite berbasis berkas sebelum koneksi pertama."""
+    if not database_url.startswith(SQLITE_URL_PREFIX):
+        return
+    raw_path = database_url[len(SQLITE_URL_PREFIX) :]
+    if not raw_path or raw_path == ":memory:" or raw_path.startswith("file:"):
+        return
+    Path(raw_path).expanduser().parent.mkdir(parents=True, exist_ok=True)
 
 
 @dataclass(frozen=True)
@@ -106,7 +132,7 @@ def load_settings(environ: dict[str, str] | None = None) -> Settings:
         raise RuntimeError("JWT_SECRET production wajib diisi minimal 32 karakter")
 
     return Settings(
-        database_url=source.get("DATABASE_URL", DEFAULT_DATABASE_URL),
+        database_url=resolve_database_url(source.get("DATABASE_URL", DEFAULT_DATABASE_URL)),
         jwt_secret=jwt_secret,
         jwt_expires_minutes=int(source.get("JWT_EXPIRES_MINUTES", DEFAULT_JWT_EXPIRES_MINUTES)),
         cors_origins=_split_origins(

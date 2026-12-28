@@ -7,14 +7,13 @@ sintetis; ruleset berasal dari ``app.services.demo_rulesets``.
 from __future__ import annotations
 
 import json
-import socket
 import uuid
 from pathlib import Path
 from typing import Any
 
 import pytest
 import sqlalchemy as sa
-from conftest import FIXTURES
+from conftest import FIXTURES, block_external_network
 
 from app.agent.graph import build_agent_graph, graph_config
 from app.agent.nodes.references import verify_references
@@ -55,18 +54,8 @@ QUERY_ACTIONS = ("query_crossref", "query_openalex", "query_doaj")
 
 @pytest.fixture(autouse=True)
 def no_network(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Ruleset dan pemeriksaan deterministik tidak boleh membuka soket."""
-
-    original = socket.socket.connect
-
-    def blocked(sock: socket.socket, address: Any, *args: object, **kwargs: object) -> Any:
-        host = address[0] if isinstance(address, tuple) else None
-        if host in {"127.0.0.1", "::1", "localhost"}:
-            return original(sock, address)
-        raise AssertionError("Uji ruleset Pendidikan tidak boleh membuka jaringan.")
-
-    monkeypatch.setattr(socket.socket, "connect", blocked)
-    monkeypatch.setattr(socket, "create_connection", blocked)
+    """Ruleset dan pemeriksaan deterministik tidak boleh membuka jaringan luar."""
+    block_external_network(monkeypatch, "Uji ruleset Pendidikan tidak boleh membuka jaringan.")
 
 
 def _clean_measurements() -> dict[str, Any]:
