@@ -44,11 +44,18 @@ const config: Config = {
         "on-surface-variant": "#43474e",
         outline: "#74777f",
         "outline-variant": "#c4c6cf",
+        landing: {
+          accent: "#002fa7",
+          ground: "#f7f7f8",
+          ink: "#111111",
+          paper: "#ffffff",
+        },
       },
       fontFamily: {
         sans: ["var(--font-pt-sans)", "ui-sans-serif", "system-ui", "sans-serif"],
         serif: ["var(--font-pt-serif)", "georgia", "Times New Roman", "serif"],
         mono: ["var(--font-spline-mono)", "ui-monospace", "monospace"],
+        landing: ['"Helvetica Neue"', "Helvetica", "Arial", "sans-serif"],
       },
       fontSize: {
         "display-lg": [

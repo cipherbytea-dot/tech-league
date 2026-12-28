@@ -33,6 +33,21 @@
 }
 
 @layer utilities {
+  .landing-swiss {
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .landing-swiss ::selection {
+    background-color: #002fa7;
+    color: #ffffff;
+  }
+
+  .landing-swiss :focus-visible {
+    outline: 2px solid #002fa7;
+    outline-offset: 3px;
+  }
+
   .tabular-nums {
     font-variant-numeric: tabular-nums;
   }
