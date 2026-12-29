@@ -188,6 +188,7 @@
 | `fix/integritas-persetujuan-proyek` | `1d25cd6` | ya | #89 | Integritas Persetujuan Final otomatis dan UI jujur (§25): rencana/status selesai idempoten, event `plan` Persetujuan Final, replay `replayed: true`, field proyek `updated_at`/`awaiting_approval`, state selesai baca-saja, bulk khusus run warisan, pemilih proyek dan badge nyata, kontrak 1.0.36; sudah di-merge ke `main` lewat PR #89 (`210d4a8`) |
 | `feat/pagination-daftar` | `afd682a` | ya | #91 | P3 (§27): pagination sisi klien 10 entri per halaman pada Persetujuan, Ruang Kerja, Beranda, dan tiga daftar Riwayat; base dipindah ke `main` setelah PR #90 masuk dan konflik dokumen dengan PR #89/#90 diselesaikan; `make check` hijau (backend 571 lulus/2 dilewati, frontend 317 lulus); menunggu tinjauan TEGUH/APIP dan merge |
 | `feat/jalankan-windows` | `a2fa39c` | ya | #97 | Peluncur otomatis Windows (§28): bootstrap uv/Node/Python portabel, `.env` otomatis, SQLite + seed demo, perbaikan path SQLite dan seed; backend 577 lulus/2 dilewati, frontend 317 lulus; menunggu tinjauan APIP/TEGUH dan merge |
+| `feat/landing-beranda` | `c58cf74` | ya | #98 | Landing publik redesain 3 viewport di `/` dan dasbor pindah ke `/beranda` (§29): token dan font baru, header sticky dengan drawer seluler, workbench simulasi pustaka bertab, pipeline lima baris, section cobalt, batas klaim, footer tiga kolom, tiga status referensi, dialog privasi; `/` selalu menampilkan landing termasuk untuk pengguna bersesi dengan tombol `Buka dasbor`; frontend 334 lulus, lint/tsc/build hijau; menunggu tinjauan TEGUH/APIP dan merge |
 
 > **Catatan**: Setiap sesi coding wajib berakhir dengan push ke GitHub. Commit lokal saja = pekerjaan belum selesai.
 
@@ -801,3 +802,34 @@
 - Uji baru: `test_config.py` (resolusi URL SQLite, default absolut, direktori induk) dan `test_seed_demo_run.py` (seed pada SQLite sementara).
 - Invarian: tidak ada perubahan kontrak API, endpoint, skema/migrasi, dependensi, maupun rahasia di repo; berkas asli pengguna tidak disentuh; 12 alat kanonik dan gerbang Persetujuan Final tidak berubah.
 - Kesenjangan jujur: bootstrap uv/Node diuji dengan PATH minimal tetapi tidak pada mesin Windows yang benar-benar kosong; unduhan Python 3.12 belum terpicu karena mesin uji sudah memiliki CPython 3.12 kelolaan uv; jalur PostgreSQL/Supabase dan `-Reload` belum diuji dengan server nyata; penghentian lewat Ctrl+C diverifikasi lewat penghentian pohon proses, bukan uji interaktif konsol.
+
+---
+
+## 29. Landing Publik Redesain 3 Viewport dan Rute `/beranda` (28–29 Des 2026)
+
+**Status**: Selesai dikerjakan (28–29 Des 2026); PR #98 (`feat/landing-beranda`) terbuka dengan base `main`, menunggu tinjauan TEGUH/APIP serta merge. Landing Swiss editorial sebelumnya telah diganti dengan redesain dari berkas acuan `telisik_landing_page_redesign_3_viewport.html`; pada 29 Des 2026 `/` diubah agar selalu menampilkan landing untuk semua pengguna, termasuk yang sudah bersesi.
+
+**Kontrak**: tidak berubah (`1.0.36`). **Backend/migrasi**: tidak ada perubahan. **Dependensi baru**: tidak ada.
+
+### Ringkasan Keputusan
+
+- `/` selalu menjadi landing page, baik untuk tamu maupun pengguna bersesi. Dasbor daftar proyek yang sebelumnya di `/` dipindahkan ke `/beranda` dan tetap terlindungi sesi. Middleware tidak lagi mengalihkan pengguna bersesi dari `/`; pengguna bersesi melihat tombol `Buka dasbor` ke `/beranda`, sedangkan tamu melihat CTA `Buat akun` dan tautan `Masuk`.
+- Arah visual landing mengikuti redesain 3 viewport dan dibatasi pada scope `.landing-redesign`: permukaan putih `#FFFFFF`/`#F5F7FA`/`#E9EDF3`, garis hairline `#E2E6EC`, tinta `#0D1117`, aksen cobalt `#0F37B8`, font Plus Jakarta Sans untuk display dan Inter untuk teks, container maksimal 1200px, gutter 20/28/32px, header sticky 68/78px dengan drawer seluler, workbench simulasi pustaka bertab, pipeline lima baris, section cobalt empat langkah, batas klaim dua kolom, dan footer tiga kolom. Floating toolbar 3-viewport dari berkas HTML tidak dimasukkan ke produksi. Lima layar aplikasi tetap memakai token `DESIGN.md`; token landing baru dicatat sebagai addendum di `DESIGN.md`.
+- Konten landing berada di `frontend/src/lib/landing/content.ts` dan `frontend/src/lib/landing/workbench.ts`, hanya menyebut fitur nyata: pemeriksaan format, kepatuhan panduan, lintas-cek sitasi dua arah, pemeriksaan angka, verifikasi pustaka ke Crossref/OpenAlex/DOAJ, revisi berkas baru, Persetujuan Final otomatis dengan audit `auto`, dan masa simpan 7 hari. Tidak ada testimoni atau statistik karangan; semua entri dan skor workbench diberi label simulasi/contoh entri.
+- Tiga status referensi memakai komponen `StatusBadge` bersama dengan varian `landing`: `Terverifikasi` (hijau), `Perlu ditinjau` (kuning), `Bermasalah` (merah), disertai catatan bahwa tidak ditemukan bukan berarti palsu. Penafian dan batas klaim ditampilkan di landing.
+- Komponen landing dipecah kecil (`LandingHeader`, `LandingHeaderActions`, `LandingMobileDrawer`, `LandingLogo`, `LandingHero`, `LandingCta`, `LandingAccountLinks`, `LandingWorkbench`, `LandingWorkbenchPanel`, `LandingChecks`, `LandingWorkflow`, `LandingBoundary`, `LandingFooter`, `LandingPage`), semuanya maksimal 120 baris dan tanpa `fetch` langsung. `LandingHeader` mengatur status gulir dan drawer seluler; `LandingWorkbench` mengatur tab status dengan peran ARIA dan navigasi tombol panah. Dialog `PrivacyDialog` dibuka dari section batas klaim dan footer.
+- Status sesi di landing dibaca lewat `useHasValidSession` (`useSyncExternalStore`) dan label tautan diturunkan di `frontend/src/lib/landing/session.ts`; render server selalu dianggap tamu lalu hidrasi menyesuaikan sesi.
+- `frontend/src/lib/auth/guards.ts` menambah `LANDING_PATH`, `APP_HOME_PATH`, dan `isPublicLanding`; `requiresAuth` mencakup `/beranda` dan rute proyek, `safeNextPath` memakai fallback `/beranda`, serta redirect setelah daftar/hapus dan tautan internal (logo, navigasi, Batal, Riwayat) diarahkan ke `/beranda`.
+- `AppFrame` merender landing tanpa `AppShell` dan tanpa pemeriksaan sesi. Middleware mencocokkan `/` dan `/beranda/:path*`; tamu yang membuka `/beranda` diarahkan ke `/login?next=%2Fberanda`, sedangkan `/` diteruskan untuk tamu maupun pengguna bersesi.
+- Teks empty state Beranda diselaraskan dengan perilaku terbaru: Persetujuan Final diputuskan otomatis oleh agen atas nama pemilik proyek dengan jejak audit `auto`.
+
+### Verifikasi
+
+- `npm.cmd run lint`, `npx.cmd tsc --noEmit`, `npm.cmd test` (334 lulus), dan `npm.cmd run build` hijau.
+- Chromium headless/CDP pada 390x844, 768x1024, dan 1440x1000: `scrollWidth` sama dengan lebar viewport, tidak ada elemen overflow; tangkapan layar ketiga viewport diperiksa terhadap komposisi desain acuan.
+- Interaksi Chromium: drawer seluler terbuka dengan empat tautan dan tertutup lewat Esc; tab workbench berpindah dari `Terverifikasi` ke `Perlu ditinjau` beserta panel yang terlihat; header sticky menampilkan garis bawah dan blur setelah digulir; dialog kebijakan privasi dari footer terbuka dengan judul benar, fokus awal ke tombol "Mengerti", Esc menutup, dan fokus kembali ke pemicu.
+- Chromium dengan sesi valid untuk `/`: halaman tetap di `/` dan menampilkan landing; CTA hero, header, drawer seluler, dan footer berubah menjadi `Buka dasbor` ke `/beranda`; setelah sesi dihapus, CTA kembali `Buat akun` ke `/daftar`.
+- Pemeriksaan rute HTTP lokal: `GET /` tamu 200; `GET /` dengan cookie sesi 200 tanpa redirect; `GET /beranda` tamu 307 ke `/login?next=%2Fberanda`; `GET /beranda` dengan cookie sesi 200; `GET /login?next=%2Fberanda` 200.
+- Uji baru: `frontend/src/components/landing/LandingPage.test.tsx`, `LandingWorkbench.test.tsx` (tab, panel bawaan, tiga status, contoh entri), `StatusBadge.test.tsx` (varian landing dan token aplikasi tetap), `frontend/src/lib/landing/session.test.ts` (CTA tamu/bersesi), `frontend/src/middleware.test.ts` (landing tidak dialihkan untuk sesi valid dan dasbor tetap terlindungi), serta pembaruan `frontend/src/lib/auth/guards.test.ts`.
+- Invarian: tidak ada perubahan backend, kontrak API, dependensi, atau rahasia; berkas asli pengguna tidak ditimpa; 12 alat kanonik dan Persetujuan Final otomatis tidak disentuh.
+- Kesenjangan jujur: verifikasi visual dan rute baru dilakukan di Chromium headless dan server pengembangan lokal, belum di perangkat/jaringan nyata; pemeriksaan fokus keyboard diuji terbatas pada dialog privasi dan outline fokus, belum audit pembaca layar menyeluruh.

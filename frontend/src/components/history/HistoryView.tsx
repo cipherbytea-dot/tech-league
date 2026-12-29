@@ -6,6 +6,7 @@ import { ConfirmDeleteDialog } from "@/components/history/ConfirmDeleteDialog";
 import { HistoryErrorNotice } from "@/components/history/HistoryErrorNotice";
 import { HistoryLoadState } from "@/components/history/HistoryLoadState";
 import { HistoryScreen } from "@/components/history/HistoryScreen";
+import { APP_HOME_PATH } from "@/lib/auth/guards";
 import { summarizeAuditEntries } from "@/lib/history/audit";
 import { DEMO_HISTORY_NOW } from "@/lib/history/demo";
 import { joinMonitoringReferences } from "@/lib/history/monitoring";
@@ -60,7 +61,7 @@ export function HistoryView({ projectId, demo }: HistoryViewProps) {
       const outcome = await actions.removeProject(projectId);
       setDeleteOpen(false);
       if (outcome === "deleted") {
-        router.replace("/?dihapus=1");
+        router.replace(`${APP_HOME_PATH}?dihapus=1`);
       }
     } catch {
       // Pesan galat Already ditampilkan oleh pengendali aksi.

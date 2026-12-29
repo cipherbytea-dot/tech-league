@@ -5,6 +5,7 @@ import Link from "next/link";
 import { IconAlertCircle } from "@/components/icons";
 import { PrivacyDialog } from "@/components/layout/PrivacyDialog";
 import { NewProjectSection } from "@/components/new-project/NewProjectSection";
+import { APP_HOME_PATH } from "@/lib/auth/guards";
 import type { UseCreateProjectFormResult } from "@/lib/new-project/useCreateProjectForm";
 
 interface ConsentSectionProps {
@@ -78,7 +79,7 @@ export function ConsentSection({ form }: ConsentSectionProps) {
         <div className="flex items-center gap-gutter-sm">
           <Link
             className="rounded-full border border-outline px-6 py-2 text-label-lg text-on-surface transition-colors duration-100 ease-out hover:bg-surface-container-low"
-            href="/"
+            href={APP_HOME_PATH}
           >
             Batal
           </Link>

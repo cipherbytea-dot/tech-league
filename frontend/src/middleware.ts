@@ -14,15 +14,12 @@ import { ACCESS_TOKEN_KEY, TOKEN_EXPIRY_KEY } from "@/lib/auth/token";
  */
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  if (isAuthRoute(pathname) || !requiresAuth(pathname)) {
-    return NextResponse.next();
-  }
-
   const valid = hasValidSessionCookie({
     token: request.cookies.get(ACCESS_TOKEN_KEY)?.value,
     expiry: request.cookies.get(TOKEN_EXPIRY_KEY)?.value,
   });
-  if (valid) {
+
+  if (isAuthRoute(pathname) || !requiresAuth(pathname) || valid) {
     return NextResponse.next();
   }
 
@@ -36,6 +33,7 @@ export function middleware(request: NextRequest) {
 export const config = {
   matcher: [
     "/",
+    "/beranda/:path*",
     "/projects/:path*",
     "/ruang-kerja/:path*",
     "/pemeriksaan/:path*",

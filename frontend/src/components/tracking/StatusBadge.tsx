@@ -12,11 +12,22 @@ const TONE_CLASSES: Record<StatusTone, string> = {
   error: "border-error bg-error-container text-on-error-container",
 };
 
+const LANDING_TONE_CLASSES: Record<StatusTone, string> = {
+  neutral: "border-transparent bg-landing-surface text-landing-muted",
+  primary: "border-transparent bg-landing-surface text-landing-cobalt",
+  success: "border-transparent bg-landing-verified-bg text-landing-verified",
+  warning: "border-transparent bg-landing-review-bg text-landing-review",
+  error: "border-transparent bg-landing-issue-bg text-landing-issue",
+};
+
+type StatusBadgeVariant = "default" | "landing";
+
 interface StatusBadgeProps {
   children: ReactNode;
   tone: StatusTone;
   showDot?: boolean;
   className?: string;
+  variant?: StatusBadgeVariant;
 }
 
 export function StatusBadge({
@@ -24,11 +35,17 @@ export function StatusBadge({
   tone,
   showDot = false,
   className = "",
+  variant = "default",
 }: StatusBadgeProps) {
+  const base =
+    variant === "landing"
+      ? "inline-flex items-center gap-1.5 rounded-[4px] border px-2.5 py-1 text-sm font-semibold leading-[1.4]"
+      : "inline-flex items-center gap-1.5 rounded-sm border px-2 py-1 text-label-md";
+  const toneClass =
+    variant === "landing" ? LANDING_TONE_CLASSES[tone] : TONE_CLASSES[tone];
+
   return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-sm border px-2 py-1 text-label-md ${TONE_CLASSES[tone]} ${className}`}
-    >
+    <span className={`${base} ${toneClass} ${className}`}>
       {showDot ? (
         <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
       ) : null}

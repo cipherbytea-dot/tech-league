@@ -2,9 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  APP_HOME_PATH,
+  LANDING_PATH,
   hasValidSessionCookie,
   isAuthRoute,
   isProtectedRoute,
+  isPublicLanding,
   loginHrefFor,
   requiresAuth,
   resolveDemoMode,
@@ -12,11 +15,18 @@ import {
   unauthRedirect,
 } from "@/lib/auth/guards";
 
-test("isProtectedRoute_mengenali_rute_proyek_dan_turunannya", () => {
+test("isProtectedRoute_mengenali_dasbor_rute_proyek_dan_turunannya", () => {
+  assert.equal(isProtectedRoute("/beranda"), true);
   assert.equal(isProtectedRoute("/projects/new"), true);
   assert.equal(isProtectedRoute("/projects/abc/riwayat"), true);
   assert.equal(isProtectedRoute("/"), false);
   assert.equal(isProtectedRoute("/login"), false);
+});
+
+test("isPublicLanding_hanya_mengenali_beranda_publik", () => {
+  assert.equal(isPublicLanding("/"), true);
+  assert.equal(isPublicLanding("/beranda"), false);
+  assert.equal(isPublicLanding("/login"), false);
 });
 
 test("isAuthRoute_mengenali_halaman_autentikasi", () => {
@@ -34,23 +44,29 @@ test("unauthRedirect_mengarahkan_rute_proyek_tanpa_token_ke_login", () => {
   );
 });
 
-test("requiresAuth_mencakup_beranda_dan_rute_proyek", () => {
-  assert.equal(requiresAuth("/"), true);
+test("requiresAuth_mencakup_dasbor_dan_rute_proyek_tetapi_tidak_landing", () => {
+  assert.equal(requiresAuth("/"), false);
+  assert.equal(requiresAuth("/beranda"), true);
   assert.equal(requiresAuth("/projects/new"), true);
   assert.equal(requiresAuth("/projects/abc/riwayat"), true);
   assert.equal(requiresAuth("/login"), false);
   assert.equal(requiresAuth("/daftar"), false);
 });
 
-test("unauthRedirect_mengarahkan_beranda_tanpa_token_ke_login", () => {
+test("unauthRedirect_mengarahkan_dasbor_tanpa_token_ke_login", () => {
   assert.equal(
-    unauthRedirect("/", "", { hasToken: false }),
-    "/login?next=%2F",
+    unauthRedirect("/beranda", "", { hasToken: false }),
+    "/login?next=%2Fberanda",
   );
   assert.equal(
-    unauthRedirect("/", "", { hasToken: true }),
+    unauthRedirect("/beranda", "", { hasToken: true }),
     null,
   );
+});
+
+test("unauthRedirect_membiarkan_landing_publik_terbuka", () => {
+  assert.equal(unauthRedirect("/", "", { hasToken: false }), null);
+  assert.equal(unauthRedirect("/", "", { hasToken: true }), null);
 });
 
 test("unauthRedirect_tidak_mengarahkan_bila_token_ada_atau_rute_publik", () => {
@@ -69,11 +85,18 @@ test("unauthRedirect_tidak_mengarahkan_bila_token_ada_atau_rute_publik", () => {
 });
 
 test("safeNextPath_menolak_tujuan_luar_dan_mengizinkan_rute_lokal", () => {
+  assert.equal(APP_HOME_PATH, "/beranda");
+  assert.equal(LANDING_PATH, "/");
   assert.equal(safeNextPath("/projects/new"), "/projects/new");
-  assert.equal(safeNextPath("https://jahat.example"), "/");
-  assert.equal(safeNextPath("//jahat.example"), "/");
-  assert.equal(safeNextPath("/\\jahat"), "/");
-  assert.equal(safeNextPath(null), "/");
+  assert.equal(safeNextPath("https://jahat.example"), "/beranda");
+  assert.equal(safeNextPath("//jahat.example"), "/beranda");
+  assert.equal(safeNextPath("/\\jahat"), "/beranda");
+  assert.equal(safeNextPath(null), "/beranda");
+});
+
+test("safeNextPath_mengganti_landing_dengan_dasbor", () => {
+  assert.equal(safeNextPath("/"), "/beranda");
+  assert.equal(safeNextPath(" / "), "/beranda");
 });
 
 test("loginHrefFor_mengenkode_tujuan_lokal", () => {

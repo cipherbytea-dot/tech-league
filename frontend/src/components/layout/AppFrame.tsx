@@ -5,7 +5,12 @@ import { useEffect, useState } from "react";
 
 import { AuthLayout } from "@/components/auth/AuthLayout";
 import { AppShell } from "@/components/layout/AppShell";
-import { isAuthRoute, requiresAuth, unauthRedirect } from "@/lib/auth/guards";
+import {
+  isAuthRoute,
+  isPublicLanding,
+  requiresAuth,
+  unauthRedirect,
+} from "@/lib/auth/guards";
 import { clearAccessToken, isTokenValid } from "@/lib/auth/token";
 
 const SESSION_CHECK_INTERVAL_MS = 15_000;
@@ -17,10 +22,14 @@ interface AppFrameProps {
 export function AppFrame({ children }: AppFrameProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const isLanding = isPublicLanding(pathname);
   const needsAuth = requiresAuth(pathname);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
+    if (isLanding) {
+      return;
+    }
     const target = unauthRedirect(pathname, window.location.search, {
       hasToken: isTokenValid(),
     });
@@ -47,7 +56,11 @@ export function AppFrame({ children }: AppFrameProps) {
       }
     }, SESSION_CHECK_INTERVAL_MS);
     return () => window.clearInterval(timer);
-  }, [needsAuth, pathname, router]);
+  }, [isLanding, needsAuth, pathname, router]);
+
+  if (isLanding) {
+    return <>{children}</>;
+  }
 
   if (isAuthRoute(pathname)) {
     return <AuthLayout>{children}</AuthLayout>;
