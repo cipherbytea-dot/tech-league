@@ -447,7 +447,7 @@ components:
 
 **Peta antar-layar (sesuai tautan di dalam desain):** layar beranda dituju oleh tautan `#beranda`; alur Buat Proyek oleh `#buat-proyek`; Ruang Kerja oleh `#ruang-kerja`; Gerbang Persetujuan oleh `#gerbang-persetujuan`/`#persetujuan`; Tahap 2 Peninjau oleh `#persetujuan-tahap-peninjau`; Riwayat oleh `#riwayat`; Dialog Kebijakan Privasi oleh `#kebijakan-privasi`; Masuk oleh `#masuk`; Daftar oleh `#daftar`; Lupa Kata Sandi oleh `#lupa-sandi`; Pratinjau Baca-Saja oleh `#pratinjau`. Aksi dialog statis (`#mengerti`, `#tutup`, `#kirim-tautan`) adalah penanda penutupan dialog pada keadaan terbuka, bukan pindah layar.
 
-## Addendum: Landing Publik Redesain 3 Viewport (28 Des 2026)
+## Addendum: Landing Publik Redesain 3 Viewport (28 Des 2026, diperbarui 29 Des 2026)
 
 Landing publik di `/` memakai desain dari berkas acuan `telisik_landing_page_redesign_3_viewport.html`, menggantikan arah Swiss editorial sebelumnya. Lima layar aplikasi tetap memakai token, tipografi, dan komponen pada bagian sebelumnya; addendum ini hanya berlaku di dalam scope `.landing-redesign` dan token `landing.*`.
 
@@ -478,17 +478,18 @@ Landing publik di `/` memakai desain dari berkas acuan `telisik_landing_page_red
 
 ### Komponen dan Konten
 
-- `LandingPage` merangkai `LandingHeader` (status gulir, tombol menu, `LandingMobileDrawer`), `LandingHero` + `LandingWorkbench` + `LandingWorkbenchPanel`, `LandingChecks`, `LandingWorkflow`, `LandingBoundary`, dan `LandingFooter`; `LandingLogo` dipakai bersama header dan footer.
+- `LandingPage` merangkai `LandingHeader` (status gulir, `LandingHeaderActions`, tombol menu, `LandingMobileDrawer`), `LandingHero` + `LandingWorkbench` + `LandingWorkbenchPanel`, `LandingChecks`, `LandingWorkflow`, `LandingBoundary`, dan `LandingFooter`; `LandingLogo` dipakai bersama header dan footer.
+- `LandingCta` dan `LandingAccountLinks` membaca status sesi lewat hook `useHasValidSession`; tamu melihat CTA `Buat akun` dan tautan `Masuk`, sedangkan pengguna bersesi melihat CTA `Buka dasbor` ke `/beranda` di header, hero, section batas klaim, drawer seluler, dan footer.
 - `LandingWorkbench` adalah komponen klien dengan tab ARIA (`role="tablist"`, `tab`, `tabpanel`) yang dapat diganti lewat klik maupun tombol panah, `Home`, dan `End`.
 - Konten bertipe tinggal di `frontend/src/lib/landing/content.ts` (navigasi, pipeline, cara kerja, batas klaim) dan `frontend/src/lib/landing/workbench.ts` (tiga panel contoh entri). Seluruh entri dan skor workbench diberi label simulasi/contoh, bukan data nyata.
 - Tiga status referensi memakai `StatusBadge` bersama dengan varian `landing`: `Terverifikasi` (`success`), `Perlu ditinjau` (`warning`), dan `Bermasalah` (`error`).
 - Klaim hanya menyebut fitur nyata: pemeriksaan format, kepatuhan panduan, lintas-cek sitasi dua arah, pemeriksaan angka, verifikasi pustaka ke Crossref/OpenAlex/DOAJ, revisi berkas baru tanpa menimpa berkas asli, Persetujuan Final otomatis dengan audit `auto`, dan masa simpan 7 hari. Toolbar pratinjau 3-viewport dari berkas HTML tidak dimasukkan ke landing produksi.
-- CTA utama menuju `/daftar` dan `/login?next=%2Fberanda`; dialog kebijakan privasi dibuka dari section batas klaim dan footer.
+- Untuk tamu, CTA utama menuju `/daftar` dan `/login?next=%2Fberanda`; untuk pengguna bersesi, CTA utama menjadi `Buka dasbor` ke `/beranda`. Dialog kebijakan privasi dibuka dari section batas klaim dan footer.
 
 ### Rute dan Sesi
 
-- `/` adalah satu-satunya rute publik landing; `/beranda` adalah dasbor daftar proyek yang terlindungi sesi.
-- Pengguna tanpa sesi yang membuka `/beranda` diarahkan ke `/login?next=%2Fberanda`; pengguna bersesi yang membuka `/` diarahkan ke `/beranda`.
+- `/` selalu menampilkan landing page, baik untuk tamu maupun pengguna bersesi; `/beranda` adalah dasbor daftar proyek yang terlindungi sesi.
+- Pengguna tanpa sesi yang membuka `/beranda` diarahkan ke `/login?next=%2Fberanda`; pengguna bersesi tidak dialihkan dari `/` dan mendapatkan tombol `Buka dasbor`.
 - Tautan logo, navigasi, redirect setelah daftar/hapus, dan fallback `safeNextPath` mengarah ke `/beranda`, bukan `/`.
 
 ## References
