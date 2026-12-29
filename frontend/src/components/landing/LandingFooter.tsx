@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { PrivacyDialog } from "@/components/layout/PrivacyDialog";
+import { LandingAccountLinks } from "@/components/landing/LandingAccountLinks";
 import { LandingLogo } from "@/components/landing/LandingLogo";
 import { LANDING_NAV } from "@/lib/landing/content";
 
@@ -47,22 +47,7 @@ export function LandingFooter() {
               Akun
             </h4>
             <ul className="flex flex-col gap-2.5">
-              <li>
-                <Link className={LINK_CLASS} href="/login?next=%2Fberanda">
-                  Masuk
-                </Link>
-              </li>
-              <li>
-                <Link className={LINK_CLASS} href="/daftar">
-                  Buat akun
-                </Link>
-              </li>
-              <li>
-                <PrivacyDialog
-                  className={LINK_CLASS}
-                  label="Kebijakan privasi"
-                />
-              </li>
+              <LandingAccountLinks linkClassName={LINK_CLASS} />
             </ul>
           </div>
         </div>

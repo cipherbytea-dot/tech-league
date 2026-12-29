@@ -1,6 +1,8 @@
-import Link from "next/link";
-
+import { LandingCta } from "@/components/landing/LandingCta";
 import { LandingWorkbench } from "@/components/landing/LandingWorkbench";
+
+const HERO_CTA_CLASS =
+  "inline-flex items-center justify-center rounded-md bg-landing-cobalt px-7 py-3.5 text-base font-semibold text-white transition-colors duration-200 hover:bg-landing-cobalt-hover active:translate-y-px";
 
 export function LandingHero() {
   return (
@@ -22,12 +24,7 @@ export function LandingHero() {
             angka, lalu verifikasi daftar pustaka ke Crossref, OpenAlex, dan
             DOAJ.
           </p>
-          <Link
-            className="inline-flex items-center justify-center rounded-md bg-landing-cobalt px-7 py-3.5 text-base font-semibold text-white transition-colors duration-200 hover:bg-landing-cobalt-hover active:translate-y-px"
-            href="/daftar"
-          >
-            Buat akun
-          </Link>
+          <LandingCta className={HERO_CTA_CLASS} />
         </div>
 
         <LandingWorkbench />

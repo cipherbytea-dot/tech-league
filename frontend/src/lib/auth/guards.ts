@@ -51,14 +51,6 @@ export function requiresAuth(pathname: string): boolean {
   return isProtectedRoute(pathname);
 }
 
-/** Pengguna bersesi yang membuka landing langsung diarahkan ke dasbor. */
-export function landingRedirectForSession(
-  pathname: string,
-  hasSession: boolean,
-): string | null {
-  return isPublicLanding(pathname) && hasSession ? APP_HOME_PATH : null;
-}
-
 /** Menolak tujuan eksternal atau protocol-relative agar tidak open redirect. */
 export function safeNextPath(next: string | null | undefined): string {
   if (!next) {

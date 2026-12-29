@@ -1,5 +1,4 @@
-import Link from "next/link";
-
+import { LandingCta } from "@/components/landing/LandingCta";
 import { PrivacyDialog } from "@/components/layout/PrivacyDialog";
 import { LANDING_BOUNDARIES } from "@/lib/landing/content";
 
@@ -54,9 +53,7 @@ export function LandingBoundary() {
                 className={PRIVACY_TRIGGER_CLASS}
                 label="Kebijakan privasi dan masa simpan"
               />
-              <Link className={CTA_CLASS} href="/daftar">
-                Buat akun
-              </Link>
+              <LandingCta className={CTA_CLASS} />
             </div>
           </div>
         </div>

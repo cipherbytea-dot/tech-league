@@ -3,16 +3,16 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 
+import { LandingHeaderActions } from "@/components/landing/LandingHeaderActions";
 import { LandingLogo } from "@/components/landing/LandingLogo";
-import {
-  LANDING_MOBILE_DRAWER_ID,
-  LandingMobileDrawer,
-} from "@/components/landing/LandingMobileDrawer";
+import { LandingMobileDrawer } from "@/components/landing/LandingMobileDrawer";
+import { useHasValidSession } from "@/lib/auth/useHasValidSession";
 import { LANDING_NAV } from "@/lib/landing/content";
 
 const SCROLL_THRESHOLD = 12;
 
 export function LandingHeader() {
+  const hasSession = useHasValidSession();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -75,46 +75,16 @@ export function LandingHeader() {
           ))}
         </nav>
 
-        <div className="flex items-center gap-2.5 md:gap-5">
-          <Link
-            className="hidden whitespace-nowrap text-sm font-medium text-landing-muted transition-colors hover:text-landing-ink md:inline"
-            href="/login?next=%2Fberanda"
-          >
-            Masuk
-          </Link>
-          <Link
-            className="inline-flex items-center justify-center whitespace-nowrap rounded-md bg-landing-cobalt px-3.5 py-[9px] text-sm font-semibold text-white transition-colors duration-200 hover:bg-landing-cobalt-hover active:translate-y-px md:px-5 md:py-[11px]"
-            href="/daftar"
-          >
-            Buat akun
-          </Link>
-          <button
-            aria-controls={LANDING_MOBILE_DRAWER_ID}
-            aria-expanded={menuOpen}
-            aria-label={menuOpen ? "Tutup menu navigasi" : "Buka menu navigasi"}
-            className="inline-flex size-[38px] items-center justify-center rounded-md border border-landing-line text-landing-ink transition-colors hover:bg-landing-surface md:hidden"
-            onClick={() => setMenuOpen((open) => !open)}
-            type="button"
-          >
-            <svg
-              aria-hidden="true"
-              fill="none"
-              height="20"
-              stroke="currentColor"
-              strokeLinecap="round"
-              strokeWidth="2"
-              viewBox="0 0 24 24"
-              width="20"
-            >
-              <line x1="4" x2="20" y1="7" y2="7" />
-              <line x1="4" x2="20" y1="12" y2="12" />
-              <line x1="4" x2="20" y1="17" y2="17" />
-            </svg>
-          </button>
-        </div>
+        <LandingHeaderActions
+          hasSession={hasSession}
+          menuOpen={menuOpen}
+          onToggleMenu={() => setMenuOpen((open) => !open)}
+        />
       </div>
 
-      {menuOpen ? <LandingMobileDrawer onClose={closeMenu} /> : null}
+      {menuOpen ? (
+        <LandingMobileDrawer hasSession={hasSession} onClose={closeMenu} />
+      ) : null}
     </header>
   );
 }

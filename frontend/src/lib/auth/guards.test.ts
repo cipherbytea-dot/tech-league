@@ -8,7 +8,6 @@ import {
   isAuthRoute,
   isProtectedRoute,
   isPublicLanding,
-  landingRedirectForSession,
   loginHrefFor,
   requiresAuth,
   resolveDemoMode,
@@ -83,12 +82,6 @@ test("unauthRedirect_tidak_mengarahkan_bila_token_ada_atau_rute_publik", () => {
     unauthRedirect("/share/token-abc", "", { hasToken: false }),
     null,
   );
-});
-
-test("landingRedirectForSession_mengarahkan_pengguna_bersesi_ke_dasbor", () => {
-  assert.equal(landingRedirectForSession("/", true), "/beranda");
-  assert.equal(landingRedirectForSession("/", false), null);
-  assert.equal(landingRedirectForSession("/beranda", true), null);
 });
 
 test("safeNextPath_menolak_tujuan_luar_dan_mengizinkan_rute_lokal", () => {
