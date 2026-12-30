@@ -479,6 +479,7 @@ Landing publik di `/` memakai desain dari berkas acuan `telisik_landing_page_red
 ### Komponen dan Konten
 
 - `LandingPage` merangkai `LandingHeader` (status gulir, `LandingHeaderActions`, tombol menu, `LandingMobileDrawer`), `LandingHero` + `LandingWorkbench` + `LandingWorkbenchPanel`, `LandingChecks`, `LandingWorkflow`, `LandingBoundary`, dan `LandingFooter`; `LandingLogo` dipakai bersama header dan footer.
+- Logo resmi Telisik memakai aset `logo-telisik.svg` di root repositori dan dirender oleh komponen bersama `TelisikLogo` (`frontend/src/components/brand/TelisikLogo.tsx`) dengan `viewBox="0 0 512 512"` serta ID clip unik per instance. `Brand` (login, daftar, lupa/reset sandi, header/sidebar aplikasi) dan `LandingLogo` (header/footer landing) memakai komponen yang sama; ikon dokumen lama tidak lagi dipakai.
 - `LandingCta` dan `LandingAccountLinks` membaca status sesi lewat hook `useHasValidSession`; tamu melihat CTA `Buat akun` dan tautan `Masuk`, sedangkan pengguna bersesi melihat CTA `Buka dasbor` ke `/beranda` di header, hero, section batas klaim, drawer seluler, dan footer.
 - `LandingWorkbench` adalah komponen klien dengan tab ARIA (`role="tablist"`, `tab`, `tabpanel`) yang dapat diganti lewat klik maupun tombol panah, `Home`, dan `End`.
 - Konten bertipe tinggal di `frontend/src/lib/landing/content.ts` (navigasi, pipeline, cara kerja, batas klaim) dan `frontend/src/lib/landing/workbench.ts` (tiga panel contoh entri). Seluruh entri dan skor workbench diberi label simulasi/contoh, bukan data nyata.
