@@ -189,7 +189,7 @@
 | `feat/pagination-daftar` | `afd682a` | ya | #91 | P3 (§27): pagination sisi klien 10 entri per halaman pada Persetujuan, Ruang Kerja, Beranda, dan tiga daftar Riwayat; base dipindah ke `main` setelah PR #90 masuk dan konflik dokumen dengan PR #89/#90 diselesaikan; `make check` hijau (backend 571 lulus/2 dilewati, frontend 317 lulus); menunggu tinjauan TEGUH/APIP dan merge |
 | `feat/jalankan-windows` | `a2fa39c` | ya | #97 | Peluncur otomatis Windows (§28): bootstrap uv/Node/Python portabel, `.env` otomatis, SQLite + seed demo, perbaikan path SQLite dan seed; backend 577 lulus/2 dilewati, frontend 317 lulus; menunggu tinjauan APIP/TEGUH dan merge |
 | `feat/landing-beranda` | `c58cf74` | ya | #98 | Landing publik redesain 3 viewport di `/` dan dasbor pindah ke `/beranda` (§29): token dan font baru, header sticky dengan drawer seluler, workbench simulasi pustaka bertab, pipeline lima baris, section cobalt, batas klaim, footer tiga kolom, tiga status referensi, dialog privasi; `/` selalu menampilkan landing termasuk untuk pengguna bersesi dengan tombol `Buka dasbor`; frontend 334 lulus, lint/tsc/build hijau; sudah di-merge ke `main` lewat PR #98 (`344ed2b`) |
-| `feat/ganti-logo-telisik-baru` | `8d670cb` | ya | #99 | Logo Telisik terbaru (§30): komponen bersama `TelisikLogo` dari `logo-telisik.svg`, `Brand` dan `LandingLogo` memakai logo baru di login, daftar, pemulihan sandi, beranda/sidebar, dan landing; frontend 336 lulus, lint/tsc/build hijau; menunggu tinjauan TEGUH/APIP dan merge |
+| `feat/ganti-logo-telisik-baru` | `8d670cb` | ya | #99 | Logo Telisik terbaru (§30): komponen bersama `TelisikLogo` dari `logo-telisik.svg`, `Brand` dan `LandingLogo` memakai logo baru di login, daftar, pemulihan sandi, beranda/sidebar, dan landing; frontend 336 lulus, lint/tsc/build hijau; di-merge ke `main` lewat PR #99 atas instruksi pengguna |
 
 > **Catatan**: Setiap sesi coding wajib berakhir dengan push ke GitHub. Commit lokal saja = pekerjaan belum selesai.
 
@@ -839,7 +839,7 @@
 
 ## 30. Logo Telisik Terbaru di Semua Permukaan (30 Des 2026)
 
-**Status**: Selesai dikerjakan (30 Des 2026); PR #99 (`feat/ganti-logo-telisik-baru`) terbuka dengan base `main`, menunggu tinjauan TEGUH/APIP serta merge.
+**Status**: Selesai dikerjakan dan di-merge ke `main` (30 Des 2026) melalui PR #99 (`feat/ganti-logo-telisik-baru`); digabungkan atas instruksi pengguna setelah lint/tsc/uji/build hijau.
 
 **Kontrak**: tidak berubah (`1.0.36`). **Backend/migrasi**: tidak ada perubahan. **Dependensi baru**: tidak ada.
 
