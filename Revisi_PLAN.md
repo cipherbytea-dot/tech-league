@@ -188,7 +188,8 @@
 | `fix/integritas-persetujuan-proyek` | `1d25cd6` | ya | #89 | Integritas Persetujuan Final otomatis dan UI jujur (§25): rencana/status selesai idempoten, event `plan` Persetujuan Final, replay `replayed: true`, field proyek `updated_at`/`awaiting_approval`, state selesai baca-saja, bulk khusus run warisan, pemilih proyek dan badge nyata, kontrak 1.0.36; sudah di-merge ke `main` lewat PR #89 (`210d4a8`) |
 | `feat/pagination-daftar` | `afd682a` | ya | #91 | P3 (§27): pagination sisi klien 10 entri per halaman pada Persetujuan, Ruang Kerja, Beranda, dan tiga daftar Riwayat; base dipindah ke `main` setelah PR #90 masuk dan konflik dokumen dengan PR #89/#90 diselesaikan; `make check` hijau (backend 571 lulus/2 dilewati, frontend 317 lulus); menunggu tinjauan TEGUH/APIP dan merge |
 | `feat/jalankan-windows` | `a2fa39c` | ya | #97 | Peluncur otomatis Windows (§28): bootstrap uv/Node/Python portabel, `.env` otomatis, SQLite + seed demo, perbaikan path SQLite dan seed; backend 577 lulus/2 dilewati, frontend 317 lulus; menunggu tinjauan APIP/TEGUH dan merge |
-| `feat/landing-beranda` | `c58cf74` | ya | #98 | Landing publik redesain 3 viewport di `/` dan dasbor pindah ke `/beranda` (§29): token dan font baru, header sticky dengan drawer seluler, workbench simulasi pustaka bertab, pipeline lima baris, section cobalt, batas klaim, footer tiga kolom, tiga status referensi, dialog privasi; `/` selalu menampilkan landing termasuk untuk pengguna bersesi dengan tombol `Buka dasbor`; frontend 334 lulus, lint/tsc/build hijau; menunggu tinjauan TEGUH/APIP dan merge |
+| `feat/landing-beranda` | `c58cf74` | ya | #98 | Landing publik redesain 3 viewport di `/` dan dasbor pindah ke `/beranda` (§29): token dan font baru, header sticky dengan drawer seluler, workbench simulasi pustaka bertab, pipeline lima baris, section cobalt, batas klaim, footer tiga kolom, tiga status referensi, dialog privasi; `/` selalu menampilkan landing termasuk untuk pengguna bersesi dengan tombol `Buka dasbor`; frontend 334 lulus, lint/tsc/build hijau; sudah di-merge ke `main` lewat PR #98 (`344ed2b`) |
+| `feat/ganti-logo-telisik-baru` | `8d670cb` | ya | #99 | Logo Telisik terbaru (§30): komponen bersama `TelisikLogo` dari `logo-telisik.svg`, `Brand` dan `LandingLogo` memakai logo baru di login, daftar, pemulihan sandi, beranda/sidebar, dan landing; frontend 336 lulus, lint/tsc/build hijau; menunggu tinjauan TEGUH/APIP dan merge |
 
 > **Catatan**: Setiap sesi coding wajib berakhir dengan push ke GitHub. Commit lokal saja = pekerjaan belum selesai.
 
@@ -833,3 +834,27 @@
 - Uji baru: `frontend/src/components/landing/LandingPage.test.tsx`, `LandingWorkbench.test.tsx` (tab, panel bawaan, tiga status, contoh entri), `StatusBadge.test.tsx` (varian landing dan token aplikasi tetap), `frontend/src/lib/landing/session.test.ts` (CTA tamu/bersesi), `frontend/src/middleware.test.ts` (landing tidak dialihkan untuk sesi valid dan dasbor tetap terlindungi), serta pembaruan `frontend/src/lib/auth/guards.test.ts`.
 - Invarian: tidak ada perubahan backend, kontrak API, dependensi, atau rahasia; berkas asli pengguna tidak ditimpa; 12 alat kanonik dan Persetujuan Final otomatis tidak disentuh.
 - Kesenjangan jujur: verifikasi visual dan rute baru dilakukan di Chromium headless dan server pengembangan lokal, belum di perangkat/jaringan nyata; pemeriksaan fokus keyboard diuji terbatas pada dialog privasi dan outline fokus, belum audit pembaca layar menyeluruh.
+
+---
+
+## 30. Logo Telisik Terbaru di Semua Permukaan (30 Des 2026)
+
+**Status**: Selesai dikerjakan (30 Des 2026); PR #99 (`feat/ganti-logo-telisik-baru`) terbuka dengan base `main`, menunggu tinjauan TEGUH/APIP serta merge.
+
+**Kontrak**: tidak berubah (`1.0.36`). **Backend/migrasi**: tidak ada perubahan. **Dependensi baru**: tidak ada.
+
+### Ringkasan Keputusan
+
+- Aset resmi `logo-telisik.svg` di root repositori (ikon folder/dokumen dengan lensa, latar `#002045`) menjadi satu-satunya bentuk logo di antarmuka. Sebelumnya aset ini belum dipakai di frontend.
+- Komponen bersama `frontend/src/components/brand/TelisikLogo.tsx` merender geometri aset tersebut dengan `viewBox="0 0 512 512"`, `aria-hidden`, dan ID `clipPath` unik per instance melalui `useId` agar aman saat beberapa logo tampil di satu halaman.
+- `Brand` mengganti ikon dokumen lama `24×24` dan pembungkus latar lama dengan `TelisikLogo` berukuran `size-8`, sehingga login, daftar, lupa/reset sandi, header/sidebar beranda, dan layar aplikasi lain ikut memakai logo baru.
+- `LandingLogo` mendelegasikan ke `TelisikLogo` sehingga header dan footer landing memakai logo yang sama tanpa duplikasi SVG.
+- Teks merek, tautan, ukuran tata letak, token warna, dan perilaku sesi tidak diubah.
+
+### Verifikasi
+
+- `npm.cmd run lint`, `npx.cmd tsc --noEmit`, `npm.cmd test` (336 lulus), dan `npm.cmd run build` hijau.
+- Uji baru `frontend/src/components/brand/TelisikLogo.test.tsx` memastikan `Brand` dan `LandingLogo` merender path logo baru dan `Brand` tidak lagi memuat path ikon dokumen lama.
+- Chromium headless/CDP 1440×1000 dan 390×844: logo baru terlihat di `/` (header dan footer), `/login`, dan `/daftar`, tanpa overflow horizontal; ukuran logo 40px di header landing, 24px di footer, dan 32px di halaman auth.
+- Kesenjangan jujur: verifikasi peramban dilakukan di server produksi lokal dan Chromium headless; uji asap perangkat/jaringan nyata tetap tindak lanjut. Halaman beranda dengan sesi nyata tidak diuji ulang di peramban pada sesi ini karena backend tidak dijalankan, tetapi `Brand` yang sama sudah diverifikasi lewat uji render dan halaman auth.
+- Invarian: tidak ada perubahan backend, kontrak API, dependensi, atau rahasia; berkas asli pengguna tidak ditimpa; 12 alat kanonik dan Persetujuan Final otomatis tidak disentuh.
