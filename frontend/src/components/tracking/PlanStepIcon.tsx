@@ -13,7 +13,9 @@ interface PlanStepIconProps {
 
 export function PlanStepIcon({ status, className = "" }: PlanStepIconProps) {
   if (status === "done") {
-    return <IconCheckCircle className={`text-success ${className}`} />;
+    return (
+      <IconCheckCircle className={`animate-pop-in text-success ${className}`} />
+    );
   }
   if (status === "running") {
     return <IconProgress className={`text-primary ${className}`} />;

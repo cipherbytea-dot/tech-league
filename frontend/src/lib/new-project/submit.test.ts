@@ -108,18 +108,6 @@ function makeClient(options: FakeClientOptions = {}) {
         version_label: input.versionLabel ?? null,
       };
     },
-    async startRun(projectId, input) {
-      calls.push(
-        `run:${input.ruleset_id}:${input.guide_document_id ?? "null"}:${
-          input.draft_document_id ?? "null"
-        }`,
-      );
-      return {
-        created_at: "2026-12-14T08:03:00Z",
-        run_id: "run-1",
-        status: "queued",
-      };
-    },
   };
 
   return { calls, client, createdInputs };
@@ -136,7 +124,7 @@ function makeDeps(client: NewProjectClient) {
   };
 }
 
-test("happy path runs project, consent, guide, draft, then run in order", async () => {
+test("happy path runs project, consent, guide, draft without starting a run", async () => {
   const fake = makeClient();
 
   const result = await submitNewProject(
@@ -150,18 +138,21 @@ test("happy path runs project, consent, guide, draft, then run in order", async 
     "consent:project-1",
     "upload:guide:-",
     "upload:draft:v1",
-    "run:ruleset-1:doc-guide:doc-draft",
   ]);
   assert.equal(result.projectId, "project-1");
-  assert.equal(result.runId, "run-1");
+  assert.equal(
+    fake.calls.some((call) => call.startsWith("run:")),
+    false,
+  );
 });
 
-test("project input only sends title, institution, and proposal type", async () => {
+test("project input sends goal with title, institution, and proposal type", async () => {
   const fake = makeClient();
 
   await submitNewProject(makeValues(), RULESET, makeDeps(fake.client));
 
   assert.deepEqual(fake.createdInputs[0], {
+    goal: "Periksa proposal saya.",
     institution: "Kemendikbudristek",
     proposal_type: "penelitian",
     title: "Proposal PDP 2026",
@@ -182,7 +173,7 @@ test("submission succeeds when ruleset has no deadline", async () => {
   );
 
   assert.equal(result.projectId, "project-1");
-  assert.equal(fake.calls.at(-1), "run:ruleset-1:doc-guide:doc-draft");
+  assert.equal(fake.calls.at(-1), "upload:draft:v1");
 });
 
 test("guide upload is skipped when no guide file is chosen", async () => {
@@ -198,7 +189,6 @@ test("guide upload is skipped when no guide file is chosen", async () => {
     "create:-:-",
     "consent:project-1",
     "upload:draft:v1",
-    "run:ruleset-1:null:doc-draft",
   ]);
 });
 
@@ -216,7 +206,6 @@ test("existing project id skips creation but still consents and uploads", async 
     "consent:project-existing",
     "upload:guide:-",
     "upload:draft:v1",
-    "run:ruleset-1:doc-guide:doc-draft",
   ]);
   assert.equal(result.projectId, "project-existing");
 });
@@ -248,8 +237,8 @@ test("duplicate document is tolerated and the flow continues", async () => {
     makeDeps(fake.client),
   );
 
-  assert.equal(fake.calls.at(-1), "run:ruleset-1:doc-guide:null");
-  assert.equal(result.runId, "run-1");
+  assert.equal(fake.calls.at(-1), "upload:draft:v1");
+  assert.equal(result.projectId, "project-1");
 });
 
 test("guide upload failure is reported on the guide step", async () => {
@@ -309,10 +298,10 @@ test("describeApiError maps data policy restriction", () => {
 test("describeApiError maps a missing endpoint to the failed step", () => {
   const message = describeApiError(
     new ApiError(404, "NOT_FOUND", "Not Found"),
-    "run",
+    "draft",
   );
 
-  assert.match(message, /belum menyediakan layanan memulai pemeriksaan/);
+  assert.match(message, /belum menyediakan layanan mengunggah draf proposal/);
 });
 
 test("describeApiError keeps server validation messages", () => {

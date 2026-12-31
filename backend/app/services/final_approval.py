@@ -1,4 +1,4 @@
-"""Logika Persetujuan Final: keputusan otomatis dan jalur manual warisan.
+"""Logika Peninjauan Hasil: keputusan otomatis dan jalur manual warisan.
 
 Alur baru memutuskan seluruh temuan secara otomatis atas nama pemilik proyek
 dengan penanda audit ``auto``. Jalur manual ``accept``/``edit``/``reject`` tetap
@@ -49,7 +49,7 @@ DECIDED_AUDIT_ACTION = "final_approval.decided"
 PLAN_ACTION = "final_approval"
 AUTO_NOTE = "Diputuskan otomatis oleh sistem."
 AUTO_DECIDED_MESSAGE = "Seluruh temuan diputuskan otomatis; pemeriksaan dilanjutkan."
-AUTO_SKIPPED_MESSAGE = "Tidak ada temuan; Persetujuan Final dilewati otomatis."
+AUTO_SKIPPED_MESSAGE = "Tidak ada temuan; Peninjauan Hasil dilewati otomatis."
 ACTION_LABELS = {
     "set_margin": "Atur margin",
     "set_font_family": "Ganti jenis huruf",
@@ -67,7 +67,7 @@ MARGIN_ELEMENTS = {
 
 @dataclass(frozen=True)
 class DecisionResult:
-    """Hasil penerapan keputusan Persetujuan Final."""
+    """Hasil penerapan keputusan Peninjauan Hasil."""
 
     run_id: str
     status: str
@@ -140,7 +140,7 @@ async def _load_approvals(session: AsyncSession, run_id: UUID) -> list[Approval]
 
 
 async def has_skipped_audit(session: AsyncSession, run_id: UUID) -> bool:
-    """Apakah Persetujuan Final tanpa temuan sudah dicatat."""
+    """Apakah Peninjauan Hasil tanpa temuan sudah dicatat."""
     found = await session.scalar(
         sa.select(AuditLog.id).where(
             AuditLog.run_id == run_id,
@@ -151,9 +151,9 @@ async def has_skipped_audit(session: AsyncSession, run_id: UUID) -> bool:
 
 
 async def final_approval_complete(session: AsyncSession, run_id: UUID) -> bool:
-    """Pastikan seluruh temuan punya keputusan sah atau Persetujuan Final dilewati.
+    """Pastikan seluruh temuan punya keputusan sah atau Peninjauan Hasil dilewati.
 
-    Tanpa temuan, Persetujuan Final dianggap lengkap hanya setelah audit pelewatan
+    Tanpa temuan, Peninjauan Hasil dianggap lengkap hanya setelah audit pelewatan
     tercatat, sehingga paket tidak terkirim tanpa tindakan manusia.
     """
     findings = list(await session.scalars(sa.select(Finding).where(Finding.run_id == run_id)))
@@ -215,7 +215,7 @@ def _preview_view(finding: Finding) -> dict[str, Any] | None:
 
 
 async def _replacement_proposals(session: AsyncSession, run: Run) -> list[dict[str, Any]]:
-    """Usulan pengganti aditif untuk ditampilkan saat Persetujuan Final."""
+    """Usulan pengganti aditif untuk ditampilkan saat Peninjauan Hasil."""
     rows = await session.scalars(
         sa.select(Reference)
         .where(
@@ -396,7 +396,7 @@ async def decide_final_approval(
     *,
     retention_days: int = DEFAULT_DATA_RETENTION_DAYS,
 ) -> DecisionResult:
-    """Terapkan seluruh keputusan Persetujuan Final dalam satu transaksi.
+    """Terapkan seluruh keputusan Peninjauan Hasil dalam satu transaksi.
 
     Pemanggil wajib ``commit`` dan menyiarkan ``events`` setelahnya. Bila
     keputusan tidak lengkap, tidak sah, atau sudah diputuskan dengan nilai
@@ -406,7 +406,7 @@ async def decide_final_approval(
         raise ApiError(
             403,
             "FORBIDDEN",
-            "Hanya peneliti pemilik proyek yang boleh memutuskan Persetujuan Final.",
+            "Hanya peneliti pemilik proyek yang boleh memutuskan Peninjauan Hasil.",
         )
 
     # Kunci baris run supaya dua kiriman bersamaan tidak menulis keputusan ganda.
@@ -437,7 +437,7 @@ async def decide_final_approval(
             session,
             run,
             RunStatus.RUNNING,
-            "Tidak ada temuan; Persetujuan Final dilewati.",
+            "Tidak ada temuan; Peninjauan Hasil dilewati.",
         )
         plan_event = await _record_approval_plan(session, run, datetime.now(UTC))
         if plan_event is not None:
@@ -542,9 +542,9 @@ async def decide_final_approval(
         )
     run.status = RunStatus.RUNNING
     message = (
-        "Keputusan Persetujuan Final diterima; menyiapkan revisi."
+        "Keputusan Peninjauan Hasil diterima; menyiapkan revisi."
         if executable
-        else "Keputusan Persetujuan Final diterima; menyiapkan paket final."
+        else "Keputusan Peninjauan Hasil diterima; menyiapkan paket final."
     )
     events = await _record_status(session, run, RunStatus.RUNNING, message)
     plan_event = await _record_approval_plan(session, run, now)
@@ -685,14 +685,14 @@ def _already_resolved(
         raise ApiError(
             409,
             "APPROVAL_NOT_PENDING",
-            "Persetujuan Final tidak sedang menunggu keputusan.",
+            "Peninjauan Hasil tidak sedang menunggu keputusan.",
         )
     stored = {item.target_id: item for item in existing if item.target_id is not None}
     if set(incoming) != set(stored):
         raise ApiError(
             409,
             "ALREADY_DECIDED",
-            "Keputusan Persetujuan Final sudah tersimpan; perubahan memerlukan pemeriksaan baru.",
+            "Keputusan Peninjauan Hasil sudah tersimpan; perubahan memerlukan pemeriksaan baru.",
         )
     for finding_id, item in incoming.items():
         decision = str(item.get("decision", ""))
@@ -724,7 +724,7 @@ async def _record_approval_plan(
     run: Run,
     now: datetime,
 ) -> EventView | None:
-    """Catat event ``plan`` bila langkah Persetujuan Final berubah menjadi selesai."""
+    """Catat event ``plan`` bila langkah Peninjauan Hasil berubah menjadi selesai."""
     updated = _mark_approval_done(run.plan)
     if updated == run.plan:
         return None

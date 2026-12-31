@@ -45,7 +45,7 @@ export function LogoutConfirmDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-on-surface/40 p-gutter-md"
+      className="animate-backdrop-fade fixed inset-0 z-50 flex items-center justify-center bg-on-surface/40 p-gutter-md"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) {
           onClose();
@@ -56,7 +56,7 @@ export function LogoutConfirmDialog({
       <div
         aria-labelledby="logout-title"
         aria-modal="true"
-        className="w-full max-w-[450px] overflow-hidden rounded-md border border-outline-variant bg-surface-container-lowest"
+        className="animate-dialog-in w-full max-w-[450px] overflow-hidden rounded-md border border-outline-variant bg-surface-container-lowest"
         role="alertdialog"
       >
         <div className="flex items-center justify-between gap-4 px-6 pb-4 pt-5">

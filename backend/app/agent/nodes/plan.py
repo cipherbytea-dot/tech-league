@@ -1,9 +1,10 @@
-"""Node ``plan_work``: rencana kerja berbasis ``goal`` dengan fallback terlihat.
+"""Node ``plan_work``: rencana kerja kanonik lengkap dengan fallback terlihat.
 
-Model memilih dan mengurutkan langkah dari katalog alat; validasi murni membuang
-langkah tidak valid. Bila model tidak tersedia atau gagal, rencana kanonik
-deterministik dipakai dan alasannya tercatat di event ``plan``. Ringkasan
-penalaran tidak pernah memuat isi proposal.
+Daftar langkah kanonik selalu dipakai utuh; model hanya dapat mengisi label dan
+alasan untuk action yang dikenal, tidak boleh menghapus atau menambah langkah.
+Bila model tidak tersedia atau gagal, label dan alasan kanonik dipakai dan
+alasannya tercatat di event ``plan``. Ringkasan penalaran tidak pernah memuat
+isi proposal.
 """
 
 from __future__ import annotations
@@ -28,7 +29,6 @@ from app.db.models import (
 )
 from app.db.models import Reference as ReferenceRecord
 from app.services.document_text import detect_format
-from app.services.final_approval import PLAN_ACTION
 from app.services.reasoning import (
     INVALID_RESPONSE,
     PROVIDER_NOT_CONFIGURED,
@@ -36,6 +36,7 @@ from app.services.reasoning import (
 )
 from app.services.rulesets import load_rules
 from app.services.run_events import emit_thought, record_event, record_llm_degraded
+from app.services.run_plan import CANONICAL_PLAN_STEPS
 from app.services.run_view import deadline_label
 from app.services.storage import resolve_storage_path
 from app.tools import TOOL_CATALOG
@@ -50,19 +51,6 @@ REASON_PROVIDER_MISSING = PROVIDER_NOT_CONFIGURED
 REASON_MODEL_FAILED = "model_call_failed"
 REASON_INVALID_PAYLOAD = "invalid_plan_payload"
 REASON_EMPTY_PLAN = "no_valid_steps"
-CANONICAL_PLAN_STEPS: tuple[tuple[str, str], ...] = (
-    ("read_document", "Membaca dokumen"),
-    ("measure_format", "Mengukur format"),
-    ("build_checklist", "Menyusun daftar periksa"),
-    ("check_compliance", "Memeriksa kepatuhan"),
-    ("crosscheck_citations", "Lintas-cek sitasi"),
-    ("check_numbers", "Memeriksa konsistensi angka"),
-    ("query_crossref", "Menanyakan Crossref"),
-    ("query_openalex", "Menanyakan OpenAlex"),
-    ("query_doaj", "Menanyakan DOAJ"),
-    ("find_replacement", "Mencari pengganti terverifikasi"),
-    (PLAN_ACTION, "Persetujuan Final"),
-)
 
 
 def _uuid(value: str | uuid.UUID) -> uuid.UUID:
@@ -222,29 +210,18 @@ def _with_statuses(
     steps: list[dict[str, str]],
     run_status: RunStatus,
 ) -> list[dict[str, Any]]:
-    awaiting = run_status == RunStatus.AWAITING_APPROVAL
-    final_index = next(
-        (index for index, step in enumerate(steps) if step["action"] == PLAN_ACTION),
-        None,
-    )
-    plan: list[dict[str, Any]] = []
-    for index, step in enumerate(steps):
-        status = "pending"
-        if awaiting and final_index is not None:
-            if index < final_index:
-                status = "done"
-            elif index == final_index:
-                status = "running"
-        plan.append(
-            {
-                "step": index + 1,
-                "action": step["action"],
-                "label": step["label"],
-                "status": status,
-                "reason": step.get("reason", ""),
-            }
-        )
-    return plan
+    """Beri status awal jujur: selesai hanya bila run sudah ``completed``."""
+    completed = run_status == RunStatus.COMPLETED
+    return [
+        {
+            "step": index,
+            "action": step["action"],
+            "label": step["label"],
+            "status": "done" if completed else "pending",
+            "reason": step.get("reason", ""),
+        }
+        for index, step in enumerate(steps, start=1)
+    ]
 
 
 def _canonical_steps() -> list[dict[str, str]]:

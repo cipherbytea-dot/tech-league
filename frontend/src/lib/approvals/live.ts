@@ -189,10 +189,10 @@ function contextNoticeFor(approvals: RunApprovals): string | null {
   if (!approvals.pending_approval || approvals.findings.length > 0) {
     return null;
   }
-  return "Tidak ada temuan terbuka. Simpan Persetujuan Final tanpa keputusan agar agen dapat melanjutkan.";
+  return "Tidak ada temuan terbuka. Simpan Peninjauan Hasil tanpa keputusan agar agen dapat melanjutkan.";
 }
 
-/** Menyusun model layar Persetujuan Final dari respons API nyata tanpa mengarang data. */
+/** Menyusun model layar Peninjauan Hasil dari respons API nyata tanpa mengarang data. */
 export function buildLiveApprovalData(input: LiveApprovalInput): ApprovalData {
   const {
     project,

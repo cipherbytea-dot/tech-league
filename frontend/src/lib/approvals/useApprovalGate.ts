@@ -7,15 +7,13 @@ import {
   getRunApprovals,
   submitFinalApproval as submitFinalApprovalRequest,
 } from "@/lib/api/approvals";
-import { uploadDocument } from "@/lib/api/documents";
 import { listProjectAudit } from "@/lib/api/history";
 import { getReferenceSummary } from "@/lib/api/references";
 import { getProject, getRun } from "@/lib/api/runs";
-import type { Finding } from "@/lib/api/types";
+import type { FinalApprovalDecisionRequest, Finding } from "@/lib/api/types";
 
 import {
   DEMO_DECIDED_AT,
-  DEMO_ENDORSEMENT_UPLOADED_AT,
   DEMO_FINAL_PACKAGE,
   DEMO_OUTPUT_FILES,
   demoApprovalData,
@@ -25,16 +23,16 @@ import { loadRunFindingDetails } from "./findingDetails";
 import { formatWibDateTime } from "./format";
 import { newIdempotencyKey } from "./ids";
 import { buildLiveApprovalData } from "./live";
+import { NOTE_MAX_CHARS } from "./validation";
 import {
   automaticDecisionFromAudit,
   buildFinalApprovalDecisions,
   bulkAcceptDecisions,
   canApproveAllLegacy,
+  canSubmitConfirmedFinalApproval,
   canSubmitFinalApproval,
-  canUploadEndorsement,
   finalApprovalResponseNotice,
   isDecisionsEditable,
-  toggleDecisionAccepted,
   type ApprovalActionResult,
   type ApprovalData,
   type ApprovalDecisionKind,
@@ -43,11 +41,10 @@ import {
 } from "./model";
 import { normalizeRevisionAction } from "./revision";
 import {
-  withEndorsement,
   withFinalApprovalSubmitted,
   withFindingDecision,
 } from "./transitions";
-import { NOTE_MAX_CHARS, validateEndorsementUpload } from "./validation";
+
 
 interface UseApprovalGateOptions {
   mode: "demo" | "live";
@@ -66,9 +63,7 @@ export interface ApprovalController {
   confirmed: boolean;
   setConfirmed: (confirmed: boolean) => void;
   submitting: boolean;
-  uploading: boolean;
   busy: boolean;
-  toggleAccepted: (findingId: string) => void;
   saveFindingDecision: (
     findingId: string,
     decision: ApprovalDecisionKind,
@@ -76,8 +71,8 @@ export interface ApprovalController {
     editedAction: unknown,
   ) => ApprovalActionResult;
   submitFinalApproval: () => Promise<boolean>;
+  submitFinalApprovalConfirmed: () => Promise<ApprovalActionResult>;
   approveAll: () => Promise<boolean>;
-  uploadEndorsement: (file: File, note: string) => Promise<ApprovalActionResult>;
 }
 
 async function loadDecidedContext(
@@ -111,7 +106,6 @@ export function useApprovalGate({
   const [notice, setNotice] = useState<ApprovalNotice | null>(null);
   const [confirmed, setConfirmed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
     if (isDemo) {
@@ -189,23 +183,6 @@ export function useApprovalGate({
     setReloadToken((value) => value + 1);
   }
 
-  function toggleAccepted(findingId: string) {
-    setData((current) => {
-      if (!current || !isDecisionsEditable(current)) {
-        return current;
-      }
-      const previous = current.decisions[findingId];
-      if (!previous) {
-        return current;
-      }
-      return withFindingDecision(
-        current,
-        findingId,
-        toggleDecisionAccepted(previous),
-      );
-    });
-  }
-
   function saveFindingDecision(
     findingId: string,
     decision: ApprovalDecisionKind,
@@ -218,7 +195,7 @@ export function useApprovalGate({
     if (!isDecisionsEditable(data)) {
       return {
         error:
-          "Keputusan hanya dapat diubah selama Persetujuan Final masih menunggu.",
+          "Keputusan hanya dapat diubah selama Peninjauan Hasil masih menunggu.",
         ok: false,
       };
     }
@@ -263,71 +240,54 @@ export function useApprovalGate({
     return { ok: true };
   }
 
-  async function submitFinalApproval(): Promise<boolean> {
-    if (!data || submitting) {
-      return false;
+  function failApproval(message: string): ApprovalActionResult {
+    setNotice({ message, tone: "error" });
+    return { error: message, ok: false };
+  }
+
+  async function submitLiveApproval(
+    decisions: FinalApprovalDecisionRequest[],
+    keyPrefix: string,
+  ): Promise<ApprovalActionResult> {
+    if (!runIdState) {
+      return failApproval("Pemeriksaan belum dimuat. Muat ulang halaman.");
     }
-    const built = buildFinalApprovalDecisions(data.findings, data.decisions);
-    if (!built.ok) {
-      setNotice({ message: built.error, tone: "error" });
-      return false;
-    }
-    if (!canSubmitFinalApproval(data, confirmed)) {
-      setNotice({
-        message:
-          data.pendingApproval
-            ? "Centang pernyataan konfirmasi sebelum menyimpan Persetujuan Final."
-            : "Persetujuan Final tidak sedang menunggu keputusan.",
-        tone: "error",
-      });
-      return false;
-    }
-    if (!isDemo) {
-      if (!runIdState) {
-        setNotice({
-          message: "Pemeriksaan belum dimuat. Muat ulang halaman.",
-          tone: "error",
-        });
-        return false;
-      }
-      setSubmitting(true);
-      try {
-        const response = await submitFinalApprovalRequest(
-          runIdState,
-          built.decisions,
-          newIdempotencyKey("final-approval"),
-        );
-        setConfirmed(false);
-        setNotice(finalApprovalResponseNotice(response));
-        if (response.status === "awaiting_approval") {
-          return false;
-        }
-        if (!response.replayed) {
-          setData((current) =>
-            current
-              ? withFinalApprovalSubmitted(
-                  current,
-                  response.status,
-                  formatWibDateTime(new Date().toISOString()),
-                )
-              : current,
-          );
-        }
+    setSubmitting(true);
+    try {
+      const response = await submitFinalApprovalRequest(
+        runIdState,
+        decisions,
+        newIdempotencyKey(keyPrefix),
+      );
+      setConfirmed(false);
+      setNotice(finalApprovalResponseNotice(response));
+      if (response.status === "awaiting_approval") {
         retry();
-        return true;
-      } catch (error) {
-        setNotice({
-          message: approvalErrorMessage(
-            error,
-            "Persetujuan Final gagal disimpan.",
-          ),
-          tone: "error",
-        });
-        return false;
-      } finally {
-        setSubmitting(false);
+        return { ok: true };
       }
+      if (!response.replayed) {
+        setData((current) =>
+          current
+            ? withFinalApprovalSubmitted(
+                current,
+                response.status,
+                formatWibDateTime(new Date().toISOString()),
+              )
+            : current,
+        );
+      }
+      retry();
+      return { ok: true };
+    } catch (error) {
+      return failApproval(
+        approvalErrorMessage(error, "Peninjauan Hasil gagal disimpan."),
+      );
+    } finally {
+      setSubmitting(false);
     }
+  }
+
+  function submitDemoApproval(): ApprovalActionResult {
     setData((current) =>
       current
         ? {
@@ -344,10 +304,49 @@ export function useApprovalGate({
     setConfirmed(false);
     setNotice({
       message:
-        "Persetujuan Final tersimpan di mode demo. Belum ada data yang dikirim ke server.",
+        "Peninjauan Hasil tersimpan di mode demo. Belum ada data yang dikirim ke server.",
       tone: "success",
     });
-    return true;
+    return { ok: true };
+  }
+
+  async function performFinalApproval(
+    requireConfirmed: boolean,
+  ): Promise<ApprovalActionResult> {
+    if (!data) {
+      return failApproval("Data persetujuan belum dimuat.");
+    }
+    if (submitting) {
+      return failApproval("Peninjauan Hasil sedang disimpan.");
+    }
+    if (!data.pendingApproval) {
+      return failApproval("Peninjauan Hasil tidak sedang menunggu keputusan.");
+    }
+    const built = buildFinalApprovalDecisions(data.findings, data.decisions);
+    if (!built.ok) {
+      return failApproval(built.error);
+    }
+    if (requireConfirmed && !canSubmitFinalApproval(data, confirmed)) {
+      return failApproval(
+        "Centang pernyataan konfirmasi sebelum menyimpan Peninjauan Hasil.",
+      );
+    }
+    if (!requireConfirmed && !canSubmitConfirmedFinalApproval(data)) {
+      return failApproval("Peninjauan Hasil belum siap disimpan.");
+    }
+    if (isDemo) {
+      return submitDemoApproval();
+    }
+    return submitLiveApproval(built.decisions, "final-approval");
+  }
+
+  async function submitFinalApproval(): Promise<boolean> {
+    const result = await performFinalApproval(true);
+    return result.ok;
+  }
+
+  async function submitFinalApprovalConfirmed(): Promise<ApprovalActionResult> {
+    return performFinalApproval(false);
   }
 
   async function approveAll(): Promise<boolean> {
@@ -355,12 +354,9 @@ export function useApprovalGate({
       return false;
     }
     if (!canApproveAllLegacy(data)) {
-      setNotice({
-        message:
-          "Tombol Setujui Semua hanya untuk pemeriksaan warisan yang menunggu Persetujuan Final.",
-        tone: "error",
-      });
-      return false;
+      return failApproval(
+        "Tombol Setujui Semua hanya untuk pemeriksaan warisan yang menunggu Peninjauan Hasil.",
+      ).ok;
     }
     const decisions = bulkAcceptDecisions(data.findings);
     if (isDemo) {
@@ -384,138 +380,13 @@ export function useApprovalGate({
       });
       return true;
     }
-    if (!runIdState) {
-      setNotice({
-        message: "Pemeriksaan belum dimuat. Muat ulang halaman.",
-        tone: "error",
-      });
-      return false;
-    }
-    setSubmitting(true);
-    try {
-      const response = await submitFinalApprovalRequest(
-        runIdState,
-        decisions,
-        newIdempotencyKey("final-approval-bulk"),
-      );
-      setConfirmed(false);
-      setNotice(finalApprovalResponseNotice(response));
-      if (response.status === "awaiting_approval") {
-        return false;
-      }
-      if (!response.replayed) {
-        setData((current) =>
-          current
-            ? withFinalApprovalSubmitted(
-                current,
-                response.status,
-                formatWibDateTime(new Date().toISOString()),
-              )
-            : current,
-        );
-      }
-      retry();
-      return true;
-    } catch (error) {
-      setNotice({
-        message: approvalErrorMessage(
-          error,
-          "Persetujuan Final gagal disimpan.",
-        ),
-        tone: "error",
-      });
-      return false;
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
-  async function uploadEndorsement(
-    file: File,
-    note: string,
-  ): Promise<ApprovalActionResult> {
-    if (!data || uploading) {
-      return { error: "Data persetujuan belum siap.", ok: false };
-    }
-    if (!canUploadEndorsement(data)) {
-      return {
-        error:
-          "Halaman pengesahan hanya dapat diunggah selama Persetujuan Final masih menunggu.",
-        ok: false,
-      };
-    }
-    const validation = validateEndorsementUpload(
-      { name: file.name, size: file.size },
-      note,
-    );
-    if (!validation.ok) {
-      return { error: validation.error, ok: false };
-    }
-    setUploading(true);
-    try {
-      if (isDemo) {
-        setData((current) =>
-          current
-            ? withEndorsement(current, {
-                createdAt: DEMO_ENDORSEMENT_UPLOADED_AT,
-                filename: file.name,
-                note: validation.normalizedNote,
-                sizeBytes: file.size,
-                uploaded: true,
-                versionLabel: current.nextVersion,
-              })
-            : current,
-        );
-        setNotice({
-          message:
-            "Halaman pengesahan dilampirkan di mode demo. Berkas asli tidak ditimpa dan belum ada yang dikirim.",
-          tone: "success",
-        });
-        return { ok: true };
-      }
-      const uploaded = await uploadDocument(projectId, {
-        file,
-        idempotencyKey: newIdempotencyKey("endorsement"),
-        kind: "endorsement",
-        note: validation.normalizedNote,
-      });
-      setData((current) =>
-        current
-          ? {
-              ...current,
-              endorsement: {
-                createdAt: uploaded.created_at,
-                filename: uploaded.original_filename,
-                note: validation.normalizedNote,
-                sizeBytes: uploaded.size_bytes,
-                uploaded: true,
-                versionLabel: uploaded.version_label ?? current.nextVersion,
-              },
-            }
-          : current,
-      );
-      setNotice({
-        message:
-          "Halaman pengesahan tersimpan. Berkas asli tidak ditimpa dan revisi menjadi berkas terpisah.",
-        tone: "success",
-      });
-      return { ok: true };
-    } catch (error) {
-      return {
-        error: approvalErrorMessage(
-          error,
-          "Halaman pengesahan gagal diunggah.",
-        ),
-        ok: false,
-      };
-    } finally {
-      setUploading(false);
-    }
+    const result = await submitLiveApproval(decisions, "final-approval-bulk");
+    return result.ok;
   }
 
   return {
     approveAll,
-    busy: submitting || uploading,
+    busy: submitting,
     clearNotice,
     confirmed,
     data,
@@ -526,9 +397,7 @@ export function useApprovalGate({
     saveFindingDecision,
     setConfirmed,
     submitFinalApproval,
+    submitFinalApprovalConfirmed,
     submitting,
-    toggleAccepted,
-    uploadEndorsement,
-    uploading,
   };
 }

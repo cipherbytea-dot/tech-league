@@ -9,7 +9,7 @@ interface RunErrorNoticeProps {
 export function RunErrorNotice({ error, onRetry }: RunErrorNoticeProps) {
   return (
     <div
-      className="card-surface flex flex-col gap-gutter-md p-gutter-md sm:flex-row sm:items-start"
+      className="card-surface animate-slide-in-8 flex flex-col gap-gutter-md p-gutter-md sm:flex-row sm:items-start"
       role="alert"
     >
       <IconAlert className="size-5 shrink-0 text-error" />

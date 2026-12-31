@@ -117,6 +117,27 @@ test("event plan array mengganti seluruh rencana", () => {
   assert.equal(state.plan[1]?.status, "running");
 });
 
+test("event plan menyinkronkan run.plan agar kartu Ruang Kerja ikut selesai", () => {
+  const state = trackingReducer(reset(), {
+    event: makeEvent(1, "plan", {
+      plan: [
+        { action: "measure_format", label: "Ukur format", status: "done", step: 1 },
+        { action: "check_compliance", label: "Periksa isi", status: "done", step: 2 },
+        { action: "query_crossref", label: "Cek pustaka", status: "done", step: 3 },
+        { action: "final_approval", label: "Peninjauan Hasil", status: "done", step: 10 },
+      ],
+    }),
+    type: "event",
+  });
+
+  assert.equal(state.run?.plan?.length, 4);
+  assert.equal(
+    state.run?.plan?.find((step) => step.action === "final_approval")?.status,
+    "done",
+  );
+  assert.equal(state.run?.plan?.find((step) => step.step === 10)?.step, 10);
+});
+
 test("event plan array parsial menambal langkah yang sudah ada", () => {
   const state = trackingReducer(reset(), {
     event: makeEvent(1, "plan", {
@@ -190,7 +211,7 @@ test("event dengan seq lama diabaikan", () => {
   assert.equal(second.plan[0]?.status, "running");
 });
 
-test("event gate membuka Persetujuan Final dan menahan koneksi", () => {
+test("event gate membuka Peninjauan Hasil dan menahan koneksi", () => {
   const state = trackingReducer(reset(), {
     event: makeEvent(1, "gate", { gate: 2 }),
     type: "event",

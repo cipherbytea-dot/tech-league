@@ -7,6 +7,7 @@ import { demoApprovalData } from "@/lib/approvals/demo";
 import { FinalApprovalCard } from "./FinalApprovalCard";
 
 const noop = () => {};
+const confirmedNoop = async () => ({ ok: true as const });
 
 test("kartu_menunggu_menampilkan_aksi_bulk_dan_simpan", () => {
   const html = renderToStaticMarkup(
@@ -17,9 +18,11 @@ test("kartu_menunggu_menampilkan_aksi_bulk_dan_simpan", () => {
       onApproveAll={noop}
       onConfirmedChange={noop}
       onSubmit={noop}
+      onSubmitConfirmed={confirmedNoop}
     />,
   );
-  assert.ok(html.includes("Simpan Persetujuan Final"));
+  assert.ok(html.includes("Simpan Peninjauan Hasil"));
+  assert.ok(html.includes(">Setuju</button>"));
   assert.ok(html.includes("Setujui Semua"));
 });
 
@@ -32,12 +35,14 @@ test("kartu_selesai_otomatis_menampilkan_ringkasan_baca_saja", () => {
       onApproveAll={noop}
       onConfirmedChange={noop}
       onSubmit={noop}
+      onSubmitConfirmed={confirmedNoop}
     />,
   );
   assert.ok(html.includes("Diputuskan Otomatis"));
   assert.ok(html.includes("diputuskan otomatis oleh sistem"));
   assert.ok(html.includes("Lihat Riwayat"));
   assert.ok(html.includes("Buka Ruang Kerja"));
-  assert.ok(!html.includes("Simpan Persetujuan Final"));
+  assert.ok(!html.includes("Simpan Peninjauan Hasil"));
+  assert.ok(!html.includes(">Setuju</button>"));
   assert.ok(!html.includes("Setujui Semua"));
 });

@@ -1,4 +1,4 @@
-"""Endpoint Persetujuan Final: pratinjau temuan dan kiriman keputusan peneliti.
+"""Endpoint Peninjauan Hasil: pratinjau temuan dan kiriman keputusan peneliti.
 
 Kontrak ``docs/KONTRAK_API.md`` §5.9. Endpoint keputusan menulis ``approvals``,
 ``findings.status``, ``audit_log``, dan status run dalam satu transaksi, lalu
@@ -34,7 +34,7 @@ router = APIRouter(prefix="/runs", tags=["approvals"])
 
 NOTE_MAX_LENGTH = 1000
 RESUME_FAILED_MESSAGE = (
-    "Agen gagal dilanjutkan. Keputusan tetap tersimpan dan Persetujuan Final menunggu."
+    "Agen gagal dilanjutkan. Keputusan tetap tersimpan dan Peninjauan Hasil menunggu."
 )
 
 
@@ -70,7 +70,7 @@ async def get_approvals(
     session: SessionDep,
     user: CurrentUser,
 ) -> dict[str, Any]:
-    """Keadaan Persetujuan Final: temuan dan pratinjau revisi."""
+    """Keadaan Peninjauan Hasil: temuan dan pratinjau revisi."""
     run, _project = await _load_run(session, run_id, user)
     return await pending_approvals(session, run)
 
@@ -86,7 +86,7 @@ async def submit_final_approval(
     settings: SettingsDep,
     idempotency_key: str | None = Header(None, alias="Idempotency-Key"),
 ) -> JSONResponse:
-    """Simpan keputusan Persetujuan Final lalu lanjutkan agen.
+    """Simpan keputusan Peninjauan Hasil lalu lanjutkan agen.
 
     Wajib header ``Idempotency-Key``. Kunci yang sama dengan isi yang sama
     memutar ulang respons pertama tanpa menulis ulang keputusan. Hak akses
@@ -137,7 +137,7 @@ async def _resume_agent(request: Request, run_id: uuid.UUID, decided_status: str
         try:
             await resume_final_approval(graph, run_id, run_status=decided_status)
         except Exception:  # noqa: BLE001 - kegagalan agen tidak boleh membatalkan persetujuan
-            logger.exception("resume graf Persetujuan Final gagal untuk run %s", run_id)
+            logger.exception("resume graf Peninjauan Hasil gagal untuk run %s", run_id)
             await _hold_approval(request, run_id)
     return await _current_status(request, run_id)
 

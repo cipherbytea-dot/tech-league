@@ -47,9 +47,14 @@ export function StatusBadge({
   return (
     <span className={`${base} ${toneClass} ${className}`}>
       {showDot ? (
-        <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
+        <span
+          aria-hidden="true"
+          className="size-1.5 rounded-full bg-current"
+        />
       ) : null}
-      {children}
+      <span className="animate-fade-in" key={tone}>
+        {children}
+      </span>
     </span>
   );
 }

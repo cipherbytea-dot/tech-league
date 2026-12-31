@@ -32,11 +32,21 @@ const ATTEMPT_TIME = "2026-12-12T13:00:00Z";
 const DEMO_SCHEME_NAME = DEMO_SCHEME_NAMES["PDP-2026"];
 
 export const DEMO_AGENT_STEPS: WorkspaceAgentStep[] = [
-  { step: 1, label: "Aturan Skema", note: "Pakai aturan tersimpan", status: "done" },
-  { step: 2, label: "Ukur Format", note: "Word · Pasti", status: "done" },
-  { step: 3, label: "Angka & Sitasi", note: "Cek 2 arah selesai", status: "done" },
-  { step: 4, label: "Cek 15 Pustaka", note: "3 sumber terbuka", status: "done" },
-  { step: 5, label: "Tinjau Hasil", note: "Menunggu Anda", status: "running" },
+  { step: 1, label: "Membaca dokumen", note: "18 halaman · 2 bagian", status: "done" },
+  { step: 2, label: "Mengukur format", note: "Word · Pasti", status: "done" },
+  { step: 3, label: "Menyusun daftar periksa", note: "Aturan tersimpan dipakai", status: "done" },
+  { step: 4, label: "Memeriksa kepatuhan", note: "Kelengkapan & anggaran", status: "done" },
+  { step: 5, label: "Lintas-cek sitasi", note: "Cek 2 arah selesai", status: "done" },
+  { step: 6, label: "Memeriksa konsistensi angka", note: "Angka konsisten", status: "done" },
+  { step: 7, label: "Menanyakan Crossref", note: "15 rujukan diperiksa", status: "done" },
+  { step: 8, label: "Menanyakan OpenAlex", note: "Sumber cadangan diperiksa", status: "done" },
+  { step: 9, label: "Menanyakan DOAJ", note: "3 sumber terbuka", status: "done" },
+  { step: 10, label: "Menghitung skor kesiapan", note: "Skor 15 dari 100", status: "done" },
+  { step: 11, label: "Mencari pengganti terverifikasi", note: "1 kandidat ditemukan", status: "done" },
+  { step: 12, label: "Menyusun usulan perbaikan", note: "8 usulan siap", status: "done" },
+  { step: 13, label: "Peninjauan hasil atas temuan pemeriksaan", note: "Diputuskan otomatis", status: "done" },
+  { step: 14, label: "Menulis berkas revisi", note: "Berkas revisi baru ditulis", status: "done" },
+  { step: 15, label: "Mengirim paket final", note: "Paket final terkirim", status: "done" },
 ];
 
 interface FindingSeed {

@@ -79,7 +79,7 @@ test("unauthRedirect_tidak_mengarahkan_bila_token_ada_atau_rute_publik", () => {
     null,
   );
   assert.equal(
-    unauthRedirect("/share/token-abc", "", { hasToken: false }),
+    unauthRedirect("/", "", { hasToken: false }),
     null,
   );
 });

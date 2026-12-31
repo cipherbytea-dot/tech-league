@@ -1,4 +1,4 @@
-"""Uji Persetujuan Final: keputusan otomatis, jalur warisan, idempotensi, kirim.
+"""Uji Peninjauan Hasil: keputusan otomatis, jalur warisan, idempotensi, kirim.
 
 Deterministik, tanpa jaringan, tanpa model AI. Seluruh data sintetis.
 """
@@ -74,7 +74,7 @@ async def prepare_final_approval(app: Any) -> dict[str, Any]:
             {
                 "step": 2,
                 "action": "final_approval",
-                "label": "Persetujuan Final",
+                "label": "Peninjauan Hasil",
                 "status": "running",
             },
         ]
@@ -319,6 +319,54 @@ async def test_pengguna_lain_tidak_boleh_memutuskan(app: Any, client: AsyncClien
 
 
 @pytest.mark.asyncio
+async def test_langkah_kesepuluh_final_approval_baru_selesai_setelah_keputusan(
+    app: Any, client: AsyncClient
+) -> None:
+    ids = await prepare_final_approval(app)
+    plan = [
+        {
+            "step": 9,
+            "action": "find_replacement",
+            "label": "Cari pengganti",
+            "status": "done",
+        },
+        {
+            "step": 10,
+            "action": "final_approval",
+            "label": "Peninjauan Hasil",
+            "status": "running",
+        },
+    ]
+    async with app.state.session_factory() as session:
+        run = await session.get(Run, ids["run_id"])
+        run.plan = plan
+        await session.commit()
+
+    before = await client.get(
+        f"/api/v1/runs/{ids['run_id']}",
+        headers=auth_headers(app, app.state.dataset.owner),
+    )
+    assert before.status_code == 200
+    assert before.json()["plan"][1]["status"] == "running"
+
+    response = await post_final_approval(client, app, ids["run_id"], decisions_for(ids))
+
+    assert response.status_code == 202
+    after = await client.get(
+        f"/api/v1/runs/{ids['run_id']}",
+        headers=auth_headers(app, app.state.dataset.owner),
+    )
+    assert after.status_code == 200
+    final_step = after.json()["plan"][1]
+    assert final_step == {
+        "step": 10,
+        "action": "final_approval",
+        "label": "Peninjauan Hasil",
+        "status": "done",
+    }
+
+
+@pytest.mark.asyncio
 async def test_accept_dan_reject_tersimpan_lalu_agen_menulis_dan_mengirim(
     app: Any, client: AsyncClient
 ) -> None:
@@ -353,7 +401,7 @@ async def test_accept_dan_reject_tersimpan_lalu_agen_menulis_dan_mengirim(
     assert run.plan[1] == {
         "step": 2,
         "action": "final_approval",
-        "label": "Persetujuan Final",
+        "label": "Peninjauan Hasil",
         "status": "done",
     }
     async with app.state.session_factory() as session:
@@ -572,7 +620,7 @@ async def test_tanpa_temuan_persetujuan_dilewati_dengan_audit(
             {
                 "step": 1,
                 "action": "final_approval",
-                "label": "Persetujuan Final",
+                "label": "Peninjauan Hasil",
                 "status": "running",
             }
         ]

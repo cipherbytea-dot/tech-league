@@ -6,14 +6,12 @@ import type {
   ProjectWarning,
   ProposalType,
   RulesetSummary,
-  StartRunInput,
-  StartRunResponse,
   UploadDocumentInput,
   UploadedDocument,
 } from "@/lib/api/types";
 import { DRAFT_VERSION_LABEL } from "@/lib/new-project/constants";
 
-export type SubmitStep = "project" | "consent" | "guide" | "draft" | "run";
+export type SubmitStep = "project" | "consent" | "guide" | "draft";
 
 export interface NewProjectForm {
   title: string;
@@ -31,7 +29,6 @@ export interface NewProjectClient {
     projectId: string,
     input: UploadDocumentInput,
   ): Promise<UploadedDocument>;
-  startRun(projectId: string, input: StartRunInput): Promise<StartRunResponse>;
 }
 
 export interface SubmitDependencies {
@@ -42,7 +39,6 @@ export interface SubmitDependencies {
 
 export interface SubmitResult {
   projectId: string;
-  runId: string;
   warnings: ProjectWarning[];
 }
 
@@ -51,7 +47,6 @@ const STEP_LABELS: Record<SubmitStep, string> = {
   consent: "menyimpan persetujuan data",
   guide: "mengunggah panduan proposal",
   draft: "mengunggah draf proposal",
-  run: "memulai pemeriksaan",
 };
 
 const CODE_MESSAGES: Record<string, string> = {
@@ -124,6 +119,7 @@ function buildProjectInput(
   ruleset: RulesetSummary,
 ): CreateProjectInput {
   return {
+    goal: values.goal.trim(),
     institution: ruleset.institution,
     proposal_type: values.proposalType,
     title: values.title.trim(),
@@ -220,21 +216,7 @@ export async function submitNewProject(
   );
   await runStep("consent", () => deps.client.postConsent(projectId));
 
-  const { draft, guide } = await uploadDocuments(
-    deps,
-    projectId,
-    values.draftFile,
-    values.guideFile,
-  );
+  await uploadDocuments(deps, projectId, values.draftFile, values.guideFile);
 
-  const run = await runStep("run", () =>
-    deps.client.startRun(projectId, {
-      draft_document_id: draft?.id ?? null,
-      goal: values.goal.trim(),
-      guide_document_id: guide?.id ?? null,
-      ruleset_id: ruleset.id,
-    }),
-  );
-
-  return { projectId, runId: run.run_id, warnings };
+  return { projectId, warnings };
 }

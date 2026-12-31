@@ -51,7 +51,7 @@ export const DEMO_PROJECTS: ProjectListItem[] = [
     updated_at: "2026-12-12T09:00:00Z",
     awaiting_approval: false,
     document_badge: { version_label: "v3", format: "docx" },
-    finding_summary: "Menunggu Persetujuan Final",
+    finding_summary: "Menunggu Peninjauan Hasil",
     reference_summary: {
       status: "verified",
       label: "18 Terverifikasi",

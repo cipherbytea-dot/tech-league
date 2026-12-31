@@ -80,8 +80,6 @@ METADATA_KEYS: dict[str, dict[str, str]] = {
     "reference.reverified": {"scheduled": "bool"},
     "monitoring.alert_created": {"kind": "monitoring_kind"},
     "monitoring.alert_acknowledged": {"kind": "monitoring_kind"},
-    "share.created": {"share_id": "uuid"},
-    "share.revoked": {"share_id": "uuid"},
     "artifact.report_generated": {"artifact_id": "uuid"},
 }
 
@@ -98,7 +96,6 @@ ALLOWED_TARGET_TYPES = frozenset(
         "reference",
         "revision",
         "run",
-        "share",
     }
 )
 

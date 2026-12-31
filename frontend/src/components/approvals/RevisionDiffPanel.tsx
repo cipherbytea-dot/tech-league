@@ -19,6 +19,7 @@ export function RevisionDiffPanel({
   refreshToken,
 }: RevisionDiffPanelProps) {
   const controller = useRevisionDiff({ enabled, projectId, refreshToken, runId });
+  const hasChanges = Boolean(controller.diff && controller.diff.changes.length > 0);
 
   if (!enabled) {
     return null;
@@ -58,7 +59,7 @@ export function RevisionDiffPanel({
 
       {!controller.loading && !controller.error && !controller.diff ? (
         <p className="mt-gutter-md card-surface p-gutter-md text-body-sm text-on-surface-variant">
-          Belum ada berkas revisi. Perubahan tampil setelah Persetujuan Final
+          Belum ada berkas revisi. Perubahan tampil setelah Peninjauan Hasil
           ditulis menjadi versi baru.
         </p>
       ) : null}
@@ -69,23 +70,26 @@ export function RevisionDiffPanel({
             <p className="text-body-sm text-on-surface-variant">
               {controller.diff.base.filename} → {controller.diff.output.filename}
             </p>
-            <button
-              className="rounded-full border border-outline-variant px-4 py-1.5 text-label-md text-primary transition-colors duration-100 ease-out hover:bg-surface-container-low disabled:opacity-60"
-              disabled={controller.downloading}
-              onClick={() => {
-                void controller.download();
-              }}
-              type="button"
-            >
-              {controller.downloading ? "Mengunduh…" : "Unduh Berkas Revisi"}
-            </button>
+            {hasChanges ? (
+              <button
+                className="rounded-full border border-outline-variant px-4 py-1.5 text-label-md text-primary transition-colors duration-100 ease-out hover:bg-surface-container-low disabled:opacity-60"
+                disabled={controller.downloading}
+                onClick={() => {
+                  void controller.download();
+                }}
+                type="button"
+              >
+                {controller.downloading ? "Mengunduh…" : "Unduh Berkas Revisi"}
+              </button>
+            ) : null}
           </div>
           {controller.downloadError ? (
             <p className="text-body-sm text-error">{controller.downloadError}</p>
           ) : null}
-          {controller.diff.changes.length === 0 ? (
+          {!hasChanges ? (
             <p className="card-surface p-gutter-md text-body-sm text-on-surface-variant">
-              Tidak ada perubahan nilai; berkas tetap disalin ke versi baru.
+              Tidak ada perubahan yang dapat diterapkan pada dokumen; berkas
+              revisi tidak tersedia untuk diunduh.
             </p>
           ) : (
             controller.diff.changes.map((change, index) => (

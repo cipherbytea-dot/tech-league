@@ -1,5 +1,6 @@
 import type { PlanStep, ToolMeta } from "@/lib/api/types";
 import { PLAN_STATUS_LABELS } from "@/lib/tracking/labels";
+import { staggerStyle } from "@/lib/motion";
 import type { RunProgress, TraceEntry } from "@/lib/tracking/reducer";
 import {
   etaProgressLabel,
@@ -59,11 +60,16 @@ export function PlanStrip({
         </p>
       ) : (
         <ol className="mt-gutter-md grid grid-cols-1 gap-gutter-sm sm:grid-cols-2 lg:grid-cols-5">
-          {plan.map((step) => (
+          {plan.map((step, index) => (
             <li
               aria-label={`Langkah ${step.step}: ${step.label} — ${PLAN_STATUS_LABELS[step.status]}`}
-              className="flex min-w-0 items-start gap-2 rounded-sm border border-outline-variant bg-surface-container-low px-3 py-2.5"
+              className={`flex min-w-0 items-start gap-2 rounded-sm border border-outline-variant bg-surface-container-low px-3 py-2.5 ${
+                step.status === "running"
+                  ? "animate-fade-in-up-pulse"
+                  : "animate-fade-in-up"
+              }`}
               key={step.step}
+              style={staggerStyle(index)}
             >
               <PlanStepIcon
                 className="mt-0.5 size-4 shrink-0"

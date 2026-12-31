@@ -196,7 +196,7 @@ export type FinalApprovalBuildResult =
   | { ok: false; error: string };
 
 /**
- * Menyusun payload Persetujuan Final. Daftar temuan kosong tetap sah dan
+ * Menyusun payload Peninjauan Hasil. Daftar temuan kosong tetap sah dan
  * mengirim `decisions: []` supaya backend mencatat audit lalu melanjutkan agen.
  */
 export function buildFinalApprovalDecisions(
@@ -253,6 +253,14 @@ export function canSubmitFinalApproval(
   return buildFinalApprovalDecisions(data.findings, data.decisions).ok;
 }
 
+/** Tombol Setuju memakai dialog konfirmasi sebagai pengganti centang. */
+export function canSubmitConfirmedFinalApproval(data: ApprovalData): boolean {
+  if (!data.pendingApproval) {
+    return false;
+  }
+  return buildFinalApprovalDecisions(data.findings, data.decisions).ok;
+}
+
 export function listSummary(data: ApprovalData): ApprovalListSummary {
   let approved = 0;
   let rejected = 0;
@@ -298,23 +306,23 @@ export function buildReadiness(data: ApprovalData): ApprovalReadinessSummary {
 export function approvalSubtitle(data: ApprovalData): string {
   const base = data.title;
   if (data.pendingApproval) {
-    return `${base} — tinjau perbandingan berkas lama dan baru, lalu simpan Persetujuan Final sebelum berkas ${data.nextVersion} dibuat.`;
+    return `${base} — tinjau perbandingan berkas lama dan baru, lalu simpan Peninjauan Hasil sebelum berkas ${data.nextVersion} dibuat.`;
   }
   if (data.runStatus === "completed") {
     return data.automaticDecision
-      ? `${base} — Persetujuan Final diputuskan otomatis oleh sistem dan berkas ${data.nextVersion} sudah dibuat.`
-      : `${base} — Persetujuan Final tersimpan dan berkas ${data.nextVersion} sudah dibuat.`;
+      ? `${base} — Peninjauan Hasil diputuskan otomatis oleh sistem dan berkas ${data.nextVersion} sudah dibuat.`
+      : `${base} — Peninjauan Hasil tersimpan dan berkas ${data.nextVersion} sudah dibuat.`;
   }
   if (data.runStatus === "failed") {
-    return `${base} — Persetujuan Final tersimpan, tetapi agen gagal melanjutkan. Periksa Riwayat.`;
+    return `${base} — Peninjauan Hasil tersimpan, tetapi agen gagal melanjutkan. Periksa Riwayat.`;
   }
   if (data.runStatus === "cancelled") {
     return `${base} — Pemeriksaan dibatalkan; keputusan tidak dilanjutkan.`;
   }
-  return `${base} — Persetujuan Final untuk berkas ${data.nextVersion} sudah tercatat.`;
+  return `${base} — Peninjauan Hasil untuk berkas ${data.nextVersion} sudah tercatat.`;
 }
 
-/** Keputusan per temuan hanya dapat diubah selama Persetujuan Final masih menunggu. */
+/** Keputusan per temuan hanya dapat diubah selama Peninjauan Hasil masih menunggu. */
 export function isDecisionsEditable(data: ApprovalData): boolean {
   return data.pendingApproval;
 }
@@ -385,13 +393,13 @@ export function finalApprovalResponseNotice(response: {
 
 export function finalApprovalSuccessMessage(status: RunStatus): string {
   if (status === "completed") {
-    return "Persetujuan Final tersimpan dan paket final sudah dibuat.";
+    return "Peninjauan Hasil tersimpan dan paket final sudah dibuat.";
   }
   if (status === "failed") {
-    return "Persetujuan Final tersimpan, tetapi agen gagal melanjutkan. Periksa Riwayat.";
+    return "Peninjauan Hasil tersimpan, tetapi agen gagal melanjutkan. Periksa Riwayat.";
   }
   if (status === "running") {
-    return "Persetujuan Final tersimpan; agen melanjutkan pembuatan revisi dan paket.";
+    return "Peninjauan Hasil tersimpan; agen melanjutkan pembuatan revisi dan paket.";
   }
-  return "Persetujuan Final tersimpan dan tercatat.";
+  return "Peninjauan Hasil tersimpan dan tercatat.";
 }

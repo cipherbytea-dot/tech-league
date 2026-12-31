@@ -74,7 +74,7 @@ async def _seed_triage_run(app: Any, findings: list[tuple[str, str]]) -> uuid.UU
             {
                 "step": 2,
                 "action": "final_approval",
-                "label": "Persetujuan Final",
+                "label": "Peninjauan Hasil",
                 "status": "pending",
             },
         ]

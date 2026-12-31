@@ -2,7 +2,6 @@ import type {
   CreateProjectInput,
   CreatedProject,
   RulesetSummary,
-  StartRunResponse,
   UploadedDocument,
 } from "@/lib/api/types";
 import type { NewProjectClient } from "@/lib/new-project/submit";
@@ -10,7 +9,6 @@ import { DEMO_SCHEME_NAMES } from "@/lib/demoSchemes";
 import {
   DEMO_PROJECT,
   DEMO_PROJECT_ID,
-  DEMO_RUN_ID,
 } from "@/lib/tracking/demo";
 
 const DEMO_CREATED_AT = "2026-12-14T08:00:00Z";
@@ -136,14 +134,6 @@ export function createDemoClient(): NewProjectClient {
         input.file,
         input.versionLabel ?? null,
       );
-    },
-    async startRun() {
-      const response: StartRunResponse = {
-        created_at: DEMO_CREATED_AT,
-        run_id: DEMO_RUN_ID,
-        status: "queued",
-      };
-      return response;
     },
   };
 }

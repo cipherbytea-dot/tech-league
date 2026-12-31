@@ -11,10 +11,10 @@ export function DecidedApprovalCard({ data }: DecidedApprovalCardProps) {
   const failed = data.runStatus === "failed";
   const automatic = data.automaticDecision && data.runStatus === "completed";
   const title = failed
-    ? "Persetujuan Final Gagal Dilanjutkan"
+    ? "Peninjauan Hasil Gagal Dilanjutkan"
     : automatic
-      ? "Persetujuan Final Diputuskan Otomatis"
-      : "Persetujuan Final Tersimpan";
+      ? "Peninjauan Hasil Diputuskan Otomatis"
+      : "Peninjauan Hasil Tersimpan";
   const badge = failed ? "Gagal Dilanjutkan" : automatic ? "Otomatis" : "Tersimpan";
   const summary = listSummary(data).text;
   return (
@@ -31,7 +31,7 @@ export function DecidedApprovalCard({ data }: DecidedApprovalCardProps) {
         {failed
           ? "Keputusan sudah tercatat, tetapi agen gagal melanjutkan pembuatan paket. Periksa Riwayat."
           : automatic
-            ? "Persetujuan Final diputuskan otomatis oleh sistem atas nama pemilik proyek. Layar ini hanya ringkasan baca-saja."
+            ? "Peninjauan Hasil diputuskan otomatis oleh sistem atas nama pemilik proyek. Layar ini hanya ringkasan baca-saja."
             : `${data.researcherName} telah memutuskan temuan dan paket final ${data.nextVersion} diproses.`}
       </p>
       {data.findings.length > 0 ? (

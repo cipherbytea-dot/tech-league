@@ -486,7 +486,7 @@ def _final_approval_row(
         f"{counts['accept']} diterima · {counts['edit']} disunting · {counts['reject']} ditolak"
     )
     return [
-        Paragraph("Persetujuan Final", styles["small"]),
+        Paragraph("Peninjauan Hasil", styles["small"]),
         Paragraph(_text(decision), styles["small"]),
         Paragraph(_text(actor), styles["small"]),
         Paragraph(_text(_wib_label(approvals[0].created_at)), styles["small"]),
@@ -494,7 +494,7 @@ def _final_approval_row(
 
 
 def _decisions_section(context: ReportContext, styles: dict[str, ParagraphStyle]) -> list[Any]:
-    heading = Paragraph("3. Keputusan Persetujuan Final", styles["heading"])
+    heading = Paragraph("3. Keputusan Peninjauan Hasil", styles["heading"])
     decisions = [row for row in context.approvals if row.gate == 1]
     rows: list[list[Any]] = [
         [

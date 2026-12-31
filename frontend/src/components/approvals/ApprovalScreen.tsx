@@ -27,10 +27,9 @@ export function ApprovalScreen({
   runId,
 }: ApprovalScreenProps) {
   const [editFindingId, setEditFindingId] = useState<string | null>(null);
-  const [uploadOpen, setUploadOpen] = useState(false);
 
   return (
-    <div className="mx-auto w-full max-w-[1280px] px-page-margin py-gutter-xl">
+    <div className="animate-fade-in-up mx-auto w-full max-w-[1280px] px-page-margin py-gutter-xl">
       <ApprovalHeading data={data} projectId={data.projectId} />
 
       <div className="mt-gutter-lg">
@@ -50,10 +49,8 @@ export function ApprovalScreen({
             runId={runId}
           />
           <ApprovalComparisonSection
-            controller={controller}
             data={data}
             onOpenEdit={setEditFindingId}
-            onOpenUpload={() => setUploadOpen(true)}
           />
         </div>
 
@@ -70,6 +67,7 @@ export function ApprovalScreen({
             onSubmit={() => {
               void controller.submitFinalApproval();
             }}
+            onSubmitConfirmed={controller.submitFinalApprovalConfirmed}
           />
         </aside>
       </div>
@@ -79,8 +77,6 @@ export function ApprovalScreen({
         data={data}
         editFindingId={editFindingId}
         onCloseEdit={() => setEditFindingId(null)}
-        onCloseUpload={() => setUploadOpen(false)}
-        uploadOpen={uploadOpen}
       />
     </div>
   );

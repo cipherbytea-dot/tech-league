@@ -1,29 +1,22 @@
 import { Pagination } from "@/components/common/Pagination";
 import {
-  canUploadEndorsement,
   initialDecision,
   isDecisionsEditable,
   listSummary,
   type ApprovalData,
 } from "@/lib/approvals/model";
-import type { ApprovalController } from "@/lib/approvals/useApprovalGate";
 import { usePagination } from "@/lib/usePagination";
 
-import { EndorsementCard } from "./EndorsementCard";
 import { FindingComparisonCard } from "./FindingComparisonCard";
 
 interface ApprovalComparisonSectionProps {
   data: ApprovalData;
-  controller: ApprovalController;
   onOpenEdit: (findingId: string) => void;
-  onOpenUpload: () => void;
 }
 
 export function ApprovalComparisonSection({
   data,
-  controller,
   onOpenEdit,
-  onOpenUpload,
 }: ApprovalComparisonSectionProps) {
   const editable = isDecisionsEditable(data);
   const findingsKey = data.findings.map((finding) => finding.id).join("|");
@@ -57,7 +50,6 @@ export function ApprovalComparisonSection({
                 finding={finding}
                 key={finding.id}
                 onOpenDialog={onOpenEdit}
-                onToggle={controller.toggleAccepted}
                 state={data.decisions[finding.id] ?? initialDecision()}
               />
             ))}
@@ -73,12 +65,6 @@ export function ApprovalComparisonSection({
           </>
         )}
 
-        <EndorsementCard
-          busy={controller.uploading}
-          canUpload={canUploadEndorsement(data)}
-          data={data}
-          onOpenUpload={onOpenUpload}
-        />
       </div>
     </section>
   );

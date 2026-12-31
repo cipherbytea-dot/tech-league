@@ -60,7 +60,7 @@ paket setelah pemasangan; tidak ada lisensi yang ditebak.
 | `aiosqlite` | 0.22.1 | MIT | Driver SQLite async untuk dev dan uji |
 | `langgraph` | 0.6.11 | MIT | Graf agen dan jeda gerbang (`interrupt`) |
 | `langgraph-checkpoint` | 3.0.1 | MIT | Penyimpan state jeda graf (transitif) |
-| `langgraph-checkpoint-postgres` | 3.0.5 | MIT | Checkpointer PostgreSQL untuk jeda Persetujuan Final lintas proses |
+| `langgraph-checkpoint-postgres` | 3.0.5 | MIT | Checkpointer PostgreSQL untuk jeda Peninjauan Hasil lintas proses |
 | `psycopg` | 3.3.10 | LGPL-3.0-only | Driver PostgreSQL untuk checkpointer (transitif) |
 | `psycopg-pool` | 3.3.4 | LGPL-3.0-only | Kolam koneksi checkpointer PostgreSQL (transitif) |
 | `langgraph-prebuilt` | 0.6.5 | MIT | Utilitas graf siap pakai (transitif) |
@@ -117,7 +117,7 @@ paket terpasang. Font Vera yang disertakan ReportLab dipakai untuk mendukung
 huruf Indonesia pada lampiran audit PDF.
 
 `langgraph-checkpoint-postgres` 3.0.5 (MIT) dipakai saat `DATABASE_URL`
-PostgreSQL agar jeda Persetujuan Final bertahan lintas proses. Paket ini menarik
+PostgreSQL agar jeda Peninjauan Hasil bertahan lintas proses. Paket ini menarik
 `psycopg` 3.3.10 dan `psycopg-pool` 3.3.4 yang berlisensi LGPL-3.0-only.
 LGPL-3.0-only adalah copyleft lemah: kedua paket dipakai apa adanya sebagai
 dependensi tanpa mengubah berkas sumbernya dan tidak menular ke kode Telisik.

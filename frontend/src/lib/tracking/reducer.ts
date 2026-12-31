@@ -59,6 +59,7 @@ export interface TrackingState {
 
 export type TrackingAction =
   | { type: "loading" }
+  | { type: "idle" }
   | { type: "load_error"; message: string }
   | { type: "reset"; run: Run }
   | { type: "run"; run: Run }
@@ -476,7 +477,9 @@ function applyEvent(state: TrackingState, event: RunEvent): TrackingState {
 
   switch (event.type) {
     case "plan": {
-      return { ...next, plan: applyPlanPayload(state.plan, event.payload) };
+      const plan = applyPlanPayload(state.plan, event.payload);
+      const run = state.run ? { ...state.run, plan } : state.run;
+      return { ...next, plan, run };
     }
     case "tool_call": {
       return applyToolCall(next, event);
@@ -519,6 +522,12 @@ export function trackingReducer(
         loading: false,
         loadError: action.message,
         connection: "error",
+      };
+    }
+    case "idle": {
+      return {
+        ...initialTrackingState,
+        loading: false,
       };
     }
     case "reset": {

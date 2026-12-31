@@ -12,7 +12,7 @@ function valueOf(headers: SecurityHeader[], key: string): string {
   return header.value;
 }
 
-test("buildSecurityHeaders_produksi_mengizinkan_api_dan_qr_dengan_csp_ketat", () => {
+test("buildSecurityHeaders_produksi_mengizinkan_api_dengan_csp_ketat", () => {
   const headers = buildSecurityHeaders({
     apiUrl: "https://api.telisik.example/v1/",
     production: true,
@@ -20,7 +20,7 @@ test("buildSecurityHeaders_produksi_mengizinkan_api_dan_qr_dengan_csp_ketat", ()
   const csp = valueOf(headers, "Content-Security-Policy");
 
   assert.match(csp, /connect-src 'self' https:\/\/api\.telisik\.example(;|$)/);
-  assert.match(csp, /img-src 'self' data: blob: https:\/\/api\.qrserver\.com/);
+  assert.match(csp, /img-src 'self' data: blob:/);
   assert.match(csp, /frame-ancestors 'none'/);
   assert.match(csp, /upgrade-insecure-requests/);
   assert.doesNotMatch(csp, /unsafe-eval/);

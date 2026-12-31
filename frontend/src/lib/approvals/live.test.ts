@@ -228,7 +228,7 @@ test("buildLiveApprovalData_memberi_catatan_saat_tanpa_temuan_terbuka", () => {
     user: OWNER,
   });
   assert.equal(data.findings.length, 0);
-  assert.match(data.contextNotice ?? "", /Simpan Persetujuan Final/);
+  assert.match(data.contextNotice ?? "", /Simpan Peninjauan Hasil/);
   assert.equal(data.referenceSummary.available, false);
 });
 

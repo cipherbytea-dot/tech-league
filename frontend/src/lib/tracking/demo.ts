@@ -42,7 +42,7 @@ const DEMO_PLAN: PlanStep[] = [
   {
     step: 5,
     action: "final_approval",
-    label: "Persetujuan Final",
+    label: "Peninjauan Hasil",
     status: "pending",
   },
 ];
@@ -361,13 +361,13 @@ pushPlan(5, "running");
 push({
   delayMs: 320,
   type: "gate",
-  message: "Persetujuan Final menunggu keputusan Anda untuk setiap temuan.",
+  message: "Peninjauan Hasil menunggu keputusan Anda untuk setiap temuan.",
   payload: { gate: 1 },
 });
 push({
   delayMs: 320,
   type: "status",
-  message: "Pemeriksaan inti selesai. Menunggu Persetujuan Final.",
+  message: "Pemeriksaan inti selesai. Menunggu Peninjauan Hasil.",
   payload: { status: "awaiting_approval" },
 });
 

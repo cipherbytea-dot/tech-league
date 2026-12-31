@@ -48,7 +48,7 @@ export function ApproveAllDialog({
       titleId="approve-all-title"
     >
       <p className="text-body-sm text-on-surface-variant">
-        Keputusan dikirim ke endpoint Persetujuan Final lama dengan kunci
+        Keputusan dikirim ke endpoint Peninjauan Hasil lama dengan kunci
         idempotensi. Setelah tersimpan, agen melanjutkan revisi dan paket final.
         Berkas asli tidak diubah.
       </p>

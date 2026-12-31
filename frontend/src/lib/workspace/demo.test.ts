@@ -32,11 +32,20 @@ test("data_demo_ruang_kerja_tidak_memakai_id_ganda", () => {
   assert.equal(referenceIds.size, DEMO_REFERENCE_VIEWS.length);
 });
 
-test("data_demo_ruang_kerja_memiliki_lima_langkah_dan_ringkasan_ukuran", () => {
-  assert.equal(DEMO_AGENT_STEPS.length, 5);
+test("data_demo_ruang_kerja_memiliki_lima_belas_langkah_selesai_dan_ringkasan_ukuran", () => {
+  assert.equal(DEMO_AGENT_STEPS.length, 15);
   assert.equal(
     DEMO_AGENT_STEPS.filter((step) => step.status === "done").length,
-    4,
+    15,
+  );
+  assert.ok(
+    DEMO_AGENT_STEPS.some(
+      (step) => step.label === "Peninjauan hasil atas temuan pemeriksaan",
+    ),
+  );
+  assert.equal(
+    DEMO_AGENT_STEPS.some((step) => step.note === "Menunggu Anda"),
+    false,
   );
   assert.equal(DEMO_MEASUREMENT_SUMMARY.available, true);
   assert.equal(DEMO_MEASUREMENT_SUMMARY.cards.length, 4);

@@ -27,7 +27,7 @@ class Proposal:
 
 @dataclass(frozen=True)
 class FindingDraft:
-    """Temuan dalam state agen (belum diputuskan Persetujuan Final)."""
+    """Temuan dalam state agen (belum diputuskan Peninjauan Hasil)."""
 
     code: str
     title: str
@@ -67,7 +67,7 @@ class PlanStep:
 
 @dataclass(frozen=True)
 class Approval:
-    """Keputusan manusia pada Persetujuan Final."""
+    """Keputusan manusia pada Peninjauan Hasil."""
 
     gate: int  # selalu 1
     finding_id: str

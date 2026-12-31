@@ -6,11 +6,13 @@ import { IconCheckCircle } from "@/components/icons";
 import {
   canApproveAllLegacy,
   canSubmitFinalApproval,
+  type ApprovalActionResult,
   type ApprovalData,
 } from "@/lib/approvals/model";
 
 import { ApproveAllDialog } from "./ApproveAllDialog";
 import { DecidedApprovalCard } from "./DecidedApprovalCard";
+import { SetujuFinalApprovalButton } from "./SetujuFinalApprovalButton";
 
 interface FinalApprovalCardProps {
   data: ApprovalData;
@@ -18,6 +20,7 @@ interface FinalApprovalCardProps {
   busy: boolean;
   onConfirmedChange: (confirmed: boolean) => void;
   onSubmit: () => void;
+  onSubmitConfirmed: () => Promise<ApprovalActionResult>;
   onApproveAll: () => void;
 }
 
@@ -27,6 +30,7 @@ export function FinalApprovalCard({
   busy,
   onConfirmedChange,
   onSubmit,
+  onSubmitConfirmed,
   onApproveAll,
 }: FinalApprovalCardProps) {
   const [bulkOpen, setBulkOpen] = useState(false);
@@ -42,7 +46,7 @@ export function FinalApprovalCard({
   return (
     <section className="card-surface p-gutter-md sm:p-gutter-lg">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-label-lg text-on-surface">Persetujuan Final</h2>
+        <h2 className="text-label-lg text-on-surface">Peninjauan Hasil</h2>
         <span className="font-mono text-mono-sm text-on-surface-variant">
           {data.researcherName}
         </span>
@@ -70,8 +74,14 @@ export function FinalApprovalCard({
         type="button"
       >
         <IconCheckCircle className="size-4" />
-        {busy ? "Menyimpan..." : "Simpan Persetujuan Final"}
+        {busy ? "Menyimpan..." : "Simpan Peninjauan Hasil"}
       </button>
+
+      <SetujuFinalApprovalButton
+        busy={busy}
+        data={data}
+        onSubmit={onSubmitConfirmed}
+      />
 
       {legacyBulk ? (
         <button

@@ -2,7 +2,7 @@
 
 > Asisten Kepatuhan dan Keaslian Proposal berbasis AI Agent.
 
-Telisik membantu peneliti pemula memeriksa proposal terhadap panduan resmi. Sistem mengukur format langsung dari berkas, memeriksa konsistensi angka, melakukan lintas-cek sitasi dua arah, memverifikasi setiap daftar pustaka ke beberapa sumber terbuka, lalu mengeksekusi perbaikan dan menampilkan perbedaannya. Revisi selalu ditulis sebagai berkas baru tanpa menimpa asli; Persetujuan Final dicatat otomatis atas nama pemilik dengan jejak audit `auto`, dan paket final dikirim setelah revisi siap — Telisik bukan chatbot.
+Telisik membantu peneliti pemula memeriksa proposal terhadap panduan resmi. Sistem mengukur format langsung dari berkas, memeriksa konsistensi angka, melakukan lintas-cek sitasi dua arah, memverifikasi setiap daftar pustaka ke beberapa sumber terbuka, lalu mengeksekusi perbaikan dan menampilkan perbedaannya. Revisi selalu ditulis sebagai berkas baru tanpa menimpa asli; Peninjauan Hasil dicatat otomatis atas nama pemilik dengan jejak audit `auto`, dan paket final dikirim setelah revisi siap. Ruang Kerja berbentuk percakapan dengan agen yang bekerja memakai alat, bukan sekadar chatbot.
 
 Dibangun untuk **Tech League 2026 — Software Development Competition** (GDG on Campus IPB University).
 
@@ -15,7 +15,7 @@ Dibangun untuk **Tech League 2026 — Software Development Competition** (GDG on
 - **Pengukuran berkas asli** — margin, jenis/ukuran huruf, dan spasi dibaca langsung dari DOCX (pasti) dan PDF (perkiraan, ditandai).
 - **Pemeriksaan kepatuhan & konsistensi** — aturan panduan, lintas-cek sitasi dua arah, anggaran/durasi/anggota/judul.
 - **Verifikasi referensi berlapis** — rantai Crossref → OpenAlex → DOAJ, kecocokan metadata, deteksi penarikan artikel. "Perlu Ditinjau" tidak sama dengan palsu.
-- **Perbaikan tereksekusi + jejak audit** — perbaikan disimpan sebagai berkas versi baru tanpa menimpa asli; Persetujuan Final diputuskan otomatis atas nama pemilik dengan audit `auto`.
+- **Perbaikan tereksekusi + jejak audit** — perbaikan disimpan sebagai berkas versi baru tanpa menimpa asli; Peninjauan Hasil diputuskan otomatis atas nama pemilik dengan audit `auto`.
 - **Memori versi & pemantauan pascapengajuan** — progres temuan v1→v3, pelacak tenggat, peringatan bila artikel kemudian ditarik penerbit.
 
 ## Tech Stack
@@ -126,10 +126,10 @@ Seluruh data demo sintetis; surel demo dikirim ke kotak uji milik tim.
 ## Alur Penggunaan
 
 1. Masuk dengan akun demo → Beranda menampilkan proyek, skor kesiapan, dan tenggat.
-2. **Buat Proyek**: pilih skema proposal, beri nama, setujui pemrosesan data, unggah panduan + draf proposal.
-3. Tulis tujuan dengan bahasa biasa, misalnya: *"Periksa proposal saya terhadap panduan ini. Pastikan semua pustaka saya nyata dan masih valid. Saya mau kirim lusa."*
-4. **Ruang Kerja**: rencana kerja agen, temuan dengan halaman bukti, rantai verifikasi referensi, skor kesiapan.
-5. **Persetujuan Final otomatis**: agen memutuskan temuan atas nama pemilik dengan audit `auto`, menulis diff berkas baru, lalu mengirim paket final.
+2. **Buat Proyek**: isi judul dan jenis proposal, setujui pemrosesan data, unggah panduan + draf proposal.
+3. **Ruang Kerja**: tulis tujuan dengan bahasa biasa, misalnya: *"Periksa proposal saya terhadap panduan ini. Pastikan semua pustaka saya nyata dan masih valid."* Lalu tekan **Mulai Pemeriksaan**.
+4. **Ruang Kerja**: percakapan menampilkan rencana, penalaran, panggilan alat, dan temuan dengan halaman bukti; panel artefak menampilkan temuan, pustaka, rantai verifikasi referensi, dan skor kesiapan. Setelah selesai, ajukan pertanyaan atau minta pemeriksaan ulang lewat percakapan.
+5. **Peninjauan Hasil otomatis**: agen memutuskan temuan atas nama pemilik dengan audit `auto`, menulis diff berkas baru, lalu mengirim paket final.
 6. **Riwayat**: jejak audit dan progres antarversi.
 
 ## Dokumen Lanjutan
