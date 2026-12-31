@@ -62,7 +62,7 @@ export function RunHeaderActions({
           className={PRIMARY_LINK_CLASS}
           href={`/projects/${projectId}/persetujuan`}
         >
-          Lanjut ke Persetujuan
+          Lanjut ke Peninjauan
           <IconChevronRight className="size-4" />
         </Link>
       ) : null}

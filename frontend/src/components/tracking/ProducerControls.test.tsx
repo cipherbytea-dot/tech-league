@@ -15,7 +15,7 @@ test("kendali_peneliti_membedakan_run_otomatis_dan_warisan", () => {
     />,
   );
   assert.ok(automatic.includes("dicatat otomatis oleh sistem"));
-  assert.ok(!automatic.includes("menunggu Persetujuan Final Anda"));
+  assert.ok(!automatic.includes("menunggu Peninjauan Hasil Anda"));
 
   const legacy = renderToStaticMarkup(
     <ProducerControls
@@ -24,6 +24,6 @@ test("kendali_peneliti_membedakan_run_otomatis_dan_warisan", () => {
       onCancel={noop}
     />,
   );
-  assert.ok(legacy.includes("menunggu Persetujuan Final Anda"));
+  assert.ok(legacy.includes("menunggu Peninjauan Hasil Anda"));
   assert.ok(!legacy.includes("dicatat otomatis oleh sistem"));
 });

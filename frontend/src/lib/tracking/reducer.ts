@@ -59,6 +59,7 @@ export interface TrackingState {
 
 export type TrackingAction =
   | { type: "loading" }
+  | { type: "idle" }
   | { type: "load_error"; message: string }
   | { type: "reset"; run: Run }
   | { type: "run"; run: Run }
@@ -521,6 +522,12 @@ export function trackingReducer(
         loading: false,
         loadError: action.message,
         connection: "error",
+      };
+    }
+    case "idle": {
+      return {
+        ...initialTrackingState,
+        loading: false,
       };
     }
     case "reset": {

@@ -8,7 +8,6 @@ export interface SecurityHeaderOptions {
   apiUrl?: string | null;
 }
 
-const QR_CODE_ORIGIN = "https://api.qrserver.com";
 const HSTS_MAX_AGE_SECONDS = 31_536_000;
 
 function apiOriginOf(raw: string | null | undefined): string | null {
@@ -44,7 +43,7 @@ function contentSecurityPolicy({
     "default-src 'self'",
     `script-src ${scriptSources.join(" ")}`,
     "style-src 'self' 'unsafe-inline'",
-    `img-src 'self' data: blob: ${QR_CODE_ORIGIN}`,
+    "img-src 'self' data: blob:",
     "font-src 'self' data:",
     `connect-src ${connectSources.join(" ")}`,
     "object-src 'none'",

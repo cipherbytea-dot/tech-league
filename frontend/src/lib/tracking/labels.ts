@@ -8,7 +8,7 @@ import type {
 export const RUN_STATUS_LABELS: Record<RunStatus, string> = {
   queued: "Mengantre",
   running: "Agen Sedang Memeriksa",
-  awaiting_approval: "Menunggu Persetujuan Anda",
+  awaiting_approval: "Menunggu Peninjauan Hasil",
   completed: "Pemeriksaan Selesai",
   rejected: "Ditolak",
   failed: "Pemeriksaan Gagal",

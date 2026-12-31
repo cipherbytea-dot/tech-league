@@ -13,7 +13,7 @@ export const REVISION_FALLBACK_NOTE =
   "Tindak lanjuti temuan ini sesuai panduan sebelum proposal dikirim.";
 
 export const REVISION_STORAGE_NOTE =
-  "Catatan disimpan di peramban ini. Berkas asli tidak diubah dan Persetujuan Final tidak dilewati.";
+  "Catatan disimpan di peramban ini. Berkas asli tidak diubah dan Peninjauan Hasil tidak dilewati.";
 
 /** Isi awal catatan revisi; hanya usulan teks, bukan penulisan permanen. */
 export function revisionNotePrefill(view: FindingView): string {
@@ -64,7 +64,7 @@ export function isFindingMarked(
 
 export function revisionSavedNotice(revision: MarkedRevision): string {
   const checklist = revision.includeChecklist
-    ? " Catatan juga masuk daftar periksa lokal halaman Persetujuan."
+    ? " Catatan juga masuk daftar periksa lokal halaman Peninjauan."
     : "";
   return `Tanda revisi untuk "${revision.title}" disimpan di peramban ini.${checklist} Berkas asli tidak diubah dan persetujuan tidak dilewati.`;
 }

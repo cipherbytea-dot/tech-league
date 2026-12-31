@@ -6,7 +6,7 @@ import type {
   EndorsementState,
 } from "./model";
 
-/** Menandai Persetujuan Final tersimpan dan mengunci keputusan per temuan. */
+/** Menandai Peninjauan Hasil tersimpan dan mengunci keputusan per temuan. */
 export function withFinalApprovalSubmitted(
   data: ApprovalData,
   status: RunStatus,

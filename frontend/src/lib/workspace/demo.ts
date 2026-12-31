@@ -44,7 +44,7 @@ export const DEMO_AGENT_STEPS: WorkspaceAgentStep[] = [
   { step: 10, label: "Menghitung skor kesiapan", note: "Skor 15 dari 100", status: "done" },
   { step: 11, label: "Mencari pengganti terverifikasi", note: "1 kandidat ditemukan", status: "done" },
   { step: 12, label: "Menyusun usulan perbaikan", note: "8 usulan siap", status: "done" },
-  { step: 13, label: "Persetujuan final atas hasil pemeriksaan", note: "Diputuskan otomatis", status: "done" },
+  { step: 13, label: "Peninjauan hasil atas temuan pemeriksaan", note: "Diputuskan otomatis", status: "done" },
   { step: 14, label: "Menulis berkas revisi", note: "Berkas revisi baru ditulis", status: "done" },
   { step: 15, label: "Mengirim paket final", note: "Paket final terkirim", status: "done" },
 ];

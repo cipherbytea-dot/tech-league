@@ -37,7 +37,7 @@ function parseScenario(
   return LEGACY_SCENARIOS[raw] ?? null;
 }
 
-/** Membaca skenario demo Persetujuan Final; nilai tak dikenal kembali ke menunggu. */
+/** Membaca skenario demo Peninjauan Hasil; nilai tak dikenal kembali ke menunggu. */
 export function parseApprovalParams(query: ApprovalQuery): ApprovalParams {
   return { scenario: parseScenario(query.skenario) ?? "menunggu" };
 }

@@ -31,6 +31,6 @@ test("landing_page_menyebut_batas_klaim_dan_masa_simpan", () => {
   assert.ok(html.includes("bukan keputusan resmi pemberi dana atau lembaga"));
   assert.ok(html.includes("dihapus 7 hari setelah proyek dibuat"));
   assert.ok(html.includes("Berkas asli tidak ditimpa"));
-  assert.ok(html.includes("Persetujuan Final diputuskan otomatis"));
+  assert.ok(html.includes("Peninjauan Hasil diputuskan otomatis"));
   assert.ok(html.includes("Kebijakan privasi dan masa simpan"));
 });

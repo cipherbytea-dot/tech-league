@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import type { ChatController } from "@/lib/workspace/chat";
 import type { FindingView } from "@/lib/workspace/model";
 import type { AuditWorkspaceController } from "@/lib/workspace/useAuditWorkspace";
 
@@ -10,16 +11,17 @@ import { AuditWorkspaceBody } from "./AuditWorkspaceBody";
 import { MarkRevisionDialog } from "./MarkRevisionDialog";
 import { OutageQueueTable } from "./OutageQueueTable";
 import { ProjectHeading } from "./ProjectHeading";
-import { ShareLinkManager } from "@/components/share/ShareLinkManager";
 import { SourceOutagePanel } from "./SourceOutagePanel";
 import { WorkspaceNoticeBanner } from "./WorkspaceNoticeBanner";
 
 interface AuditWorkspaceScreenProps {
+  chat: ChatController;
   projectId: string;
   workspace: AuditWorkspaceController;
 }
 
 export function AuditWorkspaceScreen({
+  chat,
   projectId,
   workspace,
 }: AuditWorkspaceScreenProps) {
@@ -75,15 +77,13 @@ export function AuditWorkspaceScreen({
               />
             ) : null}
             <AuditWorkspaceBody
+              chat={chat}
               onOpenRevision={setRevisionTarget}
               workspace={workspace}
             />
           </>
         )}
 
-        {!workspace.showOutage && workspace.project ? (
-          <ShareLinkManager projectId={projectId} />
-        ) : null}
       </div>
 
       {revisionTarget ? (

@@ -195,7 +195,7 @@ export function useApprovalGate({
     if (!isDecisionsEditable(data)) {
       return {
         error:
-          "Keputusan hanya dapat diubah selama Persetujuan Final masih menunggu.",
+          "Keputusan hanya dapat diubah selama Peninjauan Hasil masih menunggu.",
         ok: false,
       };
     }
@@ -280,7 +280,7 @@ export function useApprovalGate({
       return { ok: true };
     } catch (error) {
       return failApproval(
-        approvalErrorMessage(error, "Persetujuan Final gagal disimpan."),
+        approvalErrorMessage(error, "Peninjauan Hasil gagal disimpan."),
       );
     } finally {
       setSubmitting(false);
@@ -304,7 +304,7 @@ export function useApprovalGate({
     setConfirmed(false);
     setNotice({
       message:
-        "Persetujuan Final tersimpan di mode demo. Belum ada data yang dikirim ke server.",
+        "Peninjauan Hasil tersimpan di mode demo. Belum ada data yang dikirim ke server.",
       tone: "success",
     });
     return { ok: true };
@@ -317,10 +317,10 @@ export function useApprovalGate({
       return failApproval("Data persetujuan belum dimuat.");
     }
     if (submitting) {
-      return failApproval("Persetujuan Final sedang disimpan.");
+      return failApproval("Peninjauan Hasil sedang disimpan.");
     }
     if (!data.pendingApproval) {
-      return failApproval("Persetujuan Final tidak sedang menunggu keputusan.");
+      return failApproval("Peninjauan Hasil tidak sedang menunggu keputusan.");
     }
     const built = buildFinalApprovalDecisions(data.findings, data.decisions);
     if (!built.ok) {
@@ -328,11 +328,11 @@ export function useApprovalGate({
     }
     if (requireConfirmed && !canSubmitFinalApproval(data, confirmed)) {
       return failApproval(
-        "Centang pernyataan konfirmasi sebelum menyimpan Persetujuan Final.",
+        "Centang pernyataan konfirmasi sebelum menyimpan Peninjauan Hasil.",
       );
     }
     if (!requireConfirmed && !canSubmitConfirmedFinalApproval(data)) {
-      return failApproval("Persetujuan Final belum siap disimpan.");
+      return failApproval("Peninjauan Hasil belum siap disimpan.");
     }
     if (isDemo) {
       return submitDemoApproval();
@@ -355,7 +355,7 @@ export function useApprovalGate({
     }
     if (!canApproveAllLegacy(data)) {
       return failApproval(
-        "Tombol Setujui Semua hanya untuk pemeriksaan warisan yang menunggu Persetujuan Final.",
+        "Tombol Setujui Semua hanya untuk pemeriksaan warisan yang menunggu Peninjauan Hasil.",
       ).ok;
     }
     const decisions = bulkAcceptDecisions(data.findings);

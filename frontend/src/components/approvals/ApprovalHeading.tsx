@@ -28,7 +28,7 @@ export function ApprovalHeading({ data, projectId }: ApprovalHeadingProps) {
           </span>
         </div>
         <h1 className="mt-gutter-sm font-serif text-display-lg-mobile sm:text-display-lg">
-          Persetujuan Final
+          Peninjauan Hasil
         </h1>
         <p className="mt-gutter-sm max-w-[760px] text-body-md text-on-surface-variant">
           {approvalSubtitle(data)}

@@ -55,7 +55,7 @@ export const LANDING_CHECKS: readonly LandingCheck[] = [
     folio: "05",
     title: "Paket final dan jejak audit",
     summary:
-      "Persetujuan Final diputuskan otomatis oleh agen atas nama pemilik proyek dengan jejak audit auto. Paket final dikirim setelah keputusan tercatat.",
+      "Peninjauan Hasil diputuskan otomatis oleh agen atas nama pemilik proyek dengan jejak audit auto. Paket final dikirim setelah keputusan tercatat.",
   },
 ];
 
@@ -80,7 +80,7 @@ export const LANDING_WORKFLOW: readonly LandingWorkflowStep[] = [
   },
   {
     folio: "04",
-    title: "Persetujuan Final dan pengiriman",
+    title: "Peninjauan Hasil dan pengiriman",
     summary:
       "Agen memutuskan atas nama pemilik proyek dengan jejak audit auto, lalu paket final dikirim setelah keputusan lengkap.",
   },

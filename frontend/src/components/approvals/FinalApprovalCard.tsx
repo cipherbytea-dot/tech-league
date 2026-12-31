@@ -46,7 +46,7 @@ export function FinalApprovalCard({
   return (
     <section className="card-surface p-gutter-md sm:p-gutter-lg">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-label-lg text-on-surface">Persetujuan Final</h2>
+        <h2 className="text-label-lg text-on-surface">Peninjauan Hasil</h2>
         <span className="font-mono text-mono-sm text-on-surface-variant">
           {data.researcherName}
         </span>
@@ -74,7 +74,7 @@ export function FinalApprovalCard({
         type="button"
       >
         <IconCheckCircle className="size-4" />
-        {busy ? "Menyimpan..." : "Simpan Persetujuan Final"}
+        {busy ? "Menyimpan..." : "Simpan Peninjauan Hasil"}
       </button>
 
       <SetujuFinalApprovalButton

@@ -55,7 +55,7 @@ function buildNavItems(projectId: string | null, approvals: number): NavItem[] {
       href: projectNavHref(projectId, "persetujuan"),
       icon: IconShield,
       isActive: (pathname) => pathname.includes("/persetujuan"),
-      label: "Persetujuan",
+      label: "Peninjauan",
     },
     {
       href: projectNavHref(projectId, "riwayat"),

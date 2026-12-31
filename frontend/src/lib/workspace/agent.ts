@@ -59,7 +59,7 @@ export function draftFormatFromProject(
 /**
  * Menyusun kartu langkah untuk Ruang Kerja audit dari rencana run.
  * Status mengikuti rencana kanonik apa adanya; alur otomatis tidak memaksa
- * langkah Persetujuan Final menjadi "Menunggu Anda".
+ * langkah Peninjauan Hasil menjadi "Menunggu Anda".
  */
 export function buildAgentSteps(
   run: Run,

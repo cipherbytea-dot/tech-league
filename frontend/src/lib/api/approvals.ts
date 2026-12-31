@@ -10,7 +10,7 @@ export function getRunApprovals(runId: string): Promise<RunApprovals> {
 }
 
 /**
- * Menyimpan Persetujuan Final untuk seluruh temuan terbuka. Kunci idempotensi
+ * Menyimpan Peninjauan Hasil untuk seluruh temuan terbuka. Kunci idempotensi
  * dikirim pemanggil agar percobaan ulang tidak menulis keputusan ganda.
  */
 export function submitFinalApproval(

@@ -49,12 +49,12 @@ export function ConfirmFinalApprovalDialog({
       }
       onClose={onClose}
       subtitle={`Berkas ${data.draftVersion} → ${data.nextVersion}`}
-      title="Setujui Persetujuan Final?"
+      title="Setujui Peninjauan Hasil?"
       titleId="confirm-final-approval-title"
     >
       <div className="space-y-2 text-body-sm text-on-surface">
         <p>
-          Apakah Anda yakin menyetujui Persetujuan Final ini? Keputusan
+          Apakah Anda yakin menyetujui Peninjauan Hasil ini? Keputusan
           disimpan lebih dulu, lalu agen membuat berkas revisi dan paket final.
         </p>
         <p className="font-mono text-mono-sm tabular-nums text-on-surface-variant">

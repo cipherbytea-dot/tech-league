@@ -19,16 +19,14 @@ const ACTION_SUMMARIES: Record<string, string> = {
   "run.completed": "Pemeriksaan selesai",
   "run.failed": "Pemeriksaan tidak selesai",
   "run.cancelled": "Pemeriksaan dibatalkan",
-  "final_approval.decided": "Keputusan Persetujuan Final dicatat",
+  "final_approval.decided": "Keputusan Peninjauan Hasil dicatat",
   "final_approval_skipped_no_findings":
-    "Persetujuan Final dilewati tanpa temuan terbuka",
+    "Peninjauan Hasil dilewati tanpa temuan terbuka",
   "revision.written": "Versi revisi baru dibuat",
   "package.sent": "Paket akhir dikirim",
   "reference.reverified": "Verifikasi ulang pustaka dijadwalkan",
   "monitoring.alert_created": "Peringatan pemantauan dibuat",
   "monitoring.alert_acknowledged": "Peringatan pemantauan diakui",
-  "share.created": "Tautan baca-saja dibuat",
-  "share.revoked": "Tautan baca-saja dicabut",
   "artifact.report_generated": "Lampiran audit dibuat",
 };
 

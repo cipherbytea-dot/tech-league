@@ -16,7 +16,7 @@ test("buildAgentSteps_mempertahankan_status_rencana_tanpa_memaksa_menunggu", () 
       { action: "measure_format", label: "Mengukur format", status: "done", step: 2 },
       {
         action: "final_approval",
-        label: "Persetujuan final atas hasil pemeriksaan",
+        label: "Peninjauan hasil atas temuan pemeriksaan",
         status: "done",
         step: 13,
       },
@@ -93,7 +93,7 @@ test("buildAgentSteps_menandai_langkah_final_approval_selesai", () => {
     plan: [
       {
         action: "final_approval",
-        label: "Persetujuan final atas hasil pemeriksaan",
+        label: "Peninjauan hasil atas temuan pemeriksaan",
         status: "done",
         step: 13,
       },

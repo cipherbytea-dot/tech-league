@@ -1,5 +1,7 @@
 "use client";
 
+import { useCallback, useMemo, useState } from "react";
+
 import { RunHeaderActions } from "@/components/tracking/RunHeaderActions";
 import { RunStatusBadge } from "@/components/tracking/RunStatusBadge";
 import { ProjectHeading } from "@/components/workspace/ProjectHeading";
@@ -8,6 +10,11 @@ import {
   isTerminalRunStatus,
 } from "@/lib/tracking/reducer";
 import { useRunTracking } from "@/lib/tracking/useRunTracking";
+import {
+  buildAgentSteps,
+  draftFormatFromProject,
+} from "@/lib/workspace/agent";
+import { useWorkspaceChat } from "@/lib/workspace/useWorkspaceChat";
 import type {
   WorkspaceScenario,
   WorkspaceTab,
@@ -32,10 +39,12 @@ export function LiveWorkspaceView({
   initialTab,
   scenario,
 }: LiveWorkspaceViewProps) {
+  const [startedRunId, setStartedRunId] = useState<string | null>(null);
+  const activeRunId = startedRunId ?? runId ?? null;
   const { cancel, project, retry, state, tools } = useRunTracking({
     demo,
     projectId,
-    runId,
+    runId: activeRunId,
   });
 
   const active = isActiveRunStatus(state.status);
@@ -45,16 +54,41 @@ export function LiveWorkspaceView({
     !state.loading &&
     !state.loadError &&
     isAuditWorkspaceStatus(state.status);
+  const chatActive = active && !auditReady;
+  const steps = useMemo(() => {
+    if (!state.run) {
+      return [];
+    }
+    const draft = project?.documents.find(
+      (document) => document.kind === "draft",
+    );
+    return buildAgentSteps(state.run, draftFormatFromProject(draft));
+  }, [project, state.run]);
+
+  const onRunStarted = useCallback((startedRunId: string) => {
+    setStartedRunId(startedRunId);
+  }, []);
+  const chat = useWorkspaceChat({
+    active: chatActive,
+    onRunStarted,
+    project,
+    projectId,
+    run: state.run,
+    steps,
+    tools,
+    trace: state.trace,
+  });
 
   if (auditReady) {
     return (
       <LiveAuditWorkspace
+        chat={chat}
         events={state.events}
         initialTab={initialTab}
         project={project}
         projectId={projectId}
         run={state.run}
-        runId={runId ?? null}
+        runId={state.run?.id ?? activeRunId}
         scenario={scenario}
       />
     );
@@ -65,30 +99,27 @@ export function LiveWorkspaceView({
       {project ? (
         <ProjectHeading
           actions={
-            <RunHeaderActions
-              active={active}
-              mode="workspace"
-              projectId={projectId}
-              runId={runId}
-              terminal={terminal}
-            />
+            state.run ? (
+              <RunHeaderActions
+                active={active}
+                mode="workspace"
+                projectId={projectId}
+                runId={state.run.id}
+                terminal={terminal}
+              />
+            ) : null
           }
-          badge={
-            <RunStatusBadge
-              status={state.status}
-              llmDegraded={state.llmDegraded}
-            />
-          }
+          badge={<RunStatusBadge status={state.status} />}
           project={project}
         />
       ) : null}
 
       <StreamingWorkspaceBody
         active={active}
+        chat={chat}
         onCancel={cancel}
         onRetry={retry}
         state={state}
-        tools={tools}
       />
     </div>
   );

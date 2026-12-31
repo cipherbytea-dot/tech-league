@@ -6,7 +6,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ApiError } from "@/lib/api/client";
 import { uploadDocument } from "@/lib/api/documents";
 import { createProject, getRulesets, postConsent } from "@/lib/api/projects";
-import { startRun } from "@/lib/api/runs";
 import type { ProposalType, RulesetSummary } from "@/lib/api/types";
 import { resolveDemoMode } from "@/lib/auth/guards";
 import { isTokenValid } from "@/lib/auth/token";
@@ -35,7 +34,6 @@ import {
 const LIVE_CLIENT: NewProjectClient = {
   createProject,
   postConsent,
-  startRun,
   uploadDocument,
 };
 
@@ -201,9 +199,7 @@ export function useCreateProjectForm(
         },
         createdProjectId,
       );
-      router.push(
-        `/projects/${outcome.projectId}/ruang-kerja?run=${outcome.runId}`,
-      );
+      router.push(`/projects/${outcome.projectId}/ruang-kerja`);
     } catch (error) {
       setSubmitError(
         error instanceof SubmitStepError

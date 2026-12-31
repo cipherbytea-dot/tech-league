@@ -44,8 +44,8 @@ export function ProducerControls({
       </div>
       <p className="mt-2 text-body-md text-on-surface-variant">
         {awaitingApproval
-          ? "Selama pemeriksaan berjalan, berkas asli Anda tidak diubah. Pemeriksaan ini menunggu Persetujuan Final Anda di halaman Persetujuan."
-          : "Selama pemeriksaan berjalan, berkas asli Anda tidak diubah. Keputusan Persetujuan Final dicatat otomatis oleh sistem dan dapat ditinjau di halaman Persetujuan serta Riwayat."}
+          ? "Selama pemeriksaan berjalan, berkas asli Anda tidak diubah. Pemeriksaan ini menunggu Peninjauan Hasil Anda di halaman Peninjauan."
+          : "Selama pemeriksaan berjalan, berkas asli Anda tidak diubah. Keputusan Peninjauan Hasil dicatat otomatis oleh sistem dan dapat ditinjau di halaman Peninjauan serta Riwayat."}
       </p>
       {cancelError ? (
         <p className="mt-2 text-body-sm text-error" role="alert">

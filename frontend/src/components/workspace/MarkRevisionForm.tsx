@@ -50,7 +50,7 @@ export function MarkRevisionForm({
             }
             type="checkbox"
           />
-          Masukkan ke daftar periksa halaman Persetujuan sebelum dikirim
+          Masukkan ke daftar periksa halaman Peninjauan sebelum dikirim
         </label>
         <p className="text-body-sm text-on-surface-variant">
           {REVISION_STORAGE_NOTE}

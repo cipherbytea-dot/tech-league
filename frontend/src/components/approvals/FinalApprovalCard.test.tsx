@@ -21,7 +21,7 @@ test("kartu_menunggu_menampilkan_aksi_bulk_dan_simpan", () => {
       onSubmitConfirmed={confirmedNoop}
     />,
   );
-  assert.ok(html.includes("Simpan Persetujuan Final"));
+  assert.ok(html.includes("Simpan Peninjauan Hasil"));
   assert.ok(html.includes(">Setuju</button>"));
   assert.ok(html.includes("Setujui Semua"));
 });
@@ -42,7 +42,7 @@ test("kartu_selesai_otomatis_menampilkan_ringkasan_baca_saja", () => {
   assert.ok(html.includes("diputuskan otomatis oleh sistem"));
   assert.ok(html.includes("Lihat Riwayat"));
   assert.ok(html.includes("Buka Ruang Kerja"));
-  assert.ok(!html.includes("Simpan Persetujuan Final"));
+  assert.ok(!html.includes("Simpan Peninjauan Hasil"));
   assert.ok(!html.includes(">Setuju</button>"));
   assert.ok(!html.includes("Setujui Semua"));
 });

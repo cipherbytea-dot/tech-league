@@ -5,7 +5,7 @@ import { hasValidServerSession } from "@/lib/auth/server-session";
 import { parseApprovalParams } from "@/lib/approvals/params";
 
 export const metadata: Metadata = {
-  title: "Persetujuan Final",
+  title: "Peninjauan Hasil",
 };
 
 interface ApprovalPageProps {

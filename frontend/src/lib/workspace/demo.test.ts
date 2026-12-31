@@ -40,7 +40,7 @@ test("data_demo_ruang_kerja_memiliki_lima_belas_langkah_selesai_dan_ringkasan_uk
   );
   assert.ok(
     DEMO_AGENT_STEPS.some(
-      (step) => step.label === "Persetujuan final atas hasil pemeriksaan",
+      (step) => step.label === "Peninjauan hasil atas temuan pemeriksaan",
     ),
   );
   assert.equal(

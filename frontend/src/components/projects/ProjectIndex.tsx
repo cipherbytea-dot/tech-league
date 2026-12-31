@@ -66,11 +66,11 @@ export function ProjectIndex() {
       <div className="flex flex-wrap items-center gap-2">
         <IconShield className="size-5 text-primary" />
         <h1 className="font-serif text-display-lg-mobile sm:text-display-lg">
-          Persetujuan Final
+          Peninjauan Hasil
         </h1>
       </div>
       <p className="mt-2 max-w-[760px] text-body-md text-on-surface-variant">
-        Pilih proyek untuk membuka layar Persetujuan Final. Run baru diputuskan
+        Pilih proyek untuk membuka layar Peninjauan Hasil. Run baru diputuskan
         otomatis oleh sistem; {waiting} proyek menunggu keputusan warisan.
       </p>
       <ul className="mt-gutter-lg grid gap-gutter-md sm:grid-cols-2">

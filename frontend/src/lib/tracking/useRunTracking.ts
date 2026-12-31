@@ -368,10 +368,7 @@ export function useRunTracking({
 
         const targetRunId = runId ?? loaded.project.latest_run_id;
         if (!targetRunId) {
-          dispatch({
-            type: "load_error",
-            message: "Belum ada pemeriksaan untuk proyek ini.",
-          });
+          dispatch({ type: "idle" });
           return;
         }
 

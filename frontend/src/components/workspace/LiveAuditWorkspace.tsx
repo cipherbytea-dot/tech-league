@@ -1,6 +1,7 @@
 "use client";
 
 import type { ProjectDetail, Run, RunEvent } from "@/lib/api/types";
+import type { ChatController } from "@/lib/workspace/chat";
 import type {
   WorkspaceScenario,
   WorkspaceTab,
@@ -10,6 +11,7 @@ import { useAuditWorkspace } from "@/lib/workspace/useAuditWorkspace";
 import { AuditWorkspaceScreen } from "./AuditWorkspaceScreen";
 
 interface LiveAuditWorkspaceProps {
+  chat: ChatController;
   events: RunEvent[];
   initialTab: WorkspaceTab;
   project: ProjectDetail | null;
@@ -20,6 +22,7 @@ interface LiveAuditWorkspaceProps {
 }
 
 export function LiveAuditWorkspace({
+  chat,
   events,
   initialTab,
   project,
@@ -39,5 +42,11 @@ export function LiveAuditWorkspace({
     scenario,
   });
 
-  return <AuditWorkspaceScreen projectId={projectId} workspace={workspace} />;
+  return (
+    <AuditWorkspaceScreen
+      chat={chat}
+      projectId={projectId}
+      workspace={workspace}
+    />
+  );
 }

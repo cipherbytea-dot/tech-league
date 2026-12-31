@@ -4,7 +4,7 @@ const CODE_MESSAGES: Record<string, string> = {
   ALREADY_DECIDED:
     "Keputusan untuk temuan ini sudah tercatat dengan nilai berbeda. Muat ulang keadaan terbaru.",
   APPROVAL_NOT_PENDING:
-    "Persetujuan Final tidak sedang menunggu keputusan. Muat ulang keadaan terbaru.",
+    "Peninjauan Hasil tidak sedang menunggu keputusan. Muat ulang keadaan terbaru.",
   DUPLICATE_DOCUMENT: "Berkas yang sama sudah pernah diunggah.",
   FILE_TOO_LARGE: "Berkas melebihi batas ukuran unggahan.",
   FILE_UNREADABLE: "Berkas PDF pengesahan tidak dapat dibaca.",
@@ -12,7 +12,7 @@ const CODE_MESSAGES: Record<string, string> = {
   IDEMPOTENCY_CONFLICT:
     "Permintaan dengan kunci yang sama sudah dikirim dengan isi berbeda. Muat ulang lalu coba lagi.",
   INCOMPLETE_APPROVAL:
-    "Masih ada temuan yang belum diputuskan. Lengkapi setiap temuan sebelum menyimpan Persetujuan Final.",
+    "Masih ada temuan yang belum diputuskan. Lengkapi setiap temuan sebelum menyimpan Peninjauan Hasil.",
   NOT_FOUND: "Data pemeriksaan atau proyek tidak ditemukan.",
   POLICY_VIOLATION:
     "Suntingan tidak memenuhi aksi revisi yang diizinkan. Periksa nilai dan batasnya.",
@@ -27,7 +27,7 @@ const STATUS_FALLBACKS: Record<number, string> = {
   401: "Sesi Anda belum masuk atau sudah berakhir. Silakan masuk kembali.",
   403: "Tindakan ini hanya dapat dilakukan oleh pemilik proyek.",
   404: "Data pemeriksaan atau proyek tidak ditemukan.",
-  409: "Keadaan Persetujuan Final di server sudah berubah. Muat ulang lalu periksa kembali.",
+  409: "Keadaan Peninjauan Hasil di server sudah berubah. Muat ulang lalu periksa kembali.",
   422:
     "Data yang dikirim tidak memenuhi aturan revisi atau validasi server. Periksa kembali isian.",
 };

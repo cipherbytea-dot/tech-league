@@ -19,7 +19,7 @@ test("dialog_konfirmasi_menanyakan_keyakinan_sebelum_setuju", () => {
       open
     />,
   );
-  assert.ok(html.includes("Setujui Persetujuan Final?"));
+  assert.ok(html.includes("Setujui Peninjauan Hasil?"));
   assert.ok(html.includes("Apakah Anda yakin"));
   assert.ok(html.includes("Batal"));
   assert.ok(html.includes("Ya, Setuju"));

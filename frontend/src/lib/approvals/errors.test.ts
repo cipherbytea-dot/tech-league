@@ -43,7 +43,7 @@ test("approvalErrorMessage_memakai_pesan_server_untuk_galat_tidak_dikenal", () =
   );
   assert.equal(
     approvalErrorMessage(new ApiError(409, "KODE_BARU", ""), "fallback"),
-    "Keadaan Persetujuan Final di server sudah berubah. Muat ulang lalu periksa kembali.",
+    "Keadaan Peninjauan Hasil di server sudah berubah. Muat ulang lalu periksa kembali.",
   );
 });
 
