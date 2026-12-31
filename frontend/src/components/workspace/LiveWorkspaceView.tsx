@@ -2,9 +2,6 @@
 
 import { useCallback, useMemo, useState } from "react";
 
-import { RunHeaderActions } from "@/components/tracking/RunHeaderActions";
-import { RunStatusBadge } from "@/components/tracking/RunStatusBadge";
-import { ProjectHeading } from "@/components/workspace/ProjectHeading";
 import {
   isActiveRunStatus,
   isTerminalRunStatus,
@@ -18,11 +15,12 @@ import { useWorkspaceChat } from "@/lib/workspace/useWorkspaceChat";
 import type {
   WorkspaceScenario,
   WorkspaceTab,
+  WorkspaceViewMode,
 } from "@/lib/workspace/model";
 import { isAuditWorkspaceStatus } from "@/lib/workspace/status";
 
 import { LiveAuditWorkspace } from "./LiveAuditWorkspace";
-import { StreamingWorkspaceBody } from "./StreamingWorkspaceBody";
+import { LiveStreamingWorkspace } from "./LiveStreamingWorkspace";
 
 interface LiveWorkspaceViewProps {
   projectId: string;
@@ -30,6 +28,8 @@ interface LiveWorkspaceViewProps {
   demo: boolean;
   initialTab: WorkspaceTab;
   scenario: WorkspaceScenario;
+  view: WorkspaceViewMode;
+  onViewChange: (view: WorkspaceViewMode) => void;
 }
 
 export function LiveWorkspaceView({
@@ -38,6 +38,8 @@ export function LiveWorkspaceView({
   demo,
   initialTab,
   scenario,
+  view,
+  onViewChange,
 }: LiveWorkspaceViewProps) {
   const [startedRunId, setStartedRunId] = useState<string | null>(null);
   const activeRunId = startedRunId ?? runId ?? null;
@@ -85,42 +87,29 @@ export function LiveWorkspaceView({
         chat={chat}
         events={state.events}
         initialTab={initialTab}
+        onViewChange={onViewChange}
         project={project}
         projectId={projectId}
         run={state.run}
         runId={state.run?.id ?? activeRunId}
         scenario={scenario}
+        view={view}
       />
     );
   }
 
   return (
-    <div className="animate-fade-in-up mx-auto w-full max-w-[1280px] px-page-margin py-gutter-xl">
-      {project ? (
-        <ProjectHeading
-          actions={
-            state.run ? (
-              <RunHeaderActions
-                active={active}
-                mode="workspace"
-                projectId={projectId}
-                runId={state.run.id}
-                terminal={terminal}
-              />
-            ) : null
-          }
-          badge={<RunStatusBadge status={state.status} />}
-          project={project}
-        />
-      ) : null}
-
-      <StreamingWorkspaceBody
-        active={active}
-        chat={chat}
-        onCancel={cancel}
-        onRetry={retry}
-        state={state}
-      />
-    </div>
+    <LiveStreamingWorkspace
+      active={active}
+      chat={chat}
+      onCancel={cancel}
+      onRetry={retry}
+      onViewChange={onViewChange}
+      project={project}
+      projectId={projectId}
+      state={state}
+      terminal={terminal}
+      view={view}
+    />
   );
 }

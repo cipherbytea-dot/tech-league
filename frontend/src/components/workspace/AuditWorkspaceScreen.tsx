@@ -3,31 +3,34 @@
 import { useState } from "react";
 
 import type { ChatController } from "@/lib/workspace/chat";
-import type { FindingView } from "@/lib/workspace/model";
+import type {
+  FindingView,
+  WorkspaceViewMode,
+} from "@/lib/workspace/model";
 import type { AuditWorkspaceController } from "@/lib/workspace/useAuditWorkspace";
 
 import { AuditHeaderActions } from "./AuditHeaderActions";
 import { AuditWorkspaceBody } from "./AuditWorkspaceBody";
 import { MarkRevisionDialog } from "./MarkRevisionDialog";
-import { OutageQueueTable } from "./OutageQueueTable";
 import { ProjectHeading } from "./ProjectHeading";
-import { SourceOutagePanel } from "./SourceOutagePanel";
 import { WorkspaceNoticeBanner } from "./WorkspaceNoticeBanner";
 
 interface AuditWorkspaceScreenProps {
   chat: ChatController;
   projectId: string;
+  view: WorkspaceViewMode;
+  onViewChange: (view: WorkspaceViewMode) => void;
   workspace: AuditWorkspaceController;
 }
 
 export function AuditWorkspaceScreen({
   chat,
   projectId,
+  view,
+  onViewChange,
   workspace,
 }: AuditWorkspaceScreenProps) {
   const [revisionTarget, setRevisionTarget] = useState<FindingView | null>(null);
-  const totalReferences =
-    workspace.referenceCounts.total || workspace.references.length;
 
   return (
     <div className="animate-fade-in-up mx-auto w-full max-w-[1280px] px-page-margin py-gutter-xl">
@@ -57,33 +60,13 @@ export function AuditWorkspaceScreen({
           />
         ) : null}
 
-        {workspace.showOutage && workspace.outage ? (
-          <>
-            <SourceOutagePanel
-              outage={workspace.outage}
-              totalCount={totalReferences}
-            />
-            <OutageQueueTable
-              total={totalReferences}
-              views={workspace.references}
-            />
-          </>
-        ) : (
-          <>
-            {workspace.findingsNotice && workspace.tab === "temuan" ? (
-              <WorkspaceNoticeBanner
-                message={workspace.findingsNotice}
-                tone="neutral"
-              />
-            ) : null}
-            <AuditWorkspaceBody
-              chat={chat}
-              onOpenRevision={setRevisionTarget}
-              workspace={workspace}
-            />
-          </>
-        )}
-
+        <AuditWorkspaceBody
+          activeView={view}
+          chat={chat}
+          onOpenRevision={setRevisionTarget}
+          onViewChange={onViewChange}
+          workspace={workspace}
+        />
       </div>
 
       {revisionTarget ? (

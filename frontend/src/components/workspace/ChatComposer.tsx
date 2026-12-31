@@ -8,12 +8,12 @@ interface ChatComposerProps {
 
 export function ChatComposer({ chat }: ChatComposerProps) {
   return (
-    <div className="border-t border-outline-variant bg-surface-container-lowest p-3 sm:p-4">
+    <div className="shrink-0 border-t border-outline-variant bg-surface-container-lowest p-3 sm:p-4">
       <label className="sr-only" htmlFor="workspace-chat-input">
         Pesan untuk agen
       </label>
       <textarea
-        className="min-h-[72px] w-full resize-y rounded-md border border-outline-variant bg-surface-container-lowest px-3 py-2 text-body-md text-on-surface outline-none transition-colors placeholder:text-on-surface-variant focus:border-primary disabled:opacity-60"
+        className="min-h-[72px] w-full resize-none rounded-md border border-outline-variant bg-surface-container-lowest px-3 py-2 text-body-md text-on-surface outline-none transition-colors placeholder:text-on-surface-variant focus:border-primary disabled:opacity-60"
         disabled={chat.inputDisabled}
         id="workspace-chat-input"
         maxLength={2000}

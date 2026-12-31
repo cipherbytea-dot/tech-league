@@ -11,6 +11,8 @@ import type { StatusTone } from "@/lib/tracking/labels";
 
 export type WorkspaceTab = "temuan" | "pustaka";
 
+export type WorkspaceViewMode = "percakapan" | "hasil";
+
 export type FindingSource = "findings" | "approvals";
 
 export interface FindingView {

@@ -190,7 +190,7 @@
 | `feat/jalankan-windows` | `a2fa39c` | ya | #97 | Peluncur otomatis Windows (§28): bootstrap uv/Node/Python portabel, `.env` otomatis, SQLite + seed demo, perbaikan path SQLite dan seed; backend 577 lulus/2 dilewati, frontend 317 lulus; menunggu tinjauan APIP/TEGUH dan merge |
 | `feat/landing-beranda` | `c58cf74` | ya | #98 | Landing publik redesain 3 viewport di `/` dan dasbor pindah ke `/beranda` (§29): token dan font baru, header sticky dengan drawer seluler, workbench simulasi pustaka bertab, pipeline lima baris, section cobalt, batas klaim, footer tiga kolom, tiga status referensi, dialog privasi; `/` selalu menampilkan landing termasuk untuk pengguna bersesi dengan tombol `Buka dasbor`; frontend 334 lulus, lint/tsc/build hijau; sudah di-merge ke `main` lewat PR #98 (`344ed2b`) |
 | `feat/ganti-logo-telisik-baru` | `8d670cb` | ya | #99 | Logo Telisik terbaru (§30): komponen bersama `TelisikLogo` dari `logo-telisik.svg`, `Brand` dan `LandingLogo` memakai logo baru di login, daftar, pemulihan sandi, beranda/sidebar, dan landing; frontend 336 lulus, lint/tsc/build hijau; di-merge ke `main` lewat PR #99 atas instruksi pengguna |
-| `feat/rencana-lengkap-ui-persetujuan` | `32e2079` | ya | #100 | Ruang Kerja percakapan, hapus tautan baca-saja, rename Peninjauan Hasil (§31): endpoint/tabel chat, migrasi 0016, rerun draf terbaru, UI percakapan + panel artefak, kontrak 1.0.38; `make check` hijau (backend 575 lulus/2 dilewati, frontend 348 lulus); menunggu tinjauan APIP/TEGUH dan merge |
+| `feat/rencana-lengkap-ui-persetujuan` | `d71adcb` | ya | #100 (merged) / #101 | Ruang Kerja percakapan, hapus tautan baca-saja, rename Peninjauan Hasil (§31–§32): endpoint/tabel chat, migrasi 0016, rerun draf terbaru, kartu Ruang Kerja bertinggi terbatas dengan tab Percakapan/Hasil, kontrak 1.0.38; `make check` hijau (backend 575 lulus/2 dilewati, frontend 351 lulus); PR #100 sudah di-merge ke `main`, tindak lanjut kartu bertab terbuka di PR #101 menunggu tinjauan APIP/TEGUH |
 
 > **Catatan**: Setiap sesi coding wajib berakhir dengan push ke GitHub. Commit lokal saja = pekerjaan belum selesai.
 
@@ -887,3 +887,28 @@
 - Uji baru: backend `tests/test_chat.py` (7 uji: parsing keputusan, koreksi arah aksi, fallback deterministik, validasi pesan, simpan/baca pemilik, tolak pengguna lain, rerun lewat chat) dan `test_buat_proyek.py::test_pemeriksaan_ulang_memakai_draf_terbaru_dan_menjaga_run_lama`; frontend `frontend/src/lib/workspace/chat.test.ts` (4 uji linimasa dan kelayakan mulai ulang).
 - Kesenjangan jujur: verifikasi interaktif obrolan di peramban nyata belum dijalankan pada sesi ini; uji frontend mencakup logika murni, tipe, build, dan komponen yang dirender uji yang ada.
 - Invarian: tidak ada perubahan alur Peninjauan Hasil otomatis, berkas asli pengguna tidak ditimpa, 12 alat kanonik tetap, dan tidak ada rahasia baru.
+
+---
+
+## 32. Kartu Ruang Kerja Bertinggi Terbatas dan Tab Percakapan/Hasil (31 Des 2026)
+
+**Status**: Selesai dikerjakan dan didorong (31 Des 2026) lewat cabang `feat/rencana-lengkap-ui-persetujuan` dan PR #101 (tindak lanjut setelah PR #100 di-merge ke `main`); menunggu tinjauan APIP/TEGUH dan merge.
+
+**Kontrak**: tidak berubah (`1.0.38`). **Backend/migrasi**: tidak ada perubahan. **Dependensi baru**: tidak ada.
+
+### Ringkasan Keputusan
+
+- Ruang Kerja kini memakai satu kartu bersama `WorkspaceCard` dengan tinggi terbatas `clamp(480px, calc(100dvh - 260px), 760px)` dan `overflow-hidden`; linimasa percakapan menggulir di dalam kartu dan komposer tetap terlihat di bawah.
+- Navigasi tingkat atas di kepala kartu berpindah antara **Percakapan** dan **Hasil** dengan peran ARIA `tablist`/`tab`/`tabpanel` serta tombol panah kiri/kanan. Bawaan tetap **Percakapan**; `?tampilan=percakapan|hasil` dapat memilih tampilan awal, sementara `?tab=temuan|pustaka` tetap menjadi sub-tab di dalam **Hasil**.
+- Isi **Hasil** tidak berubah: sub-tab Temuan/Daftar Pustaka, daftar dan detail temuan/rujukan, panel gangguan sumber, serta ringkasan pengukuran. Panel ini memiliki gulir internal sendiri di dalam kartu.
+- `StreamingWorkspaceBody` (idle/berjalan) dan `AuditWorkspaceBody` (audit/selesai) memakai kartu dan navigasi yang sama sehingga tata letak tidak melompat antar keadaan; `DemoAuditWorkspace` ikut memakai navigasi tersebut. Komponen `LiveStreamingWorkspace` dipisah agar semua komponen tetap ≤120 baris.
+- Perilaku percakapan lama dipertahankan: **Mulai Pemeriksaan** eksplisit, pemeriksaan ulang, gulir otomatis, keadaan memuat/kosong, serta kendali berjalan/batal.
+
+### Verifikasi
+
+- `make check` hijau: backend `575 passed, 2 skipped`; ruff check/format hijau; frontend ESLint, tsc, `351 passed`, dan build Next.js sukses.
+- Uji baru: `frontend/src/components/workspace/WorkspaceViewTabs.test.tsx` (2 uji render tab dan kartu) serta `frontend/src/lib/workspace/params.test.ts` diperluas untuk `tampilan` (5 kasus termasuk nilai tak dikenal dan array).
+- Chromium headless 1440×1000 pada Ruang Kerja live: kartu setinggi `740px` berada dalam viewport (`bodyScroll` 1000), linimasa bergulir internal (`clientHeight` 504, `scrollHeight` 3182, `overflow-y: auto`), komposer terlihat di bawah kartu; tab **Hasil** menampilkan subtab Temuan/Daftar Pustaka, detail, dan ringkasan ukuran; `?tampilan=hasil` memilih tab **Hasil** sejak awal.
+- Chromium headless 390×844: kartu selebar `342px`, tinggi `584px`, tanpa overflow horizontal; kedua tab tingkat atas dan subtab tetap dapat dijangkau.
+- Kesenjangan jujur: verifikasi visual dilakukan pada data proyek live lokal dan Chromium headless; uji asap perangkat/jaringan nyata tetap tindak lanjut. Jalur demo tanpa sesi masih mengikuti perilaku penjaga rute yang sudah ada.
+- Invarian: tidak ada perubahan backend, kontrak API, dependensi, atau rahasia; alur Peninjauan Hasil otomatis, berkas asli pengguna, 12 alat kanonik, dan tidak adanya isi proposal di log/audit tetap.

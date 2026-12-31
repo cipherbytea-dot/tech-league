@@ -184,6 +184,10 @@
     background-color: #ffffff;
   }
 
+  .workspace-card {
+    height: clamp(480px, calc(100dvh - 260px), 760px);
+  }
+
   .animate-fade-in-up {
     animation: fade-in-up var(--duration-slow) var(--ease-soft) both;
   }
