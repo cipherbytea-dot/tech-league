@@ -190,6 +190,7 @@
 | `feat/jalankan-windows` | `a2fa39c` | ya | #97 | Peluncur otomatis Windows (§28): bootstrap uv/Node/Python portabel, `.env` otomatis, SQLite + seed demo, perbaikan path SQLite dan seed; backend 577 lulus/2 dilewati, frontend 317 lulus; menunggu tinjauan APIP/TEGUH dan merge |
 | `feat/landing-beranda` | `c58cf74` | ya | #98 | Landing publik redesain 3 viewport di `/` dan dasbor pindah ke `/beranda` (§29): token dan font baru, header sticky dengan drawer seluler, workbench simulasi pustaka bertab, pipeline lima baris, section cobalt, batas klaim, footer tiga kolom, tiga status referensi, dialog privasi; `/` selalu menampilkan landing termasuk untuk pengguna bersesi dengan tombol `Buka dasbor`; frontend 334 lulus, lint/tsc/build hijau; sudah di-merge ke `main` lewat PR #98 (`344ed2b`) |
 | `feat/ganti-logo-telisik-baru` | `8d670cb` | ya | #99 | Logo Telisik terbaru (§30): komponen bersama `TelisikLogo` dari `logo-telisik.svg`, `Brand` dan `LandingLogo` memakai logo baru di login, daftar, pemulihan sandi, beranda/sidebar, dan landing; frontend 336 lulus, lint/tsc/build hijau; di-merge ke `main` lewat PR #99 atas instruksi pengguna |
+| `feat/rencana-lengkap-ui-persetujuan` | `32e2079` | ya | #100 | Ruang Kerja percakapan, hapus tautan baca-saja, rename Peninjauan Hasil (§31): endpoint/tabel chat, migrasi 0016, rerun draf terbaru, UI percakapan + panel artefak, kontrak 1.0.38; `make check` hijau (backend 575 lulus/2 dilewati, frontend 348 lulus); menunggu tinjauan APIP/TEGUH dan merge |
 
 > **Catatan**: Setiap sesi coding wajib berakhir dengan push ke GitHub. Commit lokal saja = pekerjaan belum selesai.
 
@@ -865,7 +866,7 @@
 
 ## 31. Ruang Kerja Percakapan, Hapus Tautan Baca-Saja, dan Rename Peninjauan Hasil (31 Des 2026)
 
-**Status**: Selesai dikerjakan (31 Des 2026); commit, push, dan status PR dicatat pada tabel §8.
+**Status**: Selesai dikerjakan dan didorong (31 Des 2026) lewat cabang `feat/rencana-lengkap-ui-persetujuan` dan PR #100; menunggu tinjauan APIP/TEGUH dan merge.
 
 **Kontrak**: `1.0.38` (31 Des 2026). **Backend/migrasi**: `0016_chat_dan_hapus_tautan` menambah tabel `chat_messages` dan menghapus `share_links`. **Dependensi baru**: tidak ada.
 
