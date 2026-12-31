@@ -7,6 +7,7 @@ import type { ChatController } from "@/lib/workspace/chat";
 import type {
   WorkspaceScenario,
   WorkspaceTab,
+  WorkspaceViewMode,
 } from "@/lib/workspace/model";
 import { useAuditWorkspace } from "@/lib/workspace/useAuditWorkspace";
 import { DEMO_RUN, DEMO_TOOLS } from "@/lib/tracking/demo";
@@ -56,12 +57,16 @@ interface DemoAuditWorkspaceProps {
   projectId: string;
   initialTab: WorkspaceTab;
   scenario: WorkspaceScenario;
+  view: WorkspaceViewMode;
+  onViewChange: (view: WorkspaceViewMode) => void;
 }
 
 export function DemoAuditWorkspace({
   projectId,
   initialTab,
   scenario,
+  view,
+  onViewChange,
 }: DemoAuditWorkspaceProps) {
   const workspace = useAuditWorkspace({
     events: [],
@@ -77,7 +82,9 @@ export function DemoAuditWorkspace({
   return (
     <AuditWorkspaceScreen
       chat={DEMO_CHAT}
+      onViewChange={onViewChange}
       projectId={projectId}
+      view={view}
       workspace={workspace}
     />
   );

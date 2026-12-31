@@ -5,6 +5,7 @@ import type { ChatController } from "@/lib/workspace/chat";
 import type {
   WorkspaceScenario,
   WorkspaceTab,
+  WorkspaceViewMode,
 } from "@/lib/workspace/model";
 import { useAuditWorkspace } from "@/lib/workspace/useAuditWorkspace";
 
@@ -19,6 +20,8 @@ interface LiveAuditWorkspaceProps {
   run: Run | null;
   runId: string | null;
   scenario: WorkspaceScenario;
+  view: WorkspaceViewMode;
+  onViewChange: (view: WorkspaceViewMode) => void;
 }
 
 export function LiveAuditWorkspace({
@@ -30,6 +33,8 @@ export function LiveAuditWorkspace({
   run,
   runId,
   scenario,
+  view,
+  onViewChange,
 }: LiveAuditWorkspaceProps) {
   const workspace = useAuditWorkspace({
     events,
@@ -45,7 +50,9 @@ export function LiveAuditWorkspace({
   return (
     <AuditWorkspaceScreen
       chat={chat}
+      onViewChange={onViewChange}
       projectId={projectId}
+      view={view}
       workspace={workspace}
     />
   );
