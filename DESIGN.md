@@ -14,7 +14,7 @@ Telisik adalah **instrumen audit akademik**. Ruang Kerja berbentuk percakapan de
 
 Desain ini menolak trope generik "AI SaaS": tanpa gradien ungu-ke-biru, tanpa pendaran neon, tanpa ikon sparkle/bot, tanpa glassmorphism, dan tanpa grid kartu dekoratif. Hierarki dibangun dari kontras tipografi yang tajam, ruang kosong arsip yang lega, dan garis hairline 1px.
 
-**Produk & pengguna.** Telisik memeriksa kepatuhan proposal (format, angka & sitasi, daftar pustaka 15 rujukan) untuk peneliti pemula yang menyiapkan proposal penelitian pemula. Akses hanya untuk pemilik proyek bersesi; tidak ada peran peninjau, tamu, atau tautan baca-saja. Ruang Kerja menampilkan percakapan agen di kolom utama dan panel artefak sekunder, dengan tombol eksplisit **Mulai Pemeriksaan** dan Peninjauan Hasil otomatis atas nama pemilik (lihat `Revisi_PLAN.md` §31). Data pengguna disimpan otomatis selama 7 hari. Data tidak melatih model AI hanya bila backend berjalan dengan `LLM_DATA_POLICY=no_training` (penyedia berbayar); jalur gratis `synthetic_only` hanya untuk data sintetis (`PLAN.md` §4.1, `docs/KONTRAK_API.md` §11).
+**Produk & pengguna.** Telisik memeriksa kepatuhan proposal (format, angka & sitasi, daftar pustaka 15 rujukan) untuk peneliti pemula yang menyiapkan proposal penelitian pemula. Akses hanya untuk pemilik proyek bersesi; tidak ada peran peninjau, tamu, atau tautan baca-saja. Ruang Kerja menampilkan kartu percakapan bertinggi terbatas dengan navigasi tab **Percakapan** dan **Hasil** (panel Temuan/Daftar Pustaka, detail, ringkasan ukuran), dengan tombol eksplisit **Mulai Pemeriksaan** dan Peninjauan Hasil otomatis atas nama pemilik (lihat `Revisi_PLAN.md` §31–§32). Data pengguna disimpan otomatis selama 7 hari. Data tidak melatih model AI hanya bila backend berjalan dengan `LLM_DATA_POLICY=no_training` (penyedia berbayar); jalur gratis `synthetic_only` hanya untuk data sintetis (`PLAN.md` §4.1, `docs/KONTRAK_API.md` §11).
 
 **Arah visual.** "Meja audit arsip": latar kertas dingin `#F9F9FF`, tinta navy Prusia `#002045`, tipografi jurnal (PT Serif untuk judul editorial), dan angka bukti dalam monospace tabular. Status verifikasi selalu berpasangan container–on-container agar pemindaian risiko terbaca instan. Seluruh 32 layar dirender apa adanya dari berkas ekspor Stitch dan dibekukan sebagai gambar di `@referensi-ui/` dengan penomoran urut alur (`01-…` s.d. `32-…`).
 
@@ -414,6 +414,8 @@ components:
 | Audit Rantai Referensi | `@referensi-ui/15-ruang_kerja_audit_rantai_referensi.png` | Bukti per temuan: halaman panduan vs draf, DOI, retraksi |
 | Tandai untuk Revisi (Drawer) | `@referensi-ui/16-ruang_kerja_tandai_untuk_revisi.png` | `modal-drawer` penandaan temuan + catatan |
 | Sumber Pustaka Tidak Terjangkau (Error) | `@referensi-ui/17-ruang_kerja_sumber_pustaka_tidak_terjangkau.png` | State gangguan layanan verifikasi + coba ulang |
+
+**Catatan implementasi 31 Des 2026:** Ruang Kerja memakai satu kartu bertinggi terbatas dengan tab tingkat atas **Percakapan** dan **Hasil**; render 14–17 tetap menjadi acuan isi tab **Hasil** (Temuan/Daftar Pustaka, detail bukti, panel gangguan), sedangkan percakapan agen menggantikan kolom kiri lama. Lihat `Revisi_PLAN.md` §31–§32.
 
 ### 5. Gerbang Persetujuan (4 layar)
 
