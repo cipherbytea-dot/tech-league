@@ -40,7 +40,7 @@
       {
         "step": 5,
         "action": "final_approval",
-        "label": "Persetujuan Final",
+        "label": "Peninjauan Hasil",
         "status": "running"
       }
     ]
@@ -285,13 +285,13 @@
     {
       "delay_ms": 320,
       "type": "gate",
-      "message": "Persetujuan Final menunggu keputusan Anda untuk setiap temuan.",
+      "message": "Peninjauan Hasil menunggu keputusan Anda untuk setiap temuan.",
       "payload": { "gate": 1 }
     },
     {
       "delay_ms": 320,
       "type": "status",
-      "message": "Pemeriksaan inti selesai. Menunggu Persetujuan Final peneliti.",
+      "message": "Pemeriksaan inti selesai. Menunggu Peninjauan Hasil peneliti.",
       "payload": { "status": "awaiting_approval" }
     }
   ]

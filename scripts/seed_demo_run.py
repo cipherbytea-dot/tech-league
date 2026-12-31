@@ -393,7 +393,7 @@ async def upsert_demo_findings(
     run_id: object,
     now: datetime,
 ) -> int:
-    """Isi temuan demo Persetujuan Final: tiga penggugur dan lima catatan.
+    """Isi temuan demo Peninjauan Hasil: tiga penggugur dan lima catatan.
 
     Seluruh isi sintetis. ``penggugur_open``/``catatan_open`` pada run demo
     dihitung dari daftar ini supaya panel pratinjau punya data nyata.
@@ -687,7 +687,7 @@ def _history_approval(
     decision: ApprovalDecision,
     created_at: datetime,
 ) -> Approval:
-    """Bentuk satu keputusan Persetujuan Final demo."""
+    """Bentuk satu keputusan Peninjauan Hasil demo."""
     return Approval(
         id=demo_id(f"history-approval:final{gate}"),
         project_id=project_id,
@@ -708,7 +708,7 @@ async def _create_history_approvals(
     owner: User,
     now: datetime,
 ) -> None:
-    """Buat keputusan Persetujuan Final untuk demo."""
+    """Buat keputusan Peninjauan Hasil untuk demo."""
     run = runs["v3"]
     session.add(
         _history_approval(
@@ -1065,7 +1065,7 @@ async def seed() -> None:
         print(f"Ruleset     : {ruleset_count} skema aktif")
         print(f"Run demo    : {run_id}")
         print(f"Event       : {len(fixture['events'])}")
-        print(f"Temuan      : {finding_count} baris Persetujuan Final")
+        print(f"Temuan      : {finding_count} baris Peninjauan Hasil")
         print(f"Referensi   : {reference_count} entri demo")
         print(f"Riwayat     : {history_project_id} (v1->v3 + PDF)")
         print(f"Login       : {PENELITI_EMAIL} / DEMO_PASSWORD")

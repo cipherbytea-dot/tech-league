@@ -210,7 +210,7 @@
 
 ## 10. Peran Peneliti dan Persetujuan Final Tunggal (Tahap 1 Backend dan Tahap 3 Frontend)
 
-**Status**: ✅ Selesai untuk backend (Tahap 1, 19 Des 2026) dan frontend (Tahap 3, 19 Des 2026); UI tamu tautan baca-saja selesai pada Tahap 4 (19 Des 2026).
+**Status**: ✅ Selesai untuk backend (Tahap 1, 19 Des 2026) dan frontend (Tahap 3, 19 Des 2026); UI tamu tautan baca-saja selesai pada Tahap 4 (19 Des 2026). Catatan 31 Des 2026: seluruh tautan baca-saja dihapus total; lihat §31.
 
 ### Ringkasan Keputusan
 
@@ -235,6 +235,8 @@
 ---
 
 ## 11. Tautan Baca-Saja Tanpa Login (Tahap 2 Backend)
+
+> Catatan 31 Des 2026: fitur tautan baca-saja dihapus total lewat migrasi `0016_chat_dan_hapus_tautan` dan digantikan percakapan Ruang Kerja; lihat §31. Bagian ini dipertahankan sebagai catatan historis.
 
 **Status**: ✅ Selesai untuk backend (Tahap 2, 19 Des 2026) dan frontend (Tahap 4, 19 Des 2026).
 
@@ -858,3 +860,29 @@
 - Chromium headless/CDP 1440×1000 dan 390×844: logo baru terlihat di `/` (header dan footer), `/login`, dan `/daftar`, tanpa overflow horizontal; ukuran logo 40px di header landing, 24px di footer, dan 32px di halaman auth.
 - Kesenjangan jujur: verifikasi peramban dilakukan di server produksi lokal dan Chromium headless; uji asap perangkat/jaringan nyata tetap tindak lanjut. Halaman beranda dengan sesi nyata tidak diuji ulang di peramban pada sesi ini karena backend tidak dijalankan, tetapi `Brand` yang sama sudah diverifikasi lewat uji render dan halaman auth.
 - Invarian: tidak ada perubahan backend, kontrak API, dependensi, atau rahasia; berkas asli pengguna tidak ditimpa; 12 alat kanonik dan Persetujuan Final otomatis tidak disentuh.
+
+---
+
+## 31. Ruang Kerja Percakapan, Hapus Tautan Baca-Saja, dan Rename Peninjauan Hasil (31 Des 2026)
+
+**Status**: Selesai dikerjakan (31 Des 2026); commit, push, dan status PR dicatat pada tabel §8.
+
+**Kontrak**: `1.0.38` (31 Des 2026). **Backend/migrasi**: `0016_chat_dan_hapus_tautan` menambah tabel `chat_messages` dan menghapus `share_links`. **Dependensi baru**: tidak ada.
+
+### Ringkasan Keputusan
+
+- Ruang Kerja memakai kolom utama percakapan agen dan panel artefak sekunder (tab Temuan/Daftar Pustaka, detail, ringkasan ukuran). Linimasa menggabungkan pesan tersimpan, langkah rencana, penalaran, panggilan alat, temuan, status, dan galat secara kronologis; `AgentStepStrip` dihapus. Logika linimasa murni berada di `frontend/src/lib/workspace/chat.ts`.
+- Alur pra-run berhenti setelah unggahan dan persetujuan data, lalu pindah ke Ruang Kerja. Pengguna menyempurnakan tujuan lewat percakapan dan menekan **Mulai Pemeriksaan**; tombol yang sama dipakai untuk **Mulai Pemeriksaan Ulang** lewat `POST /projects/{id}/runs` bersama `services/run_start.py` (`begin_project_run`).
+- Pemeriksaan ulang hanya untuk pemilik, tanpa run aktif, pada proyek `draft`/`needs_revision`/`submitted`. Versi draf terbaru (termasuk keluaran revisi) dipakai; run, revisi, artifact, laporan, dan surel lama tidak dihapus. `POST /projects` menerima `goal` opsional aditif.
+- Percakapan disimpan di `chat_messages` dengan endpoint `GET/POST /projects/{id}/chat` (hanya pemilik). Keputusan balasan agen berupa JSON terstruktur `reply`/`goal`/`action` dengan validasi aksi dan fallback deterministik saat model tidak tersedia; pesan tidak ditulis ke log aplikasi.
+- Tautan baca-saja dihapus total: rute, layanan, model, tipe, komponen, klien, konfigurasi laju, variabel lingkungan, izin CSP QR, dan dokumentasi aktif dibersihkan; migrasi `0016` menghapus `share_links`. Migrasi historis `0012` dan pemeriksaan riwayat tetap dipertahankan sebagai jejak.
+- Label antarmuka **Persetujuan Final** diganti menjadi **Peninjauan Hasil**; pengenal teknis (`final_approval`, `/final-approval`, `/persetujuan`, aksi audit) dan alur otomatis dengan audit `auto` tidak diubah.
+- Invarian: berkas asli tidak pernah ditimpa, tidak ada penulisan permanen atau pengiriman sebelum `final_approval_complete`, tidak ada isi proposal di log/audit, dan tidak ada rahasia di repo.
+
+### Verifikasi
+
+- `make check` hijau: backend `575 passed, 2 skipped`; ruff check/format hijau; frontend ESLint, tsc, `348 passed`, dan build Next.js sukses.
+- Migrasi `0016` diuji naik dari basis data kosong, turun satu langkah, lalu naik lagi pada SQLite sementara; `test_migrations.py` memastikan `chat_messages` ada dan `share_links` tidak ada.
+- Uji baru: backend `tests/test_chat.py` (7 uji: parsing keputusan, koreksi arah aksi, fallback deterministik, validasi pesan, simpan/baca pemilik, tolak pengguna lain, rerun lewat chat) dan `test_buat_proyek.py::test_pemeriksaan_ulang_memakai_draf_terbaru_dan_menjaga_run_lama`; frontend `frontend/src/lib/workspace/chat.test.ts` (4 uji linimasa dan kelayakan mulai ulang).
+- Kesenjangan jujur: verifikasi interaktif obrolan di peramban nyata belum dijalankan pada sesi ini; uji frontend mencakup logika murni, tipe, build, dan komponen yang dirender uji yang ada.
+- Invarian: tidak ada perubahan alur Peninjauan Hasil otomatis, berkas asli pengguna tidak ditimpa, 12 alat kanonik tetap, dan tidak ada rahasia baru.
