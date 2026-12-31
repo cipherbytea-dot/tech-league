@@ -190,7 +190,7 @@
 | `feat/jalankan-windows` | `a2fa39c` | ya | #97 | Peluncur otomatis Windows (§28): bootstrap uv/Node/Python portabel, `.env` otomatis, SQLite + seed demo, perbaikan path SQLite dan seed; backend 577 lulus/2 dilewati, frontend 317 lulus; menunggu tinjauan APIP/TEGUH dan merge |
 | `feat/landing-beranda` | `c58cf74` | ya | #98 | Landing publik redesain 3 viewport di `/` dan dasbor pindah ke `/beranda` (§29): token dan font baru, header sticky dengan drawer seluler, workbench simulasi pustaka bertab, pipeline lima baris, section cobalt, batas klaim, footer tiga kolom, tiga status referensi, dialog privasi; `/` selalu menampilkan landing termasuk untuk pengguna bersesi dengan tombol `Buka dasbor`; frontend 334 lulus, lint/tsc/build hijau; sudah di-merge ke `main` lewat PR #98 (`344ed2b`) |
 | `feat/ganti-logo-telisik-baru` | `8d670cb` | ya | #99 | Logo Telisik terbaru (§30): komponen bersama `TelisikLogo` dari `logo-telisik.svg`, `Brand` dan `LandingLogo` memakai logo baru di login, daftar, pemulihan sandi, beranda/sidebar, dan landing; frontend 336 lulus, lint/tsc/build hijau; di-merge ke `main` lewat PR #99 atas instruksi pengguna |
-| `feat/rencana-lengkap-ui-persetujuan` | `d71adcb` | ya | #100 | Ruang Kerja percakapan, hapus tautan baca-saja, rename Peninjauan Hasil (§31–§32): endpoint/tabel chat, migrasi 0016, rerun draf terbaru, kartu Ruang Kerja bertinggi terbatas dengan tab Percakapan/Hasil, kontrak 1.0.38; `make check` hijau (backend 575 lulus/2 dilewati, frontend 351 lulus); menunggu tinjauan APIP/TEGUH dan merge |
+| `feat/rencana-lengkap-ui-persetujuan` | `d71adcb` | ya | #100 (merged) / #101 | Ruang Kerja percakapan, hapus tautan baca-saja, rename Peninjauan Hasil (§31–§32): endpoint/tabel chat, migrasi 0016, rerun draf terbaru, kartu Ruang Kerja bertinggi terbatas dengan tab Percakapan/Hasil, kontrak 1.0.38; `make check` hijau (backend 575 lulus/2 dilewati, frontend 351 lulus); PR #100 sudah di-merge ke `main`, tindak lanjut kartu bertab terbuka di PR #101 menunggu tinjauan APIP/TEGUH |
 
 > **Catatan**: Setiap sesi coding wajib berakhir dengan push ke GitHub. Commit lokal saja = pekerjaan belum selesai.
 
@@ -892,7 +892,7 @@
 
 ## 32. Kartu Ruang Kerja Bertinggi Terbatas dan Tab Percakapan/Hasil (31 Des 2026)
 
-**Status**: Selesai dikerjakan dan didorong (31 Des 2026) lewat cabang `feat/rencana-lengkap-ui-persetujuan` dan PR #100; menunggu tinjauan APIP/TEGUH dan merge.
+**Status**: Selesai dikerjakan dan didorong (31 Des 2026) lewat cabang `feat/rencana-lengkap-ui-persetujuan` dan PR #101 (tindak lanjut setelah PR #100 di-merge ke `main`); menunggu tinjauan APIP/TEGUH dan merge.
 
 **Kontrak**: tidak berubah (`1.0.38`). **Backend/migrasi**: tidak ada perubahan. **Dependensi baru**: tidak ada.
 
