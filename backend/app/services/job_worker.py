@@ -2,7 +2,7 @@
 
 Worker mengambil run berstatus ``queued``, mengklaimnya menjadi ``running``,
 lalu menjalankan langkah deterministik, verifikasi referensi, dan fase akhir
-graf. Keputusan Persetujuan Final ditangani otomatis oleh layanan domain atas
+graf. Keputusan Peninjauan Hasil ditangani otomatis oleh layanan domain atas
 nama pemilik proyek; worker menutup rencana kerja setelah run selesai.
 """
 

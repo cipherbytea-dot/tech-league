@@ -74,7 +74,7 @@ async def schedule_monitoring(
 
     ``reference_ids`` ``None`` berarti seluruh referensi proyek; dengan
     ``only_verified`` hanya referensi ``verified`` yang dijadwalkan. Proyek
-    harus sudah terkirim melewati Persetujuan Final (dijaga pemanggil).
+    harus sudah terkirim melewati Peninjauan Hasil (dijaga pemanggil).
     """
     moment = now or _utc_now()
     statement = sa.select(Reference).where(Reference.project_id == project.id)

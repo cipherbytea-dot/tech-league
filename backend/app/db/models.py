@@ -54,6 +54,11 @@ class RunStatus(StrEnum):
     CANCELLED = "cancelled"
 
 
+class ChatRole(StrEnum):
+    USER = "user"
+    ASSISTANT = "assistant"
+
+
 class RunEventType(StrEnum):
     PLAN = "plan"
     TOOL_CALL = "tool_call"
@@ -226,39 +231,6 @@ class PasswordResetToken(Base):
     __table_args__ = (
         sa.UniqueConstraint("token_hash", name="uq_password_reset_tokens_token_hash"),
         sa.Index("ix_password_reset_tokens_user", "user_id"),
-    )
-
-
-class ShareLink(Base):
-    """Tautan baca-saja tanpa login untuk satu proyek (kontrak §5.12, §10).
-
-    Token asli hanya dikembalikan sekali saat pembuatan; basis data menyimpan
-    hash SHA-256 agar tautan tidak bisa dipulihkan dari baris tabel.
-    """
-
-    __tablename__ = "share_links"
-
-    id: Mapped[uuid.UUID] = mapped_column(
-        sa.Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
-    project_id: Mapped[uuid.UUID] = mapped_column(
-        sa.Uuid(as_uuid=True),
-        sa.ForeignKey("projects.id", ondelete="CASCADE"),
-        nullable=False,
-    )
-    token_hash: Mapped[str] = mapped_column(sa.String(64), nullable=False)
-    expires_at: Mapped[datetime] = mapped_column(sa.DateTime(timezone=True), nullable=False)
-    revoked_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True), nullable=True)
-    created_by: Mapped[uuid.UUID] = mapped_column(
-        sa.Uuid(as_uuid=True), sa.ForeignKey("users.id"), nullable=False
-    )
-    created_at: Mapped[datetime] = mapped_column(
-        sa.DateTime(timezone=True), nullable=False, default=utcnow
-    )
-
-    __table_args__ = (
-        sa.UniqueConstraint("token_hash", name="uq_share_links_token_hash"),
-        sa.Index("ix_share_links_project", "project_id"),
     )
 
 
@@ -669,7 +641,7 @@ class Approval(Base):
 
     __table_args__ = (
         sa.Index("ix_approvals_run_gate", "run_id", "gate"),
-        # Satu keputusan Persetujuan Final per temuan.
+        # Satu keputusan Peninjauan Hasil per temuan.
         sa.Index(
             "uq_approvals_gate_target",
             "run_id",
@@ -785,6 +757,28 @@ class Artifact(Base):
     created_at: Mapped[datetime] = mapped_column(
         sa.DateTime(timezone=True), nullable=False, default=utcnow
     )
+
+
+class ChatMessage(Base):
+    """Satu pesan percakapan proyek dengan agen di Ruang Kerja."""
+
+    __tablename__ = "chat_messages"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        sa.Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        sa.Uuid(as_uuid=True),
+        sa.ForeignKey("projects.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    role: Mapped[ChatRole] = mapped_column(_enum(ChatRole, "chat_role"), nullable=False)
+    content: Mapped[str] = mapped_column(sa.Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        sa.DateTime(timezone=True), nullable=False, default=utcnow
+    )
+
+    __table_args__ = (sa.Index("ix_chat_messages_project_created", "project_id", "created_at"),)
 
 
 class IdempotencyKey(Base):

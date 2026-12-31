@@ -24,10 +24,7 @@ from app.api.deps import (
 )
 from app.api.errors import ApiError
 from app.db.models import (
-    ACTIVE_RUN_STATUSES,
     CitationStyle,
-    Document,
-    DocumentKind,
     Project,
     ProjectStatus,
     ProposalType,
@@ -38,11 +35,10 @@ from app.db.models import (
     RunStatus,
     User,
 )
-from app.services.agent_runner import schedule_run_graph
 from app.services.audit import record_audit
 from app.services.project_deletion import delete_project_data
 from app.services.reference_store import counts_by_project
-from app.services.run_events import record_event
+from app.services.run_start import begin_project_run, schedule_if_needed
 from app.services.run_view import (
     WIB,
     as_utc,
@@ -80,6 +76,7 @@ class CreateProjectRequest(BaseModel):
     proposal_type: ProposalType = ProposalType.PENELITIAN
     deadline_at: datetime | None = None
     citation_style: CitationStyle = CitationStyle.AUTO
+    goal: str | None = Field(default=None, max_length=1000)
 
 
 class ConsentRequest(BaseModel):
@@ -217,6 +214,7 @@ async def create_project(
         proposal_type=body.proposal_type,
         deadline_at=as_utc(body.deadline_at) if body.deadline_at is not None else None,
         citation_style=body.citation_style,
+        goal=(body.goal or "").strip() or None,
         status=ProjectStatus.DRAFT,
         created_at=now,
         updated_at=now,
@@ -279,134 +277,6 @@ def _version_number(label: str | None) -> int:
     return int(match.group(1)) if match else 0
 
 
-async def _latest_draft(session: AsyncSession, project_id: uuid.UUID) -> Document | None:
-    drafts = list(
-        await session.scalars(
-            sa.select(Document).where(
-                Document.project_id == project_id,
-                Document.kind == DocumentKind.DRAFT,
-            )
-        )
-    )
-    if not drafts:
-        return None
-    return max(
-        drafts,
-        key=lambda item: (
-            _version_number(item.version_label),
-            to_iso_z(item.created_at) or "",
-            str(item.id),
-        ),
-    )
-
-
-async def _latest_guide(session: AsyncSession, project_id: uuid.UUID) -> Document | None:
-    return await session.scalar(
-        sa.select(Document)
-        .where(
-            Document.project_id == project_id,
-            Document.kind == DocumentKind.GUIDE,
-        )
-        .order_by(Document.created_at.desc(), Document.id.desc())
-        .limit(1)
-    )
-
-
-async def _explicit_document(
-    session: AsyncSession,
-    project_id: uuid.UUID,
-    document_id: uuid.UUID,
-    kind: DocumentKind,
-) -> Document:
-    document = await session.get(Document, document_id)
-    if document is None or document.project_id != project_id or document.kind != kind:
-        raise ApiError(400, "VALIDATION_ERROR", "Dokumen yang dipilih tidak sesuai jenis proyek.")
-    return document
-
-
-def _project_year(project: Project, now: datetime | None = None) -> int:
-    return _year_wib(project.deadline_at, now)
-
-
-async def _matching_active_ruleset_id(
-    session: AsyncSession,
-    project: Project,
-    ruleset_id: uuid.UUID | None,
-    *,
-    now: datetime | None = None,
-) -> uuid.UUID | None:
-    filters = [
-        Ruleset.status == RulesetStatus.ACTIVE,
-        Ruleset.institution == project.institution,
-        Ruleset.proposal_type == project.proposal_type,
-        Ruleset.year == _project_year(project, now),
-    ]
-    if project.scheme_code:
-        filters.append(Ruleset.scheme_code == project.scheme_code)
-    statement = sa.select(Ruleset.id).where(*filters)
-    if ruleset_id is not None:
-        statement = statement.where(Ruleset.id == ruleset_id)
-    return await session.scalar(
-        statement.order_by(
-            Ruleset.scheme_code,
-            Ruleset.version.desc(),
-            Ruleset.id,
-        ).limit(1)
-    )
-
-
-async def _resolve_run_documents(
-    session: AsyncSession,
-    project: Project,
-    body: StartRunRequest,
-    *,
-    now: datetime | None = None,
-) -> tuple[Document | None, Document | None]:
-    draft = (
-        await _explicit_document(session, project.id, body.draft_document_id, DocumentKind.DRAFT)
-        if body.draft_document_id is not None
-        else await _latest_draft(session, project.id)
-    )
-    guide = (
-        await _explicit_document(session, project.id, body.guide_document_id, DocumentKind.GUIDE)
-        if body.guide_document_id is not None
-        else await _latest_guide(session, project.id)
-    )
-    missing: list[str] = []
-    if draft is None:
-        missing.append("draft")
-    if (
-        guide is None
-        and await _matching_active_ruleset_id(
-            session,
-            project,
-            body.ruleset_id,
-            now=now,
-        )
-        is None
-    ):
-        missing.append("guide")
-    if missing:
-        raise ApiError(
-            409,
-            "MISSING_DOCUMENTS",
-            "Dokumen panduan atau draf belum lengkap.",
-            details={"missing": missing},
-        )
-    return draft, guide
-
-
-async def _validate_selected_ruleset(
-    session: AsyncSession,
-    ruleset_id: uuid.UUID | None,
-) -> None:
-    if ruleset_id is None:
-        return
-    ruleset = await session.get(Ruleset, ruleset_id)
-    if ruleset is None:
-        raise ApiError(400, "VALIDATION_ERROR", "ruleset_id tidak ditemukan.")
-
-
 @router.post("/{project_id}/runs", status_code=202)
 async def start_project_run(
     project_id: uuid.UUID,
@@ -418,79 +288,31 @@ async def start_project_run(
     broker: BrokerDep,
     settings: SettingsDep,
 ) -> dict[str, Any]:
-    """Mulai pemeriksaan baru berstatus queued dan pindahkan proyek ke checking.
+    """Mulai pemeriksaan baru berstatus queued dan jadwalkan graf.
 
-    Setelah commit, graf LangGraph dijadwalkan di latar belakang sehingga run
-    berpindah ke ``running`` lalu ``awaiting_approval`` tanpa menunggu respons.
+    Proyek berstatus ``submitted`` boleh menjalankan run ulang atas permintaan
+    pengguna; run baru tetap melewati Peninjauan Hasil otomatis yang sah.
     """
     project = await _load_project(session, project_id)
-    _require_owner(project, user)
-    if project.data_consent_at is None:
-        raise ApiError(409, "CONSENT_REQUIRED", "Persetujuan pemrosesan data belum diberikan.")
-    active = await session.scalar(
-        sa.select(Run.id)
-        .where(
-            Run.project_id == project.id,
-            Run.status.in_(ACTIVE_RUN_STATUSES),
+    try:
+        run, event = await begin_project_run(
+            session,
+            project,
+            user,
+            goal=body.goal,
+            ruleset_id=body.ruleset_id,
+            guide_document_id=body.guide_document_id,
+            draft_document_id=body.draft_document_id,
+            now=now,
+            settings=settings,
         )
-        .limit(1)
-    )
-    if active is not None:
-        raise ApiError(409, "RUN_IN_PROGRESS", "Sudah ada pemeriksaan aktif untuk proyek ini.")
-    if project.status not in (ProjectStatus.DRAFT, ProjectStatus.NEEDS_REVISION):
-        raise ApiError(409, "PROJECT_LOCKED", "Proyek sudah terkunci untuk pemeriksaan baru.")
-
-    goal = _clean_text(body.goal, "goal", 1000)
-    await _validate_selected_ruleset(session, body.ruleset_id)
-    draft_document, _guide_document = await _resolve_run_documents(
-        session,
-        project,
-        body,
-        now=now,
-    )
-    resolved_ruleset_id = body.ruleset_id or await _matching_active_ruleset_id(
-        session,
-        project,
-        None,
-        now=now,
-    )
-
-    started_at = as_utc(now)
-    run = Run(
-        id=uuid.uuid4(),
-        project_id=project.id,
-        ruleset_id=resolved_ruleset_id,
-        base_document_id=draft_document.id if draft_document is not None else None,
-        goal=goal,
-        status=RunStatus.QUEUED,
-        created_by=user.id,
-        created_at=started_at,
-    )
-    project.status = ProjectStatus.CHECKING
-    project.goal = goal
-    project.retention_expires_at = started_at + timedelta(days=settings.data_retention_days)
-    project.updated_at = started_at
-    session.add(run)
-    await session.flush()
-    record_audit(
-        session,
-        project_id=project.id,
-        action="run.started",
-        target_type="run",
-        target_id=run.id,
-        actor_id=user.id,
-        run_id=run.id,
-        metadata={"run_id": str(run.id), "base_document_id": str(run.base_document_id)},
-        now=started_at,
-    )
-    view = await record_event(
-        session,
-        run,
-        "status",
-        message="Pemeriksaan masuk antrean.",
-        payload={"status": RunStatus.QUEUED.value},
-        now=started_at,
-    )
+    except ApiError as error:
+        if error.code == "RUN_IN_PROGRESS":
+            try:
+                await session.rollback()
+            except Exception:
+                pass
+        raise
     try:
         await session.commit()
     except IntegrityError as error:
@@ -500,11 +322,8 @@ async def start_project_run(
             "RUN_IN_PROGRESS",
             "Sudah ada pemeriksaan aktif untuk proyek ini.",
         ) from error
-    broker.publish(run.id, view)
-    graph = getattr(request.app.state, "agent_graph", None)
-    session_factory = getattr(request.app.state, "session_factory", None)
-    if not settings.worker_enabled and graph is not None and session_factory is not None:
-        schedule_run_graph(request.app.state, graph, session_factory, run.id)
+    broker.publish(run.id, event)
+    schedule_if_needed(request.app.state, settings, run)
     return {
         "run_id": str(run.id),
         "status": RunStatus.QUEUED.value,

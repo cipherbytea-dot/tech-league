@@ -170,7 +170,7 @@ async def persist_findings(
 def finding_payload(row: Finding) -> dict[str, Any]:
     """Bentuk objek ``Finding`` sesuai kontrak §5.7 untuk pemilik proyek.
 
-    ``excerpt`` ikut disertakan; hanya tautan baca-saja yang menyembunyikannya.
+    ``excerpt`` ikut disertakan karena hanya pemilik proyek yang dapat mengakses.
     """
     evidence = row.evidence if isinstance(row.evidence, dict) else {}
     proposal = row.proposal if isinstance(row.proposal, dict) else None

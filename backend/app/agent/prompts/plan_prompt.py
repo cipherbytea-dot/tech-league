@@ -39,7 +39,7 @@ def _format_catalog(catalog: Sequence[ToolCatalogEntry]) -> str:
         for entry in catalog
     ]
     lines.append(
-        "- final_approval (Persetujuan Final): gerbang manusia sebelum revisi dan pengiriman."
+        "- final_approval (Peninjauan Hasil): gerbang manusia sebelum revisi dan pengiriman."
     )
     return "\n".join(lines)
 

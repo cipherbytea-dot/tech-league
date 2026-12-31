@@ -20,6 +20,7 @@ from httpx import AsyncClient
 from app.api.deps import get_now
 from app.db.models import (
     Document,
+    DocumentKind,
     ExtractionStrategy,
     Project,
     ProjectStatus,
@@ -680,6 +681,83 @@ async def test_mulai_run_saat_run_aktif_ditolak(app: Any, client: AsyncClient) -
 
     assert second.status_code == 409
     assert second.json()["error"]["code"] == "RUN_IN_PROGRESS"
+
+
+@pytest.mark.asyncio
+async def test_pemeriksaan_ulang_memakai_draf_terbaru_dan_menjaga_run_lama(
+    app: Any, client: AsyncClient
+) -> None:
+    project = await _create_project(app, client)
+    draft = await _upload(app, client, project["id"])
+    ruleset = await _add_ruleset(app)
+    headers = auth_headers(app, app.state.dataset.owner)
+    payload = {
+        "goal": "Periksa proposal saya.",
+        "ruleset_id": str(ruleset.id),
+        "draft_document_id": draft.json()["id"],
+    }
+    first = await client.post(
+        f"/api/v1/projects/{project['id']}/runs", json=payload, headers=headers
+    )
+    assert first.status_code == 202
+    first_run_id = uuid.UUID(first.json()["run_id"])
+    await _await_background_tasks(app)
+
+    async with app.state.session_factory() as session:
+        first_run = await session.get(Run, first_run_id)
+        assert first_run is not None
+        first_run.status = RunStatus.COMPLETED
+        stored = await session.get(Project, uuid.UUID(project["id"]))
+        assert stored is not None
+        stored.status = ProjectStatus.SUBMITTED
+        revised = await session.scalar(
+            sa.select(Document).where(
+                Document.project_id == stored.id,
+                Document.kind == DocumentKind.DRAFT,
+                Document.version_label == "v2",
+            )
+        )
+        if revised is None:
+            revised = Document(
+                id=uuid.uuid4(),
+                project_id=stored.id,
+                kind=DocumentKind.DRAFT,
+                version_label="v2",
+                original_filename="proposal_v2.docx",
+                mime_type=(
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                ),
+                size_bytes=len(DRAFT_BYTES),
+                sha256="b" * 64,
+                storage_key=draft.json()["storage_key"],
+                uploaded_by=app.state.dataset.owner.id,
+                created_at=datetime.now(UTC),
+            )
+            session.add(revised)
+        await session.commit()
+        revised_id = revised.id
+
+    rerun = await client.post(
+        f"/api/v1/projects/{project['id']}/runs",
+        json={"goal": "Periksa ulang versi terbaru."},
+        headers=headers,
+    )
+
+    assert rerun.status_code == 202, rerun.text
+    second_run_id = uuid.UUID(rerun.json()["run_id"])
+    assert second_run_id != first_run_id
+    async with app.state.session_factory() as session:
+        old_run = await session.get(Run, first_run_id)
+        new_run = await session.get(Run, second_run_id)
+        run_count = await session.scalar(
+            sa.select(sa.func.count())
+            .select_from(Run)
+            .where(Run.project_id == uuid.UUID(project["id"]))
+        )
+    assert old_run is not None and old_run.status == RunStatus.COMPLETED
+    assert new_run is not None and new_run.base_document_id == revised_id
+    assert run_count == 2
+    await _await_background_tasks(app)
 
 
 @pytest.mark.asyncio

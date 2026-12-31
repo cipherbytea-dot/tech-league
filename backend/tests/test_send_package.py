@@ -40,7 +40,7 @@ async def _approve_final_approval(
     project: Project,
     run: Run,
 ) -> None:
-    """Catat satu temuan yang sudah diputuskan lewat Persetujuan Final."""
+    """Catat satu temuan yang sudah diputuskan lewat Peninjauan Hasil."""
     owner = app.state.dataset.owner
     now = datetime.now(UTC)
     finding = Finding(
@@ -78,7 +78,7 @@ async def _approve_final_approval(
 
 @pytest.mark.asyncio
 async def test_send_package_tanpa_persetujuan_ditolak(app: Any) -> None:
-    """Tanpa keputusan Persetujuan Final lengkap, tool menolak."""
+    """Tanpa keputusan Peninjauan Hasil lengkap, tool menolak."""
     async with app.state.session_factory() as session:
         run = await session.get(Run, app.state.dataset.run.id)
         run.status = RunStatus.RUNNING
@@ -109,7 +109,7 @@ async def test_send_package_tanpa_persetujuan_ditolak(app: Any) -> None:
 
 @pytest.mark.asyncio
 async def test_send_package_dengan_persetujuan_berhasil(app: Any) -> None:
-    """Dengan Persetujuan Final lengkap, tool berhasil kirim (mode test)."""
+    """Dengan Peninjauan Hasil lengkap, tool berhasil kirim (mode test)."""
     async with app.state.session_factory() as session:
         run = await session.get(Run, app.state.dataset.run.id)
         run.status = RunStatus.RUNNING

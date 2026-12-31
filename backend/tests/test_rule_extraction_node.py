@@ -1,7 +1,7 @@
 """Uji node ekstraksi aturan: jalur tabel, model, dan fallback terlihat.
 
 Deterministik tanpa jaringan/model AI; provider model dipalsukan dan panduan
-memakai fixture sintetis. Gerbang Persetujuan Final tidak disentuh.
+memakai fixture sintetis. Gerbang Peninjauan Hasil tidak disentuh.
 """
 
 from __future__ import annotations

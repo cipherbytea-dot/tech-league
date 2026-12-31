@@ -1,4 +1,4 @@
-"""Uji Persetujuan Final: keputusan otomatis, jalur warisan, idempotensi, kirim.
+"""Uji Peninjauan Hasil: keputusan otomatis, jalur warisan, idempotensi, kirim.
 
 Deterministik, tanpa jaringan, tanpa model AI. Seluruh data sintetis.
 """
@@ -74,7 +74,7 @@ async def prepare_final_approval(app: Any) -> dict[str, Any]:
             {
                 "step": 2,
                 "action": "final_approval",
-                "label": "Persetujuan Final",
+                "label": "Peninjauan Hasil",
                 "status": "running",
             },
         ]
@@ -333,7 +333,7 @@ async def test_langkah_kesepuluh_final_approval_baru_selesai_setelah_keputusan(
         {
             "step": 10,
             "action": "final_approval",
-            "label": "Persetujuan Final",
+            "label": "Peninjauan Hasil",
             "status": "running",
         },
     ]
@@ -361,7 +361,7 @@ async def test_langkah_kesepuluh_final_approval_baru_selesai_setelah_keputusan(
     assert final_step == {
         "step": 10,
         "action": "final_approval",
-        "label": "Persetujuan Final",
+        "label": "Peninjauan Hasil",
         "status": "done",
     }
 
@@ -401,7 +401,7 @@ async def test_accept_dan_reject_tersimpan_lalu_agen_menulis_dan_mengirim(
     assert run.plan[1] == {
         "step": 2,
         "action": "final_approval",
-        "label": "Persetujuan Final",
+        "label": "Peninjauan Hasil",
         "status": "done",
     }
     async with app.state.session_factory() as session:
@@ -620,7 +620,7 @@ async def test_tanpa_temuan_persetujuan_dilewati_dengan_audit(
             {
                 "step": 1,
                 "action": "final_approval",
-                "label": "Persetujuan Final",
+                "label": "Peninjauan Hasil",
                 "status": "running",
             }
         ]

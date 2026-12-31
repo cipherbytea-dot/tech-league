@@ -1,7 +1,7 @@
 """Uji node AI graf agen: plan_work dan build_proposals.
 
 Seluruh uji tanpa jaringan; transport httpx dipalsukan dan respons model dibaca
-dari ``fixtures/llm/``. Persetujuan Final diputuskan otomatis dan run selesai.
+dari ``fixtures/llm/``. Peninjauan Hasil diputuskan otomatis dan run selesai.
 """
 
 from __future__ import annotations
@@ -147,7 +147,7 @@ async def test_plan_work_tidak_menimpa_plan_yang_sudah_ada(app: Any) -> None:
         {
             "step": 2,
             "action": "final_approval",
-            "label": "Persetujuan Final",
+            "label": "Peninjauan Hasil",
             "status": "running",
         },
     ]
@@ -200,7 +200,7 @@ async def test_plan_work_menerima_rencana_model_valid(app: Any) -> None:
     assert [step["action"] for step in run.plan] == canonical
     labels = {step["action"]: step["label"] for step in run.plan}
     assert labels["measure_format"] == "Mengukur format naskah"
-    assert labels["final_approval"] == "Persetujuan Final Peneliti"
+    assert labels["final_approval"] == "Peninjauan Hasil Peneliti"
     reasons = {step["action"]: step["reason"] for step in run.plan}
     assert reasons["read_document"] == "Membaca isi draf sebelum diukur."
     assert reasons["query_crossref"] == ""
@@ -227,7 +227,7 @@ async def test_plan_work_membuang_langkah_tidak_valid(
             {"action": "measure_format", "label": "Mengukur format", "reason": "setelah baca"},
             {"action": "check_compliance", "label": "Patuh", "reason": "tanpa daftar periksa"},
             {"action": "query_crossref", "label": "Crossref", "reason": "tanpa pustaka"},
-            {"action": "final_approval", "label": "Persetujuan Final", "reason": "gerbang"},
+            {"action": "final_approval", "label": "Peninjauan Hasil", "reason": "gerbang"},
         ],
         "notes": "Rencana uji pembersihan.",
     }
@@ -300,7 +300,7 @@ def test_validasi_rencana_tidak_menduplikasi_final_approval() -> None:
         {
             "steps": [
                 {"action": "read_document", "label": "Baca"},
-                {"action": "final_approval", "label": "Persetujuan Final"},
+                {"action": "final_approval", "label": "Peninjauan Hasil"},
                 {"action": "final_approval", "label": "Ganda"},
             ]
         },
@@ -309,7 +309,7 @@ def test_validasi_rencana_tidak_menduplikasi_final_approval() -> None:
 
     final_steps = [step for step in result.steps if step["action"] == "final_approval"]
     assert len(final_steps) == 1
-    assert final_steps[0]["label"] == "Persetujuan Final"
+    assert final_steps[0]["label"] == "Peninjauan Hasil"
     assert result.dropped == ["duplikat:final_approval"]
 
 
@@ -463,7 +463,7 @@ async def test_build_proposals_mengisi_proposal_kosong_dari_model(app: Any) -> N
         {
             "step": 2,
             "action": "final_approval",
-            "label": "Persetujuan Final",
+            "label": "Peninjauan Hasil",
             "status": "running",
         },
     ]
@@ -520,7 +520,7 @@ async def test_build_proposals_model_gagal_mencatat_degradasi_dan_tetap_selesai(
         {
             "step": 2,
             "action": "final_approval",
-            "label": "Persetujuan Final",
+            "label": "Peninjauan Hasil",
             "status": "running",
         },
     ]

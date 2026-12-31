@@ -1,4 +1,4 @@
-"""Alat `write_revision`: tulis DOCX versi baru dari keputusan Persetujuan Final.
+"""Alat `write_revision`: tulis DOCX versi baru dari keputusan Peninjauan Hasil.
 
 Kontrak ``docs/KONTRAK_API.md`` §6.11. Alat ini deterministik dan tidak pernah
 menimpa berkas asli: keluaran selalu dokumen baru dengan kunci penyimpanan baru.
@@ -212,11 +212,11 @@ def _apply_line_spacing(document: Any, value: float) -> None:
 
 
 async def _load_actions(session: Any, run: Run) -> tuple[list[dict[str, Any]], list[str], int]:
-    """Kumpulkan aksi yang disetujui dari temuan dan keputusan Persetujuan Final."""
+    """Kumpulkan aksi yang disetujui dari temuan dan keputusan Peninjauan Hasil."""
     if not await final_approval_complete(session, run.id):
         raise ToolError(
             APPROVAL_REQUIRED,
-            "Keputusan Persetujuan Final belum lengkap.",
+            "Keputusan Peninjauan Hasil belum lengkap.",
         )
 
     findings = list(

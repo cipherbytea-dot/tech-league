@@ -540,7 +540,7 @@ async def test_reverify_orang_lain_ditolak(app: Any, client: Any) -> None:
     assert response.status_code == 403
 
 
-# --- Integrasi Persetujuan Final -----------------------------------------------
+# --- Integrasi Peninjauan Hasil -----------------------------------------------
 
 
 @pytest.mark.asyncio

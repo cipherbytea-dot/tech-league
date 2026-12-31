@@ -1,4 +1,4 @@
-"""Validasi payload sunting Persetujuan Final terhadap aksi revisi yang diizinkan.
+"""Validasi payload sunting Peninjauan Hasil terhadap aksi revisi yang diizinkan.
 
 Kontrak ``docs/KONTRAK_API.md`` §6.11 membatasi ``write_revision`` pada lima
 aksi. Payload ``edit`` dari peneliti wajib lolos skema yang sama sebelum

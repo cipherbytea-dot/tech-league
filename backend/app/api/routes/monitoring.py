@@ -1,7 +1,7 @@
 """Endpoint pemantauan pascapengajuan (subfase 4.5).
 
 Kontrak ``docs/KONTRAK_API.md`` §5.11 dan §6.13. Pemantauan hanya untuk proyek
-terkirim yang sudah melewati Persetujuan Final, bersifat baca-saja, dan tidak
+terkirim yang sudah melewati Peninjauan Hasil, bersifat baca-saja, dan tidak
 membuka tahap persetujuan baru. Peneliti pemilik proyek menjalankan
 pemeriksaan segera atau mengakui peringatan.
 """

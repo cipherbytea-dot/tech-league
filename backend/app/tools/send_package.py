@@ -1,7 +1,7 @@
 """Alat kirim paket final ke kotak uji tim.
 
 Tool ke-12 dari dua belas alat kanonik. Dipanggil oleh graf setelah
-Persetujuan Final lengkap: seluruh temuan sudah diputuskan peneliti. Tanpa
+Peninjauan Hasil lengkap: seluruh temuan sudah diputuskan peneliti. Tanpa
 keputusan lengkap, alat menolak dengan ``APPROVAL_REQUIRED``; penerima selalu
 dipetakan ke allowlist ``EMAIL_TEST_RECIPIENTS``.
 """
@@ -136,7 +136,7 @@ async def send_package(
                 "send_package",
                 ToolError(
                     "APPROVAL_REQUIRED",
-                    "Keputusan Persetujuan Final belum lengkap.",
+                    "Keputusan Peninjauan Hasil belum lengkap.",
                 ),
                 started,
             )

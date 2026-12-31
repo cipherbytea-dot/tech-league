@@ -1,8 +1,8 @@
-"""Graf agen LangGraph dengan Persetujuan Final otomatis.
+"""Graf agen LangGraph dengan Peninjauan Hasil otomatis.
 
 Node ``final_approval`` memutuskan temuan secara otomatis atas nama pemilik
 proyek sebelum node tulis permanen berjalan. Node ``execute_revisions`` tetap
-menjaga invarian: menolak lanjut bila Persetujuan Final belum lengkap dan sah.
+menjaga invarian: menolak lanjut bila Peninjauan Hasil belum lengkap dan sah.
 
 State sengaja hanya berisi nilai yang aman diserialisasi (string, list, bool).
 Sumber kebenaran domain tetap tabel ``runs``, ``findings``, dan ``approvals``;
@@ -76,7 +76,7 @@ from app.tools.write_revision import write_revision
 
 
 class ApprovalRequiredError(RuntimeError):
-    """Revisi diminta tanpa keputusan Persetujuan Final yang sah."""
+    """Revisi diminta tanpa keputusan Peninjauan Hasil yang sah."""
 
 
 class AgentGraphState(TypedDict, total=False):
@@ -409,13 +409,13 @@ def build_agent_graph(
         return {"approvals_complete": True}
 
     async def execute_revisions(state: AgentGraphState) -> AgentGraphState:
-        """Tulis berkas revisi baru setelah keputusan Persetujuan Final sah."""
+        """Tulis berkas revisi baru setelah keputusan Peninjauan Hasil sah."""
         run_id = _uuid(state["run_id"])
         async with session_factory() as session:
             allowed = await final_approval_complete(session, run_id)
             if not allowed:
                 raise ApprovalRequiredError(
-                    "Revisi tidak boleh ditulis sebelum seluruh keputusan Persetujuan Final sah."
+                    "Revisi tidak boleh ditulis sebelum seluruh keputusan Peninjauan Hasil sah."
                 )
             run = await session.get(Run, run_id)
             if run is None:
@@ -557,7 +557,7 @@ def build_agent_graph(
         return {"revision_allowed": True, "revision_id": str(revision.id)}
 
     async def package_and_send(state: AgentGraphState) -> AgentGraphState:
-        """Kirim paket final setelah keputusan Persetujuan Final lengkap.
+        """Kirim paket final setelah keputusan Peninjauan Hasil lengkap.
 
         ``send_package`` sendiri memverifikasi kelengkapan keputusan dan
         menolak dengan ``APPROVAL_REQUIRED`` bila belum lengkap. Kegagalan kirim
@@ -753,7 +753,7 @@ async def resume_final_approval(
     *,
     run_status: str | None = None,
 ) -> dict[str, Any] | None:
-    """Lanjutkan graf sesuai keadaan: jeda Persetujuan Final atau mulai baru."""
+    """Lanjutkan graf sesuai keadaan: jeda Peninjauan Hasil atau mulai baru."""
     config = graph_config(run_id)
     snapshot = await graph.aget_state(config)
     pending = tuple(snapshot.next) if snapshot is not None else ()

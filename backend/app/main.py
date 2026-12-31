@@ -21,6 +21,7 @@ from app.api.routes import (
     artifacts,
     audit,
     auth,
+    chat,
     documents,
     findings,
     meta,
@@ -30,7 +31,6 @@ from app.api.routes import (
     revisions,
     rulesets,
     runs,
-    share,
 )
 from app.config import Settings, ensure_database_directory, load_settings
 from app.db.session import (
@@ -83,10 +83,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     reasoning_provider = build_reasoning_provider(resolved)
     login_limiter = SlidingWindowLimiter(
         resolved.login_rate_limit_per_minute,
-        RATE_LIMIT_WINDOW_SECONDS,
-    )
-    share_limiter = SlidingWindowLimiter(
-        resolved.share_rate_limit_per_minute,
         RATE_LIMIT_WINDOW_SECONDS,
     )
 
@@ -167,7 +163,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.openalex = openalex
     app.state.doaj = doaj
     app.state.login_limiter = login_limiter
-    app.state.share_limiter = share_limiter
     app.state.background_tasks = set()
     app.state.reasoning_provider = reasoning_provider
     app.state.llm_health = {
@@ -226,6 +221,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     for router in (
         approvals.router,
         auth.router,
+        chat.router,
         projects.router,
         documents.router,
         findings.router,
@@ -236,7 +232,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         monitoring.router,
         runs.router,
         rulesets.router,
-        share.router,
         meta.router,
     ):
         app.include_router(router, prefix=API_PREFIX)

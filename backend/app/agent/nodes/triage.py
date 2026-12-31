@@ -40,7 +40,7 @@ def _count_open(findings: list[FindingDraft], severity: str) -> int:
     Status open: "open", "accepted", "edited", "rejected" (masih dihitung).
 
     Catatan: FindingDraft di state agen belum punya status (status ada di DB).
-    Semua findings di state dianggap open karena Persetujuan Final belum dieksekusi.
+    Semua findings di state dianggap open karena Peninjauan Hasil belum dieksekusi.
     """
     return sum(1 for f in findings if f.severity == severity)
 

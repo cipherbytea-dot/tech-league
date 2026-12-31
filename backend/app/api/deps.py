@@ -37,11 +37,6 @@ def get_login_limiter(request: Request) -> SlidingWindowLimiter:
     return request.app.state.login_limiter
 
 
-def get_share_limiter(request: Request) -> SlidingWindowLimiter:
-    """Ambil pembatas laju tautan baca-saja milik aplikasi ini."""
-    return request.app.state.share_limiter
-
-
 def get_now() -> datetime:
     """Waktu sekarang UTC; dapat ditimpa uji agar hitung mundur deterministik."""
     return datetime.now(UTC)
@@ -57,7 +52,6 @@ SessionDep = Annotated[AsyncSession, Depends(get_session)]
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 BrokerDep = Annotated[RunEventBroker, Depends(get_broker)]
 LoginLimiterDep = Annotated[SlidingWindowLimiter, Depends(get_login_limiter)]
-ShareLimiterDep = Annotated[SlidingWindowLimiter, Depends(get_share_limiter)]
 NowDep = Annotated[datetime, Depends(get_now)]
 
 

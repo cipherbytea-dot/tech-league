@@ -80,7 +80,7 @@ async def _prepare_findings(
             {
                 "step": 1,
                 "action": "final_approval",
-                "label": "Persetujuan Final",
+                "label": "Peninjauan Hasil",
                 "status": "running",
             }
         ]
@@ -447,7 +447,7 @@ async def test_graf_tanpa_temuan_otomatis_melewati_persetujuan_dan_mengirim_pake
             {
                 "step": 1,
                 "action": "final_approval",
-                "label": "Persetujuan Final",
+                "label": "Peninjauan Hasil",
                 "status": "running",
             }
         ]
@@ -480,5 +480,5 @@ async def test_graf_tanpa_temuan_otomatis_melewati_persetujuan_dan_mengirim_pake
         for event in events
         if event.type == "tool_result" and event.tool_name == "final_approval"
     )
-    assert skipped.message == "Tidak ada temuan; Persetujuan Final dilewati otomatis."
+    assert skipped.message == "Tidak ada temuan; Peninjauan Hasil dilewati otomatis."
     assert skipped.payload.get("auto") is True

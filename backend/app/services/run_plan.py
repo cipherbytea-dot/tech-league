@@ -29,7 +29,7 @@ CANONICAL_PLAN_STEPS: tuple[tuple[str, str], ...] = (
     ("triage_and_score", "Menghitung skor kesiapan"),
     ("find_replacement", "Mencari pengganti terverifikasi"),
     ("build_proposals", "Menyusun usulan perbaikan"),
-    (PLAN_ACTION, "Persetujuan final atas hasil pemeriksaan"),
+    (PLAN_ACTION, "Peninjauan hasil atas temuan pemeriksaan"),
     ("write_revision", "Menulis berkas revisi"),
     ("send_package", "Mengirim paket final"),
 )
