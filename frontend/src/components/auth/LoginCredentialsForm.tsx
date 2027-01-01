@@ -13,7 +13,7 @@ export function LoginCredentialsForm({ form }: LoginCredentialsFormProps) {
   const locked = form.submitting || form.cooldown > 0;
 
   return (
-    <form className="mt-5 space-y-5" noValidate onSubmit={form.submit}>
+    <form className="mt-6 space-y-6" noValidate onSubmit={form.submit}>
       {form.formError ? (
         <p
           className="rounded-md border border-error-container bg-error-container/50 p-3 text-body-sm text-on-error-container"
