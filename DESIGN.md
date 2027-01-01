@@ -493,6 +493,23 @@ Landing publik di `/` memakai desain dari berkas acuan `telisik_landing_page_red
 - Pengguna tanpa sesi yang membuka `/beranda` diarahkan ke `/login?next=%2Fberanda`; pengguna bersesi tidak dialihkan dari `/` dan mendapatkan tombol `Buka dasbor`.
 - Tautan logo, navigasi, redirect setelah daftar/hapus, dan fallback `safeNextPath` mengarah ke `/beranda`, bukan `/`.
 
+## Addendum: Brand dan Kartu Form Autentikasi (1 Jan 2027)
+
+Perubahan ini hanya berlaku pada halaman `/login` dan `/daftar`; ukuran `Brand` bawaan di sidebar, header aplikasi, dan halaman pemulihan sandi tidak berubah.
+
+### Brand
+
+- `Brand` memiliki varian `size="large"` di samping ukuran bawaan `default`.
+- Ukuran bawaan tetap: logo `32px` (`size-8`), teks `Telisik` `18px`, tagline `Cek Proposal` `10.85px`, jarak `8px`.
+- Varian besar: logo `44px` (`size-11`), teks `Telisik` `24px`, tagline `12px` (`text-xs`), jarak `10px`. Varian ini dipakai `AuthBrandBar` sehingga konsisten di `/login` dan `/daftar`, termasuk saat tagline tampil di seluler.
+
+### Kartu Form
+
+- Kartu autentikasi diperlebar dari `max-w-[900px]` menjadi `max-w-[1080px]` dan memakai tinggi minimum `500px` pada breakpoint `lg` (`lg:min-h-[500px]`), tetap dua kolom di desktop dan satu kolom di bawah `lg`.
+- Kolom form memakai padding `lg:px-12 lg:py-11` (`48px` kiri-kanan, `44px` atas-bawah); di bawah `lg` tetap `px-6 py-7 sm:px-8` agar tidak meluber di seluler.
+- Panel hero login memakai `pl-16 pr-12 py-14`; panel hero daftar memakai `lg:px-14 lg:py-14`. Judul panel naik dari `34px` menjadi `38px` dengan `leading-[44px]`, teks pendamping `14px` dengan `leading-[22px]`.
+- Judul utama `Masuk` dan `Buat Akun` naik dari `28px` menjadi `32px` dengan `leading-[38px]`; jarak form menjadi `mt-6`, `LoginCredentialsForm` memakai `space-y-6`, dan form daftar memakai `space-y-5`.
+
 ## References
 
 1. Google Labs, *design.md — Official Specification* (`docs/spec.md`), repo `google-labs-code/design.md` — struktur kanonik 10 seksi + front matter YAML: https://github.com/google-labs-code/design.md/blob/main/docs/spec.md
