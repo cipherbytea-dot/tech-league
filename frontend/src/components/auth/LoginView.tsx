@@ -30,10 +30,10 @@ export function LoginView({ next, reset }: LoginViewProps) {
   }
 
   return (
-    <div className="w-full max-w-[900px]">
+    <div className="w-full max-w-[1080px]">
       <AuthBrandBar />
-      <div className="overflow-hidden rounded-md border border-outline-variant bg-surface-container-lowest lg:grid lg:grid-cols-2">
-        <div className="flex flex-col justify-center px-6 py-7 sm:px-8 lg:px-8">
+      <div className="overflow-hidden rounded-md border border-outline-variant bg-surface-container-lowest lg:grid lg:min-h-[500px] lg:grid-cols-2">
+        <div className="flex flex-col justify-center px-6 py-7 sm:px-8 lg:px-12 lg:py-11">
           {reset || removal.notice ? (
             <div className="mb-4 space-y-2">
               {reset ? (
@@ -48,7 +48,7 @@ export function LoginView({ next, reset }: LoginViewProps) {
           ) : null}
           <div className="flex items-start justify-between gap-3">
             <div>
-              <h1 className="font-serif text-[28px] font-bold leading-[34px] tracking-[-0.25px] text-on-surface">
+              <h1 className="font-serif text-[32px] font-bold leading-[38px] tracking-[-0.25px] text-on-surface">
                 Masuk
               </h1>
               <p className="mt-1 text-body-sm text-on-surface-variant">

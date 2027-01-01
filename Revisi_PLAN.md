@@ -191,6 +191,7 @@
 | `feat/landing-beranda` | `c58cf74` | ya | #98 | Landing publik redesain 3 viewport di `/` dan dasbor pindah ke `/beranda` (§29): token dan font baru, header sticky dengan drawer seluler, workbench simulasi pustaka bertab, pipeline lima baris, section cobalt, batas klaim, footer tiga kolom, tiga status referensi, dialog privasi; `/` selalu menampilkan landing termasuk untuk pengguna bersesi dengan tombol `Buka dasbor`; frontend 334 lulus, lint/tsc/build hijau; sudah di-merge ke `main` lewat PR #98 (`344ed2b`) |
 | `feat/ganti-logo-telisik-baru` | `8d670cb` | ya | #99 | Logo Telisik terbaru (§30): komponen bersama `TelisikLogo` dari `logo-telisik.svg`, `Brand` dan `LandingLogo` memakai logo baru di login, daftar, pemulihan sandi, beranda/sidebar, dan landing; frontend 336 lulus, lint/tsc/build hijau; di-merge ke `main` lewat PR #99 atas instruksi pengguna |
 | `feat/rencana-lengkap-ui-persetujuan` | `32e2079` | ya | #100 | Ruang Kerja percakapan, hapus tautan baca-saja, rename Peninjauan Hasil (§31): endpoint/tabel chat, migrasi 0016, rerun draf terbaru, UI percakapan + panel artefak, kontrak 1.0.38; `make check` hijau (backend 575 lulus/2 dilewati, frontend 348 lulus); menunggu tinjauan APIP/TEGUH dan merge |
+| `feat/perbesar-brand-dan-form-auth` | `552fe6d` | ya | #102 | Perbesaran brand dan kartu form halaman masuk/daftar (§32): `Brand` varian `large` (logo 44px, teks 24px, tagline 12px) dipakai `AuthBrandBar`; kartu autentikasi `max-w-[1080px]`, `lg:min-h-[500px]`, padding dan tipografi diperbesar; frontend 350 lulus, lint/tsc/build hijau; di-merge ke `main` lewat PR #102 atas instruksi pengguna |
 
 > **Catatan**: Setiap sesi coding wajib berakhir dengan push ke GitHub. Commit lokal saja = pekerjaan belum selesai.
 
@@ -887,3 +888,28 @@
 - Uji baru: backend `tests/test_chat.py` (7 uji: parsing keputusan, koreksi arah aksi, fallback deterministik, validasi pesan, simpan/baca pemilik, tolak pengguna lain, rerun lewat chat) dan `test_buat_proyek.py::test_pemeriksaan_ulang_memakai_draf_terbaru_dan_menjaga_run_lama`; frontend `frontend/src/lib/workspace/chat.test.ts` (4 uji linimasa dan kelayakan mulai ulang).
 - Kesenjangan jujur: verifikasi interaktif obrolan di peramban nyata belum dijalankan pada sesi ini; uji frontend mencakup logika murni, tipe, build, dan komponen yang dirender uji yang ada.
 - Invarian: tidak ada perubahan alur Peninjauan Hasil otomatis, berkas asli pengguna tidak ditimpa, 12 alat kanonik tetap, dan tidak ada rahasia baru.
+
+---
+
+## 32. Perbesaran Brand dan Kartu Form Halaman Masuk & Daftar (1 Jan 2027)
+
+**Status**: Selesai dikerjakan dan di-merge ke `main` (1 Jan 2027) melalui PR #102 (`feat/perbesar-brand-dan-form-auth`); digabungkan atas instruksi pengguna setelah lint/tsc/uji/build hijau.
+
+**Kontrak**: tidak berubah (`1.0.38`). **Backend/migrasi**: tidak ada perubahan. **Dependensi baru**: tidak ada.
+
+### Ringkasan Keputusan
+
+- `Brand` mendapat varian `size="large"` tanpa mengubah ukuran bawaan `default` yang dipakai sidebar, header aplikasi, dan halaman pemulihan sandi. Varian besar memakai logo `44px` (`size-11`), teks `Telisik` `24px`, tagline `Cek Proposal` `12px` (`text-xs`), dan jarak `10px`.
+- `AuthBrandBar` memakai `<Brand showMobileTagline size="large" />`, sehingga `/login` dan `/daftar` menampilkan lockup yang lebih terbaca di desktop maupun seluler.
+- Kartu autentikasi diperbesar dari `max-w-[900px]` menjadi `max-w-[1080px]` dengan `lg:min-h-[500px]` pada desktop; kolom form memakai `lg:px-12 lg:py-11`, panel hero login `pl-16 pr-12 py-14`, dan panel hero daftar `lg:px-14 lg:py-14`.
+- Judul utama `Masuk`/`Buat Akun` naik ke `32px` (`leading-[38px]`), judul panel hero ke `38px` (`leading-[44px]`) dengan teks pendamping `14px/22px`, serta jarak form dan elemen diperlega (`mt-6`, `space-y-6` di form masuk, `space-y-5` di form daftar).
+- Di bawah breakpoint `lg`, kartu tetap satu kolom dengan padding seluler `px-6 py-7 sm:px-8`; tidak ada perubahan backend, kontrak API, dependensi, atau rahasia.
+
+### Verifikasi
+
+- `npm.cmd run lint`, `npx.cmd tsc --noEmit`, `npm.cmd test` (350 lulus), dan `npm.cmd run build` hijau.
+- Chromium headless/CDP 1440x1000 dan 1280x800: brand logo `44px`, teks `24px`, tagline `12px`; kartu `1080x500`; judul `32px` dan judul panel `38px`; tanpa overflow horizontal.
+- Chromium 390x844: `/daftar` dan `/login` tetap satu kolom, tanpa overflow horizontal; lockup besar tetap terbaca.
+- Uji baru di `frontend/src/components/brand/TelisikLogo.test.tsx`: ukuran bawaan `Brand` tetap dan `AuthBrandBar` memakai varian besar.
+- Kesenjangan jujur: verifikasi visual dilakukan di Chromium headless pada server produksi lokal; uji asap perangkat/jaringan nyata tetap tindak lanjut.
+- Invarian: tidak ada perubahan backend, kontrak API, dependensi, atau rahasia; berkas asli pengguna tidak ditimpa; 12 alat kanonik dan Peninjauan Hasil otomatis tidak disentuh.

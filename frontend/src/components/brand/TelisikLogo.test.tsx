@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import { AuthBrandBar } from "@/components/auth/AuthBrandBar";
 import { LandingLogo } from "@/components/landing/LandingLogo";
 import { Brand } from "@/components/layout/Brand";
 
@@ -21,4 +22,17 @@ test("landing_logo_memakai_logo_telisik_baru", () => {
   assert.ok(html.includes(NEW_LOGO_PATH));
   assert.ok(html.includes('viewBox="0 0 512 512"'));
   assert.ok(html.includes('aria-hidden="true"'));
+});
+
+test("brand_bawaan_tetap_memakai_ukuran_standar", () => {
+  const html = renderToStaticMarkup(<Brand />);
+  assert.ok(html.includes("size-8"));
+  assert.ok(html.includes("text-[18px]"));
+});
+
+test("auth_brand_bar_memakai_brand_ukuran_besar", () => {
+  const html = renderToStaticMarkup(<AuthBrandBar />);
+  assert.ok(html.includes("size-11"));
+  assert.ok(html.includes("text-[24px]"));
+  assert.ok(html.includes("text-xs"));
 });

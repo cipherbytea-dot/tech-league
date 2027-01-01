@@ -47,14 +47,14 @@ function StrengthBar({ value }: { value: number }) {
 export function RegisterView() {
   const form = useRegisterForm();
   return (
-    <div className="w-full max-w-[900px]">
+    <div className="w-full max-w-[1080px]">
       <AuthBrandBar />
-        <div className="overflow-hidden rounded-md border border-outline-variant bg-surface-container-lowest lg:grid lg:grid-cols-2">
-          <div className="relative hidden flex-col justify-center bg-primary px-10 py-12 text-on-primary [clip-path:polygon(0_0,100%_0,91%_100%,0_100%)] lg:flex">
-            <h2 className="font-serif text-[34px] font-bold uppercase leading-[38px] tracking-[-0.5px]">
+        <div className="overflow-hidden rounded-md border border-outline-variant bg-surface-container-lowest lg:grid lg:min-h-[500px] lg:grid-cols-2">
+          <div className="relative hidden flex-col justify-center bg-primary px-10 py-12 text-on-primary [clip-path:polygon(0_0,100%_0,91%_100%,0_100%)] lg:flex lg:px-14 lg:py-14">
+            <h2 className="font-serif text-[38px] font-bold uppercase leading-[44px] tracking-[-0.5px]">
               Selamat Datang Kembali!
             </h2>
-            <p className="mt-3 max-w-[270px] text-[13px] leading-[21px] text-on-primary-container">
+            <p className="mt-3 max-w-[320px] text-[14px] leading-[22px] text-on-primary-container">
               Sudah terdaftar sebagai peneliti? Silakan masuk dengan akun
               institusi Anda.
             </p>
@@ -66,11 +66,11 @@ export function RegisterView() {
               <IconArrowRight className="size-4" />
             </Link>
           </div>
-          <div className="flex flex-col justify-center px-6 py-7 sm:px-8 lg:px-8">
-            <h1 className="font-serif text-[28px] font-bold leading-[34px] tracking-[-0.25px] text-on-surface">
+          <div className="flex flex-col justify-center px-6 py-7 sm:px-8 lg:px-12 lg:py-11">
+            <h1 className="font-serif text-[32px] font-bold leading-[38px] tracking-[-0.25px] text-on-surface">
               Buat Akun
             </h1>
-            <form className="mt-5 space-y-4" noValidate onSubmit={form.submit}>
+            <form className="mt-6 space-y-5" noValidate onSubmit={form.submit}>
               {form.formError ? (
                 <AuthAlert tone="error">{form.formError}</AuthAlert>
               ) : null}
